@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ acciones: {}, avisos: [], guardados: [], plan: [], creados: [], borrados: [], editados: [],
-  papelera: /** @type {Record<number, any>} */ ({}), restaurados: [], vencida: false, fallar: false, oyentes: {}, sig: 100, html: '', dias: '', eventos: [] }));
+  papelera: /** @type {Record<number, any>} */ ({}), restaurados: [], motivos: /** @type {Record<number, string>} */ ({}), vencida: false, fallar: false, oyentes: {}, sig: 100, html: '', dias: '', eventos: [] }));
 // el campo de días de "Mover fechas…" es lo único que la sección busca adentro
 const el = () => ({ get innerHTML() { return h.html; }, set innerHTML(v) { h.html = v; }, contains: () => false,
   addEventListener: (t, f) => { h.oyentes[t] = f; }, querySelectorAll: () => [], focus() {},
@@ -44,6 +44,12 @@ vi.mock('../datos/plan.js', () => {
       h.borrados.push([...ids]);
       return { ids: [...ids], papelera: ids.map(id => 500 + id) };
     },
+    // S111 (BUG-1): el Deshacer de armar y agregar quita solo lo que sigue como se creó (h.motivos: por qué se queda)
+    quitarCreadas: async ids => {
+      if (h.fallar) return fallo();
+      h.borrados.push([...ids]);
+      return ids.map(id => ({ id, motivo: h.motivos[id] ?? null }));
+    },
     // S103: la base devuelve lo que guardó en su papelera, tal cual (o dice por qué ya no)
     restaurarPlan: async papelera => {
       h.restaurados.push([...papelera]);
@@ -81,7 +87,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.plan.length = 0; h.avisos.length = 0; h.guardados.length = 0; h.creados.length = 0; h.borrados.length = 0;
-  h.editados.length = 0; h.restaurados.length = 0; h.vencida = false; h.fallar = false; h.dias = ''; h.eventos.length = 0; V.cerrarPlan();
+  h.editados.length = 0; h.restaurados.length = 0; h.motivos = {}; h.vencida = false; h.fallar = false; h.dias = ''; h.eventos.length = 0; V.cerrarPlan();
 });
 const esperar = () => new Promise(r => setTimeout(r, 5));
 
@@ -103,6 +109,25 @@ describe('Armar las piezas comprometidas', () => {
     expect(await h.avisos[0].o.deshacer()).toBe(true);
     expect(h.borrados).toEqual([h.creados[0].map(f => f.id)]);
     expect(h.plan).toHaveLength(0);
+  });
+  it('S111 (BUG-1): Deshacer no se lleva las piezas que ya tienen trabajo, y dice cuántas se quedan y por qué', async () => {
+    h.acciones['pl-armar']();
+    h.acciones['pl-crear']();
+    await esperar();
+    const [a, b, c] = h.creados[0].map(f => f.id);
+    Object.assign(h.motivos, { [a]: 'revision', [b]: 'comentarios', [c]: 'publicada' });
+    expect(await h.avisos[0].o.deshacer()).toEqual({ ok: true,
+      nota: 'Se quitaron 2. Quedan 3 piezas: 1 publicada, 1 aprobada o en revisión y 1 con comentarios.' });
+    expect(h.plan.map(f => f.id)).toEqual([a, b, c]);
+  });
+  it('S111 (BUG-1): si todas tienen trabajo, Deshacer no quita ninguna y dice por qué', async () => {
+    h.plan.push({ id: 13, campana_id: 'c1', persona_id: 'p3', formato: 'Post', fecha: null, estado: 'pendiente' });
+    enviarAgregar({ formato: 'Story', red: 'INSTA', fecha: '2027-03-20' }, 'p3');
+    await esperar();
+    const id = h.creados[0][0].id;
+    h.motivos[id] = 'revision';
+    expect(await h.avisos[0].o.deshacer()).toEqual({ ok: false, motivo: 'Queda la pieza aprobada o en revisión.' });
+    expect(h.plan.map(f => f.id)).toEqual([13, id]);
   });
   it('si la base no acepta, no queda nada en memoria ni hay aviso', async () => {
     h.fallar = true;

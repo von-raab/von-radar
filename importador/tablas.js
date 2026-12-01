@@ -11,16 +11,22 @@
 //   orden      cómo se lee la tabla completa, de a 1.000 filas: tiene que ser estable.
 //   suya       (opcional) qué filas de la base son del importador. Las demás ni se comparan ni cuentan.
 //   choque     (opcional) la fila existe pero es de otro dueño: no se pisa y el importador se detiene.
+//   siLasTrae  (opcional, BUG-3) columnas que van solo si la fila del JSON las trae (lo vacío no se manda). Una que
+//              no trae no se compara ni se escribe: queda como está en la base.
 //   extraDelEquipo (opcional, S61) llaves de `extra` que escribe el equipo desde el Radar. Al actualizar una fila,
 //              su `extra` es el de la base con lo del JSON encima, y estas llaves quedan siempre como están en la
 //              base (plan.js, mezclarExtra): reimportar no borra el estado de un creador ni el origen de una pieza.
+//   corregidas (opcional, S112) qué columnas de una fila corrigió el equipo (de su `extra` en la base): quedan como
+//              están en la base. En contactos, extra.corregido, que escribe guardar_contacto (el editor): reimportar
+//              no vuelve el teléfono corregido al de la planilla. Solo cuentan las de `columnasCorregibles`.
 //
 // El orden de este archivo es el orden de carga: respeta las claves foráneas.
 const unir = (...partes) => partes.map(p => (p === null || p === undefined ? '' : String(p))).join('\u001f');
 
 /** @type {Record<string, {columnas: string[], numericas?: string[], jsonb?: string[], clave: (f: any) => string,
  *   conflicto?: string, orden: string[], conId?: boolean, suya?: (f: any) => boolean,
- *   choque?: (nueva: any, existente: any) => boolean, extraDelEquipo?: string[]}>} */
+ *   choque?: (nueva: any, existente: any) => boolean, extraDelEquipo?: string[], siLasTrae?: string[],
+ *   corregidas?: (existente: any) => unknown, columnasCorregibles?: string[]}>} */
 export const TABLAS = {
   personas: {
     columnas: ['id', 'usuario', 'usuario_norm', 'nombre', 'tramo', 'seg', 'er', 'comuna', 'nicho', 'origen', 'extra'],
@@ -49,6 +55,12 @@ export const TABLAS = {
     clave: f => unir(f.persona_id),
     conflicto: 'persona_id',
     orden: ['persona_id'],
+    // BUG-3: lo que la fuente trae vacío no pisa lo que ya está (lo que dejó el equipo o, antes de S110, el formulario).
+    siLasTrae: ['rut', 'telefono', 'direccion', 'email', 'tarifa'],
+    // S112 (SEG-1): lo que el equipo corrigió en el editor (guardar_contacto) no se pisa con la planilla
+    extraDelEquipo: ['corregido'],
+    corregidas: existente => existente?.extra?.corregido,
+    columnasCorregibles: ['rut', 'telefono', 'direccion', 'email'],
   },
   campanas: {
     columnas: ['id', 'nombre', 'tipo', 'cliente', 'desde', 'hasta', 'redes', 'origen', 'influencers', 'perfiles',

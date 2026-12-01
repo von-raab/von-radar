@@ -41,6 +41,16 @@ describe('planear', () => {
     expect(planear(TABLAS.personas, [quiere], [persona({ extra: { a: 1, b: { x: [2, 1], y: null } } })]).actualizar).toHaveLength(1);
   });
 
+  test('BUG-3: una columna de contacto que la fila del JSON no trae no se compara: lo de la base se queda', () => {
+    const enBase = { persona_id: 'p1', rut: null, telefono: '+00 0 0000 0001', direccion: 'Calle Ficticia 1', email: null,
+      tarifa: null, extra: {} };
+    const plan = planear(TABLAS.contactos, [{ persona_id: 'p1', extra: {} }], [enBase]);
+    expect(plan).toMatchObject({ crear: [], actualizar: [], igual: 1 });
+    // lo que sí trae se sigue comparando
+    const cambia = planear(TABLAS.contactos, [{ persona_id: 'p1', rut: 'FICTICIO-1', extra: {} }], [enBase]);
+    expect(cambia.actualizar).toEqual([{ fila: { persona_id: 'p1', rut: 'FICTICIO-1', extra: {} }, existente: enBase }]);
+  });
+
   test('una persona dada de alta a mano con el mismo id es un choque: no se pisa', () => {
     const plan = planear(TABLAS.personas, [persona()], [persona({ origen: 'manual' })]);
     expect(plan).toMatchObject({ crear: [], actualizar: [], igual: 0, choques: 1 });
@@ -102,7 +112,36 @@ describe('las especificaciones de tabla', () => {
         campanas: ['tope_captura_usd'],
         campana_creadores: ['estado', 'piezas_por_formato', 'redes_seguir', 'canje', 'formulario'],
         piezas: ['origen', 'id_red', 'captura', 'chequeo'],
+        // S112 (SEG-1): qué campos de contacto corrigió el equipo (guardar_contacto)
+        contactos: ['corregido'],
       });
+  });
+});
+
+describe('S112 (SEG-1): reimportar no pisa un contacto que el equipo corrigió', () => {
+  const k = (mas = {}) => ({ persona_id: 'p1', rut: 'FICTICIO-1', telefono: '+00 1', direccion: 'Calle Ficticia 1',
+    email: 'ficticio1@example.com', tarifa: 100, extra: {}, ...mas });
+
+  test('los campos de extra.corregido quedan como en la base; lo demás se actualiza', () => {
+    const enBase = k({ telefono: '+00 9', extra: { corregido: ['telefono'] } });
+    const { actualizar } = planear(TABLAS.contactos, [k({ tarifa: 200 })], [enBase]);
+    expect(actualizar).toHaveLength(1);
+    expect(actualizar[0].fila).toMatchObject({ telefono: '+00 9', tarifa: 200, extra: { corregido: ['telefono'] } });
+  });
+
+  test('si lo único distinto es lo corregido, la fila queda igual', () => {
+    const enBase = k({ telefono: '+00 9', extra: { corregido: ['telefono'] } });
+    expect(planear(TABLAS.contactos, [k()], [enBase])).toMatchObject({ actualizar: [], igual: 1 });
+  });
+
+  test('sin corregido, el importador manda como siempre', () => {
+    const { actualizar } = planear(TABLAS.contactos, [k()], [k({ telefono: '+00 9' })]);
+    expect(actualizar[0].fila.telefono).toBe('+00 1');
+  });
+
+  test('corregido solo protege columnas de contacto (no la tarifa ni el id)', () => {
+    const enBase = k({ tarifa: 50, extra: { corregido: ['tarifa', 'persona_id'] } });
+    expect(planear(TABLAS.contactos, [k()], [enBase]).actualizar[0].fila).toMatchObject({ tarifa: 100, persona_id: 'p1' });
   });
 });
 

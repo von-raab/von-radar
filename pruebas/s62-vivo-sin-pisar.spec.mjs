@@ -7,7 +7,7 @@
 // final; la persona que se edita (sintetica_27) no la toca ningún otro test. El teléfono es un texto inventado.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, q, abrirComo, suscrita, tieneCampana } from './radar.mjs';
-import { escribirBase, leerBase, asignar } from './sesiones.mjs';
+import { escribirBase, leerBase, asignar, rpc } from './sesiones.mjs';
 
 const unico = () => `S62 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
@@ -26,6 +26,8 @@ const campanasDeLaCopia = page => page.evaluate(() => new Promise(ok => {
 
 test('un cambio en vivo de otra persona no deshace el teléfono que uno acaba de guardar', async ({ browser }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_27');
+  // S112 (SEG-1): el teléfono va a contactos (guardar_contacto); al final se deja el que tenía (sintético, del seed)
+  const [{ telefono: antes } = { telefono: null }] = await leerBase(`contactos?select=telefono&persona_id=eq.${q(id)}`);
   const nombre = unico();
   const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
   expect(r.status).toBe(201);
@@ -51,15 +53,16 @@ test('un cambio en vivo de otra persona no deshace el teléfono que uno acaba de
   await expect.poll(() => enRadar(page, () => avisosRecientes()), { timeout: 15000 })
     .toContain(`Alguien del equipo cambió la campaña «${nuevo}»`);
 
-  // El teléfono sigue siendo el nuevo: en memoria y en la ficha.
-  expect(await enRadar(page, i => (EDITS[i] || {}).telefono, id)).toBe(tel);
+  // El teléfono sigue siendo el nuevo: en memoria y en la ficha (y nunca como edición: va a contactos).
+  expect(await enRadar(page, i => (EDITS[i] || {}).telefono, id)).toBeUndefined();
   expect(await enRadar(page, i => PID.get(i).contacto.telefono, id)).toBe(tel);
   await enRadar(page, i => abrir(i), id);
   await expect(page.locator('#ficha')).toContainText(tel);
 
   await escribirBase(`campanas?id=eq.${q(cid)}`, { rol: 'admin', metodo: 'DELETE' });
-  // La edición vuelve a "lo que trae la base" (valor null) para no dejar el texto inventado como vigente.
-  await escribirBase('ediciones', { rol: 'equipo', cuerpo: { persona_id: id, campo: 'telefono', valor: null } });
+  // El teléfono vuelve al de antes para no dejar el texto inventado en contactos.
+  const r2 = await rpc('guardar_contacto', { p_persona_id: id, p_campos: { telefono: antes } }, { rol: 'equipo' });
+  expect(r2.status).toBe(200);
   expect(errores).toEqual([]);
   await contexto.close();
 });
@@ -82,11 +85,13 @@ test('una campaña que otro borró con el Radar cerrado no vuelve con la copia l
   expect(b.status).toBe(200);
 
   // Segunda entrada, en el mismo navegador: abre con la copia (la campaña todavía está) y la carga real se queda
-  // esperando en `contactos` hasta que el test la suelta.
+  // esperando en `contactos` hasta que el test la suelta. Desde el bug #17, al quedar suscrita la página relee las
+  // tablas en vivo (campanas entre ellas) sin esperar la carga real: esa lectura también se retiene, o la campaña
+  // borrada saldría antes de poder ver que la copia la trajo.
   const otra = await contexto.newPage();
   let soltar;
   const suelta = new Promise(ok => { soltar = ok; });
-  await otra.route(/\/rest\/v1\/contactos/, async route => { await suelta; await route.continue(); });
+  await otra.route(/\/rest\/v1\/(contactos|campanas)\b/, async route => { await suelta; await route.continue(); });
   const errores2 = await abrirRadar(otra);
   await expect(otra.locator('#copiaAvisoTxt')).toHaveText(/actualizando…$/);
   await otra.click('#navCamps');

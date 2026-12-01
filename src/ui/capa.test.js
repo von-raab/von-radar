@@ -3,7 +3,7 @@
 //
 // Vitest corre sin DOM: estos nodos de mentira tienen lo que el ayudante usa (padre, hijos, inert, atributos, foco).
 import { describe, test, expect } from 'vitest';
-import { crearCapas, TITULO, TABULABLES } from './capa.js';
+import { crearCapas, TITULO, TABULABLES, LIBRES } from './capa.js';
 
 const crearDoc = () => {
   const doc = { activeElement: null, dialogoAbierto: null,
@@ -263,4 +263,52 @@ describe('en A (sin modal)', () => {
     p.capas.tecla(e);
     expect(e.defaultPrevented).toBe(false);
   });
+});
+
+// S113 (UX-2): "Recordarme" desde la ficha (el <dialog> #recDlg, con showModal, encima de la ficha) no se usaba con
+// teclado: el foco está en el diálogo, afuera de la ficha, y `tecla` lo tomaba por perdido. Tab se lo traía a la ficha
+// (inert detrás del diálogo: no llegaba a ninguna parte) y no avanzaba. Con un <dialog> abierto, Tab y Enter son de él.
+describe('S113: con un <dialog> nativo abierto encima, Tab y Enter son de él', () => {
+  const conDialogo = () => {
+    const p = conFicha();
+    const { nodo } = crearDoc();
+    const campo = nodo('recTexto', { tipo: 'boton' });   // el campo del diálogo: fuera de la ficha
+    p.doc.dialogoAbierto = {};
+    p.doc.activeElement = campo;
+    return { p, campo };
+  };
+  test('Tab no se cancela ni se lleva el foco a la ficha', () => {
+    const { p, campo } = conDialogo();
+    const e = tecla('Tab');
+    p.capas.tecla(e);
+    expect(e.defaultPrevented).toBe(false);
+    expect(p.doc.activeElement).toBe(campo);
+  });
+  test('Shift+Tab tampoco', () => {
+    const { p, campo } = conDialogo();
+    const e = tecla('Tab', { shiftKey: true });
+    p.capas.tecla(e);
+    expect(e.defaultPrevented).toBe(false);
+    expect(p.doc.activeElement).toBe(campo);
+  });
+  test('Enter no se cancela', () => {
+    const { p } = conDialogo();
+    const e = tecla('Enter');
+    p.capas.tecla(e);
+    expect(e.defaultPrevented).toBe(false);
+  });
+  test('cerrado el diálogo, Tab vuelve a dar la vuelta dentro de la ficha', () => {
+    const { p } = conDialogo();
+    p.doc.dialogoAbierto = null;
+    const e = tecla('Tab');
+    p.capas.tecla(e);
+    expect(e.defaultPrevented).toBe(true);
+    expect(p.doc.activeElement).toBe(p.fichaX);
+  });
+});
+
+// S113 (UX-1): la franja del error de guardado (#guardadoFranja, ui/guardado.js) va encima de las capas: con la ficha
+// abierta en el celular, la barra de arriba queda detrás e inert, y Reintentar tiene que poder apretarse.
+test('S113: la franja del error de guardado nunca queda inert detrás de una capa', () => {
+  expect(LIBRES.split(',').map(x => x.trim())).toContain('#guardadoFranja');
 });

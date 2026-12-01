@@ -1,15 +1,16 @@
 // Las capas modales que no son <dialog> nativo (2026-11-17, teclado y accesibilidad): la ficha (#ficha, con su fondo
 // #ovl), el modal general #cmpw (duelo, Agregar creador, Editar plantilla, noticias, exportar, propuestas guardadas),
 // el «?» de los gráficos (#nfow) y la propuesta de Scouting (#propw). Se comportan como un <dialog> con showModal():
-// - En B, al abrir, todo lo demás del body queda `inert` (salvo los <dialog>, los avisos y lo que se anuncia, Kal.AI y
-//   el fondo de la ficha), el diálogo lleva aria-modal y el foco entra: al campo que diga quien abre o al título.
+// - En B, al abrir, todo lo demás del body queda `inert` (salvo los <dialog>, los avisos y lo que se anuncia, Kal.AI,
+//   el fondo de la ficha y la franja del error de guardado, S113), el diálogo lleva aria-modal y el foco entra: al campo que diga quien abre o al título.
 //   Tab y Shift+Tab dan la vuelta adentro.
-// - Escape cierra solo la de más arriba (no si un <dialog> nativo está encima: él maneja su Escape) y al
-//   cerrar el foco vuelve a lo que lo tenía al abrir (si el foco estaba adentro). Cerrada, la capa queda `inert`.
+// - Escape cierra solo la de más arriba y al cerrar el foco vuelve a lo que lo tenía al abrir (si el foco estaba
+//   adentro). Cerrada, la capa queda `inert`.
+// - Con un <dialog> nativo abierto encima, sus teclas son de él: Escape, Tab y Enter (S113).
 // Quien abre sigue poniendo y sacando su clase `.on`: acá solo se maneja el foco y el resto de la página.
 
 /** Lo que nunca queda inert detrás de una capa. */
-export const LIBRES = 'dialog, script, #tutw, #ovl, [role="status"], [role="alert"], [role="tooltip"]';
+export const LIBRES = 'dialog, script, #tutw, #ovl, #guardadoFranja, [role="status"], [role="alert"], [role="tooltip"]';
 /** El título al que va el foco si quien abre no dice otra cosa. */
 export const TITULO = 'h1, h2, h3';
 /** Lo que se puede enfocar dentro de una capa (más lo que tenga tabindex, también -1: así se ubica el foco actual). */
@@ -106,8 +107,11 @@ export const crearCapas = ({
   /** @param {KeyboardEvent} e el keydown del documento */
   const tecla = e => {
     const c = pila[pila.length - 1]; if (!c) return;
+    // Un <dialog> nativo abierto encima (Recordarme sobre la ficha, Posponer…) maneja sus teclas: Escape, Tab y Enter.
+    // S113 (UX-2): antes Tab se iba a la capa de abajo, inert detrás del diálogo, y no avanzaba.
+    if (doc.querySelector('dialog[open]')) return;
     if (e.key === 'Escape') {
-      if (e.defaultPrevented || doc.querySelector('dialog[open]')) return;
+      if (e.defaultPrevented) return;
       c.cerrar?.();
       return;
     }

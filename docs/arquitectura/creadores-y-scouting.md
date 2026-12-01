@@ -85,8 +85,10 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
   - `personalidad.js`: las etiquetas de personalidad (`persDe`, `persChips`, `persAgregar`, `persToggle`…).
   - `alta.js`: "Agregar creador a mano" (`abrirAlta`). La persona que se arma con lo escrito (`manAPersona`), el
     engagement como se guarda (`erGuardable`) y el enlace de cada red (`linkDeRed`) son de `calculo/alta-manual.js`.
-  - `ediciones.js`: lo editado en memoria (`EDITS`, `aplicarEdit`), los contactos a pedido y volver una edición atrás.
-  - `editor.js`: el editor de la plantilla (`abrirEditor`, `filaRed`, `redesDelEditor`).
+  - `ediciones.js`: lo editado en memoria (`EDITS`, `aplicarEdit`), los contactos a pedido y volver una edición atrás
+    (`volverEdicion`; y `volverContacto`, S112).
+  - `editor.js`: el editor de la plantilla (`abrirEditor`, `filaRed`, `redesDelEditor`; el guardado, que desde S112
+    parte lo de contacto con `separarContacto`).
 - La lista de redes del editor escribe `cuentas`: el equipo agrega redes y solo un admin corrige el usuario de una
   existente (S35); `persAgregar`.
 - **Lo guardado en el editor va a la persona que está en `PID` al volver de cada espera** (`actual()`, bug #9): un
@@ -97,6 +99,18 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
 - El editor no tiene "Nota del equipo" (`ED_FUERA_B`): la nota vieja se conserva al guardar y no pisa `nota_equipo`, que
   se llama "Nota de la planilla" (`ROTULO_B` de `calculo/contacto.js`). Las notas van al Historial (S86).
 - Los contactos a pedido (`pedirContacto`, `estadoContacto`): [datos-y-carga.md](datos-y-carga.md).
+- **RUT, teléfono, correo y dirección van a `contactos`, no a `ediciones`** (S112, SEG-1). Al guardar (`editor.js`),
+  `separarContacto` (`calculo/ediciones.js`) parte lo escrito: lo de contacto que cambió contra lo que trae la base va a
+  `guardarContacto` (RPC `guardar_contacto`, esperado con `guardando()`, como las redes y la foto: si la base no lo
+  acepta, el editor sigue abierto y dice "No se pudieron guardar los datos de contacto."); lo demás, a `ediciones`. En
+  el editor esos campos quedan vacíos con "en la base: …" (el valor ya es el de la base, sin marca de editado).
+  - **Deshacer** vuelve primero el contacto (`volverContacto` de `ediciones.js`: lo de antes, con lo que dejó el
+    guardado como esperado; si alguien lo cambió después, la base contesta `conflicto` y no se pisa) y después la
+    plantilla.
+  - "Importar mis datos" (`importarTrabajo`, en `datos/trabajo.js`) manda igual lo de contacto de un paquete viejo a
+    `guardarContacto`, y descarta los demás campos sensibles.
+  - La base marca el campo en `contactos.extra.corregido`: el importador ya no lo pisa con la planilla
+    ([importador.md](importador.md)). `contactoDe` no lo pone en `p.contacto`.
 
 ## Comparar (`vistas/duelo.js`)
 

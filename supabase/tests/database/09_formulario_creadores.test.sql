@@ -4,7 +4,7 @@
 --     formatos, keywords, do/don'ts) y el usuario del creador; nunca datos de contacto. Vencido, revocado,
 --     agotado, de otro tipo o inventado: null.
 --   * enviar_formulario(token, acepta, datos): valida largo y forma de cada campo y el consentimiento; guarda en
---     respuestas_formulario, completa contactos sin pisar lo que ya había, pasa al creador a 'acepto' (o, desde el
+--     respuestas_formulario (desde S110 no toca contactos: SB-06), pasa al creador a 'acepto' (o, desde el
 --     2026-11-17, a 'rechazo' si dice que no; nunca si ya publicó) y cuenta un uso: máximo 3 envíos.
 --   * anon no lee tablas; los miembros leen las respuestas (como contactos); sin membresía, nada.
 --
@@ -204,10 +204,9 @@ select is((select extra->'formulario'->>'respuesta' from public.campana_creadore
   'y queda marcado que respondió que sí');
 select is((select extra->'formulario' ? 'telefono' from public.campana_creadores where persona_id = 'prueba55:p1'), false,
   'campana_creadores no guarda datos personales');
-select results_eq(
-  $$select telefono, direccion from public.contactos where persona_id = 'prueba55:p1'$$,
-  $$values ('+56 9 5555 0101', 'Calle Ficticia 123, Providencia, Metropolitana de Santiago')$$,
-  'contactos se completa con el teléfono y la dirección'
+select is_empty(
+  $$select 1 from public.contactos where persona_id = 'prueba55:p1'$$,
+  'S110 (SB-06): contactos no se completa con el formulario'
 );
 select is((select usos from public.enlaces_publicos where token_hash = private.hash_token(current_setting('prueba.form'))), 1,
   'el envío cuenta un uso');
@@ -231,13 +230,12 @@ select is((select extra->'formulario'->>'respuesta' from public.campana_creadore
 -- "no" no cambiaba el estado porque no había a dónde pasarlo. Publicó no se pisa (18_no_acepto_y_quitar).
 select is((select extra->>'estado' from public.campana_creadores where persona_id = 'prueba55:p1'), 'rechazo',
   'un "no" después de aceptar lo deja en No aceptó (rechazo)');
-select results_eq(
-  $$select telefono, direccion from public.contactos where persona_id = 'prueba55:p1'$$,
-  $$values ('+56 9 5555 0101', 'Calle Ficticia 123, Providencia, Metropolitana de Santiago')$$,
-  'contactos no se pisa con los envíos siguientes'
+select is_empty(
+  $$select 1 from public.contactos where persona_id = 'prueba55:p1'$$,
+  'S110 (SB-06): tampoco con los envíos siguientes'
 );
 
--- el contacto que ya existía no se pisa
+-- el contacto que ya existía no se pisa ni se completa (S110)
 set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(public.enviar_formulario(current_setting('prueba.form2'), true,
@@ -246,8 +244,8 @@ select is(public.enviar_formulario(current_setting('prueba.form2'), true,
 reset role;
 select results_eq(
   $$select telefono, direccion from public.contactos where persona_id = 'prueba55:p2'$$,
-  $$values ('+56 9 5555 0000', 'Pasaje Ficticio 9, Providencia, Metropolitana de Santiago')$$,
-  'el teléfono que ya estaba se queda; la dirección vacía se completa'
+  $$values ('+56 9 5555 0000', null::text)$$,
+  'S110 (SB-06): el teléfono que ya estaba se queda y la dirección vacía sigue vacía'
 );
 
 -- =======================================================================================

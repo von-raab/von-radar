@@ -156,8 +156,18 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
     (`private.variantes_campana`).
   - `enviar_formulario(token, acepta, datos)`: valida largo y forma, consentimiento si acepta, `usar_enlace` (máx. 3
     envíos); devuelve `{ok}` o `{ok:false, motivo: enlace\|datos\|consentimiento, campos}`, nunca lo enviado.
-- Las respuestas van a `respuestas_formulario` (una fila por envío; RLS: leen y borran los miembros, como `contactos`;
-  solo entran por la RPC). `contactos` se completa solo donde está vacío, con la dirección entera.
+- Las respuestas van a `respuestas_formulario` (una fila por envío; solo entran por la RPC; RLS: la lee quien ve la
+  campaña, S81). **Nadie la borra por la API** (S104 quitó la política y el `delete`) **y no hay job que la limpie**:
+  las respuestas no se borran nunca, decisión del dueño del 2026-12-01. Solo caen en cascada si se borra la campaña o
+  la persona.
+- **Lo que guarda y lo que no (S110, SB-06, migración `formulario_sin_contactos`):** el formulario guarda solo en
+  `respuestas_formulario`; **no copia nada a `contactos`** (hasta S110 completaba ahí el teléfono y la dirección vacíos,
+  y lo que copió así se quedó). Lo que el equipo usa para despachar a una campaña lee la última respuesta del creador
+  en esa campaña: "Descargar envíos" (`vistas/envios.js`, `filasEnvios`) y el diálogo "Formulario"
+  (`vistas/formulario-creador.js`, `datosEnvio`). La ficha ("Ficha de envío", "Con teléfono" de Más,
+  `CAMPOS_DESPACHO` de Kal.AI) sigue con `contactos`: es lo que cargó el equipo, no el envío de una campaña. El texto
+  del consentimiento ("solo para enviarme el producto de esta campaña") no cambia: con esto dice la verdad
+  (`formulario.test.js` lo fija).
 - `campana_creadores.extra` recibe `formulario: {respuesta, en}` y el estado (sin datos personales). La última palabra
   del creador manda, en todas las filas de la persona fundida (migración `no_acepto_y_quitar`): "sí" → `acepto`, "no" →
   `rechazo`, salvo que alguna fila ya esté en `publico` (o, sin estado, `activado`): ahí no cambia ninguna.
@@ -170,7 +180,8 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
   - `enviar_formulario` (misma firma) valida con `private.campos_formulario_v2` la comuna de esa región, el número
     (dígitos o S/N), el celular chileno, una opción de cada variante y la casilla si la campaña la pide (campos
     `variantes`, `aprobacion`).
-- pgTAP `09_formulario_creadores.test.sql` y `37_formulario_v2.test.sql`.
+- pgTAP `09_formulario_creadores.test.sql`, `37_formulario_v2.test.sql` y `42_formulario_sin_contactos.test.sql`
+  (S110: `contactos` igual antes y después de un "Sí", sin `delete` ni job sobre las respuestas).
 
 ### La página `src/publico/formulario.js`
 
@@ -243,13 +254,15 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
     borrador_link, comentarios: [{texto, origen, creado}]}]}`:
     solo por revisar, cambios y aprobada; solo `interno = false`; nunca el autor; archivada → `{disponible: false}`;
     cuenta la visita con `usar_enlace`.
-  - `revisar_pieza(token, pieza, decision, comentario)`: `aprobada` | `cambios` (que pide comentario ≤ 1.000); la pieza
-    tiene que ser de la campaña del enlace y estar por revisar; 60 por minuto con las columnas de S77; usa la marca
+  - `revisar_pieza(token, pieza, decision, borrador, comentario)`: `aprobada` | `cambios` (que pide comentario
+    ≤ 1.000); la pieza tiene que ser de la campaña del enlace, estar por revisar y tener el `borrador_link` que vio el
+    cliente (S111, BUG-2: si el equipo lo cambió con la página abierta, `borrador_cambio` y nada cambia; la firma de
+    cuatro argumentos ya no existe); 60 por minuto con las columnas de S77; usa la marca
     `radar.estado_pieza` de S96 y `radar.cambio_del_cliente`, así el historial queda con origen `cliente` y sin actor;
     el comentario queda `origen = 'cliente'`, `interno = false`, autor null.
 - Errores P0001 con el código como mensaje (`codigoError` los reconoce): `enlace_no_valido`, `demasiadas_respuestas`,
   `revision_no_disponible`, `decision_no_valida`, `falta_comentario`, `comentario_largo`, `pieza_ajena`,
-  `pieza_no_por_revisar`.
+  `pieza_no_por_revisar`, `borrador_cambio` (S111).
 - Aviso `cliente_reviso` (`{decision, aprobadas, con_cambios, n}`, agrupado por campaña: `avisos_agrupados_key`,
   `private.avisar` y `private.marcar_aviso` lo suman a los agrupados). Lo deja el trigger `piezas_plan_avisos_revision`
   (`private.avisos_revision`, solo si el cambio es del cliente) a `private.a_cargo` de la campaña más el responsable del
@@ -261,7 +274,9 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - Lo puro en `calculo/revision.js`: resumen, orden, `quienDijo` → "Von Raab" / "Tú", `linkBorrador` (solo http/https),
   `motivoDecision`, `textoErrorRevision`.
 - Estado por tarjeta como la lista (Guardando… / Guardado / No se guardó · Reintentar / Vas muy rápido); si la pieza
-  cambió en la base se pone al día con `revision_publica`.
+  cambió en la base se pone al día con `revision_publica` (`ponerAlDia`). `decidir` manda el `borrador_link` que pintó
+  (S111): con `borrador_cambio` la tarjeta trae el link nuevo y dice "El borrador cambió mientras lo mirabas. Revisa el
+  nuevo antes de decidir."
 - **S105 (P5):** cada `<li>` es `.rv-cuerpo` (lo que se repinta; `display: contents`) + `.rv-estado` (`role="status"`,
   siempre el mismo nodo y solo se reescribe si su texto cambia), así "Guardando…" y "No se guardó" se anuncian. Vacía
   no es `display: none` (la sacaría del árbol de accesibilidad): queda como solo lector, sin caja. Una tarjeta "fuera"
@@ -276,4 +291,5 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - En vivo, `quienCambio` dice "El cliente" y `textoAviso` "El cliente aprobó / pidió cambios en una pieza de…"
   (`calculo/vivo.js`). El panel de la pieza relee sus comentarios si la pieza cambió (`hayQueReleer`,
   `calculo/aprobacion.js`). La bandeja lleva a `#cvPlan` (ancla `plan`).
-- E2E `pruebas/s97-revision-cliente.spec.mjs`.
+- E2E `pruebas/s97-revision-cliente.spec.mjs` y `pruebas/s111-piezas-deshacer-y-revision.spec.mjs` (el borrador que
+  cambia con la página abierta).

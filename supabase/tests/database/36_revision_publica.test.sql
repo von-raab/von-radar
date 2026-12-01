@@ -43,6 +43,11 @@ create function pruebas.id(p_clave text) returns bigint language sql stable as $
   select valor::bigint from pruebas.fichas where clave = p_clave;
 $$;
 grant execute on function pruebas.v(text), pruebas.id(text) to authenticated, anon;
+-- S111: el link del borrador que el cliente vio (revisar_pieza lo recibe)
+create function pruebas.link(p_clave text) returns text language sql stable as $$
+  select 'https://example.com/97/' || pruebas.id(p_clave);
+$$;
+grant execute on function pruebas.link(text) to authenticated, anon;
 -- Todas las llaves de un JSON, a cualquier profundidad
 create function pruebas.llaves(j jsonb) returns setof text language sql immutable as $$
   with recursive r(v) as (
@@ -65,18 +70,19 @@ insert into public.personas (id, usuario, usuario_norm, origen) values
 -- 1. Estructura y permisos
 -- =======================================================================================
 select has_function('public', 'revision_publica', array['text'], 'existe revision_publica(text)');
-select has_function('public', 'revisar_pieza', array['text', 'bigint', 'text', 'text'], 'existe revisar_pieza(text, bigint, text, text)');
+select has_function('public', 'revisar_pieza', array['text', 'bigint', 'text', 'text', 'text'],
+  'existe revisar_pieza(text, bigint, text, text, text) (S111: con el borrador que vio el cliente)');
 select ok((select bool_and(p.prosecdef and 'search_path=""' = any(p.proconfig)) from pg_proc p
             where p.oid in ('public.revision_publica(text)'::regprocedure,
-                            'public.revisar_pieza(text, bigint, text, text)'::regprocedure,
+                            'public.revisar_pieza(text, bigint, text, text, text)'::regprocedure,
                             'private.avisos_revision()'::regprocedure)),
   'las dos RPC públicas y el trigger de avisos son security definer con search_path vacío');
 select ok(has_function_privilege('anon', 'public.revision_publica(text)', 'EXECUTE'), 'anon ejecuta revision_publica');
 select ok(has_function_privilege('authenticated', 'public.revision_publica(text)', 'EXECUTE'), 'authenticated ejecuta revision_publica');
-select ok(has_function_privilege('anon', 'public.revisar_pieza(text, bigint, text, text)', 'EXECUTE'), 'anon ejecuta revisar_pieza');
-select ok(has_function_privilege('authenticated', 'public.revisar_pieza(text, bigint, text, text)', 'EXECUTE'),
+select ok(has_function_privilege('anon', 'public.revisar_pieza(text, bigint, text, text, text)', 'EXECUTE'), 'anon ejecuta revisar_pieza');
+select ok(has_function_privilege('authenticated', 'public.revisar_pieza(text, bigint, text, text, text)', 'EXECUTE'),
   'authenticated ejecuta revisar_pieza');
-select ok(not has_function_privilege('service_role', 'public.revisar_pieza(text, bigint, text, text)', 'EXECUTE'),
+select ok(not has_function_privilege('service_role', 'public.revisar_pieza(text, bigint, text, text, text)', 'EXECUTE'),
   'service_role no ejecuta revisar_pieza (solo anon y authenticated)');
 select ok(not has_function_privilege('anon', 'private.avisos_revision()', 'EXECUTE')
   and not has_function_privilege('authenticated', 'private.avisos_revision()', 'EXECUTE'), 'nadie llama el trigger de avisos');
@@ -198,7 +204,7 @@ update public.enlaces_publicos set created_at = now() - interval '20 days', expi
 set local role anon;
 select pruebas.como('anon');
 select throws_ok($$select public.revision_publica(pruebas.v('token_otra'))$$, 'P0001', 'enlace_no_valido', 'vencido: no');
-select throws_ok($$select public.revisar_pieza(pruebas.v('token_otra'), pruebas.id('otra'), 'aprobada', null)$$,
+select throws_ok($$select public.revisar_pieza(pruebas.v('token_otra'), pruebas.id('otra'), 'aprobada', pruebas.link('otra'), null)$$,
   'P0001', 'enlace_no_valido', 'con un enlace vencido no se revisa');
 reset role;
 
@@ -207,21 +213,21 @@ reset role;
 -- =======================================================================================
 set local role anon;
 select pruebas.como('anon');
-select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('otra'), 'aprobada', null)$$,
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('otra'), 'aprobada', pruebas.link('otra'), null)$$,
   'P0001', 'pieza_ajena', 'una pieza de otra campaña: no');
-select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('pendiente'), 'aprobada', null)$$,
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('pendiente'), 'aprobada', pruebas.link('pendiente'), null)$$,
   'P0001', 'pieza_no_por_revisar', 'una pieza pendiente: no');
-select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('story'), 'cambios', 'Otra cosa')$$,
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('story'), 'cambios', pruebas.link('story'), 'Otra cosa')$$,
   'P0001', 'pieza_no_por_revisar', 'una pieza ya aprobada: no');
-select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'publicada', null)$$,
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'publicada', pruebas.link('reel'), null)$$,
   'P0001', 'decision_no_valida', 'solo aprobar o pedir cambios');
-select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'cambios', '   ')$$,
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'cambios', pruebas.link('reel'), '   ')$$,
   'P0001', 'falta_comentario', 'pedir cambios sin comentario: no');
-select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'cambios', repeat('x', 1001))$$,
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'cambios', pruebas.link('reel'), repeat('x', 1001))$$,
   'P0001', 'comentario_largo', 'un comentario de más de 1.000: no');
-select is(public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'aprobada', null) ->> 'estado', 'aprobada',
+select is(public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'aprobada', pruebas.link('reel'), null) ->> 'estado', 'aprobada',
   'el cliente aprueba el reel');
-select is(public.revisar_pieza(pruebas.v('token'), pruebas.id('tiktok'), 'cambios', 'Cambien la música, por favor') -> 'comentario' ->> 'origen',
+select is(public.revisar_pieza(pruebas.v('token'), pruebas.id('tiktok'), 'cambios', pruebas.link('tiktok'), 'Cambien la música, por favor') -> 'comentario' ->> 'origen',
   'cliente', 'el cliente pide cambios en el TikTok, con su comentario');
 reset role;
 
@@ -274,7 +280,7 @@ update public.enlaces_publicos set respuestas_desde = now(), respuestas_en_minut
  where token_hash = private.hash_token(pruebas.v('token'));
 set local role anon;
 select pruebas.como('anon');
-select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('tiktok'), 'aprobada', null)$$,
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('tiktok'), 'aprobada', pruebas.link('tiktok'), null)$$,
   'P0001', 'demasiadas_respuestas', 'la decisión 61 del minuto: Vas muy rápido');
 reset role;
 select is((select estado from public.piezas_plan where id = pruebas.id('tiktok')), 'por_revisar', 'y no se guardó');
@@ -282,7 +288,7 @@ update public.enlaces_publicos set respuestas_desde = now() - interval '61 secon
  where token_hash = private.hash_token(pruebas.v('token'));
 set local role anon;
 select pruebas.como('anon');
-select is(public.revisar_pieza(pruebas.v('token'), pruebas.id('tiktok'), 'aprobada', 'Ahora sí') ->> 'estado', 'aprobada',
+select is(public.revisar_pieza(pruebas.v('token'), pruebas.id('tiktok'), 'aprobada', pruebas.link('tiktok'), 'Ahora sí') ->> 'estado', 'aprobada',
   'pasado el minuto, vuelve a guardar');
 reset role;
 
@@ -293,7 +299,7 @@ update public.campanas set archivada_en = now() where id = 'prueba97:camp';
 set local role anon;
 select pruebas.como('anon');
 select is(public.revision_publica(pruebas.v('token')), '{"disponible": false}'::jsonb, 'campaña archivada: {disponible: false}');
-select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'aprobada', null)$$,
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'aprobada', pruebas.link('reel'), null)$$,
   'P0001', 'revision_no_disponible', 'en una campaña archivada no se revisa');
 reset role;
 update public.campanas set archivada_en = null where id = 'prueba97:camp';
@@ -301,7 +307,7 @@ update public.enlaces_publicos set revocado_en = now() where token_hash = privat
 set local role anon;
 select pruebas.como('anon');
 select throws_ok($$select public.revision_publica(pruebas.v('token'))$$, 'P0001', 'enlace_no_valido', 'revocado: no abre');
-select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'aprobada', null)$$,
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('reel'), 'aprobada', pruebas.link('reel'), null)$$,
   'P0001', 'enlace_no_valido', 'revocado: no revisa');
 reset role;
 

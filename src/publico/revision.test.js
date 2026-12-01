@@ -121,7 +121,9 @@ describe('aprobar', () => {
     const el = await abrir([pieza(1), pieza(2)]);
     await tocar(el, 1, 'aprobar');
     const [l] = pendientes('revisar_pieza');
-    expect(l.args).toEqual({ p_token: 'x'.repeat(43), p_pieza: 1, p_decision: 'aprobada', p_comentario: null });
+    // S111 (BUG-2): manda el link del borrador que pintó, para que la base apruebe lo que el cliente vio
+    expect(l.args).toEqual({ p_token: 'x'.repeat(43), p_pieza: 1, p_decision: 'aprobada',
+      p_borrador: 'https://example.com/borrador/1', p_comentario: null });
     expect(contenido(el, 1)).toContain('Guardando…');
     l.resolver({ id: 1, estado: 'aprobada', comentario: null });
     await esperar();
@@ -156,7 +158,8 @@ describe('pedir cambios', () => {
     await escribir(el, 1, '  Cambien la música  ');
     await enviar(el, 1);
     const [l] = pendientes('revisar_pieza');
-    expect(l.args).toMatchObject({ p_pieza: 1, p_decision: 'cambios', p_comentario: 'Cambien la música' });
+    expect(l.args).toMatchObject({ p_pieza: 1, p_decision: 'cambios', p_borrador: 'https://example.com/borrador/1',
+      p_comentario: 'Cambien la música' });
     l.resolver({ id: 1, estado: 'cambios', comentario: { texto: 'Cambien la música', origen: 'cliente', creado: '2027-05-02T12:00:00Z' } });
     await esperar();
     const t = contenido(el, 1);
@@ -209,6 +212,20 @@ describe('errores al guardar', () => {
     await esperar(8);
     expect(tarjetaDe(el, 1).dataset.estado).toBe('aprobada');
     expect(contenido(el, 1)).toContain('cambió mientras la mirabas');
+  });
+
+  test('S111 (BUG-2): si el equipo cambió el borrador mientras lo miraba, no se aprueba y muestra el nuevo', async () => {
+    const el = await abrir([pieza(1)]);
+    automaticas.revision_publica = () => revision([pieza(1, 'por_revisar', { borrador_link: 'https://example.com/borrador/1-b' })]);
+    await tocar(el, 1, 'aprobar');
+    pendientes('revisar_pieza')[0].rechazar(Object.assign(new Error('x'), { codigo: 'borrador_cambio' }));
+    await esperar(8);
+    expect(tarjetaDe(el, 1).dataset.estado).toBe('por_revisar');
+    expect(contenido(el, 1)).toContain('El borrador cambió mientras lo mirabas. Revisa el nuevo antes de decidir.');
+    expect(contenido(el, 1)).toContain('href="https://example.com/borrador/1-b"');
+    expect(contenido(el, 1)).toContain('data-rv="aprobar"');
+    await tocar(el, 1, 'aprobar');
+    expect(pendientes('revisar_pieza')[1].args).toMatchObject({ p_borrador: 'https://example.com/borrador/1-b' });
   });
 });
 

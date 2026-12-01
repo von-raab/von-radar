@@ -106,6 +106,8 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
   borra su firma (migración `firmas_de_cuentas_borradas`; antes de ella, eliminar a quien había creado algo fallaba con
   "No se pudo eliminar la cuenta"). Quien tenga el Radar abierto en ese momento puede ver avisos "Alguien cambió…" por
   esas campañas y propuestas, y si alguien estaba editando una de ellas, su próximo guardado le pide recargar.
+  Si sale "No se pudo eliminar la cuenta. Vuelve a intentar." (Auth no respondió), no cambió nada: un admin sigue
+  siendo admin (BUG-10, S112) y se vuelve a intentar en un rato.
 - **Alguien perdió el teléfono con su código de verificación:** **Quitar código → Sí, quitar** en su fila (dice **Con
   código**). Se borran sus códigos y se cierran todas sus sesiones (el teléfono perdido queda afuera); entra con su
   clave y, si es admin, activa uno nuevo con el QR **en ese momento** (hasta que lo haga, cualquiera con su clave podría
@@ -572,6 +574,12 @@ token de acceso a la cuenta en GitHub: más riesgo que el que cubre.
 
 Recuerda: el enlace se muestra una sola vez (sigue a la vista mientras no se recargue la página del Radar). Si nadie
 lo copió, no se puede recuperar: se crea otro.
+
+**Lo que deja el creador en el formulario** (S110, decisión del dueño del 2026-12-01): queda solo en las respuestas de
+esa campaña (`respuestas_formulario`), de donde salen **Descargar envíos** y el diálogo **Formulario**. No pasa a la
+ficha del creador (`contactos`): para despachar a otra campaña, se le manda otro formulario. **Las respuestas no se
+borran nunca**: no hay botón, política ni job que las borre (solo caen si se borra la campaña o la persona). Lo que el
+formulario copió a la ficha antes de S110 se quedó como estaba.
 
 ## 9. Desplegar, volver atrás y el merge automático
 

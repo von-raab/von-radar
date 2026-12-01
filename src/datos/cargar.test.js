@@ -5,7 +5,7 @@
 // Con el supabase-js de verdad (el de package.json) y una base de mentira que contesta como PostgREST: hasta 1.000
 // filas por pedido (max_rows), offset/limit, order, count=exact en Content-Range, latencia y abort. Las idas y vueltas
 // se cuentan con un reloj lógico (qué pedido salió después de que otro contestó), no con milisegundos. Todo sintético.
-import { describe, test, expect, afterEach } from 'vitest';
+import { describe, test, expect, afterEach, vi } from 'vitest';
 import { entornoCliente, soltarEntorno } from '../sesion/almacen-falso.mjs';
 
 const LATENCIA = 30;      // ms que tarda cada pedido en contestar
@@ -95,6 +95,9 @@ const crearBase = (tamanos = TAMANOS) => {
       const pasa = f => filtros.every(([k, v]) => {
         if (v === 'not.is.null') return f[k] !== null && f[k] !== undefined;
         if (v === 'is.null') return f[k] == null;
+        // SEG-1: `campo=not.in.(rut,telefono,…)`
+        const ni = /^not\.in\.\((.*)\)$/.exec(v);
+        if (ni) return !ni[1].split(',').map(x => x.replace(/^"|"$/g, '')).includes(String(f[k]));
         // S89: los recordatorios sin hacer o hechos desde una fecha (`or=(hecho_en.is.null,hecho_en.gte.<instante>)`)
         const o = k === 'or' && /^\(hecho_en\.is\.null,hecho_en\.gte\.(.+)\)$/.exec(v);
         if (o) return f.hecho_en == null || f.hecho_en >= o[1];
@@ -403,6 +406,21 @@ describe('S84: campana_creadores trae el responsable de cada creador', () => {
   });
 });
 
+describe('SEG-1: de ediciones no baja ningún campo sensible', () => {
+  test('el pedido de ediciones deja fuera CAMPOS_PERSONALES, y no llega ninguna fila de ellos', async () => {
+    const b = crearBase();
+    // filas de antes de que ediciones los rechazara: la carga no las pide
+    ['telefono', 'rut', 'foto'].forEach((campo, i) => b.insertar('ediciones', { id: 90001 + i, n: 90001 + i, campo }));
+    const { cargarFilas } = await cargarModulo(b);
+    const { CAMPOS_PERSONALES } = await import('../calculo/cache.js');
+    const filas = await cargarFilas();
+    expect(de('ediciones').length).toBeGreaterThan(0);
+    for (const p of de('ediciones')) expect(p.filtros).toEqual({ campo: `not.in.(${CAMPOS_PERSONALES.join(',')})` });
+    expect(filas.ediciones.length).toBeGreaterThan(0);
+    expect(filas.ediciones.some(e => CAMPOS_PERSONALES.includes(e.campo))).toBe(false);
+  });
+});
+
 describe('cargarFilas: de contactos, solo la tarifa de quien la tiene', () => {
   const conTarifa = () => base.ordenadas('contactos').filter(f => f.tarifa !== null)
     .map(f => ({ persona_id: f.persona_id, tarifa: f.tarifa }));
@@ -458,5 +476,63 @@ describe('leerTablas (S47): la relectura de los cambios en vivo', () => {
     const enVuelo = base.pedidos.filter(p => p !== falla && p.salio < falla.respondio && p.termino > falla.respondio);
     expect(enVuelo.length).toBeGreaterThan(0);
     expect(enVuelo.every(p => p.abortado)).toBe(true);
+  });
+});
+
+// S113 (CAR-4a): con mala señal la carga se rendía a los 15 s aunque los datos vinieran llegando ("El Radar no está
+// respondiendo" con la carga casi lista). El tope pasa a ser 15 s SIN AVANZAR: se reinicia cada vez que termina un
+// pedido de la carga. Con reloj falso: los pedidos de verdad (con su tope de 20 s cada uno) y la base de mentira, en
+// segundos simulados.
+describe('S113 (CAR-4a): la carga solo se rinde tras 15 s sin avanzar', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  // Una tabla por pedido (todas chicas) salvo personas y cuentas (3 páginas): así cada pedido termina cuando dice
+  // `cuando`, en segundos desde el arranque.
+  const CHICAS = Object.fromEntries(Object.keys(TAMANOS).map(t => [t, 3]));
+  const conReloj = async (b, cargar) => {
+    vi.useFakeTimers();
+    const { cargarFilas } = await cargarModulo(b);
+    const r = cargarFilas(cargar).then(f => ({ filas: f }), e => ({ e }));
+    await vi.advanceTimersByTimeAsync(60_000);
+    return r;
+  };
+
+  test('una carga cuyos pedidos terminan cada 5 s durante 30 s no da error', async () => {
+    const b = crearBase({ ...CHICAS, personas: 2500, cuentas: 2500 });
+    const otras = Object.keys(CHICAS).filter(t => !['personas', 'cuentas'].includes(t));
+    // las chicas terminan a los 5, 10 y 15 s; personas: la primera a los 15 s y las otras a los 20 y 25 s;
+    // cuentas: la primera a los 15 s y las otras dos a los 30 s (ningún pedido pasa de 15 s: el tope de cada uno es 20)
+    b.latencia = p => {
+      if (p.tabla === 'personas') return p.desde === 0 ? 15_000 : p.desde < 1500 ? 5_000 : 10_000;
+      if (p.tabla === 'cuentas') return 15_000;
+      return 5_000 * (1 + (otras.indexOf(p.tabla) % 3));
+    };
+    const { filas, e } = await conReloj(b, { despachos: true });
+    expect(e).toBeUndefined();
+    expect(filas.personas).toHaveLength(2500);
+    expect(filas.cuentas).toHaveLength(2500);
+    expect(b.pedidos.some(p => p.abortado)).toBe(false);
+  });
+
+  test('una carga que no termina ningún pedido en 15 s se rinde con el error de tiempo, sin cambiar el mensaje', async () => {
+    const b = crearBase(CHICAS);
+    b.latencia = () => 16_000;
+    const { e } = await conReloj(b);
+    expect(e).toMatchObject({ name: 'ErrorCarga', tipo: 'tiempo', message: 'La base tardó más de 15 segundos en responder.' });
+    expect(b.pedidos.every(p => p.abortado)).toBe(true);
+  });
+
+  test('avanza y después se queda quieta: se rinde 15 s después del último pedido que terminó', async () => {
+    const b = crearBase({ ...CHICAS, personas: 2500 });
+    // todo termina a los 5 s salvo las dos últimas páginas de personas, que no contestan nunca (antes del tope de 20 s)
+    b.latencia = p => (p.tabla === 'personas' && p.desde > 0 ? 19_000 : 5_000);
+    vi.useFakeTimers();
+    const { cargarFilas } = await cargarModulo(b);
+    let fin = null;
+    const r = cargarFilas().then(() => null, x => x).finally(() => { fin = Date.now(); });
+    const t0 = Date.now();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await r).toMatchObject({ tipo: 'tiempo' });
+    expect(fin - t0).toBeGreaterThanOrEqual(20_000);
+    expect(fin - t0).toBeLessThan(20_000 + 1000);
   });
 });

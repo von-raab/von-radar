@@ -66,6 +66,22 @@ export const borrarPlan = async ids => {
 };
 
 /**
+ * S111 (BUG-1): el Deshacer de "Armar las piezas comprometidas" y "Agregar pieza". La RPC `quitar_piezas_creadas`
+ * quita solo las que siguen como se crearon (pendientes, sin borrador, sin comentarios, sin publicación) y devuelve,
+ * por cada id, `motivo`: null si salió; si no, por qué se queda (publicada, revision, comentarios, borrador) o
+ * `no_esta` (ya no estaba). Las que salieron (o ya no estaban) salen también de memoria.
+ * @param {readonly number[]} ids las que creó la acción
+ * @returns {Promise<{id: number, motivo: string | null}[]>}
+ */
+export const quitarCreadas = async ids => {
+  if (!ids.length) return [];
+  const r = await pedir(supabase.rpc('quitar_piezas_creadas', { p_ids: [...ids] }));
+  const lista = Array.isArray(r) ? r : [];
+  quitarFilas('piezas_plan', lista.filter(x => x.motivo == null || x.motivo === 'no_esta').map(x => x.id));
+  return lista;
+};
+
+/**
  * S103 (C1): el Deshacer de borrarPlan. Devuelve las piezas desde la papelera de la base, con su mismo id, estado,
  * borrador, revisión y comentarios (solo quien las quitó, dentro de 24 h). Devuelve las filas como quedaron.
  * @param {readonly number[]} papelera

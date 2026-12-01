@@ -78,7 +78,8 @@ Una misma cuenta (red + usuario) no puede ser de dos personas distintas: la carg
 
 Datos personales: van a `contactos`, que solo lee el equipo (RLS). Un contacto vacío no crea fila.
 `rut`, `telefono`, `direccion`, `email` (texto) y `tarifa` (número, pesos) tienen columna; el resto (`origen`, `nicho`,
-`comuna`, `pais`, `website`, `rut_ok`, `estado`…) va a `contactos.extra`.
+`comuna`, `pais`, `website`, `rut_ok`, `estado`…) va a `contactos.extra`. Una de esas cinco columnas vacía (o que no
+viene) no borra lo que ya está en la base: reimportar la deja como estaba (BUG-3, S110).
 
 ### `personas[].hist[]`: lo que hizo en cada campaña
 

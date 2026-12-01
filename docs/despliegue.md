@@ -106,6 +106,10 @@ En el dashboard del proyecto `von-radar` → **Authentication → URL Configurat
   comodines**: `https://von-radar-*-vonraab.vercel.app/**` se borra (S70). Cualquiera puede crear en Vercel un proyecto
   cuyo host calce con el comodín y recibir ahí los enlaces de Auth. Los correos de S80 (la invitación y **Enviar
   enlace**) arman su enlace con el **Site URL**, no con las Redirect URLs, así que los previews no lo necesitan.
+  **SEG-2 (auditoría 2026-12-01):** con el comodín, alguien pide un Magic Link para un correo del equipo con
+  `redirect_to` a su dominio y se queda con la sesión si la persona hace clic. Confírmalo en el panel: la lista tiene
+  que quedar sin ningún `*` salvo el `/**` final del Radar. La plantilla propia del Magic Link (paso 7) no trae enlace,
+  pero el comodín se borra igual.
 - [ ] Borra las demás, incluida `http://localhost:5173/**` si la agregaste: en local se usa el Supabase local.
 - [ ] **S80: el Site URL sin barra al final** y con la dirección real del Radar (el dominio propio, si lo hay). Los
   correos para crear la contraseña arman su enlace con él (`<Site URL>/crear-clave?…`): si está mal, el enlace del
@@ -288,7 +292,8 @@ la alternativa **Sin correo: definir una contraseña ahora**.
 scripts/configurar-correo-produccion.sh --remitente <casilla>` muestra lo que cambiaría, y con `--aplicar` lo aplica
 por la Management API, guarda una copia sin secretos para volver atrás (`--restaurar`) y verifica campo por campo. Pide
 un token de Supabase con Auth Config y Project Settings en lectura y escritura, y la contraseña de aplicación sin
-mostrarla. Paso a paso: `docs/salida-v4.md`, paso 11.
+mostrarla. Paso a paso: `docs/salida-v4.md`, paso 11; desde la v5 sube también la plantilla del Magic Link
+(`docs/salida-v5.md`).
 
 **b. Supabase → Authentication → Emails → SMTP Settings:**
 
@@ -306,8 +311,13 @@ mano:
 |---|---|---|
 | **Invite user** | `Crea tu contraseña del Radar Von Raab` | `supabase/templates/invitacion.html` |
 | **Reset password** | `Tu enlace para crear una contraseña nueva del Radar Von Raab` | `supabase/templates/recuperacion.html` |
+| **Magic Link** (SEG-2) | `Para entrar al Radar Von Raab, pídele un enlace a un admin` | `supabase/templates/enlace-magico.html` |
 
-- [ ] Pegadas las dos, sin tocar las llaves dobles (`{{ .SiteURL }}`, `{{ .TokenHash }}`, `{{ .Email }}`): son
+- [ ] **Magic Link (SEG-2):** el Radar no entra con enlaces por correo. Su plantilla propia **no trae enlace ni
+  código** (solo `{{ .Email }}`): dice "Para entrar al Radar, pídele a un admin que te mande un enlace". Con la de
+  Supabase (`{{ .ConfirmationURL }}`), alguien que pide uno para un correo del equipo con un `redirect_to` que Auth
+  acepte se quedaría con la sesión. El script de b, c y d la sube desde `docs/salida-v5.md`.
+- [ ] Pegadas las dos de crear contraseña, sin tocar las llaves dobles (`{{ .SiteURL }}`, `{{ .TokenHash }}`, `{{ .Email }}`): son
   variables de Auth. El enlace tiene que quedar `{{ .SiteURL }}/crear-clave?token_hash={{ .TokenHash }}&type=invite`
   (o `recovery`), **no** `{{ .ConfirmationURL }}`: así abre la página del Radar, que verifica el enlace recién cuando la
   persona aprieta el botón (un antivirus o el visor del correo que lo abre no lo gasta).

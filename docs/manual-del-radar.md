@@ -105,7 +105,7 @@ sombra en el borde derecho avisa que hay más columnas.
 | "Pasaron 30 días: vuelve a entrar." | La sesión que mantenías en ese aparato cumplió sus días | Vuelve a entrar |
 | "No pudimos conectar con el servidor…" | Tu aparato está sin internet | Revisa tu conexión y vuelve a intentar |
 | "El Radar no está respondiendo…" | Tienes internet, pero la base no contesta (puede estar en pausa). Puede tardar unos 20 s en aparecer | Toca **Reintentar** en un rato (tu sesión sigue guardada); si sigue, avísale a un admin (runbook §4) |
-| "La base tardó más de 15 segundos en responder." | La base responde, pero muy lenta | Toca **Reintentar**; si a todos les pasa, avísale a un admin |
+| "La base tardó más de 15 segundos en responder." | La carga pasó 15 segundos sin recibir nada (mientras los datos vayan llegando, aunque sea lento, sigue esperando) | Toca **Reintentar**; si a todos les pasa, avísale a un admin |
 | "No pudimos revisar tu acceso…" | La base contestó con un error al revisar tu cuenta | Toca **Reintentar**; si sigue, avísale a un admin |
 | "No pudimos conectar con la base. Revisa tu conexión." | Tu aparato está sin internet | Conéctate y toca **Reintentar** |
 | "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
@@ -271,9 +271,14 @@ y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con **Tu
 base no contesta, a los 20 segundos deja de decir **Guardando…** y dice **Sin conexión: no se guardó … Vuelve a
 intentarlo**; lo siguiente que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Cuando vuelve
 internet, si algo quedó sin guardar dice **Sin guardar: … Vuelve a intentarlo** (nunca **Guardado** sin haberlo
-guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que no se guardó es una propuesta de
-Scouting, el aviso dice **Toca Reintentar** y al lado aparece el botón **Reintentar**, que la vuelve a guardar. Cuando
-lo que falló se guarda bien, vuelve a decir **Guardado**. Si cierras o recargas la pestaña mientras algo se está
+guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que no se guardó se puede reintentar desde
+ahí (una propuesta de Scouting, un favorito…), el aviso dice **Aprieta Reintentar** (en el celular, **Toca
+Reintentar**) y al lado aparece el botón **Reintentar**, que lo vuelve a guardar. Cuando lo que falló se guarda bien,
+vuelve a decir **Guardado**. **Lo que no se guardó también aparece en una franja arriba de la pantalla**, con el mismo
+texto y el mismo botón: así lo ves aunque el pie de la barra lateral quede fuera de la pantalla o tengas una ficha
+abierta (en la tablet y el celular, la franja de arriba sale cuando hay una ficha o una ventana abierta encima; si no,
+el aviso ya está en la barra de arriba). La **✕** de la franja solo la esconde: el aviso sigue en la barra hasta que se
+guarde o lo cierres ahí; si otro guardado falla, la franja vuelve. Si cierras o recargas la pestaña mientras algo se está
 guardando **o mientras la barra dice que algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve
 a intentarlo. Si ya lo viste y no lo vas a guardar, aprieta **Cerrar**, al lado del aviso, para descartarlo (si hay más
 de uno, aparece el anterior). En la tablet y el celular, un aviso que hay que leer (lo que no se guardó o **Sin
@@ -404,6 +409,10 @@ apagada, la ficha se ve como siempre.
    **Borrar todo lo editado** vuelve a los datos originales de la carga: primero pregunta cuántas correcciones y
    cuáles ("¿Borrar las 3 correcciones del equipo sobre @ana?"), con **Borrar 3 correcciones** o **Cancelar**. Se
    puede deshacer: vuelven todas tal como estaban.
+   El **teléfono**, el **correo**, el **RUT** y la **dirección** no quedan como correcciones: se guardan directo en los
+   datos de contacto del creador (en el editor el campo queda vacío y **en la base:** muestra el valor nuevo). No se
+   marcan y **Borrar todo lo editado** no los toca; se deshacen con el **Deshacer** del aviso. El Historial dice qué
+   dato cambió, nunca el valor.
 3. Una plantilla con ediciones queda marcada; al pasar el cursor se ve qué campos se editaron.
 
 Solo un admin puede corregir el **usuario** de una red (para que la próxima carga de datos no lo duplique).
@@ -551,6 +560,10 @@ los 30 días; nunca más de 90).
 **Ver lo que respondió:** **Ver respuesta** muestra la dirección completa (con comuna y región), el celular, la
 referencia, la variante que eligió y, si la campaña lo pedía, "Aceptó no publicar sin aprobación de la marca".
 
+**Lo que deja el creador es para esa campaña:** la dirección y el celular del formulario quedan en sus respuestas de
+esa campaña (**Ver respuesta** y **Descargar envíos**) y no pasan a su ficha, porque el creador acepta usarlos "solo
+para enviarme el producto de esta campaña". Para otra campaña, mándale otro formulario. Las respuestas no se borran.
+
 **Descargar envíos:** en la vista de la campaña, **Descargar envíos** baja un Excel con una fila por creador que
 aceptó (su última respuesta): creador, nombre, dirección, comuna, región, celular, variante y referencia. Nunca el RUT
 ni el correo. **Trae direcciones y teléfonos: compártelo solo con el courier** y bórralo cuando ya no sirva. Si nadie
@@ -650,13 +663,16 @@ las respuestas del formulario ni sus enlaces.
 1. La primera vez, aprieta **Armar las piezas comprometidas**. El Radar muestra lo que va a crear desde lo que pediste
    al invitar a cada creador (por ejemplo, 2 Reel y 1 Story), con las fechas repartidas dentro del período de la
    campaña. Quien no aceptó no entra. Aprieta **Crear N piezas** (o **Cancelar**). Sale "Piezas comprometidas
-   creadas: N" con **Deshacer**, que las quita todas de una vez.
+   creadas: N" con **Deshacer**, que las quita de una vez. Las que ya tienen trabajo se quedan (aprobadas o en
+   revisión, con comentarios, con borrador o publicadas) y el aviso dice cuántas y por qué: "Se quitaron 2. Quedan 3
+   piezas: 1 publicada, 1 aprobada o en revisión y 1 con comentarios."
 2. Cada creador muestra sus piezas: formato, red, **fecha** y estado. Cambia la fecha en la misma fila (sale "Fecha
    cambiada" con **Deshacer**). El estado se lee en palabras: **Pendiente**, **Vence hoy**, **Vencida hace N días**
    (en rojo) o **Publicada** (con el link de la publicación).
 3. **Agregar pieza** (por creador) suma una más: elige formato, red y fecha y aprieta **Agregar la pieza**.
-   **Quitar** la saca. Las dos traen **Deshacer**: el de **Quitar** la devuelve tal como estaba (su estado, el link
-   del borrador, quién la revisó y todos sus comentarios, también los del cliente), si deshaces dentro de 24 horas.
+   **Quitar** la saca. Las dos traen **Deshacer**: el de **Agregar pieza** no la quita si ya tiene trabajo (lo
+   dice), y el de **Quitar** la devuelve tal como estaba (su estado, el link del borrador, quién la revisó y todos sus
+   comentarios, también los del cliente), si deshaces dentro de 24 horas y su creador sigue en la campaña.
 4. Para correr varias fechas a la vez, marca la casilla de cada pieza (con **Shift** marcas todas las que están entre
    dos), escribe cuántos días en **Mover las fechas** (un número negativo las adelanta) y aprieta **Mover fechas**.
    Sale "Fechas movidas: N piezas" con un solo **Deshacer**. **Quitar la selección** (o Esc) la limpia.
@@ -905,7 +921,8 @@ Hay cuatro enlaces que se mandan afuera de la agencia. Todos se abren sin entrar
   (hasta 1.000 caracteres) y no se manda vacío: dice "Escribe qué hay que cambiar para pedir cambios.". Cada decisión
   se guarda al tiro y la tarjeta dice "Guardando…", "Guardado", "No se guardó · Reintentar" o "Vas muy rápido: espera
   un momento" (más de 60 decisiones en un minuto). Si el equipo movió la pieza mientras el cliente la miraba, la
-  tarjeta se pone al día y lo dice. Si la campaña se archiva, el enlace dice "Esta revisión ya no está disponible".
+  tarjeta se pone al día y lo dice. Si le cambió el link del borrador, la decisión no se guarda: la tarjeta trae el
+  link nuevo y dice "El borrador cambió mientras lo mirabas. Revisa el nuevo antes de decidir." Si la campaña se archiva, el enlace dice "Esta revisión ya no está disponible".
 
 Si un cliente dice que el enlace no abre, ver runbook §8.
 
@@ -927,8 +944,9 @@ Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo q
 **El indicador de guardado** (arriba): **Guardando…** mientras sube, **Guardado** cuando la base lo aceptó, **Sin
 conexión** si se cortó internet, **Sin guardar: …** si al volver la conexión algo quedó sin guardar (vuelve a hacerlo;
 la propuesta de Scouting se guarda sola) y "No se guardó …" con el motivo si la base lo rechazó. Con una propuesta de
-Scouting dice **Toca Reintentar**, y el botón **Reintentar** de al lado la vuelve a guardar (**Cerrar** descarta un aviso
-que no se puede reintentar ahí). Cerrar la pestaña con algo guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
+Scouting (o un favorito) dice **Aprieta Reintentar** (en el celular, **Toca Reintentar**), y el botón **Reintentar** de
+al lado la vuelve a guardar (**Cerrar** descarta un aviso que no se puede reintentar ahí). Lo que no se guardó se ve
+también en una franja arriba de la pantalla, con el mismo botón; su **✕** solo la esconde. Cerrar la pestaña con algo guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
 
 **Quién ve qué:**
 

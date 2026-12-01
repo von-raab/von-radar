@@ -2,7 +2,9 @@
 // borra "Borrar todo lo editado" (con su confirmación) y la verificación antes de deshacer (si otro las editó
 // después, no se pisa). Todo inventado.
 import { describe, test, expect } from 'vitest';
-import { filasEdicion, correccionesDe, vigentesDe, cambiadosDesde, textoBorrarCorrecciones } from './ediciones.js';
+import { filasEdicion, correccionesDe, vigentesDe, cambiadosDesde, textoBorrarCorrecciones, separarContacto,
+  CAMPOS_DE_CONTACTO } from './ediciones.js';
+import { CAMPOS_PERSONALES } from './cache.js';
 
 describe('filasEdicion: una fila por campo que cambió (null = volver a lo de la base)', () => {
   test('lo nuevo, lo que cambió y lo que se vació', () => {
@@ -78,5 +80,25 @@ describe('textoBorrarCorrecciones: la confirmación de "Borrar todo lo editado"'
   });
   test('dos, con "y"', () => {
     expect(textoBorrarCorrecciones(['Email', 'RUT'], 'ana').detalle).toBe('Email y RUT vuelven a lo que trae la base. Puedes deshacerlo.');
+  });
+});
+
+describe('SEG-1: separarContacto, lo del editor que va a contactos y lo que va a ediciones', () => {
+  test('RUT, teléfono, correo y dirección van a contactos; lo demás, a ediciones', () => {
+    expect(separarContacto({ telefono: 'tel-nuevo', rut: 'rut-nuevo', comuna: 'Costa', tarifa: '150000' }, {}))
+      .toEqual({ contacto: { telefono: 'tel-nuevo', rut: 'rut-nuevo' }, resto: { comuna: 'Costa', tarifa: '150000' } });
+    expect(CAMPOS_DE_CONTACTO).toEqual(['rut', 'telefono', 'email', 'direccion']);
+  });
+  test('lo que ya es igual a lo de la base no se manda', () => {
+    expect(separarContacto({ telefono: 'tel-base', email: 'otro' }, { telefono: 'tel-base', email: 'uno' }).contacto)
+      .toEqual({ email: 'otro' });
+  });
+  test('sin la fila de la base (no se pudo leer), se manda igual', () => {
+    expect(separarContacto({ telefono: 'tel-nuevo' }, null).contacto).toEqual({ telefono: 'tel-nuevo' });
+  });
+  test('nada sensible queda para ediciones (tampoco la foto vieja ni otro campo de contacto)', () => {
+    const { resto } = separarContacto({ foto: 'data:image/png;base64,AA', agente: 'x', nom: 'Ana', direccion: 'y' }, {});
+    expect(resto).toEqual({ nom: 'Ana' });
+    expect(Object.keys(resto).some(k => CAMPOS_PERSONALES.includes(k))).toBe(false);
   });
 });

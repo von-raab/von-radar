@@ -5,7 +5,8 @@
 //               no acepta (cuentas_red_valida: la base la rechazaría a mitad de la carga, con las personas ya escritas).
 //   · avisos    lo que se carga igual pero probablemente está mal escrito: un ER de 100 % o más (el ER va en fracción:
 //               un 4 se lee como 400 %), 0 seguidores, números escritos como texto ("15.000" se carga vacío, o como 0
-//               en seguidores) y fechas raras (se cargan vacías). No bloquean: en producción hay ER sobre 1 de verdad.
+//               en seguidores) y fechas raras, también las que no existen como 2026-02-30 (se cargan vacías: BUG-8,
+//               mapeo.js). No bloquean: en producción hay ER sobre 1 de verdad.
 //
 // Función pura: solo cuenta. Ni los bloqueos ni los avisos citan datos (CLAUDE.md, "Datos personales").
 // El formato completo está en docs/formato-json.md.
@@ -18,8 +19,12 @@ export const REDES = Object.freeze(Object.keys(RED));
 const vacio = v => v === undefined || v === null || String(v).trim() === '';
 /** Un número escrito como texto: "15.000", "4,5", "12000". Un texto que no parece número no cuenta. */
 const numeroTexto = v => typeof v === 'string' && /^\s*[-+]?[\d.,\s]*\d[\d.,\s]*%?\s*$/.test(v);
-/** Una fecha presente que no es AAAA-MM-DD (con o sin hora) o que no existe en el calendario. */
-const fechaRara = v => {
+/**
+ * Una fecha presente que no es AAAA-MM-DD (con o sin hora) o que no existe en el calendario (2026-02-30). La usa
+ * también mapeo.js (BUG-8): una fecha rara se carga vacía, nunca llega a la base.
+ * @param {unknown} v @returns {boolean}
+ */
+export const fechaRara = v => {
   if (vacio(v)) return false;
   const m = typeof v === 'string' && /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(v);
   if (!m) return true;

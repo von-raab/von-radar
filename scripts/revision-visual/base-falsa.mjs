@@ -193,7 +193,7 @@ export const RPC = {
   cambiar_estado_pieza: escribe, volver_estado_pieza: escribe, crear_enlace_publico: escribe, renovar_enlace: escribe,
   cambiar_personalidad: escribe, cambiar_personalidad_lote: escribe, guardar_estado_creador: escribe, quitar_de_campana: escribe,
   quitar_agregados: escribe, guardar_estado_creadores: escribe, asignar_creadores: escribe, quitar_piezas_plan: escribe,
-  restaurar_piezas_plan: escribe,
+  restaurar_piezas_plan: escribe, quitar_piezas_creadas: escribe, guardar_contacto: escribe,
   enviar_formulario: escribe, responder_lista: escribe, confirmar_lista: escribe, revisar_pieza: escribe,
 };
 

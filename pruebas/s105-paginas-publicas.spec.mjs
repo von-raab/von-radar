@@ -9,7 +9,7 @@
 //   * P6: el borde de los campos llega a 3:1 (--p-control-borde) y la opción elegida lleva un anillo de 2 px.
 //   * P10: la comuna dice cuántas calzan ("1 comuna") en su role="status".
 // Todo sintético: campañas con nombre único por corrida que se borran al final (enlaces y respuestas caen en cascada) y
-// los contactos que el formulario completa vuelven a como estaban.
+// el contacto del creador vuelve a como estaba (desde S110 el formulario no lo toca: es la red de seguridad).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, q, vigilarErrores, crearCampanaEnB, SUF } from './radar.mjs';
 import { leerBase, borrarCampana, fotoContacto, restaurarContacto } from './sesiones.mjs';

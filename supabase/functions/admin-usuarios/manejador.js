@@ -246,10 +246,16 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
         const m = await objetivo();
         if (m.user_id === usuario.id) falla(400, 'No puedes eliminar tu propia cuenta. Pídeselo a otro admin.');
         await quedaOtroAdmin(m);
+        const eraAdmin = m.rol === 'admin';
         // A un admin primero se le quita el rol: si la base lo frena (era el último), no se borró nada.
-        if (m.rol === 'admin') sinError(await repo.cambiarRol(m.email, 'equipo'), 'No se pudo eliminar. Vuelve a intentar.');
-        // Primero la cuenta (si falla, no cambió nada más); después la fila de miembros.
-        if (m.user_id) sinError(await repo.borrarCuenta(m.user_id), 'No se pudo eliminar la cuenta. Vuelve a intentar.');
+        if (eraAdmin) sinError(await repo.cambiarRol(m.email, 'equipo'), 'No se pudo eliminar. Vuelve a intentar.');
+        // Primero la cuenta; después la fila de miembros. BUG-10: si Auth no la borra (caído), un admin recupera su
+        // rol, para que no quede una cuenta a medio borrar con otro rol.
+        if (m.user_id) {
+          const r = await Promise.resolve(repo.borrarCuenta(m.user_id)).catch(() => ({ error: {} }));
+          if (r?.error && eraAdmin) await Promise.resolve(repo.cambiarRol(m.email, 'admin')).catch(() => null);
+          sinError(r, 'No se pudo eliminar la cuenta. Vuelve a intentar.');
+        }
         sinError(await repo.borrarMiembro(m.email), 'Se borró la cuenta, pero no su fila de miembros. Vuelve a intentar.');
         await registrar({ usuario: usuarioDeEmail(m.email) });
         return responder(200, { ok: true });

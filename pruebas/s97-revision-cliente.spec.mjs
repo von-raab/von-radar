@@ -141,10 +141,13 @@ test('97.3 · revisar_pieza: solo una pieza por revisar de la campaña del enlac
   const otra = await campanaPorRevisar();
   try {
     const { token } = await (await rpc('crear_enlace_publico', { p_tipo: 'revision', p_campana_id: una.id }, { rol: 'equipo' })).json();
-    const mensaje = async cuerpo => (await (await rpc('revisar_pieza', { p_token: token, ...cuerpo })).json())?.message;
+    // S111: revisar_pieza recibe el link del borrador que vio el cliente (p_borrador)
+    const visto = 'https://example.com/s97/borrador-1';
+    const mensaje = async cuerpo => (await (await rpc('revisar_pieza', { p_token: token, p_borrador: visto, ...cuerpo })).json())?.message;
     expect(await mensaje({ p_pieza: otra.a, p_decision: 'aprobada', p_comentario: null })).toBe('pieza_ajena');
     expect(await mensaje({ p_pieza: una.a, p_decision: 'cambios', p_comentario: '  ' })).toBe('falta_comentario');
-    expect((await rpc('revisar_pieza', { p_token: token, p_pieza: una.a, p_decision: 'aprobada', p_comentario: null })).status).toBe(200);
+    expect((await rpc('revisar_pieza', { p_token: token, p_pieza: una.a, p_decision: 'aprobada', p_borrador: visto,
+      p_comentario: null })).status).toBe(200);
     expect(await mensaje({ p_pieza: una.a, p_decision: 'aprobada', p_comentario: null })).toBe('pieza_no_por_revisar');
     expect((await leerBase(`piezas_plan?select=estado&id=eq.${otra.a}`))[0].estado).toBe('por_revisar');
   } finally {

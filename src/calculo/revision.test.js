@@ -59,6 +59,8 @@ describe('S97 · la revisión del cliente (lo puro)', () => {
     expect(textoErrorRevision('demasiadas_respuestas')).toBe('Vas muy rápido: espera un momento');
     expect(textoErrorRevision('pieza_no_por_revisar')).toMatch(/cambió/);
     expect(textoErrorRevision('pieza_ajena')).toMatch(/ya no está/);
+    // S111 (BUG-2): el equipo cambió el link con la página abierta
+    expect(textoErrorRevision('borrador_cambio')).toBe('El borrador cambió mientras lo mirabas. Revisa el nuevo antes de decidir.');
     expect(textoErrorRevision('falta_comentario')).toMatch(/Escribe/);
     expect(textoErrorRevision(null)).toBe('No se guardó');
     expect(textoErrorRevision('cualquier_cosa')).toBe('No se guardó');

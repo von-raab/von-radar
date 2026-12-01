@@ -12,6 +12,9 @@ describe('fechaDeDatos: de cuándo son los datos del archivo', () => {
     expect(fechaDeDatos({ generado: 'ayer' }, new Date('2026-11-19T12:00:00Z'))).toBe('2026-11-19');
     expect(fechaDeDatos(undefined, new Date('2026-11-19T12:00:00Z'))).toBe('2026-11-19');
   });
+  test('BUG-8: un meta.generado que no existe (2026-02-30) no llega a la base: vale el día de la carga', () => {
+    expect(fechaDeDatos({ generado: '2026-02-30' }, new Date('2026-11-19T12:00:00Z'))).toBe('2026-11-19');
+  });
 });
 
 describe('respetarSeguidores', () => {

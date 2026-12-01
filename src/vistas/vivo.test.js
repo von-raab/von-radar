@@ -91,6 +91,25 @@ describe('lo propio hecho en otra pestaña u otro aparato (bug #8)', () => {
     vi.stubGlobal('document', { activeElement: null, body: {}, addEventListener: () => {} });
     h.campanaVista = null;
   });
+  it('lo de otra persona en la propuesta abierta, con una versión que no tiene, pide "Actualizar"', async () => {
+    h.abierta = { id: 5, version: 1 };
+    h.oyentes.alCambio(update('propuestas', propuesta(2, { brief: { cli: 'Otro cliente' }, updated_by: 'u-otra' })));
+    await esperar();
+    expect(h.avisos.map(a => a.t)).toEqual([V.TXT_PISADA]);
+    expect(V.vivoPendiente()).toBe(true);
+    h.avisos[0].o.alCerrar();
+  });
+  it('lo de otra persona que la propuesta abierta ya tiene (su alta que llega tarde) no pide "Actualizar"', async () => {
+    // E2E de S47: el admin crea la propuesta, asigna al equipo y el equipo la abre (con la versión 1, releída al
+    // asignarlo). El INSERT llega por el canal después: no trae nada nuevo y no es una pisada; se avisa como siempre.
+    h.abierta = { id: 5, version: 1 };
+    h.oyentes.alCambio({ tabla: 'propuestas', tipo: 'INSERT', nueva: propuesta(1, { owner: 'u-otra', updated_by: 'u-otra' }),
+      vieja: null });
+    await esperar();
+    expect(V.vivoPendiente()).toBe(false);
+    expect(h.avisos.map(a => a.t)).not.toContain(V.TXT_PISADA);
+    expect(h.avisos.every(a => !a.o?.accion)).toBe(true);
+  });
   it('lo de otra persona sigue avisando con su nombre', async () => {
     h.oyentes.alCambio(update('campanas', campana(2, { updated_by: 'u-otra' })));
     await esperar();

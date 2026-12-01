@@ -36,7 +36,7 @@ La forma de la base para el typecheck (`tipos-de-la-base.js`, generado): [reglas
   (`config.js`): status 0 sin código de Postgres, un `TypeError` o `AbortError`, y los textos "Failed to fetch",
   "NetworkError", "Load failed" (Safari) y "network connection was lost".
 
-- La señal del pedido (la carga de 15 s) aborta la propia con un listener, sin `AbortSignal.any`.
+- La señal del pedido (la carga, con sus 15 s sin avanzar) aborta la propia con un listener, sin `AbortSignal.any`.
 - **Ojo en los E2E con `page.clock`:** es un setTimeout de la página; adelantar más de 20 s con un pedido en vuelo lo
   corta.
 - Tests: `datos/cliente.test.js` y, con el supabase-js real, `datos/topes.test.js`.
@@ -55,7 +55,11 @@ La forma de la base para el typecheck (`tipos-de-la-base.js`, generado): [reglas
 
 ## La carga (`datos/cargar.js`)
 
-- Todas las tablas paginadas, todo o nada, con un tope de 15 s.
+- Todas las tablas paginadas, todo o nada, con un tope de **15 s sin avanzar** (S113, CAR-4a; `CARGA_TIMEOUT_MS`): el
+  reloj se reinicia cada vez que termina un pedido de la carga (el mismo momento en que avisa `alProgreso`). Antes eran
+  15 s para la carga entera y, con mala señal, se rendía casi lista. Sin tope total: cada pedido trae el suyo de 20 s
+  (`TOPE_CORTO_MS`). El mensaje no cambió ("La base tardó más de 15 segundos en responder."). Test con reloj falso en
+  `datos/cargar.test.js`.
 - **Las páginas de cada tabla van en paralelo:** la primera trae el total (count=exact) y las demás salen juntas, de a 6
   por tabla (`PAGINAS_A_LA_VEZ`). Con 6.504 filas son 2 idas y vueltas a Supabase en vez de 7.
 - Cada página después de la primera empieza en la última fila de la anterior y tiene que empezar justo con ella
@@ -68,6 +72,9 @@ La forma de la base para el typecheck (`tipos-de-la-base.js`, generado): [reglas
 - **`despachos` solo con `cargarFilas({despachos: true})`** (sin eso no se pide y llega vacía). Lo decide `arranque.js`
   con `cargaDespachos` de `calculo/permisos.js`: solo un admin. **Nunca con `telefono`** (no se muestra en ninguna
   parte; el RUT sí, por `rut_malos`). `despachos.fecha` sí va (Mi día).
+- **`ediciones` sin los campos sensibles** (S112, SEG-1): `campo=not.in.(CAMPOS_PERSONALES)`. La base ya los rechaza
+  (check `ediciones_sin_contacto`); el filtro es por si quedara alguna fila de antes. Lo demás de `ediciones` baja
+  entero (el historial; la vigente de cada campo es la última).
 - Tablas opcionales (si no existen llegan vacías, `faltaLaTabla`): `responsables`, `piezas_plan`, `recordatorios`,
   `favoritos`, `avisos`. Qué tabla queda en `T`: `T.responsables`, `T.plan`, `T.recordatorios`, `T.favoritos`,
   `T.avisos`.
@@ -96,6 +103,11 @@ La forma de la base para el typecheck (`tipos-de-la-base.js`, generado): [reglas
 - Auditoría y Kal.AI ("¿Qué me falta para poder despachar?") cuentan teléfono, RUT y dirección con `contarConDato`
   (HEAD, count=exact, sin filas; lo editado por el equipo se suma una vez con `editadosCon` de `calculo/contacto.js`).
 - El alta pide de vuelta la fila completa y la deja leída. La búsqueda de invitados no mira `nombre_ficha`.
+- **El editor corrige RUT, teléfono, correo y dirección en `contactos`** (S112, SEG-1), con `guardarContacto` de
+  `datos/trabajo.js` (en `trabajo-creadores.js`, junto a `guardarEdiciones`; RPC `guardar_contacto`): devuelve la fila
+  (queda leída, `anotarContactos`) y lo de antes, para Deshacer. Nunca como fila de `ediciones`. Detalle en
+  [creadores-y-scouting.md](creadores-y-scouting.md), "El alta y el editor"; quién puede, en
+  [permisos-y-roles.md](permisos-y-roles.md).
 - No hay cambios en vivo de `contactos`: cada apertura de la ficha relee la fila.
 - Despacho (`vistas/mas/despacho.js`) lee `M.despachos` al pintar y rearma sus filtros si cambiaron: un admin que
   abre con la copia local los recibe con la carga de fondo.
@@ -111,9 +123,10 @@ La forma de la base para el typecheck (`tipos-de-la-base.js`, generado): [reglas
 
 - La copia de la última carga en IndexedDB nativo: `leerCopia`, `guardarCopia`, `descartarCopia`, `borrarCopia`, sin
   lanzar nunca.
-- La arma y la revisa `calculo/cache.js`: sin `contactos`, `despachos` ni ediciones de RUT, teléfono, dirección o
-  correo, con `user_id` y versión de esquema (`ESQUEMA_COPIA`), de menos de 7 días. Una copia con otro `ESQUEMA_COPIA`
-  se descarta.
+- La arma y la revisa `calculo/cache.js`: sin `contactos`, `despachos` ni ediciones de `CAMPOS_PERSONALES` (RUT,
+  teléfono, dirección, correo, envío, agente y la foto vieja; la misma lista que `private.campos_sensibles()` de la
+  base, y `cache.test.js` las compara), con `user_id` y versión de esquema (`ESQUEMA_COPIA`), de menos de 7 días.
+  Una copia con otro `ESQUEMA_COPIA` se descarta.
 - Sin `avisos` (`TABLAS_FUERA`).
 - `arranque.js` abre con ella (sin marcar nada de contactos: la ficha pide la fila de la persona al abrirse, haya copia
   o no), carga detrás con `cargarFilas` y se la pasa al Radar con `actualizarDatos` de `memoria.js`; `main.js` la toma

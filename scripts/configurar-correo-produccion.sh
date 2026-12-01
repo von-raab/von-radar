@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Salida de la v4 · Configura el correo de Supabase Auth en PRODUCCIÓN por la Management API (PATCH
-# /v1/projects/{ref}/config/auth): el SMTP de Google Workspace con la casilla remitente, las plantillas de invitación y
-# de recuperación del repo (supabase/templates/, asuntos de supabase/config.toml) y el enlace de 24 horas (86400 s).
+# /v1/projects/{ref}/config/auth): el SMTP de Google Workspace con la casilla remitente, las plantillas de invitación,
+# de recuperación y (SEG-2, v5) la del Magic Link sin enlace, del repo (supabase/templates/, asuntos de
+# supabase/config.toml), y el enlace de 24 horas (86400 s).
 # Es lo mismo que docs/despliegue.md, paso 7 (b, c y d), sin copiar y pegar en el panel. Se corre DESPUÉS de que Vercel
 # publique la v4: la plantilla de recuperación apunta a /crear-clave (docs/salida-v4.md).
 #

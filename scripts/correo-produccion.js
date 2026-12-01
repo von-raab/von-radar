@@ -35,7 +35,11 @@ export const CAMPOS = Object.freeze([
   'smtp_host', 'smtp_port', 'smtp_user', 'smtp_admin_email', 'smtp_sender_name', 'mailer_otp_exp',
   'mailer_subjects_invite', 'mailer_templates_invite_content',
   'mailer_subjects_recovery', 'mailer_templates_recovery_content',
+  // SEG-2: la del Magic Link, sin enlace ni código
+  'mailer_subjects_magic_link', 'mailer_templates_magic_link_content',
 ]);
+/** Los que una copia de antes de SEG-2 (la de la salida de la v4) no trae: se restaura sin ellos. */
+const NUEVOS_SEG2 = Object.freeze(['mailer_subjects_magic_link', 'mailer_templates_magic_link_content']);
 /** Se muestran para revisar a ojo y van en la copia, pero no se cambian. */
 export const INFORMATIVOS = Object.freeze(['site_url', 'smtp_max_frequency', 'rate_limit_email_sent', 'external_email_enabled']);
 const PLANTILLA = /^mailer_templates_/;
@@ -46,7 +50,7 @@ const CORREO = /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-
 /**
  * Las plantillas de Auth del repo: el asunto de supabase/config.toml y el HTML del archivo que nombra su content_path.
  * @param {string} raiz la carpeta del repo
- * @returns {{invite: {asunto: string, contenido: string}, recovery: {asunto: string, contenido: string}}}
+ * @returns {Record<'invite' | 'recovery' | 'magic_link', {asunto: string, contenido: string}>}
  */
 export const leerPlantillas = (raiz) => {
   const config = readFileSync(join(raiz, 'supabase', 'config.toml'), 'utf8');
@@ -57,7 +61,7 @@ export const leerPlantillas = (raiz) => {
     if (!asunto || !ruta) throw new Error(`supabase/config.toml no trae el asunto o la plantilla de ${tipo}`);
     return { asunto, contenido: readFileSync(join(raiz, ruta), 'utf8') };
   };
-  return { invite: una('invite'), recovery: una('recovery') };
+  return { invite: una('invite'), recovery: una('recovery'), magic_link: una('magic_link') };
 };
 
 /** @param {unknown} remitente @returns {string} el problema, o '' si sirve */
@@ -89,6 +93,8 @@ export const armarCampos = ({ remitente, puerto = '465', plantillas }) => {
     mailer_templates_invite_content: plantillas.invite.contenido,
     mailer_subjects_recovery: plantillas.recovery.asunto,
     mailer_templates_recovery_content: plantillas.recovery.contenido,
+    mailer_subjects_magic_link: plantillas.magic_link.asunto,
+    mailer_templates_magic_link_content: plantillas.magic_link.contenido,
   };
 };
 
@@ -181,7 +187,10 @@ export const camposDeCopia = (copia, ref) => {
   if (copia?.ref !== ref) throw new Error('La copia es de otro proyecto (su ref no es el de --ref). No se cambió nada.');
   const campos = copia.campos || {};
   const claves = Object.keys(campos).sort();
-  if (claves.join() !== [...CAMPOS].sort().join()) throw new Error('El archivo no es una copia de este script. No se cambió nada.');
+  const sinSeg2 = CAMPOS.filter((c) => !NUEVOS_SEG2.includes(c));
+  if (claves.join() !== [...CAMPOS].sort().join() && claves.join() !== [...sinSeg2].sort().join()) {
+    throw new Error('El archivo no es una copia de este script. No se cambió nada.');
+  }
   return { ...campos };
 };
 

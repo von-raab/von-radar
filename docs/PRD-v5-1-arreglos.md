@@ -272,7 +272,8 @@ bloquean **la salida a producción** en lo que a cada una le toca:
 1. **Respaldo (SB-02):** ¿lo sacas tú desde el Mac con la sección nueva del runbook antes de la salida de la v4?
 2. **Pausa (SB-03):** ¿plan Pro o ping externo? Mientras tanto, entrar al Radar al menos una vez por semana.
 3. **Consentimiento (SB-06):** ¿dejar de copiar a `contactos` (A) o cambiar el texto (B)? ¿Cuántos días después del
-   fin de la campaña se borran las respuestas del formulario (se propone 90)?
+   fin de la campaña se borran las respuestas del formulario (se propone 90)? **Decidido el 2026-12-01: A, y las
+   respuestas no se borran nunca. Hecho en S110.**
 4. **Contactos (SB-07):** ¿se deja como está?
 
 ## 12. Revisión final (2026-11-30): qué quedó resuelto
@@ -327,5 +328,5 @@ esto está en producción todavía: sale con `docs/salida-v5.md`.
 | P14 | Sí | S107: "comparar" dice el creador, los "Quitar" del dock dicen de quién son y el buscador tiene etiqueta |
 | SB-02 | No (decisión del dueño) | Sin respaldo real de producción. El runbook tiene "Respaldo sin GitHub Actions (desde el Mac)": falta que el dueño lo corra |
 | SB-03 | No (decisión del dueño) | Plan Pro o ping externo. Sin decidir |
-| SB-06 | No (decisión del dueño, urgente) | La Ley 21.719 rige desde el 2026-12-01: decidir A o B y el plazo de borrado antes de la salida de la v5 (S110) |
+| SB-06 | **Sí (S110, 2026-12-01)** | El dueño eligió A y que las respuestas no se borren nunca. Migración `formulario_sin_contactos`: `enviar_formulario` ya no copia a `contactos` (lo ya copiado no se toca); el despacho lee `respuestas_formulario`. pgTAP `42_formulario_sin_contactos` (PRD v5.2 §2.1) |
 | SB-07 | No (decisión del dueño) | Se deja como está salvo que el dueño pida el rastro |

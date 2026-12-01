@@ -112,6 +112,12 @@ y sesiones (S65)", "Usuarios del admin en B (S59)", "Correo de bienvenida (S80)"
   - si la cuenta tiene código (S76) lo pide **antes** de `updateUser({ password })`;
   - al final, `signOut({ scope: 'global' })`.
 - Estilos: `estilos/crear-clave.css` sobre los tokens de `publico.css`.
+- **El Magic Link no entra (S112, SEG-2).** El Radar no usa enlaces mágicos para entrar, pero Auth los manda si alguien
+  los pide (`/auth/v1/otp`). Su plantilla propia, `supabase/templates/enlace-magico.html`, **no trae enlace ni código**
+  (solo `{{ .Email }}`): "Para entrar al Radar, pídele a un admin que te mande un enlace". Con la de Supabase
+  (`{{ .ConfirmationURL }}`) y un comodín en las Redirect URLs, alguien se quedaría con la sesión de quien hace clic.
+  La referencia `config.toml` (`[auth.email.template.magic_link]`) y la sube `scripts/configurar-correo-produccion.sh`
+  con las otras dos ([despliegue.md](../despliegue.md), pasos 2 y 7). Test: `scripts/plantillas-correo.test.js`.
 
 ## Otros módulos de esta área
 

@@ -266,7 +266,9 @@ describe('estadoCamp', () => {
   it('H-bug 13: "hoy" es el de cada llamada: pasada la medianoche, la que terminó ayer ya es finalizada', () => {
     const c = { tipo: 'campana', hasta: '2026-11-09' };
     expect(E.estadoCamp(c)).toBe('activa');
-    vi.setSystemTime(new Date('2026-11-10T00:30:00'));
+    // las 00:30 en Chile (desde S108 "hoy" es el día de America/Santiago): con la hora local del runner (UTC), las
+    // 00:30 todavía eran el 9 en Chile y la campaña seguía activa
+    vi.setSystemTime(new Date('2026-11-10T00:30:00-03:00'));
     expect(E.estadoCamp(c)).toBe('fin');
   });
   it('2026-11-18: una campaña cerrada a mano es finalizada aunque su fecha de término no haya llegado', () => {

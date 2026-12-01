@@ -2,7 +2,7 @@
 // persona), aplicarEdit (lo pone encima de lo que trae la base y recalcula lo que depende de eso), los contactos a
 // pedido y volver una edición atrás ("Deshacer"). El formulario del editor está en editor.js.
 import { guardando } from '../../ui/guardado.js';
-import { guardarEdiciones, leerEdiciones } from '../../datos/trabajo.js';
+import { guardarEdiciones, leerEdiciones, guardarContacto } from '../../datos/trabajo.js';
 import { filasEdicion, vigentesDe, cambiadosDesde } from '../../calculo/ediciones.js';
 import { rutValido } from '../../calculo/rut.js';
 import { tramoDe, TIER } from '../../calculo/personas.js';
@@ -159,5 +159,19 @@ export const volverEdicion = async (id, de, a) => {
   const nuevo = { ...base };
   filas.forEach(f => { if (f.valor == null) delete nuevo[f.campo]; else nuevo[f.campo] = f.valor; });
   ponerEdicion(id, nuevo, r.valor);
+  return true;
+};
+// S112 (SEG-1): Deshacer una corrección de contacto la vuelve a lo de antes en `contactos`, mandando cómo la dejó el
+// guardado: si alguien la cambió después, la base no la pisa ({conflicto}) y "No se pudo deshacer" dice por qué.
+/** @param {string} id @param {{antes: Record<string, string | null>, despues: Record<string, string>}} cambio */
+export const volverContacto = async (id, { antes, despues }) => {
+  const u = PID.get(id)?.u || '';
+  const r = await guardando(guardarContacto(id, antes, despues), 'los datos de contacto de ' + u, { id });
+  if (!r.ok) return false;
+  if (r.valor?.conflicto)
+    return { ok: false, motivo: `Los datos de contacto de @${u} se volvieron a editar después de este cambio.` };
+  ponerContactos([id]).forEach(aplicarEdit);
+  render();
+  if (fichaAbierta() === id) abrir(id, { repintar: true });
   return true;
 };

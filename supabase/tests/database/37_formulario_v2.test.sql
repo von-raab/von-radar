@@ -6,7 +6,7 @@
 --     publicar sin aprobación. Un "no" no guarda ninguno.
 --   * formulario_publico devuelve además `aprobacion` y `variantes` (limpias), y nunca el contacto.
 --   * enviar_formulario valida la comuna de esa región, el número (dígitos o S/N), el celular chileno, las variantes
---     de la campaña y, si la campaña lo pide, la casilla de aprobación. contactos se completa solo donde está vacío.
+--     de la campaña y, si la campaña lo pide, la casilla de aprobación. Desde S110 no toca contactos (SB-06).
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
@@ -186,10 +186,8 @@ select results_eq(
     'Calle Ficticia'::text, 'S/N'::text, 'Depto 4B'::text, 'Portón verde'::text, '+56 9 5555 0195'::text,
     '{"Talla": "M", "Color": "Azul"}'::jsonb, true)$$,
   'se guarda por partes: la comuna y la región de la lista, el número y el celular escritos siempre igual');
-select results_eq(
-  $$select telefono, direccion from public.contactos where persona_id = 'prueba95:p1'$$,
-  $$values ('+56 9 5555 0195'::text, 'Calle Ficticia S/N, Depto 4B, Providencia, Metropolitana de Santiago'::text)$$,
-  'contactos se completa con la dirección entera');
+select is_empty($$select 1 from public.contactos where persona_id = 'prueba95:p1'$$,
+  'S110 (SB-06): contactos no se completa con el formulario');
 select is((select extra->>'estado' from public.campana_creadores where persona_id = 'prueba95:p1'), 'acepto', 'el creador pasa a acepto');
 
 -- sin variantes ni aprobación en la campaña: lo que mande de eso no se guarda
@@ -206,8 +204,8 @@ select results_eq(
   'sin variantes ni casilla guardadas; depto y referencia vacíos');
 select results_eq(
   $$select telefono, direccion from public.contactos where persona_id = 'prueba95:p2'$$,
-  $$values ('+56 9 5555 9500'::text, 'Pasaje Ficticio 9, Concepción, Biobío'::text)$$,
-  'el teléfono que ya estaba se queda; la dirección vacía se completa');
+  $$values ('+56 9 5555 9500'::text, null::text)$$,
+  'S110 (SB-06): el teléfono que ya estaba se queda y la dirección vacía sigue vacía');
 
 -- un "no" sigue sin datos
 set local role anon;

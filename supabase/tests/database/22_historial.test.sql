@@ -190,11 +190,10 @@ select is((select count(*)::int from public.historial where persona_id = 'p85:p1
 insert into public.ediciones (persona_id, campo, valor) values ('p85:p2', 'nicho', '"Cocina"');
 select is((select detalle from public.historial where persona_id = 'p85:p2' and accion = 'edito'),
   '{"campo": "nicho", "despues": "Cocina"}'::jsonb, 'ediciones: el campo y lo nuevo');
-insert into public.ediciones (persona_id, campo, valor) values
-  ('p85:p2', 'rut', '"11.111.111-1"'), ('p85:p2', 'telefono', '"56900008585"'),
-  ('p85:p2', 'direccion', '"Calle Sintetica 851"'), ('p85:p2', 'email', '"sintetico85@example.com"');
-select is((select array_agg(detalle::text order by detalle::text) from public.historial
-            where persona_id = 'p85:p2' and detalle ->> 'campo' in ('rut', 'telefono', 'direccion', 'email')),
+-- S112 (SEG-1): RUT, teléfono, dirección y correo ya no entran a ediciones (44_ediciones_sin_contacto prueba que se
+-- rechazan y que guardar_contacto anota sin el valor); el detalle de un campo sensible sigue sin valor.
+select is((select array_agg(private.detalle_edicion(c, '"x"'::jsonb)::text order by c)
+             from unnest(array['direccion', 'email', 'rut', 'telefono']) c),
   array['{"campo": "direccion"}', '{"campo": "email"}', '{"campo": "rut"}', '{"campo": "telefono"}'],
   'ediciones: RUT, teléfono, dirección y correo, sin el valor (solo "cambió la dirección")');
 insert into public.ediciones (persona_id, campo, valor) values ('p85:p2', 'nota', '"Una nota del editor"');

@@ -15,7 +15,10 @@
 import { supabase } from './cliente.js';
 import { separarDataUrl } from '../calculo/fotos.js';
 import { ErrorGuardado, pedir, alDia } from './pedir.js';
-import { guardarAltas, migrarFotos, guardarEdiciones, guardarPersonalidad, guardarAudiencia } from './trabajo-creadores.js';
+import { guardarAltas, migrarFotos, guardarEdiciones, guardarContacto, guardarPersonalidad, guardarAudiencia }
+  from './trabajo-creadores.js';
+import { CAMPOS_DE_CONTACTO } from '../calculo/ediciones.js';
+import { CAMPOS_PERSONALES } from '../calculo/cache.js';
 import { crearCampanas } from './trabajo-campanas.js';
 
 export { ErrorGuardado, errorGenerico, pedir, alMenosUna, solo } from './pedir.js';
@@ -77,11 +80,21 @@ export const importarTrabajo = async plan => {
   // Las fotos en base64 no van al historial de ediciones: van a Storage (S21).
   const esFoto = e => e.campo === 'foto' && separarDataUrl(e.valor);
   const fotos = plan.ediciones.filter(esFoto);
+  // S112 (SEG-1): RUT, teléfono, correo y dirección van a `contactos` (uno por persona); los demás datos de contacto
+  // no se importan: la base los rechaza en `ediciones`.
+  /** @type {Map<string, Record<string, string>>} */
+  const contactos = new Map();
+  plan.ediciones.filter(e => CAMPOS_DE_CONTACTO.includes(e.campo))
+    .forEach(e => { contactos.set(e.persona_id, { ...contactos.get(e.persona_id), [e.campo]: String(e.valor) }); });
+  const ediciones = plan.ediciones.filter(e => !CAMPOS_PERSONALES.includes(e.campo));
   /** @type {[string, () => Promise<unknown>][]} */
   const pasos = [
     ['altas', () => guardarAltas(plan.altas)],
     ['fotos', () => migrarFotos(fotos)],
-    ['ediciones', () => guardarEdiciones(plan.ediciones.filter(e => !esFoto(e)))],
+    ['ediciones', async () => {
+      await guardarEdiciones(ediciones);
+      for (const [id, campos] of contactos) await guardarContacto(id, campos);
+    }],
     ['campañas', async () => { salida.campanas = await crearCampanas(plan.campanas); }],
     ['propuestas', async () => { salida.propuestas = await crearPropuestas(plan.propuestas); }],
     ['personalidad', () => Promise.all(plan.pers.map(x => guardarPersonalidad(x.persona_id, x.personalidad)))],

@@ -10,7 +10,7 @@
 //     aprobación"; "Descargar envíos" baja un .xlsx con quien aceptó (y queda en la actividad).
 //   * Sin aprobación ni variantes en la campaña, ni la casilla ni las preguntas.
 // Todo sintético: campañas con nombre único por corrida que se borran al final (enlaces y respuestas caen en cascada) y
-// los contactos que el formulario completa vuelven a como estaban.
+// el contacto del creador vuelve a como estaba (desde S110 el formulario no lo toca: es la red de seguridad).
 import { test, expect } from '@playwright/test';
 import readXlsxFile from 'read-excel-file/node';
 import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB, SUF } from './radar.mjs';

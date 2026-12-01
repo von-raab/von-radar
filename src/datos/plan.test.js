@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso));
 import { red, reiniciar } from './consulta-falsa.js';
 import { fijarFilas, filasActuales } from './memoria.js';
-import { leerPlan, crearPlan, editarPlan, borrarPlan, restaurarPlan } from './plan.js';
+import { leerPlan, crearPlan, editarPlan, borrarPlan, restaurarPlan, quitarCreadas } from './plan.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 
 const fila = (id, o = {}) => ({ id, campana_id: 'c1', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2027-03-10',
@@ -82,6 +82,24 @@ describe('borrarPlan', () => {
   });
 });
 
+// S111 (BUG-1): el Deshacer de "Armar" y "Agregar pieza" no se lleva lo que ya tiene trabajo
+describe('quitarCreadas', () => {
+  it('pide quitar_piezas_creadas y saca de memoria solo las quitadas (y las que ya no estaban)', async () => {
+    fijarFilas({ piezas_plan: [fila(1), fila(2, { estado: 'aprobada' }), fila(3)] });
+    red.respuestas.push({ data: [{ id: 1, motivo: null }, { id: 2, motivo: 'revision' }, { id: 4, motivo: 'no_esta' }],
+      error: null });
+    const r = await quitarCreadas([1, 2, 4]);
+    expect(red.llamadas[0].destino).toBe('rpc:quitar_piezas_creadas');
+    expect(red.llamadas[0].args).toEqual({ p_ids: [1, 2, 4] });
+    expect(r).toEqual([{ id: 1, motivo: null }, { id: 2, motivo: 'revision' }, { id: 4, motivo: 'no_esta' }]);
+    expect(filasActuales()?.piezas_plan.map(f => f.id)).toEqual([2, 3]);
+  });
+  it('nada que quitar: no pide nada', async () => {
+    expect(await quitarCreadas([])).toEqual([]);
+    expect(red.llamadas).toEqual([]);
+  });
+});
+
 describe('restaurarPlan (S103, C1: el Deshacer de quitar)', () => {
   it('pide restaurar_piezas_plan con los ids de papelera y deja las piezas de vuelta en memoria, con su mismo id', async () => {
     fijarFilas({ piezas_plan: [fila(2, { campana_id: 'c2' })] });
@@ -91,6 +109,11 @@ describe('restaurarPlan (S103, C1: el Deshacer de quitar)', () => {
     expect(red.llamadas[0].args).toEqual({ p_papelera: [501] });
     expect(r.map(f => [f.id, f.estado])).toEqual([[1, 'aprobada']]);
     expect(filasActuales()?.piezas_plan.map(f => f.id)).toEqual([2, 1]);
+  });
+  it('S111 (BUG-4): si el creador ya salió de la campaña, dice por qué', async () => {
+    red.respuestas.push({ data: null, error: { code: 'VR015', message: 'sin_creador' } });
+    await expect(restaurarPlan([501])).rejects.toMatchObject({ tipo: 'conflicto', motivo: 'sin_creador',
+      message: 'Esa pieza no volvió: el creador ya no está en la campaña.' });
   });
   it('si ya no se puede (pasaron 24 h), dice por qué', async () => {
     red.respuestas.push({ data: null, error: { code: 'VR015', message: 'vencida' } });

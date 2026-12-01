@@ -173,6 +173,27 @@ describe('el trabajo del equipo', () => {
   });
 });
 
+describe('BUG-3: reimportar no deja en null un contacto que la fuente trae vacío', () => {
+  test('el teléfono y la dirección que ya están en la base se quedan; la verificación cuadra y la 2.ª corrida no escribe', async () => {
+    const base = await baseCargada();
+    // Una persona del fixture con contacto y sin teléfono ni dirección en la fuente; en la base los tiene (por ejemplo,
+    // los que el formulario copiaba antes de S110). Valores inventados.
+    const datos = crearFixture();
+    const p = datos.personas.find(x => x.contacto && !x.contacto.telefono && !x.contacto.direccion);
+    const fila = base.tablas.contactos.find(c => c.persona_id === p.id);
+    Object.assign(fila, { telefono: '+00 0 0000 0110', direccion: 'Calle Ficticia 110' });
+
+    const r = await importar({ datos, base });
+    expect(r.ok).toBe(true);
+    expect(r.plan.contactos).toMatchObject({ actualiza: 0, crea: 0 });
+    expect(base.tablas.contactos.find(c => c.persona_id === p.id)).toMatchObject({ telefono: '+00 0 0000 0110',
+      direccion: 'Calle Ficticia 110' });
+    const escritas = escrituras(base);
+    await importar({ datos: crearFixture(), base });
+    expect(escrituras(base)).toBe(escritas);
+  });
+});
+
 describe('lo que el equipo guarda en extra (S61, H-bug 1)', () => {
   // El estado, el formulario y la invitación de un creador viven en campana_creadores.extra; el origen de una pieza
   // registrada en el Radar, en piezas.extra. Una reimportación no los borra.

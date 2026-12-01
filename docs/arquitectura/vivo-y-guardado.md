@@ -11,7 +11,8 @@ vivo en B (S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "
 - `trabajo.js` es la entrada (las vistas importan de ahí); el código está por tema:
   - `datos/pedir.js`: `pedir`, `ErrorGuardado`, `errorGenerico`, `alMenosUna`, `solo` y `alDia` (las filas que vuelven
     a memoria, S62);
-  - `datos/trabajo-creadores.js`: altas, ediciones, personalidad, audiencia, redes y fotos;
+  - `datos/trabajo-creadores.js`: altas, ediciones, el contacto que corrige el editor (`guardarContacto`, S112),
+    personalidad, audiencia, redes y fotos;
   - `datos/trabajo-campanas.js`: campañas, quién está en cada una, quitar y su Deshacer, el lote (S84) y los pasos;
   - `trabajo.js`: las propuestas, `leerEsperando` e "Importar mis datos" (`importarTrabajo`).
 - Guarda altas, ediciones, personalidad, audiencia, campañas y propuestas, y lanza `ErrorGuardado` con su `tipo`.
@@ -61,8 +62,17 @@ vivo en B (S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "
   `''` (guardando, guardado o solo "Sin conexión"). El botón llama a `alClic`. Bajo 1100 px, un error o "Sin conexión"
   va en su propia franja, abajo de la barra de arriba (solo CSS: `.guardado-fila`, ver
   [estilos-y-ui.md](estilos-y-ui.md)); `pintar` no cambia.
-- Con `reintentar` (hoy la propuesta de Scouting: `scReintentar`) el error dice "Toca Reintentar" y el botón
-  Reintentar lo reintenta (`alClic`) en vez de descartarlo; sin él, el botón dice "Cerrar" y descarta el error.
+- Con `reintentar` (la propuesta de Scouting: `scReintentar`; un favorito…) el error dice "Aprieta Reintentar" (con el
+  dedo, `pointer:coarse`, "Toca Reintentar": el `verbo` de `crearIndicador`, S113) y el botón Reintentar lo reintenta
+  (`alClic`) en vez de descartarlo; sin él, el botón dice "Cerrar" y descarta el error.
+- **Dónde se ve el error (S113, UX-1).** Desde 1100 px la barra es la lateral y su pie (con el aviso) quedaba fuera de
+  la pantalla a 1280×860 y 1440×900; en el celular, la ficha abierta tapa la barra de arriba (y la deja `inert`). Por
+  eso un error con botón (`boton` no vacío) se pinta también en `#guardadoFranja`, un hijo del `body` justo después de
+  `</header>`: el mismo texto (`#guardadoFranjaTxt`), el mismo botón (`#guardadoFranjaAcc`, que llama a `alClic`) y una
+  ✕ (`#guardadoFranjaX`, solo con Reintentar) que oculta la franja sin tocar el error: sigue en la barra y en
+  `haySinGuardar()`. Una falla nueva (`fallas().n` mayor que cuando se cerró) la vuelve a mostrar. Se va sola cuando ya
+  no hay error a la vista; si tenía el foco, pasa a `#guardado`. No es otro `role="status"` (el de la barra ya lo
+  anuncia). `capa.js` la deja fuera del `inert` (`LIBRES`). Dónde va según el ancho: [estilos-y-ui.md](estilos-y-ui.md).
 
 ## Avisos breves y Deshacer
 

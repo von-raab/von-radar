@@ -44,6 +44,19 @@ La fuente `lefty` (el export completo de Lefty) no existe: ver `docs/ESTADO.md`,
   (`extraDelEquipo` en `tablas.js`, `mezclarExtra` en `plan.js`; S61). **Una llave nueva que el Radar escriba en esos
   `extra` va a esa lista.** Hoy: `chequeo` y `captura` en `piezas` (S94); en `campanas`,
   `campanas.extraDelEquipo = ['tope_captura_usd']` (S102).
+- **Lo que el equipo corrigió en `contactos` no se pisa** (S112, SEG-1): el editor corrige RUT, teléfono, correo y
+  dirección en `contactos` (RPC `guardar_contacto`), que anota el campo en `extra.corregido`. Al reimportar, esas
+  columnas quedan como están en la base (`corregidas` y `columnasCorregibles` en `tablas.js`, `corregidasDe` en
+  `plan.js`) y `corregido` va por `extraDelEquipo`. Lo demás de la fila (la tarifa, el resto de `extra`) sigue la
+  planilla.
+
+### Lo vacío no borra (BUG-3, S110)
+
+- `contactos`: `rut`, `telefono`, `direccion`, `email` y `tarifa` van en la fila solo si la fuente los trae
+  (`filaContacto` de `mapeo.js`; un texto vacío o solo espacios cuenta como "no lo trae"). Están en
+  `TABLAS.contactos.siLasTrae` (`tablas.js`): `planear` no compara la que la fila no trae y `escribir` agrupa por
+  columnas, así que la base se queda con la suya. Reimportar ya no deja en null un teléfono o una dirección que puso el
+  equipo o que el formulario copió antes de S110. El costo: borrar un dato en la planilla no lo borra en la base.
 
 ### El id de una persona fundida es estable
 
@@ -70,6 +83,10 @@ La fuente `lefty` (el export completo de Lefty) no existe: ver `docs/ESTADO.md`,
   que no es de `RED`.
 - ER >= 1, 0 seguidores, números como texto y fechas raras son avisos con conteo (`avisos.er_100`, `seguidores_0`,
   `numeros_texto`, `fechas_raras`, impresos con `lineasAvisos`).
+- **Una fecha rara nunca llega a la base (BUG-8, S110):** `fechaRara` (`revision.js`) también es la que usa `fecha`
+  de `mapeo.js` (las de campañas y piezas) y `fechaDeDatos` (`meta.generado`): una que no es AAAA-MM-DD o que no
+  existe en el calendario (`2026-02-30`) se carga vacía, y `fechas_raras` la cuenta. Antes Postgres la rechazaba y la
+  carga quedaba a medias.
 - **No conviertas avisos en bloqueos:** en producción hay ER sobre 1 de verdad.
 
 ### La campaña de una pieza nueva

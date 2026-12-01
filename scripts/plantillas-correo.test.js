@@ -68,6 +68,42 @@ describe.each(PLANTILLAS)('supabase/templates/$archivo', ({ archivo, tipo, secci
   });
 });
 
+// SEG-2 (auditoría 2026-12-01): el Magic Link de Auth no se usa para entrar al Radar. Su plantilla propia no trae
+// ningún enlace ni código: con la de Supabase, alguien que pide uno para un correo del equipo con un redirect_to que
+// Auth acepte se quedaría con la sesión de quien hace clic.
+describe('supabase/templates/enlace-magico.html (SEG-2)', () => {
+  const html = sinComentarios(leer('supabase', 'templates', 'enlace-magico.html'));
+  test('config.toml la referencia con su asunto', () => {
+    const bloque = CONFIG.split('[auth.email.template.magic_link]')[1]?.split(/\n\[/)[0] || '';
+    expect(bloque).toContain('subject = "Para entrar al Radar Von Raab, pídele un enlace a un admin"');
+    expect(bloque).toContain('content_path = "./supabase/templates/enlace-magico.html"');
+  });
+  test('sin enlace ni código: ni ConfirmationURL, ni TokenHash, ni Token, ni RedirectTo, ni un href', () => {
+    expect(html).not.toMatch(/ConfirmationURL|TokenHash|\.Token\b|RedirectTo|SiteURL/);
+    expect(html).not.toMatch(/<a\b|href=/i);
+    const variables = [...html.matchAll(/\{\{([^}]*)\}\}/g)].map(m => m[1]);
+    expect(new Set(variables)).toEqual(new Set([' .Email ']));
+  });
+  test('dice qué hacer: pedirle un enlace a un admin', () => {
+    expect(html).toContain('>Para entrar al Radar, pídele a un admin que te mande un enlace</h1>');
+    expect(html).toMatch(/Avísale a un admin/);
+  });
+  test('correo de verdad, como las otras: tablas, estilos en línea, 360 px, claro y oscuro, sin datos', () => {
+    expect(html).toMatch(/^<!doctype html>/i);
+    expect(html).toContain('role="presentation"');
+    expect(html).not.toMatch(/<script|<link|<img|<iframe|<form|@import|@font-face|url\(|\son[a-z]+=/i);
+    expect(html).not.toMatch(/https?:\/\//);
+    for (const m of html.matchAll(/<(p|h1|td)\b[^>]*>/g)) {
+      if (/^<td/.test(m[0]) && !/class=|bgcolor=/.test(m[0])) continue;
+      expect(m[0], m[0]).toContain('style="');
+    }
+    expect(html).toContain('max-width:560px');
+    expect(html).toContain('name="color-scheme" content="light dark"');
+    expect(html).toContain('prefers-color-scheme:dark');
+    expect(html).not.toMatch(/[\w.]+@[\w-]+\.\w+/);
+  });
+});
+
 describe('config.toml (local y CI)', () => {
   test('el enlace dura 24 horas, como dicen los correos', () => {
     expect(CONFIG).toMatch(/^otp_expiry = 86400$/m);
