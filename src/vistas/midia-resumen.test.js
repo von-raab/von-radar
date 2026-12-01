@@ -53,6 +53,15 @@ describe('pintarCuentaMiDia', () => {
     expect(h.texto.textContent).toMatch(/^Mi día: 2 vencidos/);
   });
 
+  test('si la línea no estaba (llegaron los pasos), va al final del banner: no corre la cabecera (S44)', () => {
+    const insertadas = [];
+    h.banner = { querySelector: () => null, insertAdjacentHTML: (donde, html) => insertadas.push([donde, html]) };
+    pintarCuentaMiDia();
+    expect(insertadas).toHaveLength(1);
+    expect(insertadas[0][0]).toBe('beforeend');
+    expect(insertadas[0][1]).toContain('Mi día: 2 vencidos');
+  });
+
   test('sin la barra ni el Home a la vista no arma nada', () => {
     h.cuenta = null;
     h.banner = null;

@@ -97,7 +97,8 @@ rango, propuesta confirmada, paso sin fecha (nunca vence), cambio de mes.
 - **Pantalla (solo B):** `#navMiDia` después de Home con `.cuenta` ("N vencidos" para el lector), con `data-accion`
   (`midia-ir`); en el celular la barra de abajo pasa a 6 de 24 columnas para un admin (la fila de "Más" a 4 de 6) y a 7
   de 28 para el equipo. Banner del Home: la línea va arriba de las alertas, como botón aparte (no dentro de la caja de
-  alertas). Hecho reutiliza `marcarTareaHecha` (extraída del banner de alertas: mismo aviso y Deshacer); "¿Qué sigue?"
+  alertas). **2026-12-01:** pasó al final del banner, debajo de la cabecera y de la lista: arriba corría la cabecera
+  al llegar los pasos (S44; [historial-avisos-mi-dia.md](../../arquitectura/historial-avisos-mi-dia.md)). Hecho reutiliza `marcarTareaHecha` (extraída del banner de alertas: mismo aviso y Deshacer); "¿Qué sigue?"
   propone mañana, conserva el responsable del paso hecho y se cierra solo si el Hecho se deshace. Mover fecha reutiliza
   `moverFechaPieza` (extraída de `vistas/plan.js`), que ahora avisa `radar:plan`. Abrir campaña marca la fila unos
   segundos y la vuelve a marcar si la campaña se repinta al llegar sus publicaciones.
