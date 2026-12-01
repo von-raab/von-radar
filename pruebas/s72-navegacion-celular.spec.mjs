@@ -188,6 +188,9 @@ test.describe('en A, en el celular', () => {
 const controlesDe = (page, sel) => page.evaluate(s => [...document.querySelectorAll(
   `${s} :is(button,select,a[href],[role="button"],input:not([type="checkbox"])), ${s} label:has(> input[type="checkbox"])`)]
   .filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+  // lo escondido para la vista que solo lee el lector de pantalla (1×1 px, como el <input type="file"> de "Importar
+  // cifras", que se toca por su etiqueta) no es un control que se toque
+  .filter(e => { const r = e.getBoundingClientRect(); return r.width > 1 || r.height > 1; })
   .map(e => { const r = e.getBoundingClientRect();
     return { id: (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40),
       alto: Math.round(r.height * 10) / 10, x: r.left, y: r.top, d: r.right, b: r.bottom, fila: e.closest('tr')?.dataset.pid || null }; }), sel);
