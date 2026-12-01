@@ -1,7 +1,7 @@
 // "Mi día" (S88): qué le toca a cada persona hoy. Todo sintético: ids inventados, sin datos de contacto.
 import { describe, test, expect } from 'vitest';
-import { itemsMiDia, contarVencidos, resumenMiDia, cuandoItem, diaDeChile, DIAS_MIDIA_DEF, cfgMiDia,
-  queProximoPaso } from './midia.js';
+import { itemsMiDia, contarVencidos, resumenMiDia, cuandoItem, DIAS_MIDIA_DEF, cfgMiDia, queProximoPaso } from './midia.js';
+import { diaDeChile } from './fechas.js';
 
 const HOY = '2026-11-18';   // miércoles
 const YO = 'u-yo', OTRA = 'u-otra', ADMIN = 'u-admin';

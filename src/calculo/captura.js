@@ -1,12 +1,10 @@
 // S99 · Captura automática: lo puro de "Actualizar cifras" en Publicaciones de una campaña (vistas/publicaciones.js)
 // y de su nota ("las cifras se escriben a mano"). Los textos (costo, "muy seguido", de dónde es cada cifra, por qué
-// no se pidió), cuándo terminó un pedido y qué vuelve atrás "Deshacer". La hora es la de Chile (Intl); la hora actual
-// llega por parámetro.
+// no se pidió), cuándo terminó un pedido y qué vuelve atrás "Deshacer". La hora es la de Chile (calculo/fechas.js); la
+// hora actual llega por parámetro.
+import { diaDeChile, hoyChile, partesChile, sumarDias } from './fechas.js';
 
-const ZONA_CAPTURA = 'America/Santiago';
 const MESES_CAPTURA = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-const DIA = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_CAPTURA, year: 'numeric', month: '2-digit', day: '2-digit' });
-const HORA = new Intl.DateTimeFormat('en-GB', { timeZone: ZONA_CAPTURA, hour: '2-digit', minute: '2-digit', hour12: false });
 /** Los campos de una pieza que escribe la captura (sin `extra`). */
 const CAMPOS_CAPTURA = ['impresiones', 'alcance', 'likes', 'comentarios', 'compartidos', 'er', 'emv', 'fecha'];
 const CIFRAS_CAPTURA = ['impresiones', 'alcance', 'likes', 'comentarios', 'compartidos'];
@@ -21,17 +19,13 @@ const numCaptura = v => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : Number.NaN;
   return Number.isFinite(n) ? n : null;
 };
-/** Un instante → 'YYYY-MM-DD' en Chile, o null. @param {unknown} iso */
-const diaChile = iso => {
-  if (typeof iso !== 'string' || !iso) return null;
-  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00Z` : iso);
-  return Number.isNaN(d.getTime()) ? null : DIA.format(d);
-};
-/** 'YYYY-MM-DD' − 1 día. @param {string} dia */
-const ayerDe = dia => {
-  const d = new Date(`${dia}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
+/** Un instante → 'YYYY-MM-DD' en Chile (una fecha AAAA-MM-DD, la misma), o null. @param {unknown} iso */
+const diaDe = iso => (typeof iso !== 'string' || !iso ? null
+  : diaDeChile(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00Z` : iso));
+/** "16:40": la hora de Chile de un instante. @param {Date} d */
+const horaTxt = d => {
+  const { h, mi } = partesChile(d);
+  return `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`;
 };
 
 /**
@@ -63,14 +57,14 @@ export const textoMuySeguido = (vuelve, enfriarHoras, ahora) => {
   const base = `Ya se pidieron hace menos de ${enfriarHoras} h; vuelve`;
   const d = vuelve ? new Date(vuelve) : null;
   if (!d || Number.isNaN(d.getTime())) return `${base} más tarde`;
-  const otroDia = DIA.format(d) !== DIA.format(ahora);
-  return `${base} ${otroDia ? 'mañana ' : ''}a las ${HORA.format(d)}`;
+  const otroDia = diaDeChile(d) !== hoyChile(ahora);
+  return `${base} ${otroDia ? 'mañana ' : ''}a las ${horaTxt(d)}`;
 };
 
 /** "hoy", "ayer", "3 nov" o "24 dic 2025" (también lo usa calculo/seguidores.js, S101). @param {string} dia @param {string} hoy */
 export const diaTxt = (dia, hoy) => {
   if (dia === hoy) return 'hoy';
-  if (dia === ayerDe(hoy)) return 'ayer';
+  if (dia === sumarDias(hoy, -1)) return 'ayer';
   const [a, m, d] = dia.split('-').map(Number);
   return `${d} ${MESES_CAPTURA[m - 1]}${String(a) === hoy.slice(0, 4) ? '' : ` ${a}`}`;
 };
@@ -86,11 +80,11 @@ export const diaTxt = (dia, hoy) => {
  */
 export const origenCifra = (pieza, hoy) => {
   const extra = pieza.extra && typeof pieza.extra === 'object' ? pieza.extra : {};
-  const capturada = diaChile(extra.captura?.fecha);
+  const capturada = diaDe(extra.captura?.fecha);
   if (capturada) return `Apify, ${diaTxt(capturada, hoy)}`;
   if (!CIFRAS_CAPTURA.some(k => numCaptura(/** @type {any} */ (pieza)[k]) != null)) return null;
   const fuente = extra.origen === 'radar' ? 'a mano' : 'export';
-  const cuando = diaChile(pieza.updated_at);
+  const cuando = diaDe(pieza.updated_at);
   return cuando ? `${fuente}, ${diaTxt(cuando, hoy)}` : fuente;
 };
 
@@ -263,8 +257,8 @@ const ESTADO_LBL = /** @type {Record<string, string>} */ ({ pendiente: 'Pendient
 export const filaCorrida = (c, { campanas, ahora }) => {
   const pedidos = numCaptura(c.items_pedidos), recibidos = numCaptura(c.items_recibidos);
   const costo = textoCosto(c.costo_usd);
-  const dia = diaChile(c.creada);
-  const hoy = /** @type {string} */ (diaChile(ahora.toISOString()));
+  const dia = diaDe(c.creada);
+  const hoy = hoyChile(ahora);
   const estado = String(c.estado || '');
   return {
     tipo: TIPO_LBL[String(c.tipo)] || String(c.tipo || '—'),
@@ -273,7 +267,7 @@ export const filaCorrida = (c, { campanas, ahora }) => {
     estado: ESTADO_LBL[estado] || estado || '—',
     items: pedidos == null ? '—' : recibidos == null ? String(pedidos) : `${recibidos} de ${pedidos}`,
     costo: !costo ? '—' : c.costo_final === false && estado === 'terminada' ? `${costo} · preliminar` : costo,
-    cuando: dia && c.creada ? `${diaTxt(dia, hoy)}, ${HORA.format(new Date(c.creada))}` : '—',
+    cuando: dia && c.creada ? `${diaTxt(dia, hoy)}, ${horaTxt(new Date(c.creada))}` : '—',
     aviso: estado === 'sin_presupuesto' ? 'ambar' : estado === 'fallida' || estado === 'perdida' ? 'rojo' : null,
   };
 };

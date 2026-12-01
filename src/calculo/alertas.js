@@ -1,6 +1,6 @@
 // Las alertas de las campañas (S32): lo que vence y lo manual que quedó sin hacer, para que el equipo se
 // entere sin revisar campaña por campaña. Lógica pura: las campañas, los pasos y la fecha de hoy llegan por
-// parámetro. "Hoy" es la fecha de Chile (hoyISO() de ui/fechas.js, AAAA-MM-DD); las fechas se
+// parámetro. "Hoy" es la fecha de Chile (hoyChile() de calculo/fechas.js, AAAA-MM-DD); las fechas se
 // comparan como texto ISO y los días se cuentan en calendario (los fines de semana cuentan), en UTC para
 // que el cambio de hora no sume ni reste un día.
 import { estaArchivada, cerradaAMano, sePuedeCerrar } from './campanas.js';

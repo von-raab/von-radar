@@ -1,7 +1,7 @@
 // "Mi día" (S88): lo que le toca a cada persona, en un lugar, sin recorrer campañas. Lógica pura: las
 // campañas, los responsables, los creadores de cada campaña, los pasos, las piezas comprometidas, las propuestas, lo
 // que devuelve la RPC esperando_cliente, los despachos y la fecha de hoy llegan por parámetro ("hoy" es la fecha de
-// Chile, AAAA-MM-DD: hoyISO() de ui/fechas.js, la de los recordatorios, cualquiera sea la zona del aparato; S108).
+// Chile, AAAA-MM-DD: hoyChile() de calculo/fechas.js, cualquiera sea la zona del aparato; S108 y S116).
 // Los días se cuentan en calendario (diasEntre, en UTC).
 //
 // De quién es cada cosa ("lo mío"):
@@ -15,7 +15,8 @@
 // las alertas: una campaña que terminó y sigue sin cerrar todavía pide lo suyo).
 import { diasEntre } from './alertas.js';
 import { moverFecha } from './plan.js';
-import { partesChile, fichaDe } from './recordatorios.js';
+import { fichaDe } from './recordatorios.js';
+import { partesChile, diaDeChile } from './fechas.js';
 import { requiereAprobacion } from './aprobacion.js';
 
 /**
@@ -65,18 +66,6 @@ const enRango = v => Number.isInteger(v) && v >= DIAS_MIDIA_RANGO[0] && v <= DIA
  */
 export const cfgMiDia = cfg => /** @type {CfgMiDia} */ (Object.fromEntries(Object.entries(DIAS_MIDIA_DEF)
   .map(([k, def]) => [k, enRango(cfg?.[k]) ? cfg?.[k] : def])));
-
-const FECHA_CHILE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' });
-/**
- * La fecha de Chile (AAAA-MM-DD) de un instante (un timestamptz de la base). Sin instante, null.
- * @param {string | null | undefined} iso
- * @returns {string | null}
- */
-export const diaDeChile = iso => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : FECHA_CHILE.format(d);
-};
 
 const mdTxt = v => (v === null || v === undefined ? '' : String(v));
 const mdArroba = u => { const x = mdTxt(u).trim().replace(/^@+/, ''); return x ? '@' + x : 'un creador'; };

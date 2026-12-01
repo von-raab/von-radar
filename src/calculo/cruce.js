@@ -11,6 +11,7 @@
 //     de sus "Cuentas de la marca" (`campanas.extra.cuentas_marca`). Lo que declara la publicidad es un hashtag de
 //     Ajustes ("Cómo se declara la publicidad", `cfg.divulgacion`) o las palabras del caption.
 import { normU0 } from './personas.js';
+import { sumarDias } from './fechas.js';
 import { DIVULGACION_DEF } from '../../supabase/functions/_compartido/divulgacion.js';
 
 /** Las palabras que declaran la publicidad, por defecto: viven en _compartido/divulgacion.js (las usa también `captura`). */
@@ -187,13 +188,6 @@ export const chipsChequeo = chequeo => [
   chequeo?.mencion === false ? 'Sin mención' : '',
 ].filter(Boolean);
 
-/** AAAA-MM-DD menos `n` días (en UTC, como diasEntre). @param {string} iso @param {number} n */
-const menosDias = (iso, n) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - n);
-  return d.toISOString().slice(0, 10);
-};
-
 /**
  * @typedef {'publicadas' | 'vencidas' | 'sinDivulgacion' | 'sinHashtag' | 'sinMencion'} GrupoCruce
  * @typedef {Record<GrupoCruce, number> & {ids: Record<GrupoCruce, number[]>}} ResumenCruce
@@ -213,7 +207,7 @@ const menosDias = (iso, n) => {
 export const resumenCruce = ({ campanaId, piezas, plan, cfg = null, hoy, campana = null }) => {
   const suyas = piezas.filter(x => x?.campana_id === campanaId);
   const porId = new Map(suyas.map(x => [x.id, x]));
-  const limite = menosDias(hoy, diasGraciaDe(cfg));
+  const limite = sumarDias(hoy, -diasGraciaDe(cfg));
   /** @type {Record<GrupoCruce, number[]>} */
   const ids = { publicadas: [], vencidas: [], sinDivulgacion: [], sinHashtag: [], sinMencion: [] };
   for (const f of plan) {

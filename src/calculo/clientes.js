@@ -6,6 +6,7 @@
 import { creadoresDeCampana, cifrasCampana, piezasRegistradas, medidosDe, piezasDe, noAcepto } from './seguimiento.js';
 import { cifrasConPiezas } from './piezas.js';
 import { sinArchivadas } from './campanas.js';
+import { sumarDias } from './fechas.js';
 
 /** El nombre que se muestra para las campañas sin cliente. */
 export const SIN_CLIENTE = 'Sin cliente';
@@ -69,11 +70,6 @@ export const fechaCampana = c => {
   return f ? String(f).slice(0, 10) : null;
 };
 
-/** @param {string} iso @param {number} dias */
-const diaMasCli = (iso, dias) => {
-  const [a, m, d] = iso.split('-').map(Number);
-  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
-};
 /** @param {string} iso @param {number} anios */
 const anioMas = (iso, anios) => `${Number(iso.slice(0, 4)) + anios}${iso.slice(4)}`;
 
@@ -86,16 +82,16 @@ const anioMas = (iso, anios) => `${Number(iso.slice(0, 4)) + anios}${iso.slice(4
  */
 export const rangoCliente = (periodo, hoy) => {
   if (periodo === '12m') {
-    const desde = diaMasCli(anioMas(hoy, -1), 1);
-    return { desde, hasta: hoy, antes: { desde: anioMas(desde, -1), hasta: diaMasCli(desde, -1) } };
+    const desde = sumarDias(anioMas(hoy, -1), 1);
+    return { desde, hasta: hoy, antes: { desde: anioMas(desde, -1), hasta: sumarDias(desde, -1) } };
   }
   if (periodo === 'anio') {
     const desde = `${hoy.slice(0, 4)}-01-01`;
     return { desde, hasta: hoy, antes: { desde: anioMas(desde, -1), hasta: anioMas(hoy, -1) } };
   }
   if (periodo === '90d') {
-    const desde = diaMasCli(hoy, -89);
-    return { desde, hasta: hoy, antes: { desde: diaMasCli(desde, -90), hasta: diaMasCli(desde, -1) } };
+    const desde = sumarDias(hoy, -89);
+    return { desde, hasta: hoy, antes: { desde: sumarDias(desde, -90), hasta: sumarDias(desde, -1) } };
   }
   return { desde: null, hasta: null, antes: null };
 };

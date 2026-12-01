@@ -7,6 +7,7 @@
 // impresiones, EMV) se suma igual: si se midió, pasó. Lo pone el equipo en el selector o el formulario público cuando
 // el creador responde que no (migración `no_acepto_y_quitar`).
 import { cifrasConPiezas } from './piezas.js';
+import { sumarDias } from './fechas.js';
 //
 // Cada creador de la campaña es una fila de campana_creadores; el adaptador la deja en p.hist con `act` (publicó,
 // según el export), `pub` (piezas), `imp`, `emv` y lo de `extra` (S37: redes_seguir, piezas_por_formato, canje;
@@ -227,12 +228,6 @@ export const piezasTxt = h => {
   return p ? `${p} ${p === 1 ? 'pieza' : 'piezas'}` : '—';
 };
 
-/** @param {string} iso @param {number} dias */
-const masDias = (iso, dias) => {
-  const [a, m, d] = iso.split('-').map(Number);
-  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
-};
-
 /** Cuántos días después del inicio vence el despacho de los productos. */
 export const DIAS_DESPACHO = 3;
 
@@ -250,7 +245,7 @@ export const pasosIniciales = (c, hoy) => {
   const tope = v => (c.hasta && v > c.hasta ? (c.hasta > hoy ? c.hasta : hoy) : v);
   return [
     { paso: 'Dejar la campaña bajo seguimiento en Lefty', vence: tope(inicio) },
-    { paso: 'Despachar los productos', vence: tope(masDias(inicio, DIAS_DESPACHO)) },
+    { paso: 'Despachar los productos', vence: tope(sumarDias(inicio, DIAS_DESPACHO)) },
   ];
 };
 

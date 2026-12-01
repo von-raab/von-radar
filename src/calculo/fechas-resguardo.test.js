@@ -2,11 +2,11 @@
 // propia copia ("sumar días", la fecha de Chile de un instante, el desfase con UTC) queda fijado aquí por lo que hace
 // hacia afuera, con el aparato en tres zonas (UTC, Madrid y Santiago) y en las dos noches en que Chile cambia la hora:
 // la del sábado 4 de abril de 2026 (a las 24:00 vuelve a las 23:00, UTC−3 → UTC−4) y la del sábado 5 de septiembre
-// (a las 24:00 salta a la 01:00 del domingo, UTC−4 → UTC−3). Tras juntar las copias, estos tests siguen igual.
-import { describe, test, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
-import { hoyISO, isoMas, diaMas } from '../ui/fechas.js';
-import { partesChile, instanteChile, opcionesRecordar } from './recordatorios.js';
-import { diaDeChile } from './midia.js';
+// (a las 24:00 salta a la 01:00 del domingo, UTC−4 → UTC−3). Tras juntar las copias, estos tests siguen igual. Los de
+// ui/fechas.js (hoyISO, isoMas, diaMas) están en src/ui/fechas.test.js: calculo/ no importa ui/.
+import { describe, test, expect, beforeAll, afterAll } from 'vitest';
+import { opcionesRecordar } from './recordatorios.js';
+import { partesChile, instanteChile, diaDeChile } from './fechas.js';
 import { venceFormulario } from './formulario.js';
 import { pasosIniciales, DIAS_DESPACHO } from './seguimiento.js';
 import { rangoCliente } from './clientes.js';
@@ -18,9 +18,6 @@ import { rangoPeriodo } from './actividad.js';
 
 const TZ = process.env.TZ;
 afterAll(() => { if (TZ === undefined) delete process.env.TZ; else process.env.TZ = TZ; });
-afterEach(() => { vi.useRealTimers(); });
-/** fija el reloj en un instante UTC @param {string} iso */
-const reloj = iso => { vi.useFakeTimers(); vi.setSystemTime(new Date(iso)); };
 
 // Los instantes de las dos noches, en UTC:
 //   abril:  02:30Z = 23:30 (UTC−3) del 4; 03:00Z = 23:00 (UTC−4) del 4, otra vez; 04:00Z = 00:00 del 5; 04:30Z = 00:30
@@ -28,28 +25,6 @@ const reloj = iso => { vi.useFakeTimers(); vi.setSystemTime(new Date(iso)); };
 for (const zona of ['UTC', 'Europe/Madrid', 'America/Santiago']) {
   describe(`con el aparato en ${zona}`, () => {
     beforeAll(() => { process.env.TZ = zona; });
-
-    describe('ui/fechas.js: hoyISO, isoMas y diaMas', () => {
-      test('la noche de abril: 23:30, la 23:00 repetida y las 00:30 del domingo', () => {
-        reloj('2026-04-05T02:30:00Z');
-        expect([hoyISO(), isoMas(1), isoMas(-1)]).toEqual(['2026-04-04', '2026-04-05', '2026-04-03']);
-        reloj('2026-04-05T03:30:00Z');
-        expect(hoyISO()).toBe('2026-04-04');
-        reloj('2026-04-05T04:30:00Z');
-        expect([hoyISO(), isoMas(1)]).toEqual(['2026-04-05', '2026-04-06']);
-      });
-      test('la noche de septiembre: 23:30 del sábado y 01:30 del domingo', () => {
-        reloj('2026-09-06T03:30:00Z');
-        expect([hoyISO(), isoMas(1), isoMas(2)]).toEqual(['2026-09-05', '2026-09-06', '2026-09-07']);
-        reloj('2026-09-06T04:30:00Z');
-        expect([hoyISO(), isoMas(-1)]).toEqual(['2026-09-06', '2026-09-05']);
-      });
-      test('diaMas: el mediodía del aparato de ese día de Chile', () => {
-        reloj('2026-09-06T03:30:00Z');
-        const d = diaMas(1);
-        expect([d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours()]).toEqual([2026, 9, 6, 12]);
-      });
-    });
 
     describe('recordatorios.js: partesChile, instanteChile y "En 3 días"', () => {
       test('partesChile en las dos noches', () => {
@@ -67,8 +42,10 @@ for (const zona of ['UTC', 'Europe/Madrid', 'America/Santiago']) {
         expect(instanteChile('2026-09-05', 23, 59).toISOString()).toBe('2026-09-06T03:59:00.000Z');
         expect(instanteChile('2026-09-06', 9).toISOString()).toBe('2026-09-06T12:00:00.000Z');
       });
-      test('instanteChile en el hueco de septiembre (00:30 del 6 no existe): hoy da las 23:30 del 5 (UTC−4)', () => {
-        expect(instanteChile('2026-09-06', 0, 30).toISOString()).toBe('2026-09-06T03:30:00.000Z');
+      // Antes de juntarlas, la copia de recordatorios daba aquí las 23:30 del sábado (03:30Z): un recordatorio elegido
+      // para las 00:30 del domingo aparecía el día anterior. Con calculo/fechas.js se corre a la 01:30 del domingo.
+      test('instanteChile en el hueco de septiembre (00:30 del 6 no existe): la 01:30 del 6 (UTC−3)', () => {
+        expect(instanteChile('2026-09-06', 0, 30).toISOString()).toBe('2026-09-06T04:30:00.000Z');
       });
       test('"Mañana" y "En 3 días" a las 9:00 de Chile, cruzando el cambio', () => {
         const o = opcionesRecordar(new Date('2026-09-06T03:30:00Z'));
