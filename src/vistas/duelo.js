@@ -69,45 +69,45 @@ const cmpFilas = ps => {
   const costos = ps.map(p => +CMP_COSTO[p.id] || 0);
   const f = fitER();
   const filas = [];
-  const F = (lab, nota, val, fmt, dir, grupo) => filas.push({lab, nota, val, fmt, dir, grupo});
+  const fila = (lab, nota, val, fmt, dir, grupo) => filas.push({lab, nota, val, fmt, dir, grupo});
 
-  F('Seguidores entre todas sus redes', 'tamaño: contexto, no rendimiento',
+  fila('Seguidores entre todas sus redes', 'tamaño: contexto, no rendimiento',
     p => p.seg, kf, null, 'ctx');
-  F('Engagement rate ponderado', 'likes + comentarios sobre alcance, ponderado por seguidores',
+  fila('Engagement rate ponderado', 'likes + comentarios sobre alcance, ponderado por seguidores',
     p => p.erOk === false ? null : p.er, v => pf(v,2), 'alto', 'rend');
-  if (f) F('Rinde vs lo esperado para su tamaño',
+  if (f) fila('Rinde vs lo esperado para su tamaño',
     `su engagement dividido por el que anticipa la base para ese tamaño (r² ${pf(f.r2,0)})`,
     p => { const e = erEsperado(p);
       return (e && p.er && p.erOk !== false) ? p.er/e : null; },
     v => '×' + v.toLocaleString('es-CL',{maximumFractionDigits:2}), 'alto', 'rend');
-  F('Likes por cada 1.000 seguidores', 'promedio por publicación, normalizado por tamaño',
+  fila('Likes por cada 1.000 seguidores', 'promedio por publicación, normalizado por tamaño',
     p => (p.likes && p.seg) ? p.likes/p.seg*1000 : null, v => nf(v), 'alto', 'rend');
-  F('Comentarios por cada 1.000 seguidores', 'conversación, que cuesta más que un like',
+  fila('Comentarios por cada 1.000 seguidores', 'conversación, que cuesta más que un like',
     p => (p.coms && p.seg) ? p.coms/p.seg*1000 : null,
     v => v.toLocaleString('es-CL',{maximumFractionDigits:1}), 'alto', 'rend');
-  F('Alcance esperado por pieza',
+  fila('Alcance esperado por pieza',
     'seguidores de cada red × el alcance por pieza de su tamaño',
     alcEsp, kf, 'alto', 'ctx');
-  F('Alcance esperado por cada 1.000 seguidores', 'acá se ve si su mezcla de redes es eficiente',
+  fila('Alcance esperado por cada 1.000 seguidores', 'acá se ve si su mezcla de redes es eficiente',
     p => { const a = alcEsp(p); return (a && p.seg) ? a/p.seg*1000 : null; }, kf, 'alto', 'rend');
-  F('EMV esperado por pieza', `alcance esperado × ${clp(CFG.emv_imp)} de EMV por impresión`,
+  fila('EMV esperado por pieza', `alcance esperado × ${clp(CFG.emv_imp)} de EMV por impresión`,
     p => { const a = alcEsp(p); return a ? a*CFG.emv_imp : null; }, clpk, 'alto', 'ctx');
   if (costos.some(c => c > 0)) {
-    F('Costo por cada 1.000 impresiones', 'lo que pagarías por mil impresiones esperadas · gana el más barato',
+    fila('Costo por cada 1.000 impresiones', 'lo que pagarías por mil impresiones esperadas · gana el más barato',
       (p,i) => { const a = alcEsp(p); return (a && costos[i] > 0) ? costos[i]/a*1000 : null; },
       clp, 'bajo', 'rend');
-    F('Retorno esperado sobre lo pagado', 'EMV esperado dividido por el costo que escribiste',
+    fila('Retorno esperado sobre lo pagado', 'EMV esperado dividido por el costo que escribiste',
       (p,i) => { const a = alcEsp(p); return (a && costos[i] > 0) ? a*CFG.emv_imp/costos[i] : null; },
       v => '×' + v.toLocaleString('es-CL',{maximumFractionDigits:2}), 'alto', 'rend');
   }
-  F('Campañas con nosotros', 'historial real de nuestras campañas', p => p.n_camp || null,
+  fila('Campañas con nosotros', 'historial real de nuestras campañas', p => p.n_camp || null,
     nf, 'alto', 'ctx');
-  F('EMV real generado', 'medido, no proyectado', p => p.emv_hist || null, clpk, 'alto', 'ctx');
-  F('EMV real por seguidor', 'solo aparece si ya trabajó con nosotros',
+  fila('EMV real generado', 'medido, no proyectado', p => p.emv_hist || null, clpk, 'alto', 'ctx');
+  fila('EMV real por seguidor', 'solo aparece si ya trabajó con nosotros',
     p => (p.emv_hist && p.seg) ? p.emv_hist/p.seg : null, clp, 'alto', 'rend');
-  F('Audiencia femenina', 'no hay ganador: depende del brief', p => p.muj, p0, null, 'ctx');
-  F('Audiencia en Chile', 'no hay ganador: depende del brief', p => p.chl, p0, null, 'ctx');
-  F('Marcas con las que ya publicó', 'sirve para detectar conflicto de categoría',
+  fila('Audiencia femenina', 'no hay ganador: depende del brief', p => p.muj, p0, null, 'ctx');
+  fila('Audiencia en Chile', 'no hay ganador: depende del brief', p => p.chl, p0, null, 'ctx');
+  fila('Marcas con las que ya publicó', 'sirve para detectar conflicto de categoría',
     p => p.marcas ? p.marcas.length : null, nf, null, 'ctx');
 
   // ganador por fila + brecha contra el segundo
