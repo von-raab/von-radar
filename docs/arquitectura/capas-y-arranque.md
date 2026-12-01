@@ -13,6 +13,11 @@ y la configuración del build. Lo de entrar (login, 2FA, sesión) está en [acce
     para tsc está en `datos/tipos-de-la-base.js`, generado desde las migraciones.
   - `src/app/arranque.js` no importa `ui/` ni `vistas/` (ver "El puente con dos archivos" en [pruebas.md](pruebas.md)).
   - Las vistas no importan `main.js`: para cambiar de vista usan `irA` de `ui/navegacion.js`.
+  - **Entre vistas hay un ciclo de imports** (COD-3 de la [auditoría](../auditoria-2026-12-01.md)): unos 26 archivos
+    (creadores, ficha, alta-editor, campañas, campaña, lote, scouting, alertas…) se importan en rueda, por la
+    personalidad que vive en una vista, `abrirCampanaVista`/`abrir`/`render` importados entre vistas y `SEL`. Funciona,
+    pero obliga a los `vi.mock` de los tests. No se arregla todavía (PRD v5.2 §6: sin E2E, romper la navegación no se
+    ve); no lo agrandes: lo nuevo que dos vistas comparten va a `ui/` o a `calculo/`.
 
 ## Las carpetas de `src/`
 

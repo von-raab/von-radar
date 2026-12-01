@@ -115,7 +115,7 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
   `13_propuesta_descartada.test.sql`): `lista_publica` devuelve solo `{disponible: false}` (la abierta suma
   `disponible: true`) y `responder_lista`/`confirmar_lista` lanzan `lista_no_disponible`; la página dice "Esta selección
   ya no está disponible".
-- pgTAP `09_listas_cliente.test.sql`.
+- pgTAP `45_listas_cliente.test.sql`.
 
 ### La página `src/publico/lista.js`
 
