@@ -270,6 +270,10 @@ const indicador = crearIndicador({
     el.dataset.estado = estado;
     el.textContent = texto;
     el.title = texto;
+    // S117: con una capa abierta la barra está inert y su role="status" no se anuncia: lo dice #guardadoVivo (fuera de
+    // la barra, en LIBRES de capa.js). Sin capa, vacío: el de la barra ya lo dice
+    const vivo = $('guardadoVivo');
+    if (vivo) vivo.textContent = el.closest?.('[inert]') ? texto : '';
     const b = $('guardadoAcc');
     if (b) {
       // Revisión v5.1: si se oculta con el foco encima (Reintentar o Cerrar con teclado), el foco pasa al estado, que

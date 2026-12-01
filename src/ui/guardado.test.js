@@ -727,3 +727,35 @@ describe('S113: la franja del error, arriba del contenido', () => {
     await guardando(Promise.resolve(), 'la propuesta', { id: 1 });
   });
 });
+
+// S117 (lo que dejó S113): con una capa abierta (la ficha, un diálogo) la barra queda inert y su role="status" no se
+// anuncia: "No se guardó…" no llegaba al lector. #guardadoVivo (un role="status" solo para lectores, hijo del body y
+// en LIBRES de ui/capa.js) repite el texto mientras la barra está inert; sin capa queda vacío, para no decirlo dos veces.
+describe('S117: el estado del guardado se anuncia también con una capa abierta', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  const montar = () => {
+    const doc = { activeElement: null, inerte: false };
+    const el = (extra = {}) => ({ hidden: true, textContent: '', title: '', dataset: {}, attrs: {},
+      setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+      addEventListener: () => {}, focus() {}, contains: () => false, ...extra });
+    const els = { guardadoVivo: el() };
+    for (const id of ['guardadoAcc', 'guardadoFranja', 'guardadoFranjaTxt', 'guardadoFranjaAcc', 'guardadoFranjaX']) els[id] = el();
+    els.guardado = el({ closest: sel => (sel === '[inert]' && doc.inerte ? {} : null) });
+    doc.getElementById = id => els[id] ?? null;
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('addEventListener', () => {});
+    montarGuardado();
+    return { doc, ...els };
+  };
+  test('con la barra inert, #guardadoVivo dice lo mismo; sin capa, queda vacío', async () => {
+    const f = montar();
+    f.doc.inerte = true;
+    await guardando(Promise.reject(falla('No hay conexión.', 'red')), 'el favorito', { id: 'p1', reintentar: () => {} });
+    expect(f.guardado.textContent).toMatch(/^Sin conexión: no se guardó el favorito/);
+    expect(f.guardadoVivo.textContent).toBe(f.guardado.textContent);
+    f.doc.inerte = false;
+    await guardando(Promise.resolve(), 'el favorito', { id: 'p1' });
+    expect(f.guardado.textContent).toBe('Guardado');
+    expect(f.guardadoVivo.textContent).toBe('');
+  });
+});

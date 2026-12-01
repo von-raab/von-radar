@@ -216,6 +216,9 @@
    de los globos, Kal.AI, los avisos y la propuesta (#propw, a pantalla completa). Alto fijo (--app-franja): el texto,
    hasta dos líneas */
 :root[data-diseno="b"]{--app-franja:48px}
+/* S117: #guardadoVivo, el estado del guardado solo para el lector de pantalla con una capa abierta (ui/guardado.js) */
+:root[data-diseno="b"] .sr-guardado{position:fixed;top:0;left:0;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0}
 :root[data-diseno="b"] .guardado-franja{display:flex;align-items:center;gap:8px;box-sizing:border-box;
   height:var(--app-franja);margin:0;padding:0 6px 0 16px;z-index:71;
   background:var(--app-neg-bg);color:var(--app-text);border-bottom:1px solid var(--app-neg);font-size:13.5px;line-height:1.3}
