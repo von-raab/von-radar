@@ -10,7 +10,7 @@
 // la base se miran tipos y refs, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, esperarGuardados, q, aviso } from './radar.mjs';
-import { leerBase, escribirBase } from './sesiones.mjs';
+import { leerBase, escribirBase, CLAVE_SESION, sesionDe } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const misFavoritos = (filtro, rol = 'equipo') => leerBase(`favoritos?select=tipo,ref,orden&${filtro}`, { rol });
@@ -109,10 +109,17 @@ test('91.2 · Abrir tres fichas: ⌘K vacío las muestra en Recientes, la últim
     // la misma pestaña, otra persona: el aparato guarda los recientes de quien entró, y para equipo2 no hay
     const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('radar_recientes') || 'null'));
     expect(guardado?.lista?.length).toBeGreaterThanOrEqual(3);
+    const yo = await enRadar(page, () => YO.id);
     expect(errores).toEqual([]);
+    await page.close();
 
+    // abrirRadar (ponerSesion) no pisa una sesión que ya está en el aparato: la de equipo2 se pone a mano, antes
     const otra = await ctx.newPage();
+    await otra.addInitScript(([clave, sesion]) => localStorage.setItem(clave, sesion),
+      [CLAVE_SESION, JSON.stringify(sesionDe('equipo2'))]);
     const errores2 = await abrirRadar(otra, { rol: 'equipo2' });
+    expect(await enRadar(otra, () => YO.id)).not.toBe(yo);
+    expect(await otra.evaluate(() => JSON.parse(localStorage.getItem('radar_recientes') || 'null')?.uid)).toBe(yo);
     await otra.keyboard.press('ControlOrMeta+k');
     await expect(paleta(otra)).toHaveAttribute('open', '');
     await expect(otra.locator('#palLista .pal-gtit', { hasText: 'Recientes' })).toHaveCount(0);
