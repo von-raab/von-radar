@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fechasRepartidas, planDesdeInvitacion, estadoPlan, vencidasDe, textoEstadoPlan, planDeCampana, planDeCreador,
   cuentasDelPlan, redDeFormato, moverFecha, piezasPlanDelMes, queArmarPlan, queFechaPlan, queQuitarPieza, queAgregarPieza,
-  ordenarPlan, moverFechasPlan, queMoverFechas } from './plan.js';
+  ordenarPlan, moverFechasPlan, queMoverFechas, deshacerCreadas } from './plan.js';
 import { FORMATOS } from './brief.js';
 
 const camp = { id: 'c1', desde: '2027-03-01', hasta: '2027-03-31', plataformas: ['INSTA', 'TIK_TOK'], formatos: ['Reel'] };
@@ -217,5 +217,36 @@ describe('la base acepta los mismos formatos que el brief', () => {
     expect(m).not.toBeNull();
     const enBase = /** @type {RegExpMatchArray} */ (m)[1].split(',').map(s => s.trim().replace(/^'|'$/g, ''));
     expect(enBase).toEqual([...FORMATOS]);
+  });
+});
+
+// S111 (BUG-1): el Deshacer de "Armar" y "Agregar pieza" quita solo las piezas que siguen como se crearon
+// (quitar_piezas_creadas) y dice cuántas se quedan y por qué.
+describe('deshacerCreadas', () => {
+  const de = (...motivos) => motivos.map((motivo, i) => ({ id: i + 1, motivo }));
+  test('todas seguían como se crearon: se quitan todas, sin nada que decir', () => {
+    expect(deshacerCreadas(de(null, null, null))).toEqual({ fuera: [1, 2, 3], quitadas: 3, nota: '' });
+  });
+  test('se quita 1 y se quedan 3, cada una con su motivo', () => {
+    expect(deshacerCreadas(de('revision', 'comentarios', 'publicada', null))).toEqual({ fuera: [4], quitadas: 1,
+      nota: 'Se quitó 1. Quedan 3 piezas: 1 publicada, 1 aprobada o en revisión y 1 con comentarios.' });
+  });
+  test('un solo motivo se dice sin lista, en singular o plural', () => {
+    expect(deshacerCreadas(de(null, null, 'publicada')).nota).toBe('Se quitaron 2. Queda 1 pieza publicada.');
+    expect(deshacerCreadas(de(null, 'revision', 'revision')).nota).toBe('Se quitó 1. Quedan 2 piezas aprobadas o en revisión.');
+    expect(deshacerCreadas(de(null, 'borrador')).nota).toBe('Se quitó 1. Queda 1 pieza con borrador.');
+  });
+  test('no se quitó ninguna: lo dice de todas', () => {
+    expect(deshacerCreadas(de('comentarios'))).toEqual({ fuera: [], quitadas: 0, nota: 'Queda la pieza con comentarios.' });
+    expect(deshacerCreadas(de('publicada', 'publicada', 'comentarios')).nota)
+      .toBe('Quedan las 3 piezas: 2 publicadas y 1 con comentarios.');
+  });
+  test('las que ya no estaban salen de la vista y no cuentan', () => {
+    expect(deshacerCreadas(de('no_esta', null, 'publicada'))).toEqual({ fuera: [1, 2], quitadas: 1,
+      nota: 'Se quitó 1. Queda 1 pieza publicada.' });
+    expect(deshacerCreadas(de('no_esta', 'no_esta'))).toEqual({ fuera: [1, 2], quitadas: 0, nota: '' });
+  });
+  test('sin respuesta, nada', () => {
+    expect(deshacerCreadas(/** @type {any} */ (null))).toEqual({ fuera: [], quitadas: 0, nota: '' });
   });
 });

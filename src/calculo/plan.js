@@ -180,6 +180,40 @@ export const queQuitarPieza = (u, formato) => `quitar el ${formato} de ${arroba(
 /** Agregar una pieza. @param {unknown} u @param {string} formato */
 export const queAgregarPieza = (u, formato) => `agregar un ${formato} a ${arroba(u)}`;
 
+/** S111 (BUG-1): por qué se queda una pieza (quitar_piezas_creadas), en orden, con cómo se dice: una y varias. */
+const SE_QUEDA = /** @type {const} */ ([['publicada', 'publicada', 'publicadas'],
+  ['revision', 'aprobada o en revisión', 'aprobadas o en revisión'], ['comentarios', 'con comentarios', 'con comentarios'],
+  ['borrador', 'con borrador', 'con borrador']]);
+/**
+ * S111 (BUG-1): el Deshacer de "Armar las piezas comprometidas" y "Agregar pieza" quita solo las que siguen como se
+ * crearon (RPC quitar_piezas_creadas). Esto dice qué sale de la vista (las quitadas y las que ya no estaban), cuántas
+ * se quitaron y, si alguna se queda, el porqué con el conteo por motivo ('' si no se queda ninguna):
+ * - "Se quitó 1. Quedan 3 piezas: 1 publicada, 1 aprobada o en revisión y 1 con comentarios."
+ * - "Se quitaron 2. Queda 1 pieza publicada."
+ * - sin ninguna quitada: "Queda la pieza con comentarios." / "Quedan las 3 piezas: 2 publicadas y 1 con comentarios."
+ * @param {readonly {id: number, motivo: string | null}[] | null | undefined} lista lo que devolvió la base
+ * @returns {{fuera: number[], quitadas: number, nota: string}}
+ */
+export const deshacerCreadas = lista => {
+  const filas = Array.isArray(lista) ? lista : [];
+  const fuera = filas.filter(x => x.motivo == null || x.motivo === 'no_esta').map(x => x.id);
+  const quitadas = filas.filter(x => x.motivo == null).length;
+  const partes = SE_QUEDA.map(([k, una, varias]) => {
+    const n = filas.filter(x => x.motivo === k).length;
+    return { n, texto: n === 1 ? una : varias };
+  }).filter(x => x.n);
+  const quedan = partes.reduce((a, x) => a + x.n, 0);
+  if (!quedan) return { fuera, quitadas, nota: '' };
+  const dichas = partes.map(x => `${x.n} ${x.texto}`);
+  const detalle = partes.length === 1 ? ` ${partes[0].texto}`
+    : `: ${dichas.slice(0, -1).join(', ')} y ${dichas[dichas.length - 1]}`;
+  const se = `Se ${quitadas === 1 ? 'quitó' : 'quitaron'} ${quitadas}. `;
+  const nota = quitadas
+    ? `${se}${quedan === 1 ? 'Queda 1 pieza' : `Quedan ${quedan} piezas`}${detalle}.`
+    : `${quedan === 1 ? 'Queda la pieza' : `Quedan las ${quedan} piezas`}${detalle}.`;
+  return { fuera, quitadas, nota };
+};
+
 /**
  * "Mover fechas…" (con la selección de S83): a las piezas elegidas que tienen fecha les suma (o resta) `dias`; las sin
  * fecha se saltan. Devuelve lo que cambia, con la fecha de antes para Deshacer. Con 0 o un número que no es entero,

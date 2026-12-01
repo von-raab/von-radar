@@ -2,8 +2,8 @@
 
 Cinco auditorías de solo lectura sobre la punta de `orden-archivos` (`349ce14`, que contiene toda la `v5`): seguridad,
 bugs, UX/UI y accesibilidad, carga y rendimiento, y calidad del código. Cada hallazgo pasó por un intento de refutarlo y
-trae su escenario concreto; los bugs, además, un test o una consulta que lo reproduce. **Nada de esto está arreglado
-todavía.** No hay nada crítico, y la reorganización del 2026-11-30 (vistas y CSS partidos, typecheck) no rompió nada.
+trae su escenario concreto; los bugs, además, un test o una consulta que lo reproduce. **Nada de esto estaba arreglado
+ese día;** lo que se arregló después lo dice su fila ("Resuelto (S…)"). No hay nada crítico, y la reorganización del 2026-11-30 (vistas y CSS partidos, typecheck) no rompió nada.
 
 Esfuerzo: S (horas), M (un día), L (varios días). Los ids sirven para nombrar el arreglo en commits y slices.
 
@@ -37,7 +37,7 @@ No verificado: la configuración de Auth en producción (comodín, plantillas, S
 
 | Id | Gravedad | Qué | Dónde | Arreglo | Esf. |
 |---|---|---|---|---|---|
-| BUG-1 | media | Deshacer "Armar las piezas comprometidas" o "Agregar pieza" borra también las que después se aprobaron, comentaron o publicaron, y no deja otro Deshacer (descarta los ids de papelera). | `src/vistas/plan.js` `quitarVarias`; RPC `quitar_piezas_plan` | Quitar solo las que siguen como se crearon, con una RPC con candado como `quitar_agregados` que diga cuántas se quedan y por qué. | S–M |
+| BUG-1 | media | **Resuelto (S111, 2026-12-01):** `quitar_piezas_creadas` quita solo las que siguen como se crearon y el aviso dice cuántas se quedan y por qué. Deshacer "Armar las piezas comprometidas" o "Agregar pieza" borra también las que después se aprobaron, comentaron o publicaron, y no deja otro Deshacer (descarta los ids de papelera). | `src/vistas/plan.js` `quitarVarias`; RPC `quitar_piezas_plan` | Quitar solo las que siguen como se crearon, con una RPC con candado como `quitar_agregados` que diga cuántas se quedan y por qué. | S–M |
 | BUG-2 | media | El cliente aprueba un borrador que no vio: si el equipo cambia el link de una pieza en Por revisar con la página del cliente abierta, Aprobar aprueba el link nuevo. | `public.revisar_pieza`; `src/publico/revision.js` `decidir` | Que la RPC reciba el `borrador_link` visto y responda `borrador_cambio` si no coincide; la página lo maneja con `ponerAlDia`. pgTAP y Vitest. | S–M |
 | BUG-3 | media | **Resuelto (S110, 2026-12-01):** `filaContacto` no manda lo vacío y `TABLAS.contactos.siLasTrae`. Reimportar deja en null el teléfono y la dirección que el creador dejó en el formulario. | `importador/mapeo.js` `filaContacto`; `importador/tablas.js` | No mandar columnas null o comparar campo por campo. Se cruza con SB-06. | S |
 | BUG-4 | baja | Deshacer devuelve una pieza a una campaña de la que el creador ya salió: queda invisible en el Radar pero cuenta en `cruzar_publicaciones` y la ve el cliente. | `private.restaurar_piezas_plan` | Exigir la fila del creador (`private.familia`) o responder VR015. pgTAP. | S |

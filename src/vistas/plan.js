@@ -22,11 +22,12 @@ import { textoAviso } from '../calculo/avisos.js';
 import { FORMATOS, PLATAFORMAS } from '../calculo/brief.js';
 import { estadoDe } from '../calculo/seguimiento.js';
 import { planDesdeInvitacion, planDeCampana, planDeCreador, estadoPlan, textoEstadoPlan, cuentasDelPlan, redDeFormato,
-  queArmarPlan, queFechaPlan, queQuitarPieza, queAgregarPieza, moverFechasPlan, queMoverFechas } from '../calculo/plan.js';
+  queArmarPlan, queFechaPlan, queQuitarPieza, queAgregarPieza, moverFechasPlan, queMoverFechas, deshacerCreadas,
+} from '../calculo/plan.js';
 import { crearSeleccion } from '../calculo/seleccion.js';
 import { T } from '../app/estado.js';
 import { filasActuales } from '../datos/memoria.js';
-import { leerPlan, crearPlan, editarPlan, borrarPlan, restaurarPlan } from '../datos/plan.js';
+import { leerPlan, crearPlan, editarPlan, borrarPlan, restaurarPlan, quitarCreadas } from '../datos/plan.js';
 import { piezasDeCampana } from './publicaciones.js';
 import { textoPublicadaPlan, esDeHistoriaCapturada } from '../calculo/historias-capturadas.js';
 import { requiereAprobacion, sinAprobar, textoEstado } from '../calculo/aprobacion.js';
@@ -361,14 +362,21 @@ const crearDesdeInvitacion = async () => {
   avisar(textoAviso('armar-plan', String(ids.length)), { que: queArmarPlan(ids.length), deshacer: () => quitarVarias(c.id, ids) });
 };
 
-/** Deshacer "Crear N piezas": las borra todas en un guardado. @param {string} cid @param {number[]} ids */
+/**
+ * Deshacer "Crear N piezas" y "Agregar pieza": en un guardado. S111 (BUG-1): quita solo las que siguen como se crearon
+ * (quitar_piezas_creadas); las que ya se aprobaron, comentaron o publicaron se quedan y el aviso dice cuántas y por qué.
+ * Si no salió ninguna, no se deshizo. No hay Deshacer del Deshacer.
+ * @param {string} cid @param {number[]} ids
+ */
 const quitarVarias = async (cid, ids) => {
-  const r = await guardando(borrarPlan(ids), 'las piezas comprometidas', { id: cid });
+  const r = await guardando(quitarCreadas(ids), 'las piezas comprometidas', { id: cid });
   if (!r.ok) return r.error?.tipo === 'permiso' ? { ok: false, motivo: 'Ya no están: alguien las quitó.' } : false;
-  sacarDelPlan(ids);
+  const { fuera, quitadas, nota } = deshacerCreadas(r.valor);
+  sacarDelPlan(fuera);
   avisarPlan();
   if (aLaVista(cid)) repintarPlan('#cvPlanTit');
-  return true;
+  if (!quitadas) return { ok: false, motivo: nota || 'Ya no están: alguien las quitó.' };
+  return nota ? { ok: true, nota } : true;
 };
 
 /* ---------- la fecha ---------- */

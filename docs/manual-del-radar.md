@@ -654,13 +654,16 @@ las respuestas del formulario ni sus enlaces.
 1. La primera vez, aprieta **Armar las piezas comprometidas**. El Radar muestra lo que va a crear desde lo que pediste
    al invitar a cada creador (por ejemplo, 2 Reel y 1 Story), con las fechas repartidas dentro del período de la
    campaña. Quien no aceptó no entra. Aprieta **Crear N piezas** (o **Cancelar**). Sale "Piezas comprometidas
-   creadas: N" con **Deshacer**, que las quita todas de una vez.
+   creadas: N" con **Deshacer**, que las quita de una vez. Las que ya tienen trabajo se quedan (aprobadas o en
+   revisión, con comentarios, con borrador o publicadas) y el aviso dice cuántas y por qué: "Se quitaron 2. Quedan 3
+   piezas: 1 publicada, 1 aprobada o en revisión y 1 con comentarios."
 2. Cada creador muestra sus piezas: formato, red, **fecha** y estado. Cambia la fecha en la misma fila (sale "Fecha
    cambiada" con **Deshacer**). El estado se lee en palabras: **Pendiente**, **Vence hoy**, **Vencida hace N días**
    (en rojo) o **Publicada** (con el link de la publicación).
 3. **Agregar pieza** (por creador) suma una más: elige formato, red y fecha y aprieta **Agregar la pieza**.
-   **Quitar** la saca. Las dos traen **Deshacer**: el de **Quitar** la devuelve tal como estaba (su estado, el link
-   del borrador, quién la revisó y todos sus comentarios, también los del cliente), si deshaces dentro de 24 horas.
+   **Quitar** la saca. Las dos traen **Deshacer**: el de **Agregar pieza** no la quita si ya tiene trabajo (lo
+   dice), y el de **Quitar** la devuelve tal como estaba (su estado, el link del borrador, quién la revisó y todos sus
+   comentarios, también los del cliente), si deshaces dentro de 24 horas.
 4. Para correr varias fechas a la vez, marca la casilla de cada pieza (con **Shift** marcas todas las que están entre
    dos), escribe cuántos días en **Mover las fechas** (un número negativo las adelanta) y aprieta **Mover fechas**.
    Sale "Fechas movidas: N piezas" con un solo **Deshacer**. **Quitar la selección** (o Esc) la limpia.

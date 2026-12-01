@@ -187,7 +187,8 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
 - `calculo/plan.js`: armar desde `piezas_por_formato` con `fechasRepartidas`, `estadoPlan`, `vencidasDe`,
   `textoEstadoPlan`, `piezasPlanDelMes`.
 - `datos/plan.js`: `leerPlan`, `crearPlan`, `editarPlan`, `borrarPlan` (S103: por `quitar_piezas_plan`, devuelve los
-  ids de papelera) y `restaurarPlan` (su Deshacer: `restaurar_piezas_plan`), con las filas al día en memoria.
+  ids de papelera), `restaurarPlan` (su Deshacer: `restaurar_piezas_plan`) y `quitarCreadas` (S111: el Deshacer de
+  armar y agregar, por `quitar_piezas_creadas`), con las filas al día en memoria.
 - `T.plan` (`estado.js`; carga opcional, `TABLAS_VIVO`, en la copia local).
 - `vistas/plan.js` + `pantallas/plan.css`: la sección "Piezas comprometidas" de la campaña (`#cvPlan`), con "Mover
   fechas…" sobre `crearSeleccion` de S83 y casillas propias `data-plan-sel`. `moverFechaPieza` (también desde Mi día).
@@ -292,6 +293,17 @@ restaura".
   `no_es_tuya`, `vencida` o `no_existe` (`datos/trabajo.js` lo dice en palabras). `created_by` queda como quien la
   devuelve (lo firma la base). Devuelve las piezas con las columnas de la carga.
 - pg_cron `limpiar-piezas-quitadas` (cada día 04:20 UTC) borra lo de más de 7 días.
+- **Qué quita el Deshacer de "Armar las piezas comprometidas" y "Agregar pieza" (S111, BUG-1).** No usa
+  `quitar_piezas_plan`: `quitar_piezas_creadas(ids)` (public definer → `private.quitar_piezas_creadas`, `search_path`
+  vacío, solo `authenticated`, VR010 sobre 2000) toma las piezas con candado (`for update`) y quita solo las que siguen
+  como se crearon: pendientes, sin borrador, sin comentarios y sin publicación. Devuelve `(id, motivo)`: null =
+  quitada; si no, `publicada`, `revision` (por revisar, cambios pedidos o aprobada), `comentarios`, `borrador` o
+  `no_esta` (ya no estaba, o quien llama no ve la campaña: ahí no quita nada). El permiso es el de la RLS de borrar
+  de `piezas_plan`, revisado adentro. `quitarVarias` (`vistas/plan.js`) saca de la vista lo que salió y el aviso lo
+  arma `deshacerCreadas` (`calculo/plan.js`): "Deshecho: armar 5 piezas comprometidas. Se quitaron 2. Quedan 3 piezas:
+  1 publicada, 1 aprobada o en revisión y 1 con comentarios."; si no salió ninguna, "No se pudo deshacer: … Queda la
+  pieza aprobada o en revisión." No hay Deshacer del Deshacer. Lo quitado igual pasa por la papelera (el trigger).
+  pgTAP `43_borrador_visto.test.sql`.
 - La app: `borrarPlan` / `restaurarPlan` (`datos/plan.js`) en "Quitar" de `vistas/plan.js`; `restaurarCreadores`
   (`datos/trabajo.js`) devuelve las piezas por `restaurarPiezasPlan` (sin papelera o si falla, `planFalto`: el creador
   vuelve y se dice). Los comentarios no van a la carga: el panel de la pieza los relee al abrirse.
