@@ -543,6 +543,22 @@ describe('S109 (R4/R5): dos pedidos a la vez no comprometen más que el saldo', 
     expect([...repo.capturas.values()].some(k => ['pendiente', 'corriendo'].includes(k.estado))).toBe(false);
     expect([...repo.capturas.values()].every(k => (k.costo_usd ?? 0) === 0)).toBe(true);
   });
+  // BUG-9 (auditoría 2026-12-01): un error antes de llamar a Apify dejaba la fila del pedido en vuelo hasta el
+  // reconciliar diario, y "Actualizar cifras" respondía "muy seguido" todo ese tiempo.
+  test.each([
+    ['al leer lo gastado en el mes', () => { repo.gastoMes = async () => { throw new Error('base caída'); }; }],
+    ['al leer el tope propio de la campaña', () => { repo.topePropio = async () => { throw new Error('base caída'); }; }],
+  ])('BUG-9: un error %s deja la fila fallida con costo 0 y se puede volver a pedir', async (_, romper) => {
+    const gastoMes = repo.gastoMes, topePropio = repo.topePropio;
+    romper();
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).status).toBe(500);
+    const filas = [...repo.capturas.values()];
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ estado: 'fallida', costo_usd: 0, costo_final: true });
+    expect(apify.llamadas.filter(l => l.que === 'iniciar')).toHaveLength(0);
+    repo.gastoMes = gastoMes; repo.topePropio = topePropio;
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo.ok).toBe(true);
+  });
   test('el job y un pedido a la vez tampoco pasan el tope del mes', async () => {
     repo.capturas.set(99, { id: 99, campana_id: null, motivo: 'semanal', estado: 'terminada', costo_usd: 13, creada: '2026-11-10T10:00:00Z' });
     await Promise.all([cron('posts_semanal'), pedir({ accion: 'actualizar', campana_id: 'c1' }, { token: 'tok-admin' })]);

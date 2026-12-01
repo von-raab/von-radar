@@ -281,72 +281,89 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
         return ok({ ok: false, motivo: 'muy_seguido', ...(!r.ok ? { vuelve: r.vuelve } : {}) });
       }
     }
-    // los cortos (vm.tiktok.com…) se resuelven con la redirección (de a 8, 20 s en total); si no resuelven, no se piden
-    // ni se cobran
-    const largos = await resolverTodos(piezas.filter(p => capturable(p.link)?.corto).map(p => p.link), resolverCorto);
-    let sinResolver = 0;
-    /** @type {{pieza: any, url: string, clave: string, red: string}[]} */
-    const pedidas = [];
-    for (const p of piezas) {
-      const k = /** @type {{red: string, corto: boolean}} */ (capturable(p.link));
-      let url = p.link;
-      if (k.corto) {
-        const largo = largos.get(p.link);
-        if (!largo || !claveDeLink(largo) || capturable(largo)?.red !== k.red) { sinResolver++; continue; }
-        url = largo.split('?')[0];
-      }
-      const clave = claveDeLink(url);
-      if (clave) pedidas.push({ pieza: p, url, clave, red: k.red });
-    }
-    if (!pedidas.length) {
-      if (candado != null) await repo.actualizarCaptura(candado, { estado: 'fallida', error: 'Ningún link se pudo leer.',
-        terminada: ahora().toISOString(), costo_usd: 0, costo_final: true, detalle: { sin_resolver: sinResolver } });
-      return ok({ ok: false, motivo: 'sin_piezas' });
+    // BUG-9: si algo falla antes de que la fila del pedido pase a una corrida (leer la base, resolver links, reservar),
+    // queda fallida y sin costo: si no, "Actualizar cifras" respondería "muy seguido" hasta el reconciliar del día.
+    let candadoListo = candado == null;
+    try {
+      return await lanzarConCandado();
+    } catch (e) {
+      if (!candadoListo) await Promise.resolve(repo.actualizarCaptura(candado, { estado: 'fallida',
+        error: 'Falló antes de llamar a Apify.', terminada: ahora().toISOString(), costo_usd: 0, costo_final: true }))
+        .catch(() => null);
+      throw e;
     }
 
-    // S102: con su tope propio (campanas.extra.tope_captura_usd), si un admin le dio uno
-    const topeCampana = campanaUnica
-      ? topeDeCampana({ tope_captura_usd: await repo.topePropio(campanaUnica) }, c.tope_campana_usd) : null;
-    let gastadoMes = Number(await repo.gastoMes()) || 0;
-    let gastadoCampana = campanaUnica ? Number(await repo.gastoCampana(campanaUnica)) || 0 : null;
-    /** @type {number[]} */
-    const ids = [];
-    let fallidas = 0, sinPresupuesto = 0;
-    const lotes = ['INSTA', 'TIK_TOK'].flatMap(red => enLotes(pedidas.filter(x => x.red === red)).map(lote => ({ red, lote })));
-    for (const [i, { red, lote }] of lotes.entries()) {
-      const actor = /** @type {import('./actores.js').Actor} */ (actorDePosts(red));
-      const porCampana = new Map();
-      for (const x of lote) porCampana.set(x.pieza.campana_id, (porCampana.get(x.pieza.campana_id) || 0) + 1);
-      const campanaId = campanaUnica || (porCampana.size === 1 ? [...porCampana.keys()][0] : null);
-      const d = decidir({ motivo, topeMes: Number(c.tope_mes_usd), gastadoMes, topeCampana, gastadoCampana,
-        topeCorrida: Number(c.tope_corrida_usd), minimoActor: actor.minimoUsd });
-      // la primera corrida de un pedido manual es la fila que ya se creó; las siguientes llevan su número de lote
-      const usaCandado = candado != null && i === 0;
-      const fila = { tipo: 'posts', motivo, campana_id: campanaId, pedida_por: pedidaPor, actor: actor.id, items_pedidos: lote.length,
-        detalle: { piezas: Object.fromEntries(lote.map(x => [x.pieza.id, x.clave])), ...(candado != null && i > 0 ? { lote: i } : {}),
-          ...(i === lotes.length - 1 && sinResolver ? { sin_resolver: sinResolver } : {}) } };
-      if (!d.correr) {
-        sinPresupuesto++;
-        const sinSaldo = { ...fila, estado: 'sin_presupuesto', tope_usd: 0, detalle: { links: lote.length } };
-        if (usaCandado) await repo.actualizarCaptura(candado, sinSaldo); else await repo.crearCaptura(sinSaldo);
-        continue;
+    async function lanzarConCandado() {
+      // los cortos (vm.tiktok.com…) se resuelven con la redirección (de a 8, 20 s en total); si no resuelven, no se piden
+      // ni se cobran
+      const largos = await resolverTodos(piezas.filter(p => capturable(p.link)?.corto).map(p => p.link), resolverCorto);
+      let sinResolver = 0;
+      /** @type {{pieza: any, url: string, clave: string, red: string}[]} */
+      const pedidas = [];
+      for (const p of piezas) {
+        const k = /** @type {{red: string, corto: boolean}} */ (capturable(p.link));
+        let url = p.link;
+        if (k.corto) {
+          const largo = largos.get(p.link);
+          if (!largo || !claveDeLink(largo) || capturable(largo)?.red !== k.red) { sinResolver++; continue; }
+          url = largo.split('?')[0];
+        }
+        const clave = claveDeLink(url);
+        if (clave) pedidas.push({ pieza: p, url, clave, red: k.red });
       }
-      let id;
-      if (usaCandado) { id = /** @type {number} */ (candado); await repo.actualizarCaptura(id, fila); }
-      else id = await repo.crearCaptura({ ...fila, estado: 'pendiente', tope_usd: 0 });
-      if (!campanaId) await repo.guardarReparto(id, [...porCampana].map(([campana_id, items]) => ({ campana_id, items, costo_usd: 0 })));
-      const r = await lanzarCorrida(id, actor, lote.map(x => x.url), { tope: d.maxTotalChargeUsd, maxItems: maxItems(lote.length),
-        topeCampana: campanaUnica ? topeCampana : null });
-      // lo asignado a esta corrida ya no está disponible para la siguiente
-      gastadoMes += r.tope;
-      if (gastadoCampana != null) gastadoCampana += r.tope;
-      if (r.estado === 'corriendo') ids.push(id);
-      else if (r.estado === 'fallida') fallidas++;
-      else sinPresupuesto++;
+      if (!pedidas.length) {
+        if (candado != null) await repo.actualizarCaptura(candado, { estado: 'fallida', error: 'Ningún link se pudo leer.',
+          terminada: ahora().toISOString(), costo_usd: 0, costo_final: true, detalle: { sin_resolver: sinResolver } });
+        candadoListo = true;
+        return ok({ ok: false, motivo: 'sin_piezas' });
+      }
+
+      // S102: con su tope propio (campanas.extra.tope_captura_usd), si un admin le dio uno
+      const topeCampana = campanaUnica
+        ? topeDeCampana({ tope_captura_usd: await repo.topePropio(campanaUnica) }, c.tope_campana_usd) : null;
+      let gastadoMes = Number(await repo.gastoMes()) || 0;
+      let gastadoCampana = campanaUnica ? Number(await repo.gastoCampana(campanaUnica)) || 0 : null;
+      /** @type {number[]} */
+      const ids = [];
+      let fallidas = 0, sinPresupuesto = 0;
+      const lotes = ['INSTA', 'TIK_TOK'].flatMap(red => enLotes(pedidas.filter(x => x.red === red)).map(lote => ({ red, lote })));
+      for (const [i, { red, lote }] of lotes.entries()) {
+        const actor = /** @type {import('./actores.js').Actor} */ (actorDePosts(red));
+        const porCampana = new Map();
+        for (const x of lote) porCampana.set(x.pieza.campana_id, (porCampana.get(x.pieza.campana_id) || 0) + 1);
+        const campanaId = campanaUnica || (porCampana.size === 1 ? [...porCampana.keys()][0] : null);
+        const d = decidir({ motivo, topeMes: Number(c.tope_mes_usd), gastadoMes, topeCampana, gastadoCampana,
+          topeCorrida: Number(c.tope_corrida_usd), minimoActor: actor.minimoUsd });
+        // la primera corrida de un pedido manual es la fila que ya se creó; las siguientes llevan su número de lote
+        const usaCandado = candado != null && i === 0;
+        const fila = { tipo: 'posts', motivo, campana_id: campanaId, pedida_por: pedidaPor, actor: actor.id, items_pedidos: lote.length,
+          detalle: { piezas: Object.fromEntries(lote.map(x => [x.pieza.id, x.clave])), ...(candado != null && i > 0 ? { lote: i } : {}),
+            ...(i === lotes.length - 1 && sinResolver ? { sin_resolver: sinResolver } : {}) } };
+        if (!d.correr) {
+          sinPresupuesto++;
+          const sinSaldo = { ...fila, estado: 'sin_presupuesto', tope_usd: 0, detalle: { links: lote.length } };
+          if (usaCandado) { await repo.actualizarCaptura(candado, sinSaldo); candadoListo = true; }
+          else await repo.crearCaptura(sinSaldo);
+          continue;
+        }
+        let id;
+        if (usaCandado) { id = /** @type {number} */ (candado); await repo.actualizarCaptura(id, fila); }
+        else id = await repo.crearCaptura({ ...fila, estado: 'pendiente', tope_usd: 0 });
+        if (!campanaId) await repo.guardarReparto(id, [...porCampana].map(([campana_id, items]) => ({ campana_id, items, costo_usd: 0 })));
+        const r = await lanzarCorrida(id, actor, lote.map(x => x.url), { tope: d.maxTotalChargeUsd, maxItems: maxItems(lote.length),
+          topeCampana: campanaUnica ? topeCampana : null });
+        if (usaCandado) candadoListo = true;   // corriendo, fallida o sin saldo: la fila ya dice cómo quedó
+        // lo asignado a esta corrida ya no está disponible para la siguiente
+        gastadoMes += r.tope;
+        if (gastadoCampana != null) gastadoCampana += r.tope;
+        if (r.estado === 'corriendo') ids.push(id);
+        else if (r.estado === 'fallida') fallidas++;
+        else sinPresupuesto++;
+      }
+      if (!ids.length && fallidas) return ok({ ok: false, motivo: 'apify_fallo' }, 502);
+      if (!ids.length && sinPresupuesto) return ok({ ok: false, motivo: 'sin_presupuesto' });
+      return ok({ ok: true, capturas: ids, piezas: pedidas.length, sin_resolver: sinResolver });
     }
-    if (!ids.length && fallidas) return ok({ ok: false, motivo: 'apify_fallo' }, 502);
-    if (!ids.length && sinPresupuesto) return ok({ ok: false, motivo: 'sin_presupuesto' });
-    return ok({ ok: true, capturas: ids, piezas: pedidas.length, sin_resolver: sinResolver });
   }
 
   /**

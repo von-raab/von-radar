@@ -272,6 +272,23 @@ describe('eliminar', () => {
     expect(repo.cuentas.has('u-eq')).toBe(true);
     expect(repo.miembros.has('ficticio.equipo@vonraab.com')).toBe(true);
   });
+  test('BUG-10: si Auth no borra la cuenta de un admin, le devuelve el rol que tenía', async () => {
+    repo.miembros.get('ficticio.equipo@vonraab.com').rol = 'admin';
+    repo.borrarCuenta = async () => ({ error: { status: 500 } });
+    const r = await json(await pedir({ accion: 'eliminar', usuario: 'ficticio.equipo' }));
+    expect(r).toMatchObject({ status: 500, error: 'No se pudo eliminar la cuenta. Vuelve a intentar.' });
+    expect(repo.miembros.get('ficticio.equipo@vonraab.com').rol).toBe('admin');
+    expect(repo.cuentas.has('u-eq')).toBe(true);
+  });
+  test('BUG-10: a alguien del equipo no le cambia el rol si Auth falla', async () => {
+    const cambios = [];
+    const cambiarRol = repo.cambiarRol;
+    repo.cambiarRol = async (email, rol) => { cambios.push(rol); return cambiarRol(email, rol); };
+    repo.borrarCuenta = async () => ({ error: { status: 500 } });
+    expect((await pedir({ accion: 'eliminar', usuario: 'ficticio.equipo' })).status).toBe(500);
+    expect(cambios).toEqual([]);
+    expect(repo.miembros.get('ficticio.equipo@vonraab.com').rol).toBe('equipo');
+  });
   test('si la base frena el borrado de la fila (VR001), el mismo mensaje claro', async () => {
     repo.borrarMiembro = async () => ({ error: { code: 'VR001' } });
     const r = await json(await pedir({ accion: 'eliminar', usuario: 'ficticio.equipo' }));
