@@ -285,6 +285,10 @@ describe('codigoError', () => {
       expect(codigoError({ message: c })).toBe(c);
     }
   });
+  test('S111: borrador_cambio (el equipo cambió el link con la página del cliente abierta)', () => {
+    // sin él, la página decía "No se guardó · Reintentar" y Reintentar volvía a mandar el link viejo
+    expect(codigoError({ message: 'borrador_cambio' })).toBe('borrador_cambio');
+  });
   test('cualquier otro mensaje, o nada, es null', () => {
     expect(codigoError({ message: 'permission denied for table x' })).toBeNull();
     expect(codigoError({})).toBeNull();
