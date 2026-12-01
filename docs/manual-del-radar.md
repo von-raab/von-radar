@@ -261,7 +261,8 @@ la hoja se sigue abriendo con el botón **?**, desde **Ctrl K** o desde tu menú
 - En el celular o con el navegador agrandado (zoom), lo que eliges con **Tab** nunca queda escondido detrás de la barra
   de abajo.
 
-**Kal.AI:** el botón **Kal.AI** (arriba a la derecha; en el celular, solo su carita) abre al asistente. Tiene dos pestañas: **Tutorial** (un
+**Kal.AI:** el botón **Kal.AI** (en el computador, en el pie de la barra lateral, que queda siempre a la vista abajo
+junto a **Atajos y ayuda** y tu menú; en el celular, arriba a la derecha, solo su carita) abre al asistente. Tiene dos pestañas: **Tutorial** (un
 recorrido de 8 pasos por el Home, el buscador, Scouting, crear campaña, el formulario para creadores, las
 publicaciones, el reporte final y Clientes; en el celular, el paso del buscador habla de la lupa en vez de los atajos)
 y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con **Tutorial guiado**, en tu menú.
@@ -275,7 +276,7 @@ guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que 
 ahí (una propuesta de Scouting, un favorito…), el aviso dice **Aprieta Reintentar** (en el celular, **Toca
 Reintentar**) y al lado aparece el botón **Reintentar**, que lo vuelve a guardar. Cuando lo que falló se guarda bien,
 vuelve a decir **Guardado**. **Lo que no se guardó también aparece en una franja arriba de la pantalla**, con el mismo
-texto y el mismo botón: así lo ves aunque el pie de la barra lateral quede fuera de la pantalla o tengas una ficha
+texto y el mismo botón: así lo ves aunque tengas una ficha
 abierta (en la tablet y el celular, la franja de arriba sale cuando hay una ficha o una ventana abierta encima; si no,
 el aviso ya está en la barra de arriba). La **✕** de la franja solo la esconde: el aviso sigue en la barra hasta que se
 guarde o lo cierres ahí; si otro guardado falla, la franja vuelve. Si cierras o recargas la pestaña mientras algo se está
@@ -301,6 +302,7 @@ la página y te deja en la misma pantalla.
 
 1. Entra a **Creadores** (o aprieta **/**).
 2. Escribe en el campo "Nombre, @usuario o ciudad…" y aprieta **Buscar**, o usa las etiquetas de las redes de debajo.
+   En el celular, **Buscar** (o la tecla de ir del teclado) te lleva a los resultados y cierra el teclado.
 3. Afina con **Seguidores desde / hasta**. La categoría son los atajos de esa misma fila: **Nano** (hasta 9.999),
    **Micro** (10 mil a 99.999), **Macro** (100 mil a 999.999) y **Celebrity** (un millón o más); **Cualquiera** quita
    el rango. Después, **Comuna**, **Contenido** y **Ordenar** (más seguidores, mejor engagement, más EMV con nosotros,
@@ -333,8 +335,8 @@ Scouting) es una sola línea de tiempo, lo más nuevo arriba:
 **Guardar una búsqueda:** **Filtros guardados → Guardar estos filtros…**, ponle un nombre (por ejemplo "Micro de
 Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** o **Borran**.
 
-**Trabajar con varios a la vez** (en las plantillas y en **Vista lista**, el botón de arriba; en el celular, un cuadrado
-con tres rayas):
+**Trabajar con varios a la vez** (en las plantillas y en **Vista lista**, el botón al lado de **Comparar** y **Crear
+campaña**, sobre los resultados):
 
 1. Elige creadores con su casilla. En las plantillas la casilla aparece arriba a la derecha al pasar el mouse (o con
    el teclado) y queda a la vista en todas apenas eliges a alguien; en la lista, la de la cabecera marca toda la
