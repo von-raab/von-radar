@@ -146,7 +146,8 @@ export const pintarEst = () => {
   <div class="campana graf">
     <div class="chead"><h4>${esc(V.lbl)}</h4>
       <span class="nfo" data-nfo="campana" role="button" tabindex="0"
-        title="Ver la fórmula y los datos de atrás">?</span></div>
+        title="Ver la fórmula y los datos de atrás"
+        aria-label="Ver la fórmula y los datos de «${esc(V.lbl)}»">?</span></div>
     <div class="de">${fuente === 'base'
       ? `Universo: toda la base con métricas medidas${red ? ' · '+esc(RED[red]) : ''}${tramo ? ' · '+esc(TRAMO_LBL[tramo]) : ''} · ${S.n} cuentas`
       : `Universo: publicaciones medidas${red ? ' · '+esc(RED[red]) : ''}${tramo ? ' · '+esc(TRAMO_LBL[tramo]) : ''} · ${S.n} publicaciones`}
@@ -181,7 +182,8 @@ export const pintarEst = () => {
   ${EST_MODO !== 'reparto' ? '' : `<div class="campana">
     <div class="chead"><h4>Qué tenemos para vender</h4>
       <span class="nfo" data-nfo="inventario" role="button" tabindex="0"
-        title="De dónde sale este inventario">?</span></div>
+        title="De dónde sale este inventario"
+        aria-label="De dónde sale el inventario">?</span></div>
     <div class="de">El inventario de la agencia por categoría: cuánta gente hay, cuánta audiencia
       suman y cuántos se pueden despachar hoy. Esto no depende de ninguna campaña.</div>
     ${inventarioHTML()}

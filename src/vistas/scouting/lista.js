@@ -128,7 +128,8 @@ export const scPintar = () => {
       <th>Envío</th><th></th></tr></thead><tbody>
     ${ps.map((p,i) => `<tr style="--i:${Math.min(i,12)}" class="conpq${SC_SELC?.tiene(p.id) ? ' elegida' : ''}" data-sel-id="${esc(p.id)}">
       ${celdasCreador(p, B2, SC_SELC)}
-      <td><button class="addb quitar" data-scq="${esc(p.id)}" title="Sacar de la propuesta">−</button></td>
+      <td><button class="addb quitar" data-scq="${esc(p.id)}" title="Sacar de la propuesta"
+        aria-label="Sacar a ${esc(p.u)} de la propuesta">−</button></td>
     </tr>${porqueFila(p, i)}`).join('')}</tbody></table></div>
     <div class="campos" style="margin:16px 0 0">
       <label style="min-width:280px"><span class="eyebrow">Agregar a mano</span>

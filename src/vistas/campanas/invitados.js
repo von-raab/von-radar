@@ -178,7 +178,7 @@ export const pintarSug = () => {
       <span class="nm"><b class="abrir">${esc(p.u)}</b><span>${p.cuentas.map(c2=>RED[c2.red]).join(' + ')} ·
         ${kf(p.seg)} seg · ${erEnLinea(p.er)} · ${p0(p.muj)} muj</span></span>
       ${SEL.has(p.id) ? `<button class="addb ok" data-add="${esc(p.id)}" aria-disabled="true" aria-pressed="true">Agregado</button>`
-        : `<button class="addb" data-add="${esc(p.id)}" title="Agregar">+</button>`}</div>`).join('')
+        : `<button class="addb" data-add="${esc(p.id)}" title="Agregar" aria-label="Agregar a ${esc(p.u)}">+</button>`}</div>`).join('')
     : `<div class="vacia">Nadie calza con esos filtros. Suelta alguno${$('fBusca').value ? ' o borra la búsqueda' : ''}.</div>`;
   $('sug').querySelectorAll('[data-add]').forEach(b => b.onclick = () => agregarInvitado(b.dataset.add, b.closest('.sugrow')));
 };

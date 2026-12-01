@@ -108,7 +108,8 @@ export const pintarHome = () => {
   // ---- las noticias. Dónde está la plata vive en Estadística → Rendimiento (S31) ----
   $('hDist').innerHTML = `
     <div class="hcard noti"><div class="chead"><h4>Noticias de influencers</h4>
-      <span class="nfo" data-nfo="noticias" role="button" tabindex="0" title="Para qué sirve">?</span></div>
+      <span class="nfo" data-nfo="noticias" role="button" tabindex="0" title="Para qué sirve"
+        aria-label="Para qué sirven las noticias de influencers">?</span></div>
       <div class="de">Lo que hay que saber antes de proponerle alguien a un cliente</div>
       <div id="hNoti"></div>
       <button class="pbtn sec chico" id="hNotiAdd" data-accion="nueva-noticia" data-solo-admin>＋ Publicar una noticia</button>
@@ -137,7 +138,8 @@ export const rendimientoHTML = () => {
   // que mostrar.
   const efVeces = vecesRinde(EF);
   return `<div class="chead"><h4>Dónde rinde mejor cada seguidor</h4>
-      <span class="nfo" data-nfo="emvseg" role="button" tabindex="0" title="Cómo se calcula">?</span></div>
+      <span class="nfo" data-nfo="emvseg" role="button" tabindex="0" title="Cómo se calcula"
+        aria-label="Cómo se calcula el EMV por seguidor">?</span></div>
       <div class="de">EMV generado por seguidor, medido en las campañas cargadas</div>
       <div class="hbars">
         ${EF.length ? EF.map(x => { const v = x.emv/(x.seguidores||1); return `<div class="hbar">
@@ -281,7 +283,8 @@ const pintarNoti = () => {
         <span class="e ${t.c}">${esc(t.l)}</span>
         ${n.u ? `<button class="lnk" data-accion="ficha" data-id="${esc(n.quien||'')}">@${esc(n.u)}</button>` : ''}
         <span class="fe">${esc(n.fecha || (n.auto ? 'de la base' : ''))}</span>
-        ${n.auto ? '' : `<button class="x" data-accion="borrar-noticia" data-notiq="${i}" title="Borrar" data-solo-admin>✕</button>`}
+        ${n.auto ? '' : `<button class="x" data-accion="borrar-noticia" data-notiq="${i}" title="Borrar"
+          aria-label="Borrar la noticia «${esc(n.tit)}»" data-solo-admin>✕</button>`}
       </div>
       <b>${esc(n.tit)}</b>
       <p>${esc(n.txt)}</p>

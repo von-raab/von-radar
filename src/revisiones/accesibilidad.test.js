@@ -2,7 +2,9 @@
 // teclado y con un lector de pantalla. El comportamiento (foco, Tab, Escape) lo prueban ui/capa.test.js,
 // ui/menu.test.js y el E2E pruebas/teclado-accesibilidad.spec.mjs.
 import { describe, test, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { leerArea } from '../estilos/hojas.js';
 
 const leer = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
@@ -69,5 +71,23 @@ describe('en el celular, la barra de abajo no tapa lo que tiene el foco', () => 
     const css = leerArea('pantallas/base');
     const celular = css.slice(css.indexOf('@media (max-width:699.98px){\n  :root[data-diseno="b"]{--app-tab'));
     expect(celular).toMatch(/scroll-padding-bottom:calc\(var\(--app-barra\)/);
+  });
+});
+
+// UX-10 (S117): un botón cuyo texto es un solo símbolo ("+", "✕", "?", "−") no dice nada a un lector de pantalla:
+// "más, botón". El `title` no alcanza: para un botón, el texto de adentro le gana al title como nombre. Cada uno lleva
+// un aria-label que dice a quién o qué (los de index.html y los que arma el JS de src/).
+describe('UX-10: los botones de un solo símbolo tienen nombre', () => {
+  const raiz = fileURLToPath(new URL('../../', import.meta.url));
+  const js = dir => readdirSync(join(raiz, dir), { withFileTypes: true }).flatMap(d =>
+    d.isDirectory() ? js(join(dir, d.name)) : d.name.endsWith('.js') && !d.name.endsWith('.test.js') ? [join(dir, d.name)] : []);
+  /** Los botones (o role="button") cuyo contenido es un símbolo y que no traen aria-label ni aria-labelledby. */
+  const sinNombre = texto => [...texto.matchAll(/<(button|span|a|div)\b([^>]*)>\s*([^\p{L}\p{N}\s<>$]{1,2})\s*<\/\1>/gu)]
+    .filter(([, tag, attrs]) => (tag === 'button' || /\brole="button"/.test(attrs)) && !/\baria-hidden="true"/.test(attrs))
+    .filter(([, , attrs]) => !/\baria-label(ledby)?="[^"]+"/.test(attrs))
+    .map(([m]) => m.replace(/\s+/g, ' '));
+  test('en index.html y en el JS de src/, ninguno sin aria-label', () => {
+    const malos = Object.fromEntries(['index.html', ...js('src')].map(f => [f, sinNombre(leer(f))]).filter(([, m]) => m.length));
+    expect(malos).toEqual({});
   });
 });
