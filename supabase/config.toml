@@ -272,6 +272,11 @@ content_path = "./supabase/templates/invitacion.html"
 subject = "Tu enlace para crear una contraseña nueva del Radar Von Raab"
 content_path = "./supabase/templates/recuperacion.html"
 
+# SEG-2: el Radar no entra con Magic Link. Esta plantilla no trae enlace ni código (docs/despliegue.md, paso 7).
+[auth.email.template.magic_link]
+subject = "Para entrar al Radar Von Raab, pídele un enlace a un admin"
+content_path = "./supabase/templates/enlace-magico.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true
