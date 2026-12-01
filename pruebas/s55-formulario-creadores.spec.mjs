@@ -9,7 +9,7 @@
 //   * El 4.º envío se rechaza y la página dice que el enlace ya se usó. Un "No" se registra y, desde el 2026-11-17,
 //     deja al creador en "No aceptó" (migración no_acepto_y_quitar): ya no cuenta como invitado.
 // Todo sintético: campaña con nombre único por corrida que se borra al final (enlaces y respuestas caen en cascada) y
-// los contactos que el formulario completa vuelven a como estaban.
+// el contacto del creador vuelve a como estaba (desde S110 el formulario no lo toca: es la red de seguridad).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB, SUF } from './radar.mjs';
 import { leerBase, supabaseLocal, borrarCampana, rpc, fotoContacto, restaurarContacto } from './sesiones.mjs';
@@ -165,6 +165,8 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
     expect(cc.extra.estado).toBe('acepto');
     expect(cc.extra.formulario.respuesta).toBe('si');
     expect(JSON.stringify(cc.extra)).not.toContain(DATOS.telefono);
+    // S110 (SB-06): el "Sí" no copia a contactos; el contacto del creador queda como estaba
+    expect(await fotoContacto(pid)).toEqual(contactoAntes);
     // anon no lee la tabla
     const { url: sb, clave } = supabaseLocal();
     expect((await fetch(`${sb}/rest/v1/respuestas_formulario?select=id`, { headers: { apikey: clave } })).ok).toBe(false);

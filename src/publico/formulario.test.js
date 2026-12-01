@@ -61,6 +61,17 @@ describe('los datos de envío', () => {
   });
 });
 
+describe('S110 (SB-06): el texto del consentimiento', () => {
+  // Con la opción A (el formulario no copia a contactos) este texto dice la verdad: no se cambia sin el dueño.
+  const html = pantallaHTML(CAMPANA);
+  test('dice "solo para enviarme el producto de esta campaña"', () => {
+    expect(html).toContain('Acepto que Von Raab use estos datos solo para enviarme el producto de esta campaña.');
+  });
+  test('y quién los ve', () => {
+    expect(html).toContain('Los ve solo el equipo de Von Raab que coordina el envío. No se publican.');
+  });
+});
+
 describe('lo que pide la campaña', () => {
   test('sin aprobación ni variantes: ni la casilla ni las preguntas', () => {
     const html = pantallaHTML(CAMPANA);
