@@ -13,7 +13,7 @@ const errorForzado = m => `Falla forzada ${m} para ficticio.uno@example.com rut 
 
 test('48.1 · un error sin atrapar queda en la tabla limpio, a nombre de quien entró, una sola vez', async ({ page }) => {
   const m = marca();
-  const errores = await abrirRadar(page);              // A y rol equipo: el registro corre igual en las dos versiones
+  const errores = await abrirRadar(page);              // rol equipo
   const lanzar = texto => page.evaluate(t => { setTimeout(() => { throw new Error(t); }, 0); }, texto);
   await lanzar(errorForzado(m));
   await lanzar(errorForzado(m));                       // el mismo mensaje no se manda dos veces
@@ -30,7 +30,7 @@ test('48.1 · un error sin atrapar queda en la tabla limpio, a nombre de quien e
   expect(f.mensaje).toContain('https://radar.example.com/rest/v1/personas?…');
   for (const dato of ['@example.com', '12.345.678-5', '987654321', 'usuario=eq', 'alguien']) expect(f.mensaje).not.toContain(dato);
   expect(f.vista).toBe('home');
-  expect(f.version).toBe('1.0-a');
+  expect(f.version).toBe('1.0-b');                     // un solo diseño: la "b" sigue (main.js, contextoErrores)
   expect(f.navegador).toBeTruthy();
   expect(f.navegador.length).toBeLessThanOrEqual(200);
   expect(f.mensaje.length).toBeLessThanOrEqual(500);
