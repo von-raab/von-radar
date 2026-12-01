@@ -33,8 +33,9 @@
 :root[data-diseno="b"] #vHome .hal-midia-txt{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root[data-diseno="b"] #vHome .hal-midia-ir{color:var(--b-muted);transition:transform .16s ease-out}
 :root[data-diseno="b"] #vHome .hal-midia:hover .hal-midia-ir{transform:translateX(3px)}
-/* con alertas, la cabecera y su lista llevan su propia caja: la línea, debajo, no se mete dentro de su borde */
-:root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab:not(.cero)){background:transparent;border:0}
+/* con alertas, la cabecera y su lista llevan su propia caja: la línea, debajo, no se mete dentro de su borde. El borde
+   del banner queda transparente y no en 0: si no, la cabecera sube 1 px cuando llega la línea (S44, E2E 44.1) */
+:root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab:not(.cero)){background:transparent;border-color:transparent}
 :root[data-diseno="b"] #vHome .halertas:has(.hal-midia) .hal-cab:not(.cero){border:1px solid var(--b-border);
   border-radius:var(--b-r-control);background:var(--b-surface)}
 :root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab[aria-expanded="true"]) .hal-cab{border-color:var(--b-control);
