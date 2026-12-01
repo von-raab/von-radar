@@ -50,11 +50,14 @@
 :root[data-diseno="b"] .rec-form input[aria-invalid="true"]{border-color:var(--app-neg)}
 :root[data-diseno="b"] .rec-ops{display:grid;gap:2px}
 :root[data-diseno="b"] .rec-cuando{margin:0 0 4px;font-size:12.5px;color:var(--app-muted)}
-:root[data-diseno="b"] .rec-op{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;
+:root[data-diseno="b"] .rec-op{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;
   padding:0 10px;border:0;border-radius:var(--app-r-control);background:transparent;color:var(--app-text);font:inherit;
   font-size:14px;text-align:left;cursor:pointer}
 :root[data-diseno="b"] .rec-op:hover{background:var(--app-raised)}
 :root[data-diseno="b"] .rec-op:focus-visible{outline:2px solid var(--app-text);outline-offset:-2px}
+/* UX-11 (S117): el separador entre la opción y su hora, solo para el lector ("1 hora · hoy 13:00") */
+:root[data-diseno="b"] .rec-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0}
 :root[data-diseno="b"] .rec-op-cuando{color:var(--app-muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 :root[data-diseno="b"] .rec-op-elegir{border-top:1px solid var(--app-rule);border-radius:0 0 var(--app-r-control) var(--app-r-control)}
 :root[data-diseno="b"] .rec-op-elegir[aria-expanded="true"]{background:var(--app-raised)}
