@@ -308,7 +308,9 @@ la página y te deja en la misma pantalla.
 4. Aprieta un creador para abrir su **plantilla** (ficha): sus cuentas, sus números medidos, su historial con la
    agencia, la sección **Contacto** y, debajo, el **Historial**: las notas del equipo y los cambios de su ficha.
    Bajo su nombre dice **de qué fecha son** sus seguidores y su ER ("Seguidores y ER al 2 nov (export)"); con más de 30
-   días, en ámbar y con "hace N días". Arriba de los resultados, la misma fecha para toda la lista.
+   días, en ámbar y con "hace N días". Arriba de los resultados, la misma fecha para toda la lista. En el celular la
+   plantilla empieza por el nombre (sin repetir la tarjeta) y, debajo, **Contacto** e **Historial** te llevan a esas
+   secciones. Con el teclado, **Tab** llega al nombre de cada creador y **Enter** abre su plantilla.
 
 **El Historial de una ficha** (en la plantilla de un creador, al final de una campaña y en la propuesta abierta de
 Scouting) es una sola línea de tiempo, lo más nuevo arriba:
@@ -421,7 +423,7 @@ Solo un admin puede corregir el **usuario** de una red (para que la próxima car
 **Celular**, **Mail**, **Instagram** y **TikTok**; debajo, la **Ficha de envío** (**RUT**, que dice si el dígito
 verificador calza, **Dirección**, **Comuna**, **Ciudad** y, si están, depto, región, código postal y país) con lo que
 falta para enviar producto, y **Más datos** (tarifa declarada, agente, **Nota de la planilla**, que viene de la carga de
-datos, y lo demás que haya). Lo que
+datos, lo demás que haya y, al final, el **Id de Lefty** del creador). Lo que
 falta es una raya: el RUT, la dirección, la comuna y el celular se completan con **Editar plantilla**. El celular, el
 mail, el RUT y la dirección no se bajan de todos al entrar: se piden a la base al abrir la plantilla de ese creador.
 Mientras llegan dice "Cargando el celular, el mail, el RUT y la dirección…" (un instante); si no se pudieron traer

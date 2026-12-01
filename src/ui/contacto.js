@@ -3,6 +3,7 @@
 // demás datos de `contactos`, para todos los que ven la ficha (sin otro clic ni otro registro que abrir la ficha). Qué va en cada grupo lo decide calculo/contacto.js. Desde las mejoras
 // después de la v4, la carga no trae esos datos de nadie: la ficha pide la fila de la persona al abrirse (`estado`
 // 'cargando' mientras llega, 'error' si no se pudo, con "Reintentar"), y lo dice en vez de mostrar rayas.
+// UX-17 (S117): "Más datos" termina con el id de Lefty (antes "MetaId …" en la cabecera); no va en lo que se copia.
 import { esc, urlSegura, clp } from './formato.js';
 import { fichaContacto, estadoRut, faltaTexto } from '../calculo/contacto.js';
 
@@ -77,8 +78,8 @@ export const contactoHTML = (p, { estado = 'listo' } = {}) => {
       ? `<b>Para enviar producto falta:</b> ${esc(faltaTexto(faltan))}.${editables.length
         ? ` ${esc(faltaTexto(editables)).replace(/^./, x => x.toUpperCase())} ${editables.length > 1 ? 'se completan' : 'se completa'} con <b>Editar plantilla</b>.` : ''}`
       : '<b>✓ La ficha de envío está completa:</b> se puede despachar producto sin pedir nada más.'}</p>
-    ${otros.length ? `<span class="eyebrow conttit">Más datos</span>
-    ${lista('contmas', otros, c)}` : ''}`;
+    <span class="eyebrow conttit">Más datos</span>
+    ${lista('contmas', [...otros, { lbl: 'Id de Lefty', valor: p.id }], c)}`;
   return `
     <div class="cont contb">
       ${CAMPOS_CONTACTO.map(([k,lbl]) => `<div class="cfil"><span class="k">${lbl}</span><span class="v">${pinta(k, v[k])}</span></div>`).join('')}

@@ -47,12 +47,20 @@ describe('contactoHTML', () => {
   test('un RUT con el dígito verificador malo se marca', () => {
     expect(texto(contactoHTML(persona({ ...COMPLETO, rut: '12.345.678-4' })))).toContain('dígito verificador inválido');
   });
-  test('"Más datos" trae lo demás que haya (la tarifa en pesos), y no aparece si no hay nada', () => {
+  test('"Más datos" trae lo demás que haya (la tarifa en pesos) y, al final, el id de Lefty', () => {
     const h = contactoHTML(persona({ ...COMPLETO, tarifa: 150000, agente: 'Agencia Ficticia', quiere_regalo: true }));
-    expect(filas(h, 'contmas')).toEqual(['Tarifa base declarada', 'Agente', 'Quiere regalo']);
+    expect(filas(h, 'contmas')).toEqual(['Tarifa base declarada', 'Agente', 'Quiere regalo', 'Id de Lefty']);
     expect(texto(h)).toContain('$150.000');
     expect(texto(h)).toMatch(/Quiere regalo Sí/);
-    expect(filas(contactoHTML(persona(COMPLETO)), 'contmas')).toBeNull();
+    expect(filas(contactoHTML(persona(COMPLETO)), 'contmas')).toEqual(['Id de Lefty']);
+  });
+  // UX-17 (S117): el id interno de Lefty ("MetaId ig:…") estaba en la cabecera de la ficha, junto al nombre; vive en
+  // "Más datos". No va en "Copiar los datos de contacto": no es un dato para escribirle.
+  test('UX-17: el id de Lefty va en "Más datos", no en lo que se copia', () => {
+    const h = contactoHTML(persona(COMPLETO));
+    expect(texto(h)).toMatch(/Id de Lefty p-sint-1/);
+    expect(contactoTexto(persona(COMPLETO))).not.toContain('p-sint-1');
+    expect(filas(contactoHTML(persona(COMPLETO), { estado: 'cargando' }), 'contmas')).toBeNull();
   });
   test('todo va escapado', () => {
     const h = contactoHTML(persona({ direccion: '<img src=x onerror=alert(1)>', agente: '<b>x</b>' }));

@@ -33,6 +33,15 @@
   border:1px solid var(--app-border);border-radius:var(--app-r-card)}
 :root[data-diseno="b"] .ficha .fcarta .carta{padding:16px;border-radius:var(--app-r-card);cursor:default}
 :root[data-diseno="b"] .ficha .fmeta{display:flex;flex-direction:column;min-width:0}
+/* UX-8 (S117): en el celular la plantilla repetía el nombre y las cifras antes de la cabecera, y Contacto quedaba a dos
+   pantallas: bajo 700 px no sale y arriba van dos saltos, a Contacto y al Historial (vistas/ficha.js, saltosFicha) */
+:root[data-diseno="b"] .ficha .fsaltos{display:none}
+@media (max-width:699.98px){
+  :root[data-diseno="b"] .ficha .fcartaw{display:none}
+  :root[data-diseno="b"] .ficha .fsaltos{display:flex;flex-wrap:wrap;gap:4px 20px;margin:-6px 0 12px}
+  :root[data-diseno="b"] .ficha .fsaltos .lnk{min-height:44px;font-size:14px;color:var(--app-text);
+    text-decoration:underline;text-underline-offset:3px}
+}
 /* las medidas antes de la personalidad: primero lo medido, después lo que pone el equipo */
 :root[data-diseno="b"] .ficha .fmeta > .stgrid{order:1}
 /* S101: de dónde y de cuándo son los seguidores, y la línea chica de su evolución (entre las dos grillas de cifras) */
