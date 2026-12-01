@@ -6,9 +6,21 @@ import { test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-vi.mock('../datos/cliente-publico.js', () => ({
-  rpcPublica: async (nombre, { p_tipo }) => ({ tipo: p_tipo, valido: true, vence: '2026-12-01T12:00:00Z', motivo: null }),
-}));
+// S115 (CAR-3): orden anota cuándo se pide el estado, cuándo llega y cuándo se pide el trozo de la página; frenar deja
+// el estado sin llegar hasta soltarlo.
+const h = vi.hoisted(() => {
+  const h = { orden: [], frenar: null };
+  h.cliente = () => ({
+    rpcPublica: async (nombre, { p_tipo }) => {
+      h.orden.push('estado');
+      if (h.frenar) await h.frenar;
+      h.orden.push('estado llegó');
+      return { tipo: p_tipo, valido: true, vence: '2026-12-01T12:00:00Z', motivo: null };
+    },
+  });
+  return h;
+});
+vi.mock('../datos/cliente-publico.js', () => h.cliente());
 // el chunk de la lista no llega
 vi.mock('./lista.js', () => { throw new TypeError('Failed to fetch dynamically imported module: /assets/lista-XXXX.js'); });
 // el del reporte llega, pero falla al pintar
@@ -47,7 +59,7 @@ const abrir = async ruta => {
   return { ...d, recargar };
 };
 
-beforeEach(() => { sinCapturar = []; process.on('unhandledRejection', oyente); });
+beforeEach(() => { sinCapturar = []; h.orden = []; h.frenar = null; process.on('unhandledRejection', oyente); });
 afterEach(() => { process.off('unhandledRejection', oyente); vi.unstubAllGlobals(); pagina = null; });
 
 test('si el archivo de la página no llega, dice que no se pudo abrir y "Reintentar" vuelve a cargar', async () => {
@@ -106,4 +118,36 @@ test('P4: al abrir, el estado dice "Enlace abierto" y #pub no se marca ocupado',
 test('P4: si no se pudo abrir, el estado lo dice', async () => {
   pagina = await abrir(`/p/lista/${TOKEN}`);
   expect(pagina.estado.textContent).toBe('No pudimos abrir el enlace');
+});
+
+// S115 (CAR-3): antes eran tres pasos en cadena (estado → trozo → datos); el trozo de la página ya no espera al estado.
+test('CAR-3: el trozo de la página se pide sin esperar a que llegue el estado del enlace', async () => {
+  let soltar;
+  h.frenar = new Promise(ok => { soltar = ok; });
+  // el mismo módulo de mentira, que además anota cuándo se pide (vi.mock no vuelve a correr su fábrica)
+  vi.doMock('./formulario.js', () => { h.orden.push('trozo'); return { pintar: pintoFormulario }; });
+  vi.stubGlobal('location', { pathname: `/p/form/${TOKEN}`, reload: vi.fn() });
+  const d = documento();
+  vi.resetModules();
+  await import('./main.js');
+  await new Promise(r => setTimeout(r, 20));
+  expect(h.orden).toEqual(['estado', 'trozo']);
+  soltar();
+  await new Promise(r => setTimeout(r, 20));
+  expect(h.orden).toEqual(['estado', 'trozo', 'estado llegó']);
+  expect(d.raiz.dataset.estado).toBe('valido');
+  expect(pintoFormulario).toHaveBeenCalled();
+});
+
+test('CAR-3: si el trozo no llega y el enlace no sirve, no queda un error sin atrapar', async () => {
+  vi.doMock('../datos/cliente-publico.js', () => ({ rpcPublica: async () => ({ tipo: 'lista', valido: false, motivo: 'vencido' }) }));
+  pagina = await abrir(`/p/lista/${TOKEN}`);
+  vi.doMock('../datos/cliente-publico.js', () => h.cliente());
+  expect(pagina.raiz.dataset.estado).not.toBe('error');
+  expect(sinCapturar).toEqual([]);
+});
+
+test('CAR-3: publico.html abre la conexión a Supabase antes de pedir nada (preconnect con la URL del build)', () => {
+  expect(HTML).toMatch(/<link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin>/);
+  expect(HTML.indexOf('rel="preconnect"')).toBeLessThan(HTML.indexOf('rel="stylesheet"'));
 });

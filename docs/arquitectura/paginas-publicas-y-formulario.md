@@ -13,7 +13,10 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - `src/publico/main.js` lee la ruta (`leerRutaPublica`, `calculo/enlaces.js`), pregunta a la RPC pública
   `enlace_publico_estado` y pinta cargando / válido / venció / ya se usó / no válido (`estados.js`).
 - Si el tipo tiene página en `PAGINAS` (S54 lista, S55 formulario, S57 reporte, S97 revisión) le pasa el contenedor
-  `#pubContenido` y el token.
+  `#pubContenido` y el token. Desde S115 (CAR-3) ese `import()` sale junto con la RPC del estado, no después (si no
+  llega, se decide recién con el estado), y `publico.html` abre la conexión a Supabase con un
+  `<link rel="preconnect">` cuyo origen pone el build (`conPreconexion` de `vite.config.js`; sin
+  `VITE_SUPABASE_URL` se quita). La RPC única (estado y datos juntos) no entra (PRD v5.2 §6).
 - Si ese `import()` o su `pintar` fallan (el chunk no llegó al celular), queda el estado `error` ("No pudimos abrir el
   enlace") con "Reintentar", que recarga (`publico/main.test.js`).
 - Habla con Supabase solo por `rpcPublica` de `datos/cliente-publico.js` (fetch a PostgREST con la publishable key, sin

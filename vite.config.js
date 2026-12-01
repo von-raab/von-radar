@@ -50,6 +50,25 @@ const manualDelRadar = () => ({
   },
 });
 
+// S115 (CAR-3): publico.html abre la conexión a Supabase de entrada (<link rel="preconnect">). El href lo pone el build
+// con el origen de VITE_SUPABASE_URL; sin esa variable (un build sin .env) el link se quita, en vez de quedar apuntando
+// a "%VITE_SUPABASE_URL%". Test: scripts/preconexion.test.js.
+export const PRECONEXION = /<link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin>\n?/;
+/** @param {string} html @param {string | undefined} url */
+export const conPreconexion = (html, url) => {
+  let origen = '';
+  try { origen = /^https?:$/.test(new URL(String(url)).protocol) ? new URL(String(url)).origin : ''; } catch { origen = ''; }
+  return html.replace(PRECONEXION, m => (origen ? m.replace('%VITE_SUPABASE_URL%', origen) : ''));
+};
+const preconexionSupabase = () => {
+  let url;
+  return {
+    name: 'preconexion-supabase',
+    configResolved: (config) => { url = config.env.VITE_SUPABASE_URL; },
+    transformIndexHtml: { order: 'pre', handler: (html) => conPreconexion(html, url) },
+  };
+};
+
 // El puente de pruebas (la última línea de src/app/main.js) es un eval directo a propósito, y solo existe en el build
 // de test: ahí Rolldown avisaba [EVAL] en cada `npm run build:test`. Se calla ese aviso y solo ese; cualquier otro eval
 // o aviso sigue saliendo. Test: scripts/ruido-de-pruebas.test.js.
@@ -72,7 +91,8 @@ export const PRUEBAS_DE_SHELL = ['scripts/base-local.test.js', 'scripts/cabecera
 export default defineConfig(({ mode }) => ({
   // S115 (CAR-1): el CSS sale sin comentarios (scripts/css-sin-comentarios.js); fuera de eso, sin minificar.
   // S115 (CAR-2): la lista de archivos de main.js que arranque.js pide antes (scripts/archivos-del-radar.js).
-  plugins: [rutasPublicas(), manualDelRadar(), cssSinComentarios(), archivosDelRadar()],
+  // S115 (CAR-3): el preconnect de publico.html con el origen de VITE_SUPABASE_URL.
+  plugins: [rutasPublicas(), manualDelRadar(), cssSinComentarios(), archivosDelRadar(), preconexionSupabase()],
   // S46: en producción las vistas que no necesita el Home (vistas/cargadores.js) van cada una en su archivo y se
   // piden con import() al abrirlas. En el build de test, cargadores-test.js las importa de forma estática: quedan en
   // el archivo de main.js y el eval del puente de pruebas sigue viendo sus nombres. La CSP no cambia.

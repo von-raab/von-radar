@@ -59,6 +59,9 @@ const abrir = async () => {
   const ruta = leerRutaPublica(location.pathname);
   if (!ruta) return pintar('no_valido', contenidoEstado({ estado: 'no_valido' }));
   cargando();
+  // S115 (CAR-3): el trozo de la página se pide junto con el estado, no después (eran tres pasos en cadena). Si no
+  // llega, se sabe recién si el enlace sirve: la falla queda guardada, sin escaparse.
+  const trozo = PAGINAS[ruta.tipo]?.().then(mod => ({ mod }), falla => ({ falla }));
   let e;
   try {
     e = estadoPublico(await rpcPublica('enlace_publico_estado', { p_token: ruta.token, p_tipo: ruta.tipo }));
@@ -67,10 +70,10 @@ const abrir = async () => {
   }
   // S77: el tipo va aparte: en los estados malos la RPC no lo devuelve, y "agotado" se dice distinto en el reporte
   pintar(e.estado, contenidoEstado(e, e.estado === 'valido' ? venceTexto(e.vence, new Date()) : '', ruta.tipo));
-  const pagina = e.estado === 'valido' ? PAGINAS[ruta.tipo] : null;
-  if (pagina) {
+  if (e.estado === 'valido' && trozo) {
     try {
-      const mod = await pagina();
+      const { mod, falla } = await trozo;
+      if (falla) throw falla;
       await mod.pintar(/** @type {HTMLElement} */ (document.getElementById('pubContenido')), { token: ruta.token, vence: e.vence ?? null });
     } catch {
       // El archivo de la página no llegó (mala red en el celular) o falló al pintar: sin esto quedaba el título solo.
