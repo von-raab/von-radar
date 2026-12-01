@@ -48,7 +48,8 @@ vi.mock('../datos/memoria.js', () => ({
   anotarContactos: ids => ids.forEach(id => h.leidos.add(String(id))),
   contactoLeido: id => h.leidos.has(String(id)),
 }));
-vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
+vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })),
+  guardadosPendientes: () => h.pendientes || Promise.resolve() }));
 vi.mock('../ui/fotos.js', () => ({ imgFoto: () => '', montarFotos: () => {} }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
@@ -92,7 +93,7 @@ beforeAll(async () => {
   E = await import('./alta-editor.js');
 });
 beforeEach(() => {
-  h.leidos.clear(); h.pedidosContacto.length = 0; h.leerContactos = null; h.contactoBase = {};
+  h.leidos.clear(); h.pedidosContacto.length = 0; h.leerContactos = null; h.contactoBase = {}; h.pendientes = null;
   h.contactos.length = 0; h.alGuardarContacto = null; h.avisos.length = 0;
   h.dom.clear(); h.ediciones.length = 0; h.agregadas.length = 0; h.foco = null; h.cuentas.length = 0; h.alGuardarCuentas = null; h.alSubirFoto = null;
   Object.keys(h.T.ediciones).forEach(k => delete h.T.ediciones[k]);
@@ -339,6 +340,18 @@ describe('pedirContacto y estadoContacto', () => {
     expect(p.contacto).toEqual({ telefono: 'tel-base', rut: 'rut-base' });
   });
 
+  it('espera lo que se está guardando antes de leer (el alta recién hecha todavía no está en la base)', async () => {
+    // E2E alta-editor-b en la CI de v5: la ficha se abre 260 ms después del alta y pedía la fila de contactos antes de
+    // que el alta terminara de guardarse; llegaba vacía y la tarifa recién escrita desaparecía de la persona
+    let soltar; h.pendientes = new Promise(r => { soltar = r; });
+    const pedido = E.pedirContacto('p1');
+    await new Promise(r => setTimeout(r, 0));
+    expect(h.pedidosContacto).toEqual([]);
+    soltar();
+    expect(await pedido).toBe(true);
+    expect(h.pedidosContacto).toEqual([['p1']]);
+  });
+
   it('lo editado por el equipo queda encima de lo que llega de la base', async () => {
     h.T.ediciones.p1 = { telefono: 'tel-editado' };
     const p = h.PID.get('p1');
@@ -371,11 +384,11 @@ describe('Editar plantilla con los contactos a pedido', () => {
   it('en B, sin la fila leída, "en la base" dice que la busca y se completa al llegar', async () => {
     h.contactoBase = { telefono: 'tel-base' };
     E.abrirEditor('p1');
-    expect(h.pedidosContacto).toEqual([['p1']]);
     const html = nodo('cmpbox').innerHTML;
     for (const k of ['telefono', 'email', 'rut', 'direccion']) expect(html).toContain(`id="edo_${k}"`);
     expect(html).toContain('Buscando lo que tiene la base');
-    await E.pedirContacto('p1');
+    await E.pedirContacto('p1');   // el mismo pedido que abrió el editor (después de lo que se esté guardando)
+    expect(h.pedidosContacto).toEqual([['p1']]);
     expect(nodo('edo_telefono').innerHTML).toBe('en la base: tel-base');
     expect(nodo('edo_rut').innerHTML).toBe('la base no lo tiene');
   });
