@@ -80,9 +80,17 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
   piezas comprometidas baja de línea si no cabe. Un campo de ancho fijo en una fila de la grilla le da su ancho a la
   columna también en la otra fila: bajo 390 px la fecha de una pieza (136 px) cruza dos columnas, para que la del
   formato mida lo que el formato y la red (con su ícono, sin bajar de línea) quepa antes de "Quitar". La fila de
-  arriba del celular (sello, lupa, "Deshacer", avisos, "Vista lista", sesión, Kal.AI) va al justo: bajo 700 px "Vista
-  lista" es un cuadrado con su dibujo, como Kal.AI su carita, y bajo 360 px hay menos aire entre los botones. La
-  revisión visual lo mide en cada vista (y en 320 y 768 px), y también si algo se monta sobre su vecino de fila.
+  arriba del celular (sello, lupa, "Deshacer", avisos, sesión, Kal.AI) va al justo: bajo 700 px Kal.AI es su carita y
+  bajo 360 px hay menos aire entre los botones. "Vista lista" ya no está ahí (S117, UX-3): va en la fila de Comparar
+  y Crear campaña de Creadores (`.rbar`), con su texto. La revisión visual lo mide en cada vista (y en 320 y 768 px),
+  y también si algo se monta sobre su vecino de fila.
+- **El pie de la barra lateral, siempre a la vista** (S117, UX-3): desde 1100 px `header .hcta` (Kal.AI, el
+  guardado, "Atajos y ayuda" y la sesión) es `position:sticky;bottom:0` con el fondo de la barra; la barra deja su
+  `padding-bottom` en 0 y el pie lleva los 14 px. Si la barra no cabe (a 1280×860, con los atajos y los favoritos),
+  lo de arriba se desliza por detrás del pie; también con la barra plegada. Lo vigila `celular-desborde.test.js`.
+- **La barra de comparar escondida no se enfoca** (S117, UX-4): `.cmpdock` sin `.on` tiene `visibility:hidden` (con
+  `transition: visibility 0s .22s`, cuando termina de irse; con `.on`, visible al tiro). Si se esconde con el foco
+  adentro ("Limpiar", la ✕ del último), `cmpPintar` (`vistas/duelo.js`) lo devuelve a "Comparar" (`#bCmp`).
 - **Texto sobre el rojo de peligro** (S107): va con `--app-neg-sobre` (blanco en claro, `#141413` en los dos oscuros),
   nunca un `#fff` fijo: en oscuro el blanco sobre `--app-neg` daba 3,56:1. El test de contraste lo revisa en cada regla
   con `background:var(--app-neg)`.
@@ -111,9 +119,13 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
   en `title`). Colores de "No se guardó" (`--app-neg-bg`, borde `--app-neg`) o, sin conexión, de "Sin conexión"
   (`--app-warn-bg`, borde `--app-warn-ink`): texto ≥ 4,5:1 y borde ≥ 3:1 en claro y oscuro
   (`src/estilos/guardado-franja.test.js`). El botón reusa `.guardado-acc` (44 px con el dedo) y la ✕ es `.gfr-x`.
-- **La fila de arriba de Creadores a 320 px con el dedo** (2026-11-30): siete botones de 44 px no caben en 288; bajo
-  360 px con `pointer:coarse` y "Vista lista" a la vista, la sesión (`#quien`) deja la fila. Abre el mismo menú que
-  "Más" o "Mi cuenta", que en el celular está en la barra de abajo.
+  La franja no es un `role="status"`. **Con una capa abierta** la barra queda `inert` y su `#guardado` no se anuncia:
+  lo dice `#guardadoVivo` (S117), un `role="status"` solo para lectores, hijo del body después de la franja (en
+  `LIBRES` por su rol), que `ui/guardado.js` llena solo mientras `#guardado` está dentro de algo `inert`; sin capa,
+  vacío.
+- **La fila de arriba de Creadores a 320 px con el dedo** (2026-11-30): siete botones de 44 px no cabían en 288 y la
+  sesión dejaba la fila. Desde S117 "Vista lista" no está en esa fila: el sello, la lupa, "Deshacer", los avisos y
+  Kal.AI (44 px cada uno) y la sesión (36) suman 240 px y caben.
 
 ### Las fuentes (`src/estilos/fuentes.css`, `src/estilos/fuentes/`)
 
@@ -167,7 +179,11 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
 - `acciones.js`: el despachador de clics por `data-accion`. Toda etiqueta con `data-accion` se alcanza con el teclado
   (S107, `src/revisiones/acciones-teclado.test.js` lee las plantillas de `src/` e `index.html`): es un control nativo,
   lleva `role` + `tabindex` (Enter y espacio la activan) o lleva adentro un botón con la misma acción, como la fila de
-  "Vista lista" de Creadores con su botón del @usuario.
+  "Vista lista" de Creadores con su botón del @usuario o la plantilla (`<article data-accion="${…}">`, S117) con el
+  botón de su nombre: con una acción calculada vale si el botón trae la misma expresión.
+- Botones de un símbolo (S117, UX-10): "+", "✕", "−" y los "?" llevan un `aria-label` que dice a quién o qué; el
+  `title` no alcanza (para un botón, el texto de adentro le gana). `src/revisiones/accesibilidad.test.js` lo revisa en
+  `index.html` y en todo el JS de `src/`.
 - `navegacion.js`: el `irA` de las vistas.
 - `store.js`: `store` (todo `localStorage`, solo preferencias del aparato), `storePestana` (lo mismo sobre
   `sessionStorage`) y `quitar`.

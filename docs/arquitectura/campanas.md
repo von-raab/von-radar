@@ -30,22 +30,31 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
 
 - La lista y Crear campaña, con el brief v2 (`BRIEF` y `pintarBrief`) y la pestaña Calendario.
 - `campanas.js` es el archivo de entrada (los exports de siempre y `montarCampanas`); cada parte, en `vistas/campanas/`:
-  - `lista.js`: la lista de campañas (`pintarCamps`).
+  - `lista.js`: la lista de campañas (`pintarCamps`). Cada una con la palabra de su estado (`estadoEnLista` y
+    `ESTADO_LBL` de `calculo/campanas.js`, S117 UX-13: la misma del Home, su vista y el calendario) y sus fechas con
+    `fechaTxt` (UX-14). Los grupos de los filtros y de la cuenta de arriba (`estadoCamp`: 'activa', 'fin', 'pool')
+    se llaman "Sin terminar" y "Terminadas" (`FILTROS_LISTA`, `resumenLista`; los KPI del Home, `KPIS_LBL`).
   - `brief.js`: el brief, el paso 1 (`BRIEF`, `avisarBrief`, `extraDeBrief`), y editar una campaña ya creada
     (`editarBriefDeCampana`, `terminarEdicion`, `guardarEdicion`). `CREAR` guarda lo que comparten las partes
-    (`briefPintado`, `desdeSolo`, `editando`).
+    (`briefPintado`, `desdeSolo`, `editando`). **COD-6 (S117):** `leerBrief()` lee y valida el brief en un solo lugar
+    para crear y para editar (el nombre, obligatorio en los dos; las fechas; una plataforma; Qué sí / Qué no; las
+    cuentas de la marca; las variantes) y devuelve los valores o el primer error con su campo; `avisarDelBrief` lo
+    muestra con `avisarBrief`, que pasa por `avisarCampo` (`ui/aviso-campo.js`: `aria-invalid`, `aria-describedby` y
+    el foco).
   - `invitados.js`: el paso 1 en pantalla (chips, keywords, filtros), las sugerencias (`pintarSug`), los invitados
     (`SEL`, `INV`, `agregarInvitado`, `pintarSel`) y el pie (`pintarPieCamp`).
   - `pegar-lista.js`: pegar una lista de cuentas (`pegarHandles`, `clicEnPegaRes`).
   - `crear.js`: `proyectar`, "Calcular proyección" (`armarProyeccion`), "Crear campaña" (`crearCampana`, que pone en
-    marcha con `crearYPonerEnMarcha`) y el brief copiable (`briefDeCampana`).
+    marcha con `crearYPonerEnMarcha`) y el brief copiable (`briefDeCampana`). `crearCampana` revisa primero el brief
+    (`leerBrief`) y después que haya invitados: sin ninguno, `#invitarAviso` (`role="alert"`, arriba del paso 2,
+    `#pasoInvitar`) lo dice y el foco va a "Pega una lista de cuentas" (S117, UX-16; se va en `pintarSel`).
 - El código de una campaña nueva: `slugCamp(cliente) + '-' + slugCamp(nombre)` (`calculo/brief.js`). La personalidad
   del paso 2 ofrece las etiquetas en uso, `personalidadesEnUso(T.pers)` (`calculo/invitados.js`).
 - `calculo/brief.js` (S36): `PLATAFORMAS`, `FORMATOS`, `validarFechas`, `normKeyword`, `agregarKeyword`,
   `keywordsUsadas`, `extraBrief`. Lo que no es columna va a `campanas.extra`.
 - En el brief también: variantes (`cVar`) y aprobación (`cAprob`) de S95, y "Cuentas de la marca" (`#cMarca`) de S94.
-- `calculo/campanas.js` (S31): `estadoPropio` y `campanasDe`. El estado de una campaña por fechas sale de `estadoCamp`
-  (`estado.js`).
+- `calculo/campanas.js` (S31): `estadoPropio` y `campanasDe`. El grupo de una campaña en la lista (sin terminar,
+  terminada o pool) sale de `estadoCamp` (`estado.js`); su palabra, de `estadoEnLista`/`ESTADO_LBL` (S117).
 
 ### La proyección
 
@@ -137,6 +146,9 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
     cuentas; el resultado puede traer `boton` para el aviso ("Cambiar a «No aceptó»");
   - la celda Responsable (iniciales con el `<select>` encima, transparente) y "Elegir todos" / "Solo los míos";
   - `deshacerEstado`: el Deshacer de "Cambiar estado a…" manda los `previos`;
+  - `devolverLote`, el Deshacer de "Quitar" en lote: si la red falla con algunos, sigue con el resto y los que no
+    volvieron quedan en una entrada nueva de Deshacer con su aviso (`textosNoVolvieron` de `calculo/seguimiento.js`;
+    S117, BUG-5: antes la entrada se gastaba con "1 no volvió."); si no vuelve ninguno, el error va al indicador;
   - `moverLote` y el orden de la selección con `idsPorColumna` en el tablero.
 - En vivo: `creadorAsignado` junta por campaña "Te asignaron N creadores en «X»".
 - E2E `pruebas/s84-lote-en-la-campana.spec.mjs`.

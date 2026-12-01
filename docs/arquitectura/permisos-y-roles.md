@@ -80,7 +80,8 @@ tabla de tablas y políticas está en `docs/supabase.md`.
   `TABLAS_VIVO`.
 - `vistas/responsables.js`: el bloque "Responsables" (`.resp[data-resp-tipo][data-resp-id]` en `#cvResp` de la vista de
   campaña y `#scResp` de Scouting); `responsablesHTML`, `pintarResponsables`, `repintarResponsables`,
-  `montarResponsables`.
+  `montarResponsables`. Quitar a alguien pasa por un `Set` de ids en curso (`QUITANDO_RESP`, S117 BUG-6): con doble
+  clic, el segundo no pide borrar otra vez una fila que la base ya no tiene (contestaba como una falta de permiso).
 - `vistas/equipo.js`: la vista **Equipo**, solo admin, carga aparte con la clave `equipo` (`#vEquipo`, `pintarEquipo`;
   entradas `[data-ir-atajo="equipo"]`, `.mit[data-ir="equipo"]` y ⌘K). Que sea solo de admin lo dice
   `VISTAS_SOLO_ADMIN`.

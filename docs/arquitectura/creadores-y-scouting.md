@@ -52,6 +52,18 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
     `fijarIrA`): así las partes repintan sin importarse en círculo.
   - `resultados.js`: la plantilla (`carta`, `badges`, `d1`), `render` (la grilla o la lista) y el paginador; qué
     números de página se muestran es `paginasAMostrar` de `calculo/paginador.js`.
+- **La plantilla es un `<article>`** (S117, UX-9): `carta(p, {accion})` arma `<article class="carta"
+  aria-label="Plantilla de @x" data-accion=…>` sin `role` ni `tabindex` (antes un `role="button"` con los enlaces de
+  las redes adentro: el lector oía solo "Plantilla de…, botón"). Lo que se enfoca es el botón del nombre
+  (`.carta-abrir`, con la misma acción: "Abrir la plantilla de @x" o, armando una campaña, "Elegir a @x"); el clic en
+  el resto de la tarjeta sigue haciendo lo mismo (su `data-accion`), y las redes, el ⇄ y la casilla, lo suyo. En la
+  ficha va con `accion: ''` (sin botón). El foco se marca en `.item` (`:has(.carta-abrir:focus-visible)`) y, al cerrar
+  la ficha, vuelve al botón. Sin piezas, el globo de "Likes collab" dice "Sin piezas con nosotros todavía" (UX-15).
+- **Buscar en el celular** (S117, UX-7): bajo 700 px, Buscar (y Enter en `#q`) lleva al título de los resultados
+  (`#rtit`, `tabindex="-1"`) justo debajo de la barra sticky, con el foco ahí: el teclado se cierra. En el computador
+  el foco sigue en `#q`.
+- **"Vista lista"** (`#bLista`) va en `.rbar`, junto a Comparar y Crear campaña (S117, UX-3; antes en el pie de la
+  barra lateral). Nace `oculto` y `main.js` lo muestra solo en Creadores.
   - `seleccion.js`: armar una campaña desde la búsqueda y la selección en lote con su barra (abajo).
   - `guardados.js`: los filtros guardados (S42).
 - El rango de seguidores `F.segDesde`/`F.segHasta` (S34) y las etiquetas sin los tres flags.
@@ -75,6 +87,11 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
   - Cómo llega la fila de contacto: [datos-y-carga.md](datos-y-carga.md), "Contactos a pedido".
 - El Historial va debajo de Contacto (`#fhistsec` / `#fhist`; `abrirEnHistorial(id)`), ver
   [historial-avisos-mi-dia.md](historial-avisos-mi-dia.md).
+- La cabecera (S117): bajo el nombre, `subFicha(p)` (nombre real, categoría, seguidores y cuentas; el id de Lefty ya
+  no va ahí, UX-17: es la última fila de "Más datos" de `contactoHTML`, "Id de Lefty", y no entra en lo que se copia).
+  En el celular (bajo 700 px, UX-8) la plantilla (`.fcartaw`) no sale y debajo del nombre van dos saltos
+  (`saltosFicha`, `data-accion="ficha-ir"`): Contacto (`#fcontactosec`) e Historial (`#fhistsec`); abren la sección,
+  la traen arriba y dejan el foco en su `<summary>`.
 - La frescura de las cifras (`frescuraHTML`, `.ffresca`) y los seguidores por red (`#fseg`):
   [publicaciones-y-cruce.md](publicaciones-y-cruce.md) y [captura-apify.md](captura-apify.md).
 
@@ -192,6 +209,10 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
   - etiqueta (`etiquetarLote` → RPC `cambiar_personalidad_lote`, Deshacer al revés con los ids que cambiaron).
 - `exportarLote`, las acciones propias de cada vista, el tope con su motivo y "Más acciones" en ≤ 700 px.
 - Mide su alto en `--app-lote-alto` (los avisos y el `scroll-padding-bottom` suben sobre ella).
+- El foco tras una acción (S117, UX-5): `correr` recuerda dónde estaba y, al terminar, si quedó en el body (el botón
+  "Agregar los N" se fue con el panel o quedó deshabilitado mientras guardaba) lo devuelve ahí si sigue a la vista;
+  si no, al botón que abrió el panel; si tampoco (en el celular, dentro de "Más acciones"), a `.lotemsg`
+  (`tabindex="-1"`). Al deshacer, `.lotemsg` se limpia si sigue diciendo lo que se deshizo (UX-6).
 - Cada acción: un `avisar(texto, {deshacer, que})` (una entrada de Deshacer por lote) y
   `registrar('lote', {accion, n})`.
 
