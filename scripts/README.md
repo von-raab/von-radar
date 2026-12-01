@@ -16,7 +16,7 @@ Las herramientas del repo: las corre una persona, la CI o un workflow. Ninguna i
 | `respaldo.sh`, `restaurar-respaldo.sh` | Vuelca la base cifrada y la restaura en una nueva (runbook §6) |
 | `configurar-correo-produccion.sh`, `correo-produccion.js` | En una salida: el SMTP y las plantillas de Auth |
 | `vigia.js` | La vigía diaria: arma el issue, cuenta los errores y avisa del CAPTCHA |
-| `manual.js`, `cabeceras-vercel.js` | Build: el manual a `manual.html`; las cabeceras de `vercel.json` en `preview` |
+| `manual.js`, `cabeceras-vercel.js`, `css-sin-comentarios.js` | Build: manual, CSP de `preview`, CSS sin `/* */` |
 | `supabase-acceso-api.mjs`, `tap.mjs`, `totp.js` | CI y E2E: la API del Supabase local, la salida TAP, el 2FA |
 
 ## Qué NO va aquí
