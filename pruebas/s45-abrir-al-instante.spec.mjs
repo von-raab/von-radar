@@ -44,6 +44,19 @@ const conContactoDeLaBase = page => enRadar(page, () => P.filter(p => {
   const c = p.contacto || {}, e = EDITS[p.id] || {};
   return ['tarifa', 'telefono', 'email', 'rut', 'direccion'].some(k => c[k] && e[k] == null);
 }).length);
+// Las personas que no son altas (las del importador y el seed), ordenadas: ningún test las crea ni las borra. Las altas
+// sí (origen 'manual', con un sufijo por corrida): otros tests en paralelo las agregan y quitan entre dos cargas.
+const noAltas = page => enRadar(page, () => P.filter(p => !p.manual).map(p => String(p.id)).sort());
+// El índice por id (PID) es el de P: cada persona con su id y, desde S108 (C3), una fundida también con cada id de
+// `p.ids`. Por eso PID tiene más entradas que P cuando hay fundidas. Devuelve lo que no calza (vacío si está bien).
+const indiceDescuadrado = page => enRadar(page, () => {
+  const ids = new Set(P.flatMap(p => [p.id, ...(Array.isArray(p.ids) ? p.ids : [])]));
+  const mal = [];
+  if (new Set(P.map(p => p.id)).size !== P.length) mal.push('ids repetidos en P');
+  if (PID.size !== ids.size) mal.push(`PID con ${PID.size} entradas, P con ${ids.size} ids`);
+  if (P.some(p => PID.get(p.id) !== p)) mal.push('una persona de P no está en PID con su id');
+  return mal;
+});
 // Los datos personales (teléfono, correo, RUT, dirección) no llegan con ninguna carga de B.
 const conDatosPersonales = page => enRadar(page, () =>
   P.filter(p => p.contacto && (p.contacto.telefono || p.contacto.email || p.contacto.rut || p.contacto.direccion)).length);
@@ -63,6 +76,8 @@ test('en B, la segunda entrada abre con la copia (sin contactos) y después se a
   expect(copia.filas.despachos).toBe(0);
   expect(copia.edicionesPersonales).toBe(0);
   const personas = await enRadar(page, () => P.length);
+  const importadas = await noAltas(page);
+  expect(await indiceDescuadrado(page)).toEqual([]);
   expect(await conContacto(page)).toBeGreaterThan(0);
 
   // segunda entrada: la carga real se queda esperando en `contactos` hasta que el test la suelta
@@ -85,8 +100,9 @@ test('en B, la segunda entrada abre con la copia (sin contactos) y después se a
   await expect(page.locator('#vHome')).toBeHidden();
   expect(await conContacto(page)).toBeGreaterThan(0);      // llegaron de la base (las tarifas)
   expect(await conDatosPersonales(page)).toBe(0);           // los datos personales, solo al abrir una ficha
-  expect(await enRadar(page, () => P.length)).toBe(personas);
-  expect(await enRadar(page, () => PID.size)).toBe(personas);
+  // las mismas personas, sin repetir ni perder ninguna, y el índice rearmado (las altas de otros tests no cuentan)
+  expect(await noAltas(page)).toEqual(importadas);
+  expect(await indiceDescuadrado(page)).toEqual([]);
   // la copia sigue sin contactos después de actualizarse
   const despues = await copiaLocal(page);
   expect(despues.filas.contactos).toBe(0);
