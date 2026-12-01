@@ -34,7 +34,7 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
    sin GitHub Actions") o en el paso 6 de la v4, con Actions de vuelta. Sin respaldo no se toca la base.
 2. **La CI del PR #107.** `gh pr checks 107 -R von-raab/von-radar`; correr de nuevo, completas, las corridas de `ci` y
    `supabase` del último commit ([salida-v4.md](salida-v4.md), paso 5). Lo que falle se arregla en una rama desde
-   `integracion-v4`, con PR hacia ella, hasta que todo esté en verde. Los E2E nunca corrieron: algo va a fallar.
+   `integracion-v4`, con PR hacia ella, hasta que todo esté en verde. Hecho el 2026-12-01: #107 en verde (446 E2E).
 3. **Los tres despliegues**, cada uno con su doc entero (CI, respaldo, migraciones con `--dry-run`, funciones, merge a
    mano con merge commit, prueba de humo): [v4](salida-v4.md) (27 → 38 migraciones), [mejoras](salida-mejoras.md)
    (→ 41) y [v5](salida-v5.md) (→ 67). El paso 1 de mejoras y de v5 trae lo que haya entrado a `main` desde la rama
@@ -56,7 +56,7 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
 
 ## Qué NO se ha probado
 
-- **Los E2E de lo que no está en `main`** (S76 en adelante, las mejoras y la v5): nunca corrieron, sin Docker ni CI.
+- **Los E2E ya corrieron** (2026-12-01, CI de #111 y #112). A revisar: la línea de Mi día va bajo las alertas (S44).
 - **La base contra un Supabase de verdad:** solo `scripts/base-local.sh`; el hook de registro, los advisors y la API,
   solo `supabase.yml`. **`captura`:** nunca pasó `deno check` ni habló con Supabase real ni con Apify.
 - **Con lo real:** un lector de pantalla en las páginas públicas (S105), Realtime, el CAPTCHA y el SMTP de Auth, el
