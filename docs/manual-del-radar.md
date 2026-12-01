@@ -404,6 +404,10 @@ apagada, la ficha se ve como siempre.
    **Borrar todo lo editado** vuelve a los datos originales de la carga: primero pregunta cuántas correcciones y
    cuáles ("¿Borrar las 3 correcciones del equipo sobre @ana?"), con **Borrar 3 correcciones** o **Cancelar**. Se
    puede deshacer: vuelven todas tal como estaban.
+   El **teléfono**, el **correo**, el **RUT** y la **dirección** no quedan como correcciones: se guardan directo en los
+   datos de contacto del creador (en el editor el campo queda vacío y **en la base:** muestra el valor nuevo). No se
+   marcan y **Borrar todo lo editado** no los toca; se deshacen con el **Deshacer** del aviso. El Historial dice qué
+   dato cambió, nunca el valor.
 3. Una plantilla con ediciones queda marcada; al pasar el cursor se ve qué campos se editaron.
 
 Solo un admin puede corregir el **usuario** de una red (para que la próxima carga de datos no lo duplique).

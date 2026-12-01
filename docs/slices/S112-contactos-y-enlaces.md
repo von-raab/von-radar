@@ -91,3 +91,62 @@ scripts/tipos-de-la-base.mjs`** si la migración agrega una RPC. Anota aquí las
 - [ ] La evidencia de HECHO es `supabase/tests/database/*ediciones_sin_contacto*.test.sql` en `origin/v5`.
 
 ## Notas de ejecución
+
+**2026-12-01 · hecho en `v5`** (sin PR, CI en pausa). Migración `20261201144956_contactos_fuera_de_ediciones.sql`,
+pgTAP `44_ediciones_sin_contacto` (52 aserciones). **Sin E2E corrido** (sin Docker): el E2E que tocaba esto
+(`s62-vivo-sin-pisar`) queda al día y pasa `--list`.
+
+- **SEG-1, la base.** Una sola lista: `private.campos_sensibles()`; `private.campo_sensible` la lee (misma respuesta).
+  `ediciones` la rechaza con el check `ediciones_sin_contacto` (para todos, también la clave secreta). Las dos funciones
+  con EXECUTE para `authenticated` y `service_role`: el check corre con el rol de quien inserta (sin el grant, 42501).
+  **La foto vieja (`foto`) entra en la lista y en el check:** es parte de `campo_sensible` desde S85, "Importar mis
+  datos" ya la sube a Storage y producción tiene 0 filas de `ediciones` (prevuelo del 2026-12-01: 0 en total).
+- **SEG-1, el camino de escritura:** RPC `guardar_contacto(persona, campos, esperado)`, security definer en `private` con
+  el chequeo de miembro adentro y un `public.` que la llama (el patrón de `restaurar_piezas_plan`), en vez de una
+  política de UPDATE: así el equipo sigue sin poder editar `contactos` por la API (permisos mínimos), solo esas cuatro
+  columnas pasan, devuelve lo de antes (Deshacer aunque la fila no se haya leído) y `esperado` evita pisar lo que otro
+  cambió (`{conflicto}`, sin un VR nuevo). Anota en el historial con `private.anotar` + `detalle_edicion` (solo
+  `{campo}`): `contactos` no tenía historial; el pgTAP lo confirma.
+- **Lo que el slice no decía y salió al hacerlo:** escribir en `contactos` deja la corrección expuesta al importador,
+  que es dueño de esas columnas (antes, `ediciones` quedaba encima). La RPC marca `extra.corregido` y el importador
+  (`tablas.js` `corregidas`/`columnasCorregibles`, `plan.js` `corregidasDe`) deja esas columnas como en la base;
+  `corregido` va por `extraDelEquipo` y `contactoDe` no lo pone en `p.contacto`. Un Deshacer no saca el campo de
+  `corregido` (queda protegido con el valor de antes: menor, anotado).
+- **El editor:** `separarContacto` (`calculo/ediciones.js`) parte lo escrito; lo de contacto que cambió contra la base
+  va a `guardarContacto` (`datos/trabajo.js`, no `datos/contactos.js`, para no cruzar importaciones con `pedir`),
+  **esperado** con `guardando()` como las redes y la foto (si falla, el editor sigue abierto: "No se pudieron guardar
+  los datos de contacto."). Deshacer (`volverContacto`) vuelve primero el contacto y después la plantilla. En el editor
+  esos campos quedan vacíos con "en la base: …" (ya no son "dato del equipo"): el manual lo dice.
+- **"Importar mis datos"** (`importarTrabajo`): lo de contacto de un paquete viejo va a `guardarContacto` dentro del
+  mismo paso `ediciones` (el E2E S21 espera esa lista de pasos); los demás sensibles se descartan.
+- **La carga:** `campo=not.in.(CAMPOS_PERSONALES)`. `CAMPOS_PERSONALES` crece a la lista de la base (13); el Vitest de
+  `cache.test.js` lee la última definición de `private.campos_sensibles()` en las migraciones y compara.
+- **Queda sin uso** `editadosCon` de `calculo/contacto.js` y el `fuera`/`suman` de `contarConDato` (ya no hay ediciones
+  de contacto que sumar): no se tocaron, para no mover más archivos antes de `orden-archivos`.
+- **SEG-2:** `supabase/templates/enlace-magico.html` (solo `{{ .Email }}`, sin `<a>`), `[auth.email.template.magic_link]`
+  en `config.toml`, y `correo-produccion.js` la suma a `CAMPOS`; una copia de antes (la de la v4, sin esos dos campos)
+  se sigue pudiendo restaurar. No se corrió contra producción. `otp_expiry` no cambia.
+- **BUG-9:** `lanzarPosts` envuelve lo de después del candado (`lanzarConCandado`) y, si algo lanza antes de que la
+  fila pase a una corrida (`candadoListo`), la deja `fallida` con costo 0 y relanza (500). **BUG-10:** `eraAdmin` se
+  toma antes de bajar el rol (el repositorio de mentira devuelve el mismo objeto, y así lo encontró el test).
+- **Revisión visual** (`origin/v5` contra `HEAD`, `--detalle`): 80 pares, 80 iguales; sin desbordes; la consola, 6
+  avisos antes y 6 después (los mismos). El editor no se ve distinto: cambia qué queda en los campos después de
+  guardar, no la pantalla. (Con el Chromium de Playwright que ya había en el Mac, sin instalar nada.)
+- **`security-review`:** la skill no corrió (busca `origin/HEAD`, que este repo no tiene); se revisó a mano: la RPC es
+  definer con `search_path = ''`, chequeo de miembro, solo cuatro columnas y largo máximo; la pública solo para
+  `authenticated`; las dos funciones puras con EXECUTE no exponen datos; la plantilla no trae ninguna variable con
+  enlace o código.
+
+### Para orden-archivos
+
+- `src/vistas/alta-editor.js`: el guardado del editor (`$('edGuardar').onclick`, con `separarContacto`, `guardarContacto`
+  y el `deshacer` combinado) y la función nueva `volverContacto` (junto a `volverEdicion`) → allá en
+  `src/vistas/alta-editor/editor.js`. `ED_DE_CONTACTOS` no cambió.
+- `src/datos/trabajo.js`: `guardarContacto` (nueva, junto a `guardarEdiciones`) e `importarTrabajo` → allá en
+  `trabajo-creadores.js` (o donde quede `guardarEdiciones`) y el import de `CAMPOS_DE_CONTACTO`/`CAMPOS_PERSONALES`.
+- `src/datos/cargar.js`: la fila `ediciones` de `TABLAS` (el filtro) y el import de `CAMPOS_PERSONALES`.
+- `src/datos/adaptador.js` `contactoDe`; `src/calculo/cache.js` `CAMPOS_PERSONALES`; `src/calculo/ediciones.js`
+  `CAMPOS_DE_CONTACTO` y `separarContacto`; `importador/tablas.js` y `plan.js`; `scripts/revision-visual/base-falsa.mjs`
+  (`guardar_contacto` en `RPC`).
+- **Al juntar: `node scripts/tipos-de-la-base.mjs`** (la migración agrega la RPC `guardar_contacto`).
+

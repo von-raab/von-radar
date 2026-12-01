@@ -118,8 +118,8 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
   lanzar nunca.
 - La arma y la revisa `calculo/cache.js`: sin `contactos`, `despachos` ni ediciones de `CAMPOS_PERSONALES` (RUT,
   teléfono, dirección, correo, envío, agente y la foto vieja; la misma lista que `private.campos_sensibles()` de la
-  base, y `cache.test.js` las compara), con `user_id` y versión de esquema (`ESQUEMA_COPIA`), de menos de 7 días. Una copia con otro `ESQUEMA_COPIA`
-  se descarta.
+  base, y `cache.test.js` las compara), con `user_id` y versión de esquema (`ESQUEMA_COPIA`), de menos de 7 días.
+  Una copia con otro `ESQUEMA_COPIA` se descarta.
 - Sin `avisos` (`TABLAS_FUERA`).
 - `arranque.js` abre con ella (sin marcar nada de contactos: la ficha pide la fila de la persona al abrirse, haya copia
   o no), carga detrás con `cargarFilas` y se la pasa al Radar con `actualizarDatos` de `memoria.js`; `main.js` la toma

@@ -10,9 +10,9 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  veinticinco migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan
-  null, o cierran permisos que la app no usa (S104) o lo que el formulario copia (S110); ninguna cambia ni borra filas
-  existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
+  veintiséis migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan
+  null, o cierran permisos que la app no usa (S104), lo que el formulario copia (S110) o los datos de contacto en
+  `ediciones` (S112, un check que hoy ninguna fila rompe); ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene), `reporte_publico` (igual sin
   piezas comprometidas) y `crear_enlace_publico` (S97: acepta también el tipo `revision`; los dos checks de
   `enlaces_publicos` se reemplazan y las filas que hay siguen valiendo) y `enviar_formulario` (S95: pide la dirección
@@ -27,15 +27,15 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final; y los arreglos de la v5.1, S103 a S109, con su revisión del 2026-11-30) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **25**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1), `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1), `20261130142846_borrador_y_papelera.sql` (revisión v5.1 de S103), `20261201144308_formulario_sin_contactos.sql` (S110, v5.2) y `20261201144331_piezas_deshacer_y_revision.sql` (S111, v5.2) |
+| Migraciones nuevas | **26**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1), `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1), `20261130142846_borrador_y_papelera.sql` (revisión v5.1 de S103), `20261201144308_formulario_sin_contactos.sql` (S110, v5.2), `20261201144331_piezas_deshacer_y_revision.sql` (S111, v5.2) y `20261201144956_contactos_fuera_de_ediciones.sql` (S112, v5.2) |
 | pg_cron | diez jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-piezas-quitadas` (cada día 04:20 UTC, S103), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
-| Edge Functions | **una nueva, `captura`** (S99, con las historias de S100), que se despliega **apagada** en el paso 6: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada. `admin-usuarios` **cambia** (S104, SB-04: un admin con código y sesión sin código recibe 403 aunque "Exigir código" esté apagado) y se vuelve a desplegar en el mismo paso. `supabase/functions/_compartido/` (S99) trae `derivadas`, `evaluar` y `DIVULGACION_DEF`, que el frontend reexporta |
+| Edge Functions | **una nueva, `captura`** (S99, con las historias de S100), que se despliega **apagada** en el paso 6: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada. `admin-usuarios` **cambia** (S104, SB-04: un admin con código y sesión sin código recibe 403 aunque "Exigir código" esté apagado) y se vuelve a desplegar en el mismo paso. **S112 cambia las dos otra vez** (BUG-9 en `captura`, BUG-10 en `admin-usuarios`): van en el mismo despliegue del paso 6. `supabase/functions/_compartido/` (S99) trae `derivadas`, `evaluar` y `DIVULGACION_DEF`, que el frontend reexporta |
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **66**, la última `20261201144331` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **67**, la última `20261201144956` |
 
 ## Resumen
 
@@ -46,11 +46,12 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 25 migraciones y verificar | dev | ventana |
-| 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99), y `admin-usuarios` (S104) | dev | ventana |
+| 5 | **Ventana:** aplicar las 26 migraciones y verificar | dev | ventana |
+| 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99), y `admin-usuarios` (S104, S112) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
 | 9 | Vigía, respaldo y los PR abiertos | dev | después |
+| 9b | Auth: la plantilla del Magic Link, el comodín de Redirect URLs y el CAPTCHA (S112, SEG-2 y SEG-3) | dev / dueño | después |
 | 10 | Cierre | dev | al final |
 | — | [Cuándo volver atrás](#cuándo-volver-atrás) y [vuelta atrás](#vuelta-atrás) | dev | si hace falta |
 
@@ -85,7 +86,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las veinticinco de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las veintiséis de
    "Datos fijos" con la columna Remote vacía.
 
 4. **La aprobación de contenido depende de S95.** S96 y S97 solo se ven en las campañas que piden aprobación, y eso se
@@ -115,7 +116,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
   campaña, cruce con el export, formulario del creador más completo, aprobación de contenido con el equipo y con el
   cliente, y la captura automática con Apify construida y APAGADA (S83 a S102, solo en B), más los arreglos de la
   v5.1 (S103 a S109).
-  Trae 25 migraciones que se aplican a producción ANTES del merge.
+  Trae 26 migraciones que se aplican a producción ANTES del merge.
   Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada), y admin-usuarios
   cambia (S104: con código activo, la contraseña sola no basta aunque la exigencia esté apagada).
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
@@ -131,13 +132,13 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
 **Quién:** dev. Como en `docs/salida-mejoras.md`, paso 2. El PR toca `supabase/`, así que también corre `supabase.yml`.
 
 **Verificar:** `gh pr checks <n> -R von-raab/von-radar` muestra en **pass** `chequeos`, `ci` (lint, typecheck, unitarios,
-el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los veintiséis pgTAP nuevos:
+el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los veintisiete pgTAP nuevos:
 `22_historial`, `22_personalidad_lote`, `22_piezas_plan`, `23_linea_de_tiempo_fichas`, `24_lote_en_campana`,
 `25_esperando_cliente`, `26_recordatorios`, `27_favoritos`, `28_linea_de_tiempo_cursor`, `29_captura_base`,
 `30_pulido_base_v5`, `31_avisos`, `32_cruzar_publicaciones`, `33_captura_historias`, `34_captura_perfiles`,
 `35_aprobacion_piezas`, `35_tope_captura_campana`, `36_revision_publica`, `37_formulario_v2`, `38_historial_familia`, `38_solo_admin_borra_y_lee`,
-`39_deshacer_que_restaura`, `40_captura_gasto_en_vuelo`, `41_borrador_y_papelera`, `42_formulario_sin_contactos` y
-`43_borrador_visto`).
+`39_deshacer_que_restaura`, `40_captura_gasto_en_vuelo`, `41_borrador_y_papelera`, `42_formulario_sin_contactos`,
+`43_borrador_visto` y `44_ediciones_sin_contacto`).
 
 Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar --log-failed`. Los E2E de la v5
 (`pruebas/s83-…` a `pruebas/s102-…`) se escribieron sin poder correrlos (la CI estaba en pausa y no hay Docker): es
@@ -203,7 +204,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente veinticinco, en este orden** (y ninguna otra):
+**Tiene que listar exactamente veintiséis, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -231,6 +232,7 @@ npx supabase db push --linked --dry-run
 20261130142846_borrador_y_papelera.sql
 20261201144308_formulario_sin_contactos.sql
 20261201144331_piezas_deshacer_y_revision.sql
+20261201144956_contactos_fuera_de_ediciones.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -242,8 +244,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las veinticinco con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `66`.
+1. `npx supabase migration list --linked`: las veintiséis con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `67`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -262,7 +264,8 @@ npx supabase db push --linked
    y corridas que no se escapan](#captura-topes-y-corridas-que-no-se-escapan-s109), [El borrador no se vacía y lo
    restaurado anota su publicación](#el-borrador-no-se-vacía-y-lo-restaurado-anota-su-publicación-revisión-v51-de-s103) y
    [El formulario no copia a contactos](#el-formulario-no-copia-a-contactos-s110) y [Piezas: Deshacer sin borrar
-   trabajo y aprobar lo que se vio](#piezas-deshacer-sin-borrar-trabajo-y-aprobar-lo-que-se-vio-s111): solo las
+   trabajo y aprobar lo que se vio](#piezas-deshacer-sin-borrar-trabajo-y-aprobar-lo-que-se-vio-s111) y [Contacto fuera
+   de `ediciones`](#contacto-fuera-de-ediciones-s112): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -299,6 +302,10 @@ y el runbook de `docs/captura-automatica.md` §11 (Apify, su plan y el encendido
 del usuario, 2026-11-19). El detalle en [La función `captura`, apagada](#la-función-captura-apagada-s99).
 Además se vuelve a desplegar **`admin-usuarios`** (S104, SB-04): con "Exigir código" apagado, un admin que ya activó
 su código y entra solo con la contraseña recibe 403, como en la base (`private.es_miembro`). No usa secretos nuevos.
+**S112** cambia las dos otra vez, en el mismo despliegue: `captura` (BUG-9: una falla antes de llamar a Apify deja la
+fila del pedido `fallida` con costo 0, y "Actualizar cifras" no queda trabado hasta el día siguiente) y `admin-usuarios`
+(BUG-10: si Auth no borra la cuenta de un admin, le devuelve el rol). Ver [Contacto fuera de
+`ediciones`](#contacto-fuera-de-ediciones-s112).
 
 1. Revisa qué cambió: `git diff --stat origin/main...origin/v5 -- supabase/functions` → `supabase/functions/captura/`,
    `supabase/functions/_compartido/` y, en `admin-usuarios/`, solo `manejador.js` y `repo.js` (con sus tests); si
@@ -429,6 +436,7 @@ sección, en el orden en que entró cada slice:
 28. **Piezas: Deshacer y la revisión del cliente (S111):** la de [Piezas: Deshacer sin borrar trabajo y aprobar lo que
     se vio](#piezas-deshacer-sin-borrar-trabajo-y-aprobar-lo-que-se-vio-s111), en la campaña de prueba que pide
     aprobación.
+29. **Contacto fuera de `ediciones` (S112):** la de [Contacto fuera de `ediciones`](#contacto-fuera-de-ediciones-s112).
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
   slice se corrige con un PR, sin volver atrás todo.
@@ -439,6 +447,12 @@ sección, en el orden en que entró cada slice:
 `--ref main`, los dos en verde). El respaldo ya incluye las tablas nuevas (`historial`, `notas`, `piezas_plan`,
 `recordatorios`, `favoritos`, `avisos`). Los PR abiertos con `automerge` que corrieron su CI antes del merge necesitan un push
 nuevo (un merge de `main`).
+
+### 9b. Auth: el Magic Link, el comodín y el CAPTCHA (S112)
+
+**Quién:** dev con el dueño (paneles de Supabase, Vercel y Cloudflare). No depende de la ventana ni del código: se puede
+hacer antes. Es la parte de panel de SEG-2 y SEG-3 de la auditoría del 2026-12-01; el detalle, en [Contacto fuera de
+`ediciones`](#contacto-fuera-de-ediciones-s112), "Pasos de panel".
 
 ### 10. Cierre
 
@@ -491,7 +505,7 @@ está apagada.
 
 **La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
 `grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
-inverso al de "Datos fijos"**: `piezas_deshacer_y_revision` (S111), `formulario_sin_contactos` (S110), `borrador_y_papelera` (revisión v5.1 de S103), `captura_gasto_en_vuelo` (S109), `deshacer_que_restaura` (S103), `solo_admin_borra_y_lee` (S104), `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
+inverso al de "Datos fijos"**: `contactos_fuera_de_ediciones` (S112), `piezas_deshacer_y_revision` (S111), `formulario_sin_contactos` (S110), `borrador_y_papelera` (revisión v5.1 de S103), `captura_gasto_en_vuelo` (S109), `deshacer_que_restaura` (S103), `solo_admin_borra_y_lee` (S104), `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
 `captura_perfiles` (S101), `cruzar_publicaciones` (S94), `avisos` (S92), `pulido_base_v5`, `captura_base` (S98),
 `linea_de_tiempo_cursor`, `favoritos` (S91), `recordatorios` (S89), `esperando_cliente` (S88), `lote_en_campana` (S84),
 `linea_de_tiempo_fichas` (S86), `piezas_plan` (S87), `personalidad_lote` (S83) y, al final, `historial` (S85); siempre
@@ -2710,6 +2724,109 @@ text);` y volver a pegar `public.revisar_pieza` de `20261119152808_revision_publ
 (sección 3); después `delete from supabase_migrations.schema_migrations where version = '20261201144331';`. No se
 pierde nada, pero la app de la v5 con S111 deja de poder deshacer "Armar" (la RPC no está) y la página del cliente no
 guarda decisiones hasta volver el frontend a la versión de antes de S111.
+
+## Contacto fuera de `ediciones` (S112)
+
+**Migración:** `supabase/migrations/20261201144956_contactos_fuera_de_ediciones.sql` (SEG-1 de la auditoría del
+2026-12-01, PRD v5.2 §2.3 y §5.5). Va después de `piezas_deshacer_y_revision` (S111) y necesita `historial` (S85), que
+trae `private.campo_sensible`, `private.detalle_edicion` y `private.anotar`. pgTAP:
+`supabase/tests/database/44_ediciones_sin_contacto.test.sql` (y `22_historial`, al día). Las Edge Functions `captura`
+(BUG-9) y `admin-usuarios` (BUG-10) cambian otra vez y se despliegan en el paso 6, con las demás.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `private.campos_sensibles()` | no existe | la única lista de campos sensibles (RUT, teléfono, correo, dirección, envío, agente y la foto vieja); la app la repite en `CAMPOS_PERSONALES` y un Vitest las compara |
+| `private.campo_sensible(text)` | lista literal (S85) | lee `campos_sensibles()`; misma respuesta. EXECUTE para `authenticated` y `service_role` (el check corre con el rol de quien escribe) |
+| `public.ediciones` | acepta cualquier campo | check `ediciones_sin_contacto`: rechaza los campos sensibles (23514), también con la clave secreta |
+| `public.guardar_contacto(text, jsonb, jsonb)` (y `private.guardar_contacto`) | no existe | el editor corrige RUT, teléfono, correo y dirección en `contactos` (cualquier miembro, solo esas cuatro columnas); devuelve la fila y lo de antes (Deshacer); con `esperado` no pisa lo que otro cambió; historial sin valores; marca `extra.corregido` (el importador ya no lo pisa). EXECUTE solo `authenticated` |
+| `contactos` (políticas) | el equipo lee y agrega | igual: sin editar ni borrar por la API |
+
+### Prevuelo (solo lectura)
+
+```sql
+select (select count(*) from public.ediciones where campo in ('agente', 'agente_email', 'agente_tel', 'codigo_postal',
+          'correo', 'cp', 'depto', 'direccion', 'email', 'foto', 'nombre_ficha', 'rut', 'telefono')) sensibles, -- 0
+       (select count(*) from public.ediciones) ediciones,
+       to_regprocedure('public.guardar_contacto(text, jsonb, jsonb)') is null libre,                            -- true
+       (select count(*) from pg_constraint where conname = 'ediciones_sin_contacto') check_ya;                  -- 0
+```
+
+**`sensibles` tiene que ser 0.** Si no es 0, **no apliques la v5** (el check haría fallar el `db push` entero): avísale
+al dueño, que decide qué hacer con esas filas (son datos personales: no los copies a ningún lado; solo el conteo).
+
+Lo que se vio el **2026-12-01** (producción con `main`, antes de la v4): `sensibles` 0, `ediciones` 0 filas en total,
+`libre` true, `check_ya` 0; 27 migraciones. Solo conteos.
+
+### Riesgo en la ventana
+
+Entre el paso 5 y el 7 sigue publicada `mejoras`, cuyo editor guarda el teléfono, el correo, el RUT y la dirección como
+filas de `ediciones`: quien corrija uno de esos en ese rato recibe "No se pudo guardar" (el check lo rechaza) y el valor
+vuelve al de antes. Al recargar con la v5 lo vuelve a escribir y entra a `contactos`. Lo demás del editor (nombre,
+comuna, nicho, tarifa) guarda igual. Ninguna fila existente cambia.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select (select count(*) from pg_constraint where conname = 'ediciones_sin_contacto') check_ediciones,               -- 1
+       has_function_privilege('authenticated', 'public.guardar_contacto(text, jsonb, jsonb)', 'EXECUTE') equipo,  -- true
+       has_function_privilege('anon', 'public.guardar_contacto(text, jsonb, jsonb)', 'EXECUTE') anon,             -- false
+       has_function_privilege('authenticated', 'private.guardar_contacto(text, jsonb, jsonb)', 'EXECUTE') directa, -- false
+       private.campo_sensible('telefono') tel, private.campo_sensible('nicho') nicho,                             -- true, false
+       (select count(*) from pg_policies where tablename = 'contactos' and cmd in ('UPDATE', 'DELETE')) editar;   -- 0
+```
+
+**Prueba de humo** (paso 8, con la cuenta `equipo` y un creador de prueba): **Editar plantilla**, escribe un teléfono
+inventado y guarda; la ficha lo muestra y el Historial dice que se editó el teléfono, **sin el número**. **Deshacer**
+lo vuelve al de antes. En el SQL Editor, solo conteos: `select count(*) from public.ediciones where campo = 'telefono';`
+→ `0`.
+
+### Vuelta atrás
+
+En el SQL Editor, en una transacción:
+
+```sql
+drop function public.guardar_contacto(text, jsonb, jsonb);
+drop function private.guardar_contacto(text, jsonb, jsonb);
+alter table public.ediciones drop constraint ediciones_sin_contacto;
+```
+
+y volver a pegar `private.campo_sensible` de `20261118191946_historial.sql` (sección 2, con su lista literal) como
+`create or replace function`; después `drop function private.campos_sensibles();` y `delete from
+supabase_migrations.schema_migrations where version = '20261201144956';`. No se pierde nada: lo corregido sigue en
+`contactos` (con su `extra.corregido`, que nada más lee). **Ojo:** el editor de la v5 deja de poder corregir datos de
+contacto (la RPC ya no está) hasta volver a aplicarla; con la v4 o `mejoras` publicadas vuelven a ir a `ediciones`.
+
+### Pasos de panel (dueño): el Magic Link, el comodín y el CAPTCHA
+
+La parte de código de SEG-2 ya está en el repo; esto es lo que falta en los paneles (paso 9b; no depende de la
+ventana). Ninguna clave va al chat, al repo ni a un PR.
+
+1. **La plantilla del Magic Link** (SEG-2). El Radar no entra con enlaces por correo: la plantilla propia,
+   `supabase/templates/enlace-magico.html`, no trae enlace ni código ("Para entrar al Radar, pídele a un admin que te
+   mande un enlace"). La sube el mismo script de la v4, que ahora manda también `mailer_subjects_magic_link` y
+   `mailer_templates_magic_link_content` (y vuelve a mandar invitación, recuperación y el SMTP, iguales):
+
+   ```bash
+   bash scripts/configurar-correo-produccion.sh --remitente <casilla>            # simula: muestra lo que cambiaría
+   bash scripts/configurar-correo-produccion.sh --remitente <casilla> --aplicar  # copia sin secretos, aplica, verifica
+   ```
+
+   Pide el token de Supabase y la contraseña de aplicación de Google, sin mostrarlos (`docs/despliegue.md`, paso 7).
+   **Verificar:** la salida termina en "Listo" con `ok` en `mailer_subjects_magic_link` y
+   `mailer_templates_magic_link_content`; en el panel, **Authentication → Emails → Templates → Magic Link** muestra el
+   asunto "Para entrar al Radar Von Raab, pídele un enlace a un admin" y ningún botón. **Vuelta atrás:**
+   `--restaurar <copia.json>` con la copia que imprimió (una copia de la v4, sin el Magic Link, también sirve).
+2. **Borrar el comodín de Redirect URLs** (SEG-2, `docs/despliegue.md` paso 2). **Authentication → URL Configuration
+   → Redirect URLs:** que quede solo `https://von-radar.vercel.app/**` (y el dominio propio, si lo hay). Borra
+   `https://von-radar-*-vonraab.vercel.app/**` y cualquier otra con `*` antes del `/**` final. **Verificar:** la lista
+   no tiene otro `*`; el Site URL sigue siendo `https://von-radar.vercel.app`, sin barra al final.
+3. **Encender el CAPTCHA** (SEG-3, `docs/despliegue.md` paso 6, en ese orden: primero la clave del sitio en Vercel y
+   el redeploy, recién después el CAPTCHA en Supabase). **Verificar:** como dice ese paso (el widget en la pantalla de
+   entrar, y entrar y "Cambiar mi contraseña" siguen andando).
 
 ## El diseño clásico se retira (2026-11-19)
 
