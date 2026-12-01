@@ -331,6 +331,16 @@ jobs:
             "$API_URL/auth/v1/token?grant_type=password" | jq -r '.access_token')"
           test -n "$token" && test "$token" != null
           echo "::add-mask::$token"
+          # La Data API (PostgREST) cargó su caché del esquema durante el último db reset, con la base todavía vacía
+          # ("Schema cache loaded 0 Relations"), y el aviso de las migraciones puede no alcanzar: personas daba 404
+          # (PGRST205). Se le pide recargar y se espera a que conteste, como mucho 30 s.
+          /usr/lib/postgresql/17/bin/psql "$DB_URL" -X -q -c "notify pgrst, 'reload schema'"
+          for _ in $(seq 1 30); do
+            codigo="$(curl -sS -o /dev/null -w '%{http_code}' -H "apikey: $CLAVE_PUBLICA" -H "Authorization: Bearer $token" \
+              "$API_URL/rest/v1/personas?select=id&limit=1")"
+            [ "$codigo" = 200 ] && break
+            sleep 1
+          done
           rango="$(curl -sS --fail -o /dev/null -D - -H "apikey: $CLAVE_PUBLICA" -H "Authorization: Bearer $token" \
             -H 'Prefer: count=exact' -H 'Range: 0-0' "$API_URL/rest/v1/personas?select=id" \
             | tr -d '\r' | awk -F/ 'tolower($0) ~ /^content-range:/ { print $2 }')"

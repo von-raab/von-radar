@@ -963,6 +963,14 @@
   background:transparent;border:1px solid transparent;border-radius:var(--b-r-control);cursor:pointer}
 :root[data-diseno="b"] #vCampana .cv-pz-x:hover{color:var(--b-neg);border-color:var(--b-control)}
 :root[data-diseno="b"] #vCampana .cv-pz-x:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+/* al tacto, 44 px también en Publicaciones: las cifras en línea, "×" y el link de cada pieza (van después de sus
+   reglas de siempre, que fijan 30 px) */
+@media (pointer:coarse){
+  :root[data-diseno="b"] #vCampana .cv-pz-in{min-height:44px}
+  :root[data-diseno="b"] #vCampana .cv-pz-borrar{width:52px}
+  :root[data-diseno="b"] #vCampana .cv-pz-x{width:44px;height:44px}
+  :root[data-diseno="b"] #vCampana .cv-pzt .cv-pz-link{display:inline-flex;align-items:center;min-height:44px}
+}
 @media (prefers-reduced-motion:no-preference){
   :root[data-diseno="b"] #vCampana .cv-pz-in{transition:border-color .12s ease,background-color .12s ease}
 }

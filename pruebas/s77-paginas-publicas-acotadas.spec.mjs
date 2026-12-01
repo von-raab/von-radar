@@ -174,16 +174,18 @@ test('77.3 · equipo no renueva el enlace que creó un admin: el panel lo dice y
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
     const item = comp.locator(`.ep-item[data-enlace-id="${ajeno.id}"]`);
-    await item.locator('[data-accion="enlace-renovar"]').click();
-    await expect(comp.locator('.ep-error')).toHaveText('Solo quien lo creó o un admin puede renovarlo.');
+    // desde mejoras (2026-11-18) "Renovar" ni se ofrece: en su lugar, quién lo creó y quién puede renovarlo
     await expect(item.locator('[data-vence-pronto]')).toHaveText('Vence pronto');
+    await expect(item.locator('[data-enlace-otro]'))
+      .toHaveText(/^Lo creó .+: solo .+ o un admin puede renovarlo o desactivarlo\.$/);
+    await expect(item.locator('[data-accion="enlace-renovar"]')).toHaveCount(0);
     await expect(comp.locator('.ep-item')).toHaveCount(1);
-    await enRadar(page, () => guardadosPendientes());
+    // y la base tampoco lo deja: la RPC que llamaba "Renovar", con la sesión del equipo
+    expect((await rpc('renovar_enlace', { p_id: ajeno.id, p_dias: 14 }, { rol: 'equipo' })).ok).toBe(false);
     const [fila] = await leerBase(`enlaces_publicos?select=expira_en,revocado_en&id=eq.${ajeno.id}`);
     expect(fila.revocado_en).toBeNull();
     expect(diasHasta(fila.expira_en)).toBe(2);
-    // el 403 de la RPC lo anota la consola como recurso fallido: es el camino que se prueba
-    expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
+    expect(errores).toEqual([]);
   } finally { await escribirBase(`propuestas?id=eq.${pid}`, { metodo: 'DELETE' }); }
 });
 

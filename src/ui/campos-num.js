@@ -65,9 +65,24 @@ export const revisarCampoNum = el => {
 /** main.js lo monta una vez: prepara los campos y avisa al salir de uno. */
 export const montarCamposNum = () => {
   prepararCamposNum();
+  // Si se sale del campo con un clic (el mousedown en "Guardar" le quita el foco), el aviso espera a que el clic termine:
+  // insertarlo debajo del campo bajaba el botón ~12 px, el mouseup caía fuera y el clic se perdía (E2E alta-editor-b,
+  // "150,000" de tarifa). El click llega en el mismo evento que el pointerup: el setTimeout lo deja pasar primero.
+  let apretando = false;
+  /** @type {Set<HTMLInputElement>} */
+  const despues = new Set();
+  document.addEventListener('pointerdown', () => { apretando = true; }, true);
+  const soltar = () => {
+    if (!apretando) return;
+    apretando = false;
+    setTimeout(() => { despues.forEach(el => revisarCampoNum(el)); despues.clear(); }, 0);
+  };
+  document.addEventListener('pointerup', soltar, true);
+  document.addEventListener('pointercancel', soltar, true);
   document.addEventListener('change', e => {
-    const el = /** @type {Element} */ (e.target).closest?.('input[data-num]');
-    if (el) revisarCampoNum(/** @type {HTMLInputElement} */ (el));
+    const el = /** @type {HTMLInputElement | null} */ (/** @type {Element} */ (e.target).closest?.('input[data-num]'));
+    if (!el) return;
+    if (apretando) despues.add(el); else revisarCampoNum(el);
   });
   // el aviso se va apenas lo escrito sirve, sin esperar a salir del campo (pero no aparece a mitad de escribir)
   document.addEventListener('input', e => {
