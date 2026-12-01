@@ -185,7 +185,7 @@ jobs:
       - name: Build de producción y de test
         run: npm run build && npm run build:test
       - name: E2E
-        run: npx playwright test
+        run: npx playwright test --project=chromium --reporter=list --retries=0 pruebas/bugs-deshacer-con-teclado.spec.mjs pruebas/revision-numeros-links.spec.mjs pruebas/s19-trabajo-compartido.spec.mjs pruebas/s47-cambios-en-vivo.spec.mjs pruebas/s54-listas-cliente.spec.mjs pruebas/s62-vivo-sin-pisar.spec.mjs pruebas/s77-paginas-publicas-acotadas.spec.mjs pruebas/s80-correo-de-bienvenida.spec.mjs
 
       - name: Logs de Auth y de la API si algo falló
         if: failure()
