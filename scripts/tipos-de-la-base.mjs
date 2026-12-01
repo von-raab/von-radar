@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Los tipos de la base para el typecheck: node scripts/tipos-de-la-base.mjs [--revisar]
+// Los tipos de la base para el typecheck: node scripts/tipos-de-la-base.mjs [--revisar] [--url <postgres>]
 //
 // Escribe src/datos/tipos-de-la-base.js: la forma de cada tabla y de cada función (RPC) del esquema public tal como
 // quedan después de aplicar supabase/migrations/ en orden, en el formato que espera supabase-js
@@ -8,7 +8,14 @@
 //
 // No mira producción: levanta la base local de scripts/base-local.sh en una carpeta propia (sin red, el Postgres de
 // Homebrew), aplica las migraciones, lee el catálogo y la borra. Con --revisar no escribe: sale con 1 si el archivo
-// no está al día (lo mismo revisa scripts/tipos-de-la-base.test.js cuando hay Postgres).
+// no está al día y dice qué líneas cambian (lo mismo revisa scripts/tipos-de-la-base.test.js con BASE_LOCAL=1).
+//
+// PT-2 (S116): con --url lee el catálogo de una base YA levantada, con las migraciones aplicadas, en vez de levantar
+// la de Homebrew: así la CI (ci.yml, job `ci`) lo revisa con --revisar contra el Postgres de `supabase start`. Usa el
+// psql del PATH (o el de la variable PSQL). La URL nunca se imprime. Si algún día el Supabase de verdad agrega al
+// esquema public algo que la base de Homebrew no tiene (una tabla o una función de una extensión), se quita aquí, en
+// LO_DE_SUPABASE, con su porqué; hoy no hay nada (la imitación de supabase/tests/imitacion.sql pone los mismos permisos
+// por defecto y las extensiones viven en su propio esquema).
 //
 // Se corre después de agregar o cambiar una migración que toca tablas o funciones que la app usa.
 import { execFileSync } from 'node:child_process';
@@ -207,7 +214,7 @@ export const armarTipos = ({ tablas, funciones }) => {
 // (sin las de los triggers), en un JSON. unoAUno: si las columnas de la clave foránea son también una clave única.
 // conDefecto (opcional en Insert): con default, identity o una columna que llena un trigger BEFORE INSERT
 // (`new.x := …` o `select … into new.x`), como cuentas.usuario_norm o pieza_comentarios.campana_id.
-const CONSULTA = `
+export const CONSULTA = `
 with del_trigger as (
   select t.tgrelid as tabla, lower(coalesce(m[1], m[2])) as columna
   from pg_trigger t
@@ -272,6 +279,33 @@ select json_build_object(
   'funciones', coalesce((select funciones from funciones), '[]'::json)
 );`;
 
+/** Lo que el Supabase de verdad trae en public y la base de Homebrew no: tablas y funciones por nombre. Hoy, nada. */
+const LO_DE_SUPABASE = { tablas: new Set(), funciones: new Set() };
+
+/**
+ * El esquema leído del catálogo (el JSON de CONSULTA), sin lo que solo trae Supabase. json_agg de nada es null.
+ * @param {string} json
+ * @returns {Esquema}
+ */
+const esquemaDe = json => {
+  const e = JSON.parse(json);
+  return {
+    tablas: (e.tablas ?? []).filter(t => !LO_DE_SUPABASE.tablas.has(t.nombre)),
+    funciones: (e.funciones ?? []).filter(f => !LO_DE_SUPABASE.funciones.has(f.nombre)),
+  };
+};
+
+/**
+ * El texto del archivo de tipos leyendo el catálogo de una base ya levantada y con las migraciones aplicadas (la de
+ * `supabase start` en la CI), con psql. `ejecutar` y `psql` se cambian en los tests.
+ * @param {string} url la URL de Postgres (postgresql://…)
+ * @param {{ejecutar?: (cmd: string, args: string[], o: object) => string, psql?: string}} [o]
+ * @returns {string}
+ */
+export const generarDesdeUrl = (url, { ejecutar = execFileSync, psql = process.env.PSQL || 'psql' } = {}) =>
+  armarTipos(esquemaDe(ejecutar(psql, ['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-d', url, '-c', CONSULTA],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 16 * 1024 * 1024 })));
+
 /**
  * Levanta una base local propia (scripts/base-local.sh, en una carpeta temporal que se borra siempre), aplica las
  * migraciones y devuelve el texto del archivo de tipos. Sin seed: solo la forma.
@@ -285,23 +319,65 @@ export const generarDesdeBaseLocal = () => {
   try {
     base('iniciar');
     base('migrar');
-    return armarTipos(JSON.parse(base('psql', '-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', CONSULTA)));
+    return armarTipos(esquemaDe(base('psql', '-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', CONSULTA)));
   } finally {
     try { base('parar'); } catch { /* ya estaba parada */ }
     rmSync(dir, { recursive: true, force: true });
   }
 };
 
+/**
+ * Las opciones de la línea de comandos: --revisar y --url <postgres> (o --url=<postgres>).
+ * @param {string[]} argv sin node ni el script
+ * @returns {{revisar: boolean, url: string | null}}
+ */
+export const opciones = argv => {
+  let url = null;
+  argv.forEach((a, i) => {
+    if (a === '--url') {
+      const v = argv[i + 1];
+      if (!v || v.startsWith('--')) throw new Error('--url pide la URL de la base (postgresql://…)');
+      url = v;
+    } else if (a.startsWith('--url=')) url = a.slice('--url='.length) || null;
+  });
+  return { revisar: argv.includes('--revisar'), url };
+};
+
+/**
+ * Las líneas que sobran (-) y las que faltan (+) en el archivo, hasta `tope`: solo nombres y tipos, nunca datos.
+ * @param {string} actual @param {string} nuevo @param {number} [tope]
+ * @returns {string[]}
+ */
+export const diferencias = (actual, nuevo, tope = 40) => {
+  const a = actual ? actual.split('\n') : [], b = nuevo ? nuevo.split('\n') : [];
+  /** @param {string[]} de @param {string[]} en */
+  const faltanEn = (de, en) => {
+    const quedan = new Map();
+    en.forEach(l => quedan.set(l, (quedan.get(l) || 0) + 1));
+    return de.filter(l => { const n = quedan.get(l) || 0; if (n) quedan.set(l, n - 1); return !n; });
+  };
+  const todas = [...faltanEn(a, b).map(l => `- ${l}`), ...faltanEn(b, a).map(l => `+ ${l}`)];
+  return todas.length > tope ? [...todas.slice(0, tope), `… y ${todas.length - tope} más`] : todas;
+};
+
 const principal = () => {
   const destino = join(RAIZ, ARCHIVO_TIPOS);
-  const texto = generarDesdeBaseLocal();
-  if (process.argv.includes('--revisar')) {
-    const igual = readFileSync(destino, 'utf8') === texto;
-    console.log(igual ? `${ARCHIVO_TIPOS} está al día.` : `${ARCHIVO_TIPOS} no está al día: node scripts/tipos-de-la-base.mjs`);
-    process.exit(igual ? 0 : 1);
+  const { revisar, url } = opciones(process.argv.slice(2));
+  const texto = url ? generarDesdeUrl(url) : generarDesdeBaseLocal();
+  const desde = url ? 'la base de --url' : 'supabase/migrations/';
+  if (revisar) {
+    const actual = readFileSync(destino, 'utf8');
+    if (actual === texto) {
+      console.log(`${ARCHIVO_TIPOS} está al día con ${desde}.`);
+      process.exit(0);
+    }
+    console.log(`${ARCHIVO_TIPOS} no está al día con ${desde}: node scripts/tipos-de-la-base.mjs y súbelo en el mismo `
+      + 'commit que la migración. Lo que cambia:');
+    diferencias(actual, texto).forEach(l => console.log(`  ${l}`));
+    process.exit(1);
   }
   writeFileSync(destino, texto);
-  console.log(`${ARCHIVO_TIPOS} escrito desde supabase/migrations/.`);
+  console.log(`${ARCHIVO_TIPOS} escrito desde ${desde}.`);
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) principal();

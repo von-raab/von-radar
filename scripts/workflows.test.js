@@ -708,3 +708,28 @@ describe('puente de pruebas chequeado en ci.yml', () => {
     expect(job.indexOf('npm run build && npm run build:test')).toBeGreaterThan(job.indexOf('VITE_SUPABASE_URL='));
   });
 });
+
+// PT-2 (S116): la CI revisa que src/datos/tipos-de-la-base.js esté al día con las migraciones, contra el Postgres de
+// `supabase start` (la base de Homebrew no está en el runner). Antes el test se saltaba y una migración sin los tipos
+// rehechos pasaba la CI.
+describe('tipos de la base revisados en ci.yml', () => {
+  const t = codigo(wf('ci.yml'));
+  const job = t.slice(t.search(/^ {2}ci:$/m));
+  const paso = job.indexOf('node scripts/tipos-de-la-base.mjs --revisar --url');
+
+  test('el job ci corre tipos-de-la-base.mjs con --revisar y --url', () => {
+    expect(paso).toBeGreaterThan(0);
+  });
+  test('después de levantar Supabase (con las migraciones aplicadas) y antes de los E2E', () => {
+    expect(paso).toBeGreaterThan(job.indexOf('npx supabase start'));
+    expect(paso).toBeLessThan(job.indexOf('npx playwright test'));
+  });
+  test('la URL sale de DB_URL de supabase status, sin imprimirla, y el paso falla si no la encuentra', () => {
+    const run = job.slice(job.lastIndexOf('run: |', paso), paso);
+    expect(run).toMatch(/npx supabase status -o env/);
+    expect(run).toMatch(/\^DB_URL=/);
+    expect(run).toMatch(/set -euo pipefail/);
+    expect(run).toMatch(/test -n "\$url"/);
+    expect(run).not.toMatch(/echo[^\n]*\$url/);
+  });
+});

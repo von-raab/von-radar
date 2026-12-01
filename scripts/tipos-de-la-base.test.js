@@ -5,7 +5,8 @@
 import { describe, test, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { armarTipos, tipoTs, generarDesdeBaseLocal, ARCHIVO_TIPOS } from './tipos-de-la-base.mjs';
+import { armarTipos, tipoTs, generarDesdeBaseLocal, generarDesdeUrl, opciones, diferencias, CONSULTA, ARCHIVO_TIPOS }
+  from './tipos-de-la-base.mjs';
 
 const raiz = join(import.meta.dirname, '..');
 const PG_BIN = process.env.PG_BIN || '/opt/homebrew/opt/postgresql@17/bin';
@@ -162,6 +163,54 @@ describe('armarTipos: las funciones (RPC)', () => {
     ] }));
     expect(t).toMatch(/gasto_campana: \{ Args: Record<string, never>, Returns: number \}/);
     expect(t).toMatch(/cambiar_personalidad_lote: \{ Args: Record<string, never>, Returns: string\[\] \}/);
+  });
+});
+
+// PT-2 (S116): la CI revisa los tipos contra el Postgres de `supabase start`, que ya está levantado: con --url el script
+// lee el catálogo de esa base con psql, en vez de levantar la de Homebrew.
+describe('--url: el catálogo de una base ya levantada', () => {
+  const URL_FALSA = 'postgresql://usuario:clave-de-mentira@127.0.0.1:54322/postgres';   // gitleaks:allow
+  test('opciones: --revisar y --url (también --url=…); sin --url, la base local de siempre', () => {
+    expect(opciones(['--revisar'])).toEqual({ revisar: true, url: null });
+    expect(opciones(['--revisar', '--url', URL_FALSA])).toEqual({ revisar: true, url: URL_FALSA });
+    expect(opciones([`--url=${URL_FALSA}`])).toEqual({ revisar: false, url: URL_FALSA });
+    expect(() => opciones(['--url'])).toThrow(/--url pide la URL de la base/);
+    expect(() => opciones(['--url', '--revisar'])).toThrow(/--url pide la URL de la base/);
+  });
+
+  test('pide la consulta a esa URL con psql, sin psqlrc y parando en el primer error, y arma el archivo', () => {
+    /** @type {{cmd: string, args: string[], o: any}[]} */
+    const llamadas = [];
+    const esquema = { tablas: [PERSONAS], funciones: [] };
+    const ejecutar = (cmd, args, o) => { llamadas.push({ cmd, args, o }); return JSON.stringify(esquema); };
+    expect(generarDesdeUrl(URL_FALSA, { ejecutar })).toBe(armarTipos(esquema));
+    expect(llamadas).toHaveLength(1);
+    const [{ cmd, args, o }] = llamadas;
+    expect(cmd).toBe('psql');
+    expect(args).toEqual(['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-d', URL_FALSA, '-c', CONSULTA]);
+    expect(o.encoding).toBe('utf8');
+  });
+
+  test('otro psql con PSQL (el de una versión fija)', () => {
+    const cmds = [];
+    generarDesdeUrl(URL_FALSA, { ejecutar: cmd => { cmds.push(cmd); return '{"tablas":[],"funciones":[]}'; },
+      psql: '/usr/lib/postgresql/17/bin/psql' });
+    expect(cmds).toEqual(['/usr/lib/postgresql/17/bin/psql']);
+  });
+
+  test('un catálogo sin tablas ni funciones (null de json_agg) arma un archivo vacío, no se cae', () => {
+    expect(generarDesdeUrl(URL_FALSA, { ejecutar: () => '{"tablas":null,"funciones":[]}' }))
+      .toBe(armarTipos({ tablas: [], funciones: [] }));
+  });
+});
+
+describe('diferencias: qué líneas cambian (para que la CI diga qué falta, no solo que falta)', () => {
+  test('las líneas del archivo que sobran y las que faltan, con un tope', () => {
+    const viejo = ['a', 'b', 'c'].join('\n'), nuevo = ['a', 'c', 'd'].join('\n');
+    expect(diferencias(viejo, nuevo)).toEqual(['- b', '+ d']);
+    expect(diferencias(viejo, viejo)).toEqual([]);
+    const muchas = Array.from({ length: 50 }, (_, i) => `x${i}`).join('\n');
+    expect(diferencias('', muchas, 5)).toEqual(['+ x0', '+ x1', '+ x2', '+ x3', '+ x4', '… y 45 más']);
   });
 });
 
