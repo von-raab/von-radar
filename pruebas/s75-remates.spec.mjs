@@ -1,6 +1,7 @@
 // S75 · Remates de la verificación del 2026-11-10 (docs/historia/slices/S75-remates-de-la-verificacion.md).
 //
-//   * Home: los KPI "Campañas activas" y "Campañas finalizadas" no cuentan las archivadas.
+//   * Home: los KPI "Campañas sin terminar" y "Campañas terminadas" (antes "activas" y "finalizadas", S117 UX-13) no
+//     cuentan las archivadas.
 //   * Carga: sin red en el aparato, "Revisa tu conexión"; con red y Supabase sin contestar, "El Radar no está
 //     respondiendo…" (ese caso lo prueba s18-login-datos).
 //   * Ayuda en el celular: "Atajos y ayuda" y "Tutorial guiado" en el menú Más de B (#bAyuda se oculta bajo 700 px).
@@ -19,7 +20,7 @@ import { escribirBase, leerBase, crearEnlacePublico, crearPropuestaPorApi } from
 // Suma a la memoria (no a la base) una campaña activa y una finalizada, archivadas, y repinta el Home. Todo en una
 // sola evaluación, sin esperas: un cambio en vivo de otro test no se cuela entre el antes y el después.
 const kpisAntesYDespues = page => enRadar(page, () => {
-  const leer = () => ['Campañas activas', 'Campañas finalizadas'].map(l => Number([...document.querySelectorAll('#hKpis .hk')]
+  const leer = () => ['Campañas sin terminar', 'Campañas terminadas'].map(l => Number([...document.querySelectorAll('#hKpis .hk')]
     .find(el => el.textContent.includes(l)).querySelector('b').textContent.replace(/\D/g, '')));
   pintarHome();
   const antes = leer();

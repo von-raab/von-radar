@@ -31,10 +31,11 @@ const NOMBRES = ['sumarDias', 'masDias', 'diaMasCli', 'menosDias', 'ayerDe', 'FE
   'desfaseChile', 'desfase', 'partesChile', 'instanteChile', 'hoyChile', 'ZONA', 'ZONA_CAPTURA', 'ZONA_CHILE'];
 
 describe('PT-1: una sola hora de Chile, en calculo/fechas.js', () => {
-  test('fechas.js define hoyChile, diaDeChile, sumarDias, partesChile, instanteChile y ZONA_CHILE', async () => {
+  // S117 (UX-14) suma fechaComoISO: lee las fechas escritas de otras formas y usa diaDeChile para un instante.
+  test('fechas.js define hoyChile, diaDeChile, sumarDias, partesChile, instanteChile, fechaComoISO y ZONA_CHILE', async () => {
     const f = await import('../calculo/fechas.js');
-    expect(Object.keys(f).sort()).toEqual(['ZONA_CHILE', 'diaDeChile', 'hoyChile', 'instanteChile', 'partesChile',
-      'sumarDias']);
+    expect(Object.keys(f).sort()).toEqual(['ZONA_CHILE', 'diaDeChile', 'fechaComoISO', 'hoyChile', 'instanteChile',
+      'partesChile', 'sumarDias']);
   });
 
   test('"America/Santiago" se escribe solo en fechas.js', () => {

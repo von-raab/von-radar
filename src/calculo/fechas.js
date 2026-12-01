@@ -93,3 +93,25 @@ export const instanteChile = (fecha, h, mi = 0) => {
   const validos = [antes, despues].map(o => reloj - o * 60000).filter(t => reloj - desfase(t) * 60000 === t);
   return new Date(validos.length ? Math.min(...validos) : reloj - antes * 60000);
 };
+
+/** AAAA-MM-DD si esa fecha existe en el calendario (sin 31 de febrero ni mes 13). @param {number} y @param {number} m @param {number} d */
+const fechaValida = (y, m, d) => {
+  const iso = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  return m >= 1 && m <= 12 && d >= 1 && new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10) === iso ? iso : null;
+};
+
+/**
+ * UX-14 (S117): una fecha escrita de cualquiera de las formas que guardó el Radar, como AAAA-MM-DD, para mostrarla con
+ * fechaTxt ("30 de noviembre"): AAAA-MM-DD tal cual; un instante (un timestamptz), su día en Chile; "30-11-2026" o
+ * "3/1/2026" (día, mes y año, como escribía toLocaleDateString de es-CL, así quedaron las noticias). Lo demás, null.
+ * @param {string | null | undefined} v
+ * @returns {string | null}
+ */
+export const fechaComoISO = v => {
+  const t = String(v ?? '').trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (m) return fechaValida(+m[1], +m[2], +m[3]);
+  if (/^\d{4}-\d{2}-\d{2}T/.test(t)) return diaDeChile(t);
+  m = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(t);
+  return m ? fechaValida(+m[3], +m[2], +m[1]) : null;
+};

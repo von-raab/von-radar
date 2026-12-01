@@ -4,7 +4,7 @@
 //   · sábado 5 de septiembre de 2026: a las 24:00 (UTC−4) salta a la 01:00 del domingo (UTC−3); de 00:00 a 00:59 del
 //     domingo no existe.
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
-import { hoyChile, diaDeChile, sumarDias, partesChile, instanteChile } from './fechas.js';
+import { hoyChile, diaDeChile, sumarDias, partesChile, instanteChile, fechaComoISO } from './fechas.js';
 
 const TZ = process.env.TZ;
 afterAll(() => { if (TZ === undefined) delete process.env.TZ; else process.env.TZ = TZ; });
@@ -95,3 +95,17 @@ for (const zona of ['UTC', 'Europe/Madrid']) {
     });
   });
 }
+
+// UX-14 (S117): las fechas que llegan escritas de otra forma (una noticia guardada como "30-11-2026", un updated_at)
+// pasan a AAAA-MM-DD para mostrarlas todas igual, con fechaTxt ("30 de noviembre").
+describe('fechaComoISO', () => {
+  test('AAAA-MM-DD queda igual', () => { expect(fechaComoISO('2026-11-30')).toBe('2026-11-30'); });
+  test('un instante pasa al día de Chile', () => { expect(fechaComoISO('2026-12-01T02:30:00Z')).toBe('2026-11-30'); });
+  test('"30-11-2026" y "3/1/2026" (como las escribía toLocaleDateString de es-CL)', () => {
+    expect(fechaComoISO('30-11-2026')).toBe('2026-11-30');
+    expect(fechaComoISO('3/1/2026')).toBe('2026-01-03');
+  });
+  test('lo que no es una fecha, null', () => {
+    for (const x of ['', null, undefined, 'de la base', '31-02-2026', '2026-13-01']) expect(fechaComoISO(x)).toBeNull();
+  });
+});

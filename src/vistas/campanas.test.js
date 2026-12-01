@@ -35,6 +35,7 @@ vi.mock('../app/estado.js', () => ({
   estadoCamp: c => c.estado, todasCampanas: () => h.campanas,
 }));
 vi.mock('../datos/actividad.js', () => ({ registrar: () => {} }));
+vi.mock('../ui/fechas.js', async orig => ({ ...(await orig()), hoyISO: () => '2026-11-15' }));
 vi.mock('../datos/trabajo.js', () => ({ crearCampanaCreadores: async () => [], crearPasos: async () => [],
   editarCampana: async (id, cambios, version) => { h.editar.push({ id, cambios, version }); return { id, ...cambios, version: version + 1 }; } }));
 vi.mock('./creadores.js', () => ({ ciudadesTop: ['Santiago', 'Valparaíso'] }));
@@ -71,7 +72,7 @@ describe('la lista de Campañas', () => {
       { id: 'p1', nombre: 'Pool', tipo: 'pool', estado: 'pool', influencers: 4, activos: null, piezas: 0, impresiones: 0, emv: 0 });
     h.P[0].hist = [{ cid: 'c1', c: 'Verano', pub: 2 }];
     V.pintarCamps();
-    expect(el('cpsSub').textContent).toBe('1 activa · 0 finalizadas · 1 pools · 2 en total');
+    expect(el('cpsSub').textContent).toBe('1 sin terminar · 0 terminadas · 1 pool · 2 en total');
     expect(el('cpsFiltros').innerHTML).toContain('data-f=');
     const lista = el('cpsLista').innerHTML.replace(/\s+/g, ' ');
     expect(lista).toContain('data-camp="c1"');
@@ -79,6 +80,28 @@ describe('la lista de Campañas', () => {
     expect(lista).toContain('<b>1</b><span>invitado</span>');
     expect(lista).toContain('<b>4</b><span>creadores</span>');
     expect(el('pieCamps').innerHTML).toContain('Clic en una campaña abre su vista');
+  });
+  // UX-13 y UX-14 (S117): cada campaña con la palabra de su estado (la del Home: ESTADO_LBL de calculo/campanas.js) y
+  // sus fechas con fechaTxt, como en su vista ("1 de noviembre al 30 de noviembre"), no "2026-11-01 al 2026-11-30".
+  test('UX-13 y UX-14: el estado dice lo mismo que en el Home y las fechas van con fechaTxt', async () => {
+    const { ESTADO_LBL, estadoEnLista } = await import('../calculo/campanas.js');
+    const camps = [
+      { id: 'e', nombre: 'En curso', tipo: 'campana', estado: 'activa', desde: '2026-11-01', hasta: '2026-11-30', origen: 'radar' },
+      { id: 'b', nombre: 'Borrador', tipo: 'campana', estado: 'activa', desde: '2026-12-01', hasta: '2026-12-20', origen: 'radar' },
+      { id: 't', nombre: 'Terminada', tipo: 'campana', estado: 'fin', desde: '2026-10-01', hasta: '2026-10-31', origen: 'base' },
+      { id: 'x', nombre: 'Cerrada', tipo: 'campana', estado: 'fin', desde: '2026-11-01', hasta: '2026-11-30', cerrada: true, origen: 'radar' },
+      { id: 'p', nombre: 'Pool', tipo: 'pool_scouting', estado: 'pool', influencers: 1 }];
+    h.campanas.push(...camps);
+    V.pintarCamps();
+    const lista = el('cpsLista').innerHTML.replace(/\s+/g, ' ');
+    const chips = [...lista.matchAll(/<span class="cpest ([a-z_]+)">([^<]+)<\/span>/g)].map(m => [m[1], m[2]])
+      .filter(([, t]) => t !== 'armada en el Radar');
+    expect(chips).toEqual([['en_curso', 'En curso'], ['borrador', 'Borrador'], ['terminada', 'Terminada'],
+      ['cerrada', 'Cerrada'], ['pool', 'Pool de scouting']]);
+    expect(chips.map(([, t]) => t)).toEqual(camps.map(c => ESTADO_LBL[estadoEnLista(c, '2026-11-15')]));
+    expect(lista).toContain('1 de noviembre al 30 de noviembre');
+    expect(lista).not.toMatch(/2026-\d\d-\d\d/);
+    expect(el('pieCamps').innerHTML).not.toMatch(/activa|finalizada/i);
   });
 });
 

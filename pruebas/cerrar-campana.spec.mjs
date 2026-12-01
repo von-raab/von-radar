@@ -46,10 +46,11 @@ test('cerrar desde la alerta "sigue sin cerrar" del Home: la alerta se va, el ca
       await expect(barra).not.toHaveClass(/\balerta\b/);
       await expect(barra).toHaveAttribute('title', `${nom} · Cerrada`);
     }
-    // y en la lista cuenta como finalizada
+    // y en la lista cuenta en "Terminadas" y dice "Cerrada" (S117, UX-13: la palabra de su vista)
     await page.click('#cpsPestanas [data-modo="lista"]');
     await page.click('#cpsFiltros [data-f="fin"]');
     await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toHaveCount(1);
+    await expect(page.locator(`#cpsLista [data-camp="${cod}"] .cpest`).first()).toHaveText('Cerrada');
 
     // Deshacer (el del aviso): reabierta, la alerta vuelve
     await page.locator('#avisos .aviso-flotante', { hasText: 'Campaña cerrada' }).locator('.aviso-deshacer').click();

@@ -9,6 +9,19 @@ export const ESTADO_PROPIO_LBL = Object.freeze({
 });
 
 /**
+ * UX-13 (S117): la palabra de cada campaña en la lista (las del export también) es la de su estado propio, como en el
+ * Home, la vista de la campaña y el calendario; un pool de scouting dice "Pool de scouting".
+ */
+export const ESTADO_LBL = Object.freeze({ ...ESTADO_PROPIO_LBL, pool: 'Pool de scouting' });
+
+/**
+ * Los dos grupos de la lista y de los KPI del Home (estadoCamp de estado.js: 'activa' y 'fin'): las que no terminaron
+ * (Borrador o En curso) y las que sí (Terminada o Cerrada). Se llaman "Sin terminar" y "Terminadas": "Activa" y
+ * "Finalizada" parecían estados distintos de "En curso" y "Terminada".
+ */
+export const KPIS_LBL = Object.freeze({ activas: 'Campañas sin terminar', finalizadas: 'Campañas terminadas' });
+
+/**
  * 2026-11-18: si el equipo la cerró a mano ("Cerrar campaña", solo las armadas en el Radar): `extra.cerrada`
  * en true (el adaptador sube las llaves de `extra` a la campaña). "Reabrir" la deja en false. Las del export de Lefty se
  * cierran solas con sus resultados (`piezas`, ver `estaCerrada` de alertas.js), pero eso no las marca "Cerrada".
@@ -38,6 +51,24 @@ export const estadoPropio = (c, hoy) => {
   if (!c.desde || c.desde > hoy) return 'borrador';
   return 'en_curso';
 };
+
+/**
+ * UX-13 (S117): el estado de una campaña en la lista de Campañas: el de estadoPropio (el mismo del Home y de su vista)
+ * o 'pool' si es un pool de scouting.
+ * @param {{tipo?: string, desde?: string | null, hasta?: string | null, cerrada?: boolean}} c
+ * @param {string} hoy AAAA-MM-DD
+ * @returns {EstadoPropio | 'pool'}
+ */
+export const estadoEnLista = (c, hoy) => (c.tipo === 'pool_scouting' ? 'pool' : estadoPropio(c, hoy));
+
+/**
+ * UX-13 (S117): la línea de arriba de la lista: "2 sin terminar · 1 terminada · 1 pool · 4 en total".
+ * @param {{activas: number, finalizadas: number, pools: number, total: number}} n
+ * @returns {string}
+ */
+export const resumenLista = ({ activas, finalizadas, pools, total }) =>
+  `${activas} sin terminar · ${finalizadas} ${finalizadas === 1 ? 'terminada' : 'terminadas'} · ` +
+  `${pools} ${pools === 1 ? 'pool' : 'pools'} · ${total} en total`;
 
 /**
  * Las campañas de una persona, la más nueva primero (por updated_at): las que creó y, desde S81, las que tiene a
@@ -108,7 +139,8 @@ export const queCerrar = (nombre, cerrar) => {
 };
 
 /**
- * Los KPI "Campañas activas" y "Campañas finalizadas" del Home (S75): sin las archivadas, como el resto.
+ * Los KPI de campañas del Home (S75; KPIS_LBL: "Campañas sin terminar" y "Campañas terminadas"): sin las archivadas,
+ * como el resto.
  * @template C
  * @param {readonly C[]} campanas
  * @param {(c: C) => string} estadoDe el estado de la campaña ('activa', 'fin', 'pool'…)
@@ -122,8 +154,9 @@ export const kpisCampanas = (campanas, estadoDe) => {
   };
 };
 
-/** Los filtros de la lista de Campañas: [valor, etiqueta]. '' es "Todas" (sin las archivadas). */
-export const FILTROS_LISTA = Object.freeze([['', 'Todas'], ['activa', 'Activas'], ['fin', 'Finalizadas'],
+/** Los filtros de la lista de Campañas: [valor, etiqueta]. '' es "Todas" (sin las archivadas). UX-13: los grupos se
+ * llaman como en KPIS_LBL. */
+export const FILTROS_LISTA = Object.freeze([['', 'Todas'], ['activa', 'Sin terminar'], ['fin', 'Terminadas'],
   ['pool', 'Pools'], ['archivada', 'Archivadas']]);
 
 /**

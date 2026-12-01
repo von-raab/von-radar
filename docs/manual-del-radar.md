@@ -817,7 +817,7 @@ abre la búsqueda para sumar invitados a la campaña; ahí **Ocultar los que ya 
 **Cerrar una campaña:** cuando una campaña armada en el Radar terminó (o se cortó antes), aprieta **Cerrar campaña**
 en su vista, o en la alerta "… terminó hace N días y sigue sin cerrar" del Home (despliega las alertas). Sale
 "Campaña cerrada" con **Deshacer**. Una campaña cerrada deja de dar alertas (tampoco las de sus tareas a mano), en el
-calendario se ve **Cerrada** en gris y no en rojo, y en la lista cuenta en **Finalizadas**. Sigue en el Home, en
+calendario se ve **Cerrada** en gris y no en rojo, y en la lista dice **Cerrada** y cuenta en **Terminadas**. Sigue en el Home, en
 Clientes y en los reportes: cerrar no es archivar. **Reabrir** la devuelve a su estado por fechas. Las campañas que
 vienen del export de Lefty no traen el botón: se cierran solas cuando llegan sus resultados. Puede cerrar quien puede
 editarla (un admin, quien la creó o un responsable).
@@ -826,9 +826,13 @@ editarla (un admin, quien la creó o un responsable).
 calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con el filtro **Archivadas**, y
 **Desarchivar** la trae de vuelta. Las campañas no se pueden borrar desde el Radar.
 
-**La lista de Campañas:** filtros **Todas**, **Activas**, **Finalizadas**, **Pools** y **Archivadas**, y la pestaña
-**Calendario** con el mes y una barra por campaña (y, si las tiene, sus piezas comprometidas de cada día). Una campaña está **activa** si su periodo todavía no termina; los
-**pools** son listas de candidatos, no campañas ejecutadas.
+**La lista de Campañas:** filtros **Todas**, **Sin terminar**, **Terminadas**, **Pools** y **Archivadas**, y la pestaña
+**Calendario** con el mes y una barra por campaña (y, si las tiene, sus piezas comprometidas de cada día). Cada campaña
+dice su estado con la misma palabra que en el Home, en su vista y en el calendario: **Borrador** (todavía no empieza),
+**En curso** (dentro de su periodo), **Terminada** (ya pasó) o **Cerrada** (el equipo la cerró a mano). Las dos primeras
+están en **Sin terminar** y las otras dos en **Terminadas**; el Home las cuenta igual (**Campañas sin terminar** y
+**Campañas terminadas**). Las fechas van como "1 de noviembre al 30 de noviembre". Los **pools** son listas de
+candidatos, no campañas ejecutadas.
 
 ## 9. Reporte final y panel de Clientes
 

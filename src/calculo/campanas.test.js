@@ -1,7 +1,7 @@
 // estadoPropio y campanasDe (S31): el estado de una campaña propia por sus fechas, y cuáles son de quien entró.
 import { describe, test, expect } from 'vitest';
 import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA, kpisCampanas,
-  queArchivar, queCerrar, cerradaAMano, sePuedeCerrar } from './campanas.js';
+  queArchivar, queCerrar, cerradaAMano, sePuedeCerrar, estadoEnLista, ESTADO_LBL, resumenLista, KPIS_LBL } from './campanas.js';
 
 const HOY = '2026-10-29';
 
@@ -156,5 +156,32 @@ describe('queArchivar', () => {
     expect(queArchivar('Navidad', true)).toBe('archivar «Navidad»');
     expect(queArchivar('Navidad', false)).toBe('desarchivar «Navidad»');
     expect(queArchivar('', true)).toBe('archivar la campaña');
+  });
+});
+
+// UX-13 (S117): la lista decía "Activa" y "Finalizada" donde el Home, la vista de la campaña y el calendario dicen "En
+// curso" y "Terminada". Cada campaña lleva la palabra de su estado (ESTADO_PROPIO_LBL) en todas partes; los dos grupos
+// de la lista y del Home (las que no terminaron y las que sí) se llaman "Sin terminar" y "Terminadas", sin otra palabra
+// que parezca un estado. "1 pool", no "1 pools".
+describe('UX-13: una palabra por estado', () => {
+  test('en la lista, cada campaña con el estado que le da el Home; un pool de scouting, pool', () => {
+    for (const c of [{ desde: '2026-10-01', hasta: '2026-11-30' }, { desde: '2026-11-01', hasta: '2026-11-30' },
+      { desde: '2026-09-01', hasta: '2026-10-01' }, { desde: '2026-10-01', hasta: '2026-11-30', cerrada: true }, {}])
+      expect(estadoEnLista({ tipo: 'campana', ...c }, HOY)).toBe(estadoPropio(c, HOY));
+    expect(estadoEnLista({ tipo: 'pool_scouting' }, HOY)).toBe('pool');
+  });
+  test('ESTADO_LBL: las palabras de ESTADO_PROPIO_LBL y la del pool', () => {
+    expect(ESTADO_LBL).toEqual({ ...ESTADO_PROPIO_LBL, pool: 'Pool de scouting' });
+  });
+  test('los grupos se llaman "Sin terminar" y "Terminadas" en los filtros y en los KPI del Home', () => {
+    expect(FILTROS_LISTA).toEqual([['', 'Todas'], ['activa', 'Sin terminar'], ['fin', 'Terminadas'], ['pool', 'Pools'],
+      ['archivada', 'Archivadas']]);
+    expect(KPIS_LBL).toEqual({ activas: 'Campañas sin terminar', finalizadas: 'Campañas terminadas' });
+    const palabras = [...Object.values(ESTADO_LBL), ...FILTROS_LISTA.map(([, l]) => l), ...Object.values(KPIS_LBL)].join(' ');
+    expect(palabras).not.toMatch(/activa|finalizada/i);
+  });
+  test('resumenLista: singular y plural, también "1 pool"', () => {
+    expect(resumenLista({ activas: 1, finalizadas: 1, pools: 1, total: 3 })).toBe('1 sin terminar · 1 terminada · 1 pool · 3 en total');
+    expect(resumenLista({ activas: 2, finalizadas: 0, pools: 4, total: 6 })).toBe('2 sin terminar · 0 terminadas · 4 pools · 6 en total');
   });
 });

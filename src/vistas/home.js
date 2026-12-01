@@ -1,10 +1,10 @@
 // El Home: las cifras de la cartera, los tops, dónde rinde cada seguidor, las noticias de
 // influencers y las plantillas destacadas. También el inventario por categoría, que se ve en
 // Estadística y lleva a Creadores.
-// Es el Home personal (S31): se llama "Home" y dice la versión, trae "Tus campañas" y el "+" de la cabecera, no
-// muestra flechas de demostración, y "Dónde rinde mejor cada seguidor" vive en la pestaña Rendimiento de Estadística
+// Es el Home personal (S31): se llama "Home" y dice la versión, trae "Tus campañas" y el "+" de la cabecera, solo
+// muestra flechas medidas (UX-12: el pie ya no habla de una demostración), y "Dónde rinde mejor cada seguidor" vive en la pestaña Rendimiento de Estadística
 // (rendimientoHTML).
-import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
+import { esc, nf, kf, pf, clp, clpk, fechaTxt } from '../ui/formato.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $, ponerHTML } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
@@ -15,7 +15,8 @@ import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { idsACargo } from '../calculo/responsables.js';
 import { erFueraDeRango, porQueErImposible } from '../calculo/engagement.js';
-import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, kpisCampanas } from '../calculo/campanas.js';
+import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, kpisCampanas, KPIS_LBL } from '../calculo/campanas.js';
+import { fechaComoISO } from '../calculo/fechas.js';
 import { VERSION } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { P, M, T, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../app/estado.js';
@@ -43,7 +44,8 @@ const pintarSeguir = () => {
   const u = ultimoMio(), el = $('hSeguir');
   el.classList.toggle('oculto', !u);
   if (!u) { el.innerHTML = ''; return; }
-  const fecha = u.x.updated_at ? new Date(u.x.updated_at).toLocaleDateString('es-CL') : '';
+  const dia = fechaComoISO(u.x.updated_at);   // UX-14: "guardada el 30 de noviembre", como el resto de las fechas
+  const fecha = dia ? fechaTxt(dia) : '';
   el.innerHTML = `<span>Seguir donde quedaste: ${u.que} <b>${esc(u.nombre)}</b>${fecha ? `, guardada el ${esc(fecha)}` : ''}.</span>
     <button class="pbtn sec" data-accion="seguir">Abrir</button>`;
 };
@@ -85,8 +87,8 @@ export const pintarHome = () => {
   $('hKpis').innerHTML = [
     ['Creadores en la base', nf(M.n_personas), dg(), M.n_personas],
     ['Cuentas perfiladas',   nf(M.n_cuentas),  dg(), M.n_cuentas],
-    ['Campañas activas',     nf(cAct),         null,    cAct],
-    ['Campañas finalizadas', nf(cFin),         null,    cFin],
+    [KPIS_LBL.activas,       nf(cAct),         null,    cAct],   // UX-13: "Campañas sin terminar"
+    [KPIS_LBL.finalizadas,   nf(cFin),         null,    cFin],
     ['Ya trabajaron con nosotros', nf(T.act),  dg(), T.act],
   ].map(([l,v,t,raw],i) => `<div class="hk" style="--i:${i}"><b>${v}</b><div class="lb">${esc(l)}</div>
     ${t && raw ? flecha(t) : `<span class="tr fl">${raw ? '' : 'sin dato aún'}</span>`}</div>`).join('');
@@ -164,8 +166,20 @@ export const rendimientoHTML = () => {
 /* ================= TUS CAMPAÑAS (S31) =================
    Las campañas que creó quien entró (campanas.created_by = YO.id), con su estado por fechas, el
    periodo y el enlace a cada una. Sin ninguna, la frase y el botón para crear la primera. */
-const fechaCorta = iso => iso
-  ? new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', {day: 'numeric', month: 'short'}) : '';
+/**
+ * Una campaña de "Tus campañas": su estado con la palabra de calculo/campanas.js (la misma de la lista, UX-13) y su
+ * periodo con fechaTxt, como la lista y su vista (UX-14).
+ * @param {any} c @param {number} i @param {string} hoy AAAA-MM-DD @param {boolean} asignada
+ */
+export const filaMia = (c, i, hoy, asignada) => { const e = estadoPropio(c, hoy);
+  return `<div class="hmia" data-accion="mias-abrir" data-id="${esc(c.id)}" role="link" tabindex="0"
+        style="--i:${i}" aria-label="Abrir la campaña ${esc(c.nombre)}">
+        <span class="est ${e}">${esc(ESTADO_PROPIO_LBL[e])}</span>
+        <span class="nm"><b>${esc(c.nombre)}</b>${c.cliente ? `<span>${esc(c.cliente)}</span>` : ''}${
+          asignada ? '<span class="asig">Te asignaron</span>' : ''}</span>
+        <span class="fe">${c.desde ? `${esc(fechaTxt(c.desde))} al ${c.hasta ? esc(fechaTxt(c.hasta)) : '—'}` : 'Sin fechas todavía'}</span>
+        <span class="ir">Abrir</span>
+      </div>`; };
 const pintarMias = () => {
   const el = $('hMias');
   // S81: las que creó y las que tiene a cargo (también una importada, si un admin lo asignó)
@@ -182,15 +196,7 @@ const pintarMias = () => {
         : `${nf(n)} ${n === 1 ? 'creada' : 'creadas'} por ti en el Radar`) : 'Las que creas en el Radar o te asignan quedan acá'}</span>
       ${n ? '<button type="button" class="pbtn sec chico" data-accion="mas-campana">+ Nueva campaña</button>' : ''}
     </div>
-    ${n ? `<div class="hmias-lista">${mias.map((c, i) => { const e = estadoPropio(c, hoy);
-      return `<div class="hmia" data-accion="mias-abrir" data-id="${esc(c.id)}" role="link" tabindex="0"
-        style="--i:${i}" aria-label="Abrir la campaña ${esc(c.nombre)}">
-        <span class="est ${e}">${esc(ESTADO_PROPIO_LBL[e])}</span>
-        <span class="nm"><b>${esc(c.nombre)}</b>${c.cliente ? `<span>${esc(c.cliente)}</span>` : ''}${
-          asignada(c) ? '<span class="asig">Te asignaron</span>' : ''}</span>
-        <span class="fe">${c.desde ? `${esc(fechaCorta(c.desde))} – ${esc(fechaCorta(c.hasta) || 'sin término')}` : 'Sin fechas todavía'}</span>
-        <span class="ir">Abrir</span>
-      </div>`; }).join('')}</div>`
+    ${n ? `<div class="hmias-lista">${mias.map((c, i) => filaMia(c, i, hoy, asignada(c))).join('')}</div>`
     : `<div class="hmias-vacia"><span>Todavía no tienes campañas: ni creadas por ti ni asignadas.</span>
         <button type="button" class="pbtn sec" data-accion="mas-campana">Crear la primera</button></div>`}`;
 };
@@ -282,7 +288,7 @@ const pintarNoti = () => {
       <div class="cab">
         <span class="e ${t.c}">${esc(t.l)}</span>
         ${n.u ? `<button class="lnk" data-accion="ficha" data-id="${esc(n.quien||'')}">@${esc(n.u)}</button>` : ''}
-        <span class="fe">${esc(n.fecha || (n.auto ? 'de la base' : ''))}</span>
+        <span class="fe">${esc(fechaNoticia(n.fecha) || (n.auto ? 'de la base' : ''))}</span>
         ${n.auto ? '' : `<button class="x" data-accion="borrar-noticia" data-notiq="${i}" title="Borrar"
           aria-label="Borrar la noticia «${esc(n.tit)}»" data-solo-admin>✕</button>`}
       </div>
@@ -328,7 +334,7 @@ const abrirNoti = () => {
     const l = notiLeer();
     l.unshift({tipo: $('nt_tipo').value, tit, txt: $('nt_txt').value.trim(),
       u: p ? p.u : (u || null), quien: p ? p.id : null,
-      fecha: new Date().toLocaleDateString('es-CL')});
+      fecha: hoyISO()});   // UX-14: AAAA-MM-DD; las de antes quedaron como "30-11-2026" (fechaNoticia lee las dos)
     notiGuardar(l); cerrarDuelo(); sfx('listo'); pintarNoti();
   };
 };
@@ -373,15 +379,24 @@ export const inventarioHTML = () => {
   </div>`;
 };
 
+/** UX-12 (S117): el pie del Home. Las flechas son siempre medidas: sin dos capturas, no hay flecha. */
+export const PIE_HOME = `<b>Qué es esta pantalla.</b> El estado de la cartera de creadores en un
+  vistazo: tamaño, quién rinde, quién ya trabajó con nosotros y cómo está repartida.
+  <br><b>Sobre las flechas.</b> Cada vez que se carga un export se guarda una captura de seguidores y
+  engagement (tabla <code>snapshots_perfil</code>). La flecha es la variación medida entre la primera y la
+  última: un creador con menos de dos capturas no lleva flecha.
+  <br>Clic en cualquier fila abre su plantilla.`;
+
+/**
+ * UX-14 (S117): la fecha de una noticia con fechaTxt ("30 de noviembre"), como el resto. Las guardadas antes venían
+ * como "30-11-2026"; lo que no es una fecha se muestra tal cual.
+ * @param {string | null | undefined} f
+ */
+export const fechaNoticia = f => { const iso = fechaComoISO(f); return iso ? fechaTxt(iso) : String(f || ''); };
+
 // Lo fijo del Home y los clics de las noticias y del inventario. main.js lo monta al arrancar.
 export const montarHome = () => {
-  $('pieHome').innerHTML = `<b>Qué es esta pantalla.</b> El estado de la cartera de creadores en un
-  vistazo: tamaño, quién rinde, quién ya trabajó con nosotros y cómo está repartida.
-  <br><b>Sobre las flechas.</b> El motor guarda una captura de seguidores y engagement cada vez que
-  se carga un export (tabla <code>snapshots_perfil</code>). Con dos capturas separadas en el tiempo,
-  cada flecha es una variación medida. Hoy hay una sola, así que lo que ves es una demostración
-  marcada como tal — no un dato.
-  <br>Clic en cualquier fila abre su plantilla.`;
+  $('pieHome').innerHTML = PIE_HOME;
   // El "+" se cierra con un clic fuera o con Escape (listeners fijos: lo que decide B es el CSS y pintarHome)
   document.addEventListener('click', e => {
     if (masAbierto() && !(e.target instanceof Element && e.target.closest('#hMas'))) masMostrar(false);
