@@ -1,4 +1,4 @@
-import { describe, it, test, expect } from 'vitest';
+import { describe, it, test, expect, beforeAll, afterAll } from 'vitest';
 import { resumirActividad, rangoPeriodo, PERIODOS, accionesAdmin } from './actividad.js';
 
 const fila = (tipo, detalle = {}) => ({ tipo, detalle, creado: '2026-10-10T12:00:00Z' });
@@ -43,18 +43,29 @@ describe('resumirActividad', () => {
   });
 });
 
+// BUG-12 (S116): Auditoría y Eficiencia cuentan "hoy", 7, 30 y 90 días desde la medianoche de Chile, no la del aparato.
+// Se prueba con el aparato en Madrid: a las 22:00 de Chile del 9 de junio allá ya es el 10 a las 04:00.
 describe('rangoPeriodo', () => {
-  const ahora = new Date('2026-10-15T15:30:00');
+  const ahora = new Date('2026-10-15T15:30:00Z');
+  const TZ = process.env.TZ;
+  beforeAll(() => { process.env.TZ = 'Europe/Madrid'; });
+  afterAll(() => { if (TZ === undefined) delete process.env.TZ; else process.env.TZ = TZ; });
 
-  it('7 días: desde la medianoche local de hace 6 días', () => {
-    const { desde } = rangoPeriodo('7', ahora);
-    const d = new Date(desde);
-    expect([d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 10, 9, 0, 0]);
+  it('BUG-12: hoy parte en la medianoche de Chile, aunque el aparato ya esté en el día siguiente', () => {
+    expect(rangoPeriodo('hoy', new Date('2026-06-10T02:00:00Z')).desde).toBe('2026-06-09T04:00:00.000Z');
   });
 
-  it('hoy: desde la medianoche local de hoy', () => {
-    const d = new Date(rangoPeriodo('hoy', ahora).desde);
-    expect([d.getDate(), d.getHours()]).toEqual([15, 0]);
+  it('BUG-12: 7, 30 y 90 días desde la medianoche de Chile del primer día (hoy cuenta como uno)', () => {
+    const junio = new Date('2026-06-10T02:00:00Z');
+    expect(rangoPeriodo('7', junio).desde).toBe('2026-06-03T04:00:00.000Z');
+    expect(rangoPeriodo('30', junio).desde).toBe('2026-05-11T04:00:00.000Z');
+    // en abril el primer día está en el horario de verano (UTC−3)
+    expect(rangoPeriodo('90', new Date('2026-04-06T15:00:00Z')).desde).toBe('2026-01-07T03:00:00.000Z');
+    expect(rangoPeriodo('7', ahora).desde).toBe('2026-10-09T03:00:00.000Z');
+  });
+
+  it('BUG-12: el domingo en que empieza el horario de verano, hoy parte a la 01:00 (las 00:00 no existen)', () => {
+    expect(rangoPeriodo('hoy', new Date('2026-09-06T15:00:00Z')).desde).toBe('2026-09-06T04:00:00.000Z');
   });
 
   it('todo: sin fecha de inicio', () => {

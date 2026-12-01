@@ -88,14 +88,12 @@ for (const zona of ['UTC', 'Europe/Madrid', 'America/Santiago']) {
     });
 
     describe('actividad.js: rangoPeriodo', () => {
-      // BUG-12 (fijado como está): "hoy" parte en la medianoche del aparato. A las 22:00 de Chile del 9 de junio:
-      const HOY = { UTC: '2026-06-10T00:00:00.000Z', 'Europe/Madrid': '2026-06-09T22:00:00.000Z',
-        'America/Santiago': '2026-06-09T04:00:00.000Z' };
-      test('BUG-12: "hoy" y 7 días desde la medianoche del aparato', () => {
+      // Antes de BUG-12, "hoy" partía en la medianoche del aparato (en UTC, a las 22:00 de Chile del 9 de junio, era el
+      // 10 a las 00:00 UTC). Ahora es la de Chile en cualquier zona.
+      test('"hoy" y 7 días desde la medianoche de Chile', () => {
         const ahora = new Date('2026-06-10T02:00:00Z');
-        expect(rangoPeriodo('hoy', ahora).desde).toBe(HOY[zona]);
-        expect(new Date(/** @type {string} */ (rangoPeriodo('7', ahora).desde)).getTime())
-          .toBe(new Date(HOY[zona]).getTime() - 6 * 86400000);
+        expect(rangoPeriodo('hoy', ahora).desde).toBe('2026-06-09T04:00:00.000Z');
+        expect(rangoPeriodo('7', ahora).desde).toBe('2026-06-03T04:00:00.000Z');
         expect([rangoPeriodo('todo', ahora).desde, rangoPeriodo('x', ahora).desde]).toEqual([null, null]);
       });
     });
