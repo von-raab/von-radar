@@ -9,8 +9,8 @@ El CSS de la app y de las páginas sin sesión, y las fuentes propias.
 - **La base:** `radar/`, lo que viene del Radar de antes, sin prefijo.
 - **Por pantalla:** `pantallas/`, bajo `:root[data-diseno="b"]` (el prefijo se queda: le gana a la base) y con los
   tokens `--app-*`.
-- **Las otras entradas:** `publico*.css`, `formulario-publico.css`, `crear-clave.css`, `manual.css`, y
-  `reporte-final.css`, que importa su vista (carga aparte).
+- **Las otras entradas:** `publico*.css`, `formulario-publico.css`, `crear-clave.css`, `manual.css`, y el reporte
+  final: `reporte-final.css` (compartido con la página pública) y `pantallas/reporte-final-radar.css` (carga aparte).
 - **Las fuentes:** `fuentes.css` y `fuentes/` (servidas desde el propio dominio, por la CSP).
 - **Los tests de estilos** y su apoyo (`hojas.js`, `contraste-css.js`): contraste, tokens, desbordes en el celular.
 
