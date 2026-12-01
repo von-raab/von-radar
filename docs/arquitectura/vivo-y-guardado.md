@@ -112,6 +112,9 @@ historial de ediciones, la marca de hecho) lo revisa antes y, si cambió, no se 
   pidió cambios en una pieza de…" cuando cambia el cliente).
 - `vistas/vivo.js`: aplica los cambios, `alCambioResponsables` (al asignado se le releen las tablas en vivo y las piezas
   de esa campaña, y sale "Te asignaron a «X»", clave de aviso `asignacion`; al que quitan, "Ya no eres responsable de
-  «X»") y `creadorAsignado` junta por campaña "Te asignaron N creadores en «X»".
+  «X»") y `creadorAsignado` junta por campaña "Te asignaron N creadores en «X»". Al quedar suscrito (`alVolver`)
+  relee las tablas en vivo (bug #17), salvo la primera vez si la carga completa terminó hace menos de 2 s (S115,
+  CAR-6: `marcarCargaCompleta` y `msDesdeLaCarga` de `datos/memoria.js`, que anota `arranque.js`); tras un corte,
+  siempre.
 - Realtime publica además `notas`, `capturas`, `pieza_comentarios` y `respuestas_cliente` para quien las escucha aparte
   (Historial, captura, panel de la pieza, Scouting).

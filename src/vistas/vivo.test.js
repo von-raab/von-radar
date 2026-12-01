@@ -22,7 +22,7 @@ vi.mock('./scouting.js', () => ({ scActual: () => h.abierta, scPropuestas: () =>
 vi.mock('./campana.js', () => ({ campanaVista: () => h.campanaVista ?? null }));
 vi.mock('./alertas.js', () => ({ cargarPasos: () => {}, pasosLeidos: () => [] }));
 
-import { fijarFilas, filasActuales, empezarCarga, terminarCarga } from '../datos/memoria.js';
+import { fijarFilas, filasActuales, empezarCarga, terminarCarga, marcarCargaCompleta } from '../datos/memoria.js';
 
 const campana = (version, o = {}) => ({ id: 'c1', nombre: 'Campaña sintética', tipo: 'campana', origen: 'radar', version,
   extra: {}, updated_by: 'u-yo', ...o });
@@ -239,5 +239,29 @@ describe('lo que se rearma con un cambio en vivo', () => {
     expect(h.aplicados.at(-1).vivo).toBe(true);
     expect(h.aplicados.at(-1).tablas).toEqual(['campana_creadores']);
     expect([...h.aplicados.at(-1).hist.keys()]).toEqual(['p1']);
+  });
+});
+
+// S115 (CAR-6): la primera suscripción llega justo después de la carga completa; releer las siete tablas en ese
+// momento trae lo mismo. Si la carga terminó hace menos de 2 s no se relee; si pasó más, o tras un corte, sí.
+describe('CAR-6: sin relectura justo después de la carga', () => {
+  // el reloj falso de todo el archivo (beforeEach) también maneja Date
+  const conReloj = async (msDespues, o) => {
+    vi.setSystemTime(new Date('2020-01-01T12:00:00Z'));
+    marcarCargaCompleta();
+    vi.setSystemTime(new Date(Date.parse('2020-01-01T12:00:00Z') + msDespues));
+    await h.oyentes.alVolver(o);
+  };
+  it('con la carga terminada hace 1,5 s, la primera suscripción no relee', async () => {
+    await conReloj(1500, { primera: true });
+    expect(h.releidas).toBe(0);
+  });
+  it('con la carga terminada hace 2,5 s, sí relee', async () => {
+    await conReloj(2500, { primera: true });
+    expect(h.releidas).toBe(1);
+  });
+  it('tras un corte relee siempre, aunque la carga sea reciente', async () => {
+    await conReloj(500, { primera: false });
+    expect(h.releidas).toBe(1);
   });
 });

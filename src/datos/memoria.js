@@ -135,6 +135,13 @@ export const quitarFilas = (tabla, ids, claves) => {
  */
 export const anotarCambio = (cambio, columnas) =>
   alDiario(cambio.tabla, l => aplicarCambio(l, cambio, columnas, { noRetroceder: true }));
+// S115 (CAR-6): cuándo terminó la última carga completa (arranque.js la anota). La primera suscripción en vivo llega
+// justo después y, si la carga es de hace un momento, no relee las mismas tablas (vistas/vivo.js, alVolver).
+let CARGA_EN = -Infinity;
+/** Anota que una carga completa terminó ahora. */
+export const marcarCargaCompleta = () => { CARGA_EN = Date.now(); };
+/** Cuántos ms pasaron desde la última carga completa (Infinity si no hubo). */
+export const msDesdeLaCarga = () => Date.now() - CARGA_EN;
 /** Empieza una carga completa. @returns {Entrada[]} su diario */
 export const empezarCarga = () => { /** @type {Entrada[]} */ const d = []; DIARIOS.add(d); return d; };
 /**

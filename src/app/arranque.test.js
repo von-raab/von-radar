@@ -28,7 +28,7 @@ vi.mock('../datos/cargar.js', () => ({
 vi.mock('../datos/adaptador.js', () => ({ adaptar: () => ({ meta: {}, personas: [] }) }));
 vi.mock('../datos/memoria.js', () => ({
   fijarDatos: () => h.orden.push('fijarDatos'), prepararSalida: vi.fn(), actualizarDatos: vi.fn(), fijarFilas: vi.fn(),
-  filasActuales: vi.fn(), empezarCarga: vi.fn(), terminarCarga: vi.fn(),
+  filasActuales: vi.fn(), empezarCarga: vi.fn(), terminarCarga: vi.fn(), marcarCargaCompleta: vi.fn(),
 }));
 vi.mock('../datos/vivo.js', () => ({ dejarDeEscuchar: vi.fn() }));
 vi.mock('../datos/cache.js', () => ({ leerCopia: async () => null, guardarCopia: vi.fn(), descartarCopia: vi.fn(), borrarCopia: vi.fn() }));
