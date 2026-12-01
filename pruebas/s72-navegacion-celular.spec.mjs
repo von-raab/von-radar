@@ -1,7 +1,7 @@
 // S72 (U15): la navegación de B en el celular y la tablet. Bajo 700 px las secciones van en una barra fija abajo
-// (Home, Creadores, Campañas, Scouting y "Más", que despliega el resto); entre 700 y 1100 px siguen en una fila que
-// se desliza de lado, con un degradado en el borde que avisa que sigue y scroll-snap; en pantallas táctiles, ningún
-// botón de navegación mide menos de 44 px. Sobre 1100 px nada cambia.
+// (Home, Mi día —desde S88—, Creadores, Campañas, Scouting y "Más", que despliega el resto); entre 700 y 1100 px
+// siguen en una fila que se desliza de lado, con un degradado en el borde que avisa que sigue y scroll-snap; en
+// pantallas táctiles, ningún botón de navegación mide menos de 44 px. Sobre 1100 px nada cambia.
 // S79: esa barra completa es la del admin (Estadística, Reportes y lo de Más son solo suyos; Audiencia la abre también
 // el equipo, pero desde la plantilla de un creador, no desde su barra). La del equipo, de seis botones y sin la fila de
 // "Más", está en s79-vistas-por-rol.spec.mjs.
@@ -18,7 +18,8 @@ const VISTAS = [
   ['#navHome', '#vHome'], ['#navBusca', '#vBusca'], ['#navCamps', '#vCamps'], ['#navClientes', '#vClientes'],
   ['#navScout', '#vScout'], ['#navAud', '#vAud'], ['#navEst', '#vEst'], ['#navRep', '#vRep'],
 ];
-const BARRA = ['#navHome', '#navBusca', '#navCamps', '#navScout', '#navMas'];
+// S88 sumó Mi día después de Home: la barra del admin es de seis (docs/historia/slices/S88-mi-dia.md)
+const BARRA = ['#navHome', '#navMiDia', '#navBusca', '#navCamps', '#navScout', '#navMas'];
 
 // Lo que mide cada botón de navegación que se ve (la barra, las secciones de "Más" y el menú)
 const medidas = page => page.evaluate(() =>
@@ -48,7 +49,7 @@ test.describe('en el celular (390 px, táctil)', () => {
       await page.tap(boton); toques++;
       await page.waitForSelector(`${vista}:not(.oculto)`);
       expect(toques, vista).toBeLessThanOrEqual(2);
-      // al elegir, el menú se cierra y la barra vuelve a sus 5 botones
+      // al elegir, el menú se cierra y la barra vuelve a sus 6 botones
       await expect(page.locator('#navMas')).toHaveAttribute('aria-expanded', 'false');
       await expect(page.locator('#navRep')).toBeHidden();
     }
@@ -73,7 +74,7 @@ test.describe('en el celular (390 px, táctil)', () => {
   test('ningún botón de navegación mide menos de 44 px, con "Más" cerrado y abierto', async ({ page }) => {
     const errores = await abrirRadar(page, { rol: 'admin' });
     const cerrado = await medidas(page);
-    expect(cerrado.length).toBe(5);
+    expect(cerrado.map(m => '#' + m.id)).toEqual(BARRA);
     await page.tap('#navMas');
     await expect(page.locator('#menuMas')).toHaveClass(/\bon\b/);
     // el menú entra con una transición (opacidad y escala .98): se mide cuando terminó de entrar
