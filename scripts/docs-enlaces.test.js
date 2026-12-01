@@ -23,6 +23,8 @@ const leer = (r) => readFileSync(r, 'utf8');
 
 // La historia puede contar que el archivo existió; este test lo nombra para buscarlo.
 const PUEDEN_NOMBRARLO = new Set(['docs/historia/historia-por-slice.md', 'scripts/docs-enlaces.test.js']);
+// Los resultados en bruto de auditorías y revisiones son registro: citan las rutas que había ese día.
+const EN_BRUTO = (r) => rel(r).startsWith('docs/historia/revisiones/');
 const VIEJO = /(?<![\w/.-])(?:docs\/)?arquitectura\.md\b/;
 
 describe('docs/arquitectura/', () => {
@@ -32,7 +34,7 @@ describe('docs/arquitectura/', () => {
   });
 
   test('nadie apunta a docs/arquitectura.md', () => {
-    const malos = TODOS.filter((r) => !PUEDEN_NOMBRARLO.has(rel(r)) && VIEJO.test(leer(r))).map(rel);
+    const malos = TODOS.filter((r) => !PUEDEN_NOMBRARLO.has(rel(r)) && !EN_BRUTO(r) && VIEJO.test(leer(r))).map(rel);
     expect(malos).toEqual([]);
   });
 
@@ -95,13 +97,13 @@ describe('docs/historia/ y docs/slices/', () => {
 
   test('nadie apunta a historia-por-slice fuera de docs/historia/', () => {
     // Las migraciones ya aplicadas en producción no se tocan: no la nombran.
-    const malos = TODOS.filter((r) => /docs\/historia-por-slice\.md/.test(leer(r))).map(rel);
+    const malos = TODOS.filter((r) => !EN_BRUTO(r) && /docs\/historia-por-slice\.md/.test(leer(r))).map(rel);
     expect(malos).toEqual([]);
   });
 
   test('cada doc de slice que se nombra (docs/slices/… o docs/historia/slices/…) existe', () => {
     const rotos = [];
-    for (const r of TODOS) {
+    for (const r of TODOS.filter((x) => !EN_BRUTO(x))) {
       for (const m of leer(r).matchAll(/docs\/(historia\/)?slices\/(S\d+[a-z]?-[\w-]+\.md)/g)) {
         if (!existsSync(join(RAIZ, 'docs', m[1] ? 'historia' : '', 'slices', m[2]))) rotos.push(`${rel(r)} → ${m[0]}`);
       }

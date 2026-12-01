@@ -11,3 +11,5 @@ Cómo se llegó al Radar de hoy. **No hace falta leer esta carpeta para trabajar
   v5 y la v5.1 siguen en `docs/` hasta su salida, y después vienen aquí con sus `salida-*.md`.
 - `superpowers/` (el diseño de la fase 3, 2026-10-19) y `capturas/` (las pantallas de S7): material de trabajo de
   entonces.
+- `revisiones/`: los resultados en bruto (JSON) de las auditorías y revisiones de noviembre de 2026, y el brief
+  que se les daba a los agentes. Lo vigente de ellas ya está en el código o en `docs/auditoria-2026-12-01.md`.

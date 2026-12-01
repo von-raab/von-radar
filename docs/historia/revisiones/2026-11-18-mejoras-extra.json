@@ -1,0 +1,46 @@
+[
+ {
+  "nombre": "cerrar-campana",
+  "depende_de": [
+   "publicaciones-sin-estados-falsos"
+  ],
+  "encargo": "Hallazgo hueco-vistas-secundarias-sin-dueno-4: las campañas creadas en el Radar no se pueden cerrar. Las del export de Lefty se cierran solas. La campaña real termina el 26-nov, y desde el 27 todo el equipo vería 'terminó hace N días y sigue sin cerrar' en rojo, también en el calendario. Archivar no sirve como salida: la saca de Clientes. Hacer, solo en B:\n- Un botón 'Cerrar campaña' en la vista de la campaña y en la alerta 'sigue sin cerrar' del Home, con Deshacer (avisar(..., {deshacer, que})) y 'Reabrir' en una campaña cerrada.\n- Revisa dónde vive hoy el estado de cierre de las campañas del export (calculo/alertas.js, calculo/campanas.js, adaptador) y usa el mismo campo si existe. Si hace falta cambiar la base, con migración nueva, pgTAP (bash scripts/base-local.sh) y prevuelo de solo lectura en docs/salida-mejoras.md.\n- Una campaña cerrada deja de alertar y en el calendario se ve cerrada, no en rojo.\n- El permiso de cerrar es el mismo que el de editar esa campaña (modelo S81).\nTDD: unitarios de alertas y estado, y un E2E para la CI."
+ },
+ {
+  "nombre": "er-imposible-a-revisar",
+  "depende_de": [
+   "lista-publica-fecha-chile",
+   "paginas-publicas-sin-supabase-js"
+  ],
+  "encargo": "Hallazgos datos-y-calculos-2 y hueco-entregables-al-cliente-3: 349 creadores tienen un ER declarado imposible (100 % o más; hasta 3.075 %), y la lista pública para clientes y su Excel lo muestran crudo. Decisión (recomendación aceptada): no se borra ningún dato.\n1. Dentro del Radar, el ER >= 100 % se marca como 'dato a revisar' (ficha, Creadores y donde se muestre el ER de esa persona), con un tooltip que explique por qué.\n2. El cliente NO lo ve mientras sea imposible: en la lista pública, en el Excel y en cualquier entregable aparece '—' o 'sin dato'. Lo ideal es que la RPC pública (lista_publica) no lo envíe; en ese caso va con migración, pgTAP y la compatibilidad de los enlaces ya enviados.\n3. Los promedios y proyecciones no deben usar un ER imposible. Revisa calculo/ y documenta qué cambia.\nLee los dos hallazgos completos en /Users/balu/von-radar-integracion/.auditoria-resultado.json (vivos y la evidencia en el journal de la auditoría, si hace falta) y cuenta en producción, solo lectura y solo conteos, cuántos hay. Si hay migración, prevuelo en docs/salida-mejoras.md. TDD."
+ },
+ {
+  "nombre": "bordes-contraste",
+  "depende_de": [
+   "celular-tactil-y-tablas",
+   "fuentes-propias"
+  ],
+  "encargo": "Hallazgo accesibilidad-8: en B, los bordes de campos, selects y chips tienen un contraste de 1,46:1, y WCAG 1.4.11 pide 3:1. Decisión aceptada: oscurecerlos un poco.\n- Ajusta los tokens de color de borde de los controles en src/estilos/b/, en claro y en oscuro, para llegar a >= 3:1 contra su fondo, sin cambiar el carácter visual de B. No toques A.\n- Calcula el contraste antes y después con un test (función de luminancia relativa sobre los tokens) y deja una tabla en el reporte.\n- Verifica con capturas a 1280 y 390 px, en claro y oscuro (Playwright y el Chromium ya instalado, sobre dist-test con vite preview). Que nada quede pesado."
+ },
+ {
+  "nombre": "proyecciones-referencia",
+  "depende_de": [
+   "crear-campana-usa-ajustes"
+  ],
+  "encargo": "Hallazgo datos-y-calculos-4: las proyecciones de alcance y EMV usan una referencia fija medida con 28 piezas Nano/Micro para TODOS los tamaños, y la pantalla no lo dice. Decisión aceptada: decirlo claramente y que un admin pueda ajustar la referencia por tamaño (Nano, Micro, Macro, Celebrity) en Ajustes y fórmulas.\n- Busca cómo se guarda hoy la referencia ('bench' en calculo/, config_equipo y Ajustes).\n- Si hace falta un campo nuevo en config_equipo, va con migración, pgTAP y prevuelo en docs/salida-mejoras.md. Valores por defecto: los de hoy para todos los tamaños, así nada cambia hasta que un admin los edite.\n- En Crear campaña y donde se muestre una proyección, una línea clara que diga de dónde sale la referencia (medida o ajustada por un admin, con cuántas piezas y de qué tamaño).\n- Solo el admin edita; el equipo ve el texto.\nTDD sobre calculo/."
+ },
+ {
+  "nombre": "importador-formato-y-validacion",
+  "depende_de": [
+   "importador-fusion-estable"
+  ],
+  "encargo": "Hallazgo hueco-importador-y-carga-de-datos-3: no hay un conversor del export de Lefty en el repo ni en el Mac, y el importador acepta datos mal formados sin avisar. Por ejemplo: seguidores '15.000' se cargan como 0, un ER de 4 queda como 400 % y una persona sin id queda con id 'undefined'. Hacer:\n1. docs/formato-json.md: el formato exacto del JSON que carga importador/, sacado del código. Incluye campos obligatorios, tipos, unidades (ER en fracción o porcentaje), redes válidas y un ejemplo sintético mínimo, sin datos reales.\n2. Una revisión previa en el importador (también en --dry-run):\n   - se DETIENE solo si falta lo esencial: persona sin id o sin usuario, o cuenta sin red;\n   - lo demás sale como AVISOS con conteos, sin bloquear cargas que hoy son válidas: ER >= 100 %, 0 seguidores, números escritos como texto con puntos, fechas raras.\n3. Para que no se repita lo de las 28 piezas sin campaña: al importar, que el importador asigne campana_id a una pieza SOLO cuando no hay ambigüedad (el creador está en una sola campaña cuyo período incluye la fecha de la pieza) y reporte cuántas quedaron sin asignar. No toques datos ya cargados: la corrección única de las 28 piezas en producción la decide el usuario aparte.\n4. Una nota en docs/supabase.md ('Cargar los datos') que apunte al formato y diga que el import directo desde el export de Lefty es S73, pendiente de un archivo de ejemplo.\nTDD en importador/ con fixtures sintéticos."
+ },
+ {
+  "nombre": "vigia-paginas-publicas",
+  "depende_de": [
+   "actions-sin-minutos-perdidos"
+  ],
+  "encargo": "Hallazgo operacion-4 (parte de código): la vigía (scripts/vigia.js, pruebas/vigia/, .github/workflows/vigilancia-produccion.yml) no revisa las páginas que abren los clientes ni el manual. Hacer:\n1. Sumar a la vigía, sin sesión, la página pública con un enlace inventado (tiene que mostrar 'Enlace no válido' o el texto real equivalente, sin errores de consola) y manual.html (que cargue).\n2. Corregir docs/runbook.md: la vigía todavía no tuvo una corrida verde real (las 'verdes' eran avisos de secretos faltantes, y la única real falló el 9-nov); la primera hay que lanzarla a mano cuando vuelva Actions.\n3. Dejar escrito en el runbook cómo crear un monitor externo gratuito (UptimeRobot o Better Stack): qué URL revisar (la portada y una pública inventada), cada cuánto y a qué casilla avisar. La cuenta la crea el usuario: no la crees.\nTDD con los tests de scripts/vigia.test.js. Pasa actionlint si tocas el workflow."
+ }
+]
