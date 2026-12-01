@@ -49,7 +49,9 @@ test('armar las piezas de una campaña con 3 creadores (uno con 2 reels y 1 stor
     await expect(page.locator('#avisos')).toContainText('Piezas comprometidas creadas: 5');
     await expect(page.locator('#bDeshacer')).toHaveAttribute('aria-label', /^Deshacer: armar 5 piezas comprometidas · /);
     await expect(plan.locator('.pl-pieza')).toHaveCount(5);
-    await expect(page.locator('#cvPlanN')).toHaveText('5 piezas · 0 publicadas');
+    // las fechas se reparten parejo en el período (fechasRepartidas): el primer Reel del primero cae 8 días después del
+    // inicio, iso(-2), y ya está vencido
+    await expect(page.locator('#cvPlanN')).toHaveText('5 piezas · 0 publicadas · 1 vencida');
     await expect(cifra(page, 'Piezas').locator('small')).toHaveText(' de 5');
     await enRadar(page, () => guardadosPendientes());
     const enBase = await planEnBase(cod);
