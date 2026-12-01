@@ -1,7 +1,8 @@
 // S97 · La revisión del cliente (/p/revision/<token>): lo puro. La página está en src/publico/revision.js y la base en
-// la migración revision_publica (revision_publica y revisar_pieza). El cliente ve las piezas de una campaña en Por
-// revisar, Cambios pedidos o Aprobada, con los comentarios que no son internos; aprueba o pide cambios (con comentario,
-// hasta 1.000). El equipo firma como "Von Raab": la base nunca manda un nombre ni un correo.
+// la migración revision_publica (revision_publica y revisar_pieza; S111 le suma el borrador que vio el cliente). El
+// cliente ve las piezas de una campaña en Por revisar, Cambios pedidos o Aprobada, con los comentarios que no son
+// internos; aprueba o pide cambios (con comentario, hasta 1.000). El equipo firma como "Von Raab": la base nunca manda
+// un nombre ni un correo.
 
 /** @typedef {'por_revisar' | 'cambios' | 'aprobada'} EstadoRevision */
 /**
@@ -81,6 +82,8 @@ const ERRORES = /** @type {Record<string, string>} */ ({
   demasiadas_respuestas: 'Vas muy rápido: espera un momento',
   pieza_no_por_revisar: 'Esta pieza cambió mientras la mirabas: ya está al día',
   pieza_ajena: 'Esta pieza ya no está en la revisión',
+  // S111 (BUG-2): el equipo cambió el link con la página abierta; la página trae el nuevo
+  borrador_cambio: 'El borrador cambió mientras lo mirabas. Revisa el nuevo antes de decidir.',
   falta_comentario: 'Escribe qué hay que cambiar para pedir cambios.',
   comentario_largo: 'El comentario puede tener hasta 1.000 caracteres.',
 });

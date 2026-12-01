@@ -62,6 +62,21 @@ select is_empty($$
      and (not p.prosecdef or not 'search_path=""' = any(p.proconfig))
 $$, 'las dos quitar_piezas_creadas son security definer con search_path vacío');
 
+-- BUG-2
+select has_function('public', 'revisar_pieza', array['text', 'bigint', 'text', 'text', 'text'],
+  'BUG-2: existe revisar_pieza(token, pieza, decisión, borrador, comentario)');
+select hasnt_function('public', 'revisar_pieza', array['text', 'bigint', 'text', 'text'],
+  'BUG-2: la firma vieja (sin el borrador visto) ya no existe');
+select ok(has_function_privilege('anon', 'public.revisar_pieza(text, bigint, text, text, text)', 'EXECUTE'),
+  'anon ejecuta revisar_pieza');
+select ok(has_function_privilege('authenticated', 'public.revisar_pieza(text, bigint, text, text, text)', 'EXECUTE'),
+  'authenticated también');
+select ok(not has_function_privilege('service_role', 'public.revisar_pieza(text, bigint, text, text, text)', 'EXECUTE'),
+  'service_role no (como antes: solo anon y authenticated)');
+select ok((select p.prosecdef and 'search_path=""' = any(p.proconfig) from pg_proc p
+            where p.oid = 'public.revisar_pieza(text, bigint, text, text, text)'::regprocedure),
+  'revisar_pieza sigue security definer con search_path vacío');
+
 -- =======================================================================================
 -- 2. Las fichas: una campaña con aprobación, cinco creadores con una pieza cada uno
 -- =======================================================================================
@@ -130,6 +145,43 @@ update public.piezas_plan set borrador_link = 'https://example.com/111/story4' w
 select results_eq($$select motivo from public.quitar_piezas_creadas(array[pruebas.id('story4')])$$,
   $$values ('borrador'::text)$$, 'una pendiente que ya tiene borrador se queda (borrador)');
 reset role;
+
+-- =======================================================================================
+-- 4. BUG-2: aprobar lo que se vio
+-- =======================================================================================
+update public.piezas_plan set borrador_link = 'https://example.com/111/corte-a' where id = pruebas.id('p5');
+select public.cambiar_estado_pieza(pruebas.id('p5'), 'por_revisar');
+insert into pruebas.fichas values ('token', public.crear_enlace_publico('revision', p_campana_id => 'p111:camp') ->> 'token');
+-- el cliente abre su página y ve el corte A; mientras, el equipo pega el corte B
+update public.piezas_plan set borrador_link = 'https://example.com/111/corte-b' where id = pruebas.id('p5');
+reset role;
+
+set local role anon;
+select pruebas.como('anon');
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('p5'), 'aprobada',
+                     'https://example.com/111/corte-a')$$,
+  'P0001', 'borrador_cambio', 'BUG-2: aprobar con el link de antes responde borrador_cambio');
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('p5'), 'cambios',
+                     'https://example.com/111/corte-a', 'Más luz')$$,
+  'P0001', 'borrador_cambio', 'pedir cambios con el link de antes, tampoco');
+select throws_ok($$select public.revisar_pieza(pruebas.v('token'), pruebas.id('p5'), 'aprobada', null)$$,
+  'P0001', 'borrador_cambio', 'sin decir qué link vio, tampoco');
+reset role;
+select results_eq(
+  $$select estado, borrador_link, revisado_en is null from public.piezas_plan where id = pruebas.id('p5')$$,
+  $$values ('por_revisar'::text, 'https://example.com/111/corte-b'::text, true)$$,
+  'la pieza no cambió: sigue por revisar con el corte B y sin revisión');
+select is((select count(*)::int from public.pieza_comentarios where pieza_plan_id = pruebas.id('p5')), 0,
+  'y no quedó el comentario');
+select is((select respuestas_en_minuto from public.enlaces_publicos where token_hash = private.hash_token(pruebas.v('token'))),
+  0, 'ni cuenta como decisión (el error deshace el +1)');
+
+set local role anon;
+select pruebas.como('anon');
+select is(public.revisar_pieza(pruebas.v('token'), pruebas.id('p5'), 'aprobada', 'https://example.com/111/corte-b') ->> 'estado',
+  'aprobada', 'con el link de hoy, aprueba');
+reset role;
+select is((select estado from public.piezas_plan where id = pruebas.id('p5')), 'aprobada', 'y queda aprobada');
 
 select * from finish();
 rollback;

@@ -185,7 +185,9 @@ export const pintar = async (el, { token }) => {
     t.estado = 'guardando'; t.ultima = { decision, comentario };
     pintarTarjeta(id);
     try {
-      const r = await rpcPublica('revisar_pieza', { p_token: token, p_pieza: id, p_decision: decision, p_comentario: comentario });
+      // S111 (BUG-2): con el link que pintó, así la base decide sobre el borrador que el cliente vio
+      const r = await rpcPublica('revisar_pieza', { p_token: token, p_pieza: id, p_decision: decision,
+        p_borrador: p.borrador_link ?? null, p_comentario: comentario });
       p.estado = r?.estado || decision;
       if (r?.comentario) p.comentarios = [...(p.comentarios || []), r.comentario];
       t.estado = 'guardado'; t.abierto = false; t.texto = ''; t.falta = ''; t.ultima = null;
@@ -194,7 +196,9 @@ export const pintar = async (el, { token }) => {
     } catch (e) {
       const codigo = /** @type {any} */ (e)?.codigo;
       if (codigo === 'demasiadas_respuestas') { t.estado = 'rapido'; pintarTarjeta(id); enfocarReintentar(id); return; }
-      if (codigo === 'pieza_no_por_revisar' || codigo === 'pieza_ajena') { await ponerAlDia(id, textoErrorRevision(codigo)); return; }
+      if (codigo === 'pieza_no_por_revisar' || codigo === 'pieza_ajena' || codigo === 'borrador_cambio') {
+        await ponerAlDia(id, textoErrorRevision(codigo)); return;
+      }
       if (codigo === 'revision_no_disponible') { noDisponible(el); return; }
       if (codigo === 'enlace_no_valido') { t.estado = 'error'; bloquear(NO_ACTIVO); return; }
       t.estado = 'error'; pintarTarjeta(id); enfocarReintentar(id);

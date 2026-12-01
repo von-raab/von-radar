@@ -11,6 +11,12 @@
 --     comentarios de la pieza; el permiso es el mismo de la RLS de borrar de piezas_plan (miembro, y admin o que vea
 --     la campaña), revisado adentro. Sin sesión o sin ser miembro: 42501. Hasta 2000 ids (VR010).
 --
+-- BUG-2. El cliente aprobaba un borrador que no vio: si el equipo cambiaba el link con su página abierta, Aprobar
+--   aprobaba el link nuevo.
+--   * revisar_pieza(p_token, p_pieza, p_decision, p_borrador, p_comentario): p_borrador es el borrador_link que la
+--     página le mostró. Si la pieza tiene otro, 'borrador_cambio' (P0001, como pieza_no_por_revisar) y nada cambia.
+--     revisar_pieza llegó con la v5 y no está en producción: la firma de cuatro argumentos se borra (no queda vieja).
+--
 -- Compatibilidad en la ventana: las tres llegan con la v5 (ninguna está en producción). Nada más cambia de permisos.
 
 -- =====================================================================================
@@ -92,4 +98,96 @@ revoke execute on function public.quitar_piezas_creadas(bigint[]) from public, a
 grant execute on function public.quitar_piezas_creadas(bigint[]) to authenticated;
 comment on function public.quitar_piezas_creadas(bigint[]) is
   'S111 (BUG-1): Deshacer "Armar las piezas comprometidas" y "Agregar pieza": quita solo las piezas que siguen como se crearon y dice por qué se quedan las demás: (id, motivo), motivo null = quitada; publicada | revision | comentarios | borrador | no_esta. Permiso: el de borrar de piezas_plan. Hasta 2000 (VR010).';
+
+-- =====================================================================================
+-- BUG-2. revisar_pieza con el borrador que vio el cliente
+-- =====================================================================================
+drop function public.revisar_pieza(text, bigint, text, text);
+
+create function public.revisar_pieza(
+  p_token text,
+  p_pieza bigint,
+  p_decision text,
+  p_borrador text,
+  p_comentario text default null
+)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  e public.enlaces_publicos;
+  v_texto text := nullif(btrim(coalesce(p_comentario, '')), '');
+  v_n integer;
+  v_estado text;
+  v_link text;
+  v_com public.pieza_comentarios;
+begin
+  select * into e from private.validar_enlace(p_token, 'revision');
+  if e.id is null or e.campana_id is null then
+    raise exception 'enlace_no_valido' using errcode = 'P0001';
+  end if;
+  -- 60 decisiones por enlace por minuto (como responder_lista). Un error deshace también el +1.
+  update public.enlaces_publicos x
+     set respuestas_desde = case when x.respuestas_desde is null or x.respuestas_desde <= now() - interval '1 minute'
+                                 then now() else x.respuestas_desde end,
+         respuestas_en_minuto = case when x.respuestas_desde is null or x.respuestas_desde <= now() - interval '1 minute'
+                                     then 1 else x.respuestas_en_minuto + 1 end
+   where x.id = e.id
+  returning x.respuestas_en_minuto into v_n;
+  if v_n > 60 then
+    raise exception 'demasiadas_respuestas' using errcode = 'P0001';
+  end if;
+  if not exists (select 1 from public.campanas c where c.id = e.campana_id and c.archivada_en is null) then
+    raise exception 'revision_no_disponible' using errcode = 'P0001';
+  end if;
+  if p_decision is null or p_decision not in ('aprobada', 'cambios') then
+    raise exception 'decision_no_valida' using errcode = 'P0001';
+  end if;
+  if p_decision = 'cambios' and v_texto is null then
+    raise exception 'falta_comentario' using errcode = 'P0001';
+  end if;
+  if length(v_texto) > 1000 then
+    raise exception 'comentario_largo' using errcode = 'P0001';
+  end if;
+
+  select pp.estado, pp.borrador_link into v_estado, v_link
+    from public.piezas_plan pp
+   where pp.id = p_pieza and pp.campana_id = e.campana_id
+     for update;
+  if not found then
+    raise exception 'pieza_ajena' using errcode = 'P0001';
+  end if;
+  if v_estado <> 'por_revisar' then
+    raise exception 'pieza_no_por_revisar' using errcode = 'P0001';
+  end if;
+  -- S111 (BUG-2): se decide sobre el borrador que el cliente vio; si el equipo lo cambió, no se toca nada
+  if v_link is distinct from p_borrador then
+    raise exception 'borrador_cambio' using errcode = 'P0001';
+  end if;
+  perform private.usar_enlace(e.id);
+
+  -- La marca de S96 (el trigger de piezas_plan acepta la transición) y la del cliente (historial y avisos).
+  perform pg_catalog.set_config('radar.estado_pieza', p_pieza::text, true);
+  perform pg_catalog.set_config('radar.cambio_del_cliente', 'si', true);
+  update public.piezas_plan set estado = p_decision where id = p_pieza;
+  if v_texto is not null then
+    insert into public.pieza_comentarios (pieza_plan_id, texto, interno, origen, accion, autor)
+      values (p_pieza, v_texto, false, 'cliente', p_decision, null)
+      returning * into v_com;
+  end if;
+  perform pg_catalog.set_config('radar.estado_pieza', '', true);
+  perform pg_catalog.set_config('radar.cambio_del_cliente', '', true);
+
+  return jsonb_build_object('id', p_pieza, 'estado', p_decision,
+    'comentario', case when v_com.id is null then null
+                       else jsonb_build_object('texto', v_com.texto, 'origen', v_com.origen, 'creado', v_com.creado) end);
+end;
+$$;
+revoke execute on function public.revisar_pieza(text, bigint, text, text, text) from public, anon, authenticated, service_role;
+grant execute on function public.revisar_pieza(text, bigint, text, text, text) to anon, authenticated;
+comment on function public.revisar_pieza(text, bigint, text, text, text) is
+  'S97 y S111 (pública): el cliente aprueba o pide cambios (con comentario, hasta 1.000) en una pieza por revisar de la campaña de su enlace, sobre el borrador que vio (p_borrador; si cambió, borrador_cambio). 60 por minuto. Errores P0001 con el código como mensaje. La ejecuta anon.';
 

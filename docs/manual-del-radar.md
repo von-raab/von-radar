@@ -912,7 +912,8 @@ Hay cuatro enlaces que se mandan afuera de la agencia. Todos se abren sin entrar
   (hasta 1.000 caracteres) y no se manda vacío: dice "Escribe qué hay que cambiar para pedir cambios.". Cada decisión
   se guarda al tiro y la tarjeta dice "Guardando…", "Guardado", "No se guardó · Reintentar" o "Vas muy rápido: espera
   un momento" (más de 60 decisiones en un minuto). Si el equipo movió la pieza mientras el cliente la miraba, la
-  tarjeta se pone al día y lo dice. Si la campaña se archiva, el enlace dice "Esta revisión ya no está disponible".
+  tarjeta se pone al día y lo dice. Si le cambió el link del borrador, la decisión no se guarda: la tarjeta trae el
+  link nuevo y dice "El borrador cambió mientras lo mirabas. Revisa el nuevo antes de decidir." Si la campaña se archiva, el enlace dice "Esta revisión ya no está disponible".
 
 Si un cliente dice que el enlace no abre, ver runbook §8.
 

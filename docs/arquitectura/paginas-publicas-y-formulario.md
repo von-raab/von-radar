@@ -254,13 +254,15 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
     borrador_link, comentarios: [{texto, origen, creado}]}]}`:
     solo por revisar, cambios y aprobada; solo `interno = false`; nunca el autor; archivada → `{disponible: false}`;
     cuenta la visita con `usar_enlace`.
-  - `revisar_pieza(token, pieza, decision, comentario)`: `aprobada` | `cambios` (que pide comentario ≤ 1.000); la pieza
-    tiene que ser de la campaña del enlace y estar por revisar; 60 por minuto con las columnas de S77; usa la marca
+  - `revisar_pieza(token, pieza, decision, borrador, comentario)`: `aprobada` | `cambios` (que pide comentario
+    ≤ 1.000); la pieza tiene que ser de la campaña del enlace, estar por revisar y tener el `borrador_link` que vio el
+    cliente (S111, BUG-2: si el equipo lo cambió con la página abierta, `borrador_cambio` y nada cambia; la firma de
+    cuatro argumentos ya no existe); 60 por minuto con las columnas de S77; usa la marca
     `radar.estado_pieza` de S96 y `radar.cambio_del_cliente`, así el historial queda con origen `cliente` y sin actor;
     el comentario queda `origen = 'cliente'`, `interno = false`, autor null.
 - Errores P0001 con el código como mensaje (`codigoError` los reconoce): `enlace_no_valido`, `demasiadas_respuestas`,
   `revision_no_disponible`, `decision_no_valida`, `falta_comentario`, `comentario_largo`, `pieza_ajena`,
-  `pieza_no_por_revisar`.
+  `pieza_no_por_revisar`, `borrador_cambio` (S111).
 - Aviso `cliente_reviso` (`{decision, aprobadas, con_cambios, n}`, agrupado por campaña: `avisos_agrupados_key`,
   `private.avisar` y `private.marcar_aviso` lo suman a los agrupados). Lo deja el trigger `piezas_plan_avisos_revision`
   (`private.avisos_revision`, solo si el cambio es del cliente) a `private.a_cargo` de la campaña más el responsable del
@@ -272,7 +274,9 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - Lo puro en `calculo/revision.js`: resumen, orden, `quienDijo` → "Von Raab" / "Tú", `linkBorrador` (solo http/https),
   `motivoDecision`, `textoErrorRevision`.
 - Estado por tarjeta como la lista (Guardando… / Guardado / No se guardó · Reintentar / Vas muy rápido); si la pieza
-  cambió en la base se pone al día con `revision_publica`.
+  cambió en la base se pone al día con `revision_publica` (`ponerAlDia`). `decidir` manda el `borrador_link` que pintó
+  (S111): con `borrador_cambio` la tarjeta trae el link nuevo y dice "El borrador cambió mientras lo mirabas. Revisa el
+  nuevo antes de decidir."
 - **S105 (P5):** cada `<li>` es `.rv-cuerpo` (lo que se repinta; `display: contents`) + `.rv-estado` (`role="status"`,
   siempre el mismo nodo y solo se reescribe si su texto cambia), así "Guardando…" y "No se guardó" se anuncian. Vacía
   no es `display: none` (la sacaría del árbol de accesibilidad): queda como solo lector, sin caja. Una tarjeta "fuera"
@@ -287,4 +291,5 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - En vivo, `quienCambio` dice "El cliente" y `textoAviso` "El cliente aprobó / pidió cambios en una pieza de…"
   (`calculo/vivo.js`). El panel de la pieza relee sus comentarios si la pieza cambió (`hayQueReleer`,
   `calculo/aprobacion.js`). La bandeja lleva a `#cvPlan` (ancla `plan`).
-- E2E `pruebas/s97-revision-cliente.spec.mjs`.
+- E2E `pruebas/s97-revision-cliente.spec.mjs` y `pruebas/s111-piezas-deshacer-y-revision.spec.mjs` (el borrador que
+  cambia con la página abierta).

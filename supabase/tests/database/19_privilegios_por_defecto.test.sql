@@ -84,7 +84,7 @@ from unnest(array[
   'public.reporte_publico(text)',
   'public.responder_lista(text, text, text, text)',
   'public.revision_publica(text)',
-  'public.revisar_pieza(text, bigint, text, text)'
+  'public.revisar_pieza(text, bigint, text, text, text)'
 ]) f;
 select results_eq(
   $$select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
