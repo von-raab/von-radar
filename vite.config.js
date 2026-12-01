@@ -4,6 +4,7 @@ import { configDefaults } from 'vitest/config';
 import { readFileSync } from 'node:fs';
 import { cabecerasDePreview, leerVercel } from './scripts/cabeceras-vercel.js';
 import { conManual } from './scripts/manual.js';
+import { cssSinComentarios } from './scripts/css-sin-comentarios.js';
 
 // npm run build       → dist/: lo que publica Vercel (index.html + assets/).
 // npm run build:test  → dist-test/: igual, con el puente de pruebas (ver main.js).
@@ -68,7 +69,8 @@ export const PRUEBAS_DE_SHELL = ['scripts/base-local.test.js', 'scripts/cabecera
   'scripts/tipos-de-la-base.test.js'];
 
 export default defineConfig(({ mode }) => ({
-  plugins: [rutasPublicas(), manualDelRadar()],
+  // S115 (CAR-1): el CSS sale sin comentarios (scripts/css-sin-comentarios.js); fuera de eso, sin minificar.
+  plugins: [rutasPublicas(), manualDelRadar(), cssSinComentarios()],
   // S46: en producción las vistas que no necesita el Home (vistas/cargadores.js) van cada una en su archivo y se
   // piden con import() al abrirlas. En el build de test, cargadores-test.js las importa de forma estática: quedan en
   // el archivo de main.js y el eval del puente de pruebas sigue viendo sus nombres. La CSP no cambia.
@@ -80,7 +82,7 @@ export default defineConfig(({ mode }) => ({
     // Sin minificar: el puente de pruebas es un eval directo y necesita los nombres de siempre (P, tramoDe…), y
     // producción no debe pasar por una transformación que cambie lo que los E2E ven. El CSS tampoco se minifica
     // (lightningcss junta selectores en :is() y reescribe las media queries: queda para otro paso, con un control
-    // del CSSOM).
+    // del CSSOM); solo pierde los comentarios (S115, CAR-1: el plugin cssSinComentarios).
     // 2026-11-18 · La excepción: en producción, el JS sale sin espacios ni comentarios (output.minify, abajo), sin
     // renombrar (mangle: false) ni reescribir o reordenar nada (compress: false). supabase-*.js baja de ~155 a ~68 KB
     // gzip. El build de test queda exactamente igual. Test: scripts/build-sin-espacios.test.js.

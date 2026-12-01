@@ -223,6 +223,10 @@ exportar/importar), Eficiencia, Clientes (S58), Equipo (S81) y Mi día.
   nada; `supabase-*.js` pesa ~68 KB gzip e `index-*.js` ~21. El CSS sigue sin minificar (lightningcss junta selectores
   en `:is()`: otro paso, con control del CSSOM). El build de test sale idéntico, así el puente no cambia
   (`scripts/build-sin-espacios.test.js`).
+- **En los dos modos** el CSS sale sin comentarios (S115, CAR-1): el plugin `css-sin-comentarios`
+  (`scripts/css-sin-comentarios.js`) los borra en `generateBundle`, sin tocar strings ni `url()`; el `index-*.css` del
+  Radar baja de ~600 a ~490 KB (de ~87 a ~55 KB con brotli). Como corre después de calcular los nombres, el hash de
+  un `.css` no cambia por sus comentarios (el contenido de un nombre dado es siempre el mismo CSS).
 - En modo test, el alias que cambia `vistas/cargadores.js` por `cargadores-test.js`.
 - En producción, `codeSplitting.groups` deja pptxgenjs (y `ui/pptx-libs.js`, con la jszip que comprime el .pptx) y los
   ayudantes de Vite (`\0vite/…`) en sus archivos, para que `main` no importe el de pptxgenjs ni `exportar-google`.
