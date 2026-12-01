@@ -41,7 +41,8 @@ test.describe('equipo, en escritorio (1440 px)', () => {
 
   test('la barra trae solo lo suyo y el botón del menú se llama "Mi cuenta"', async ({ page }) => {
     const errores = await abrirRadar(page);
-    expect(await aLaVista(page, '#navPrincipal button')).toEqual(['navHome', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navMas']);
+    // S88: Mi día va después de Home, para todos
+    expect(await aLaVista(page, '#navPrincipal button')).toEqual(['navHome', 'navMiDia', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navMas']);
     await expect(page.locator('#navMas .lbl')).toHaveText('Mi cuenta');
     await expect(page.locator('#navMas .ico-sesion')).toBeVisible();
     await expect(page.locator('#navMas .ico-mas')).toBeHidden();
@@ -266,7 +267,7 @@ test.describe('admin, en escritorio (1440 px)', () => {
   test('ve todo como antes: la barra completa, los atajos, "Más" con sus preferencias, ⌘K y cada vista', async ({ page }) => {
     const errores = await abrirRadar(page, { rol: 'admin' });
     expect(await aLaVista(page, '#navPrincipal button')).toEqual(
-      ['navHome', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navAud', 'navEst', 'navRep', 'navMas']);
+      ['navHome', 'navMiDia', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navAud', 'navEst', 'navRep', 'navMas']);
     await expect(page.locator('#navMas .lbl')).toHaveText('Más');
     await expect(page.locator('#navMas .ico-mas')).toBeVisible();
     await expect(page.locator('#navMas .ico-sesion')).toBeHidden();
@@ -298,9 +299,10 @@ test.describe('admin, en escritorio (1440 px)', () => {
 test.describe('admin, en el celular (390 px, táctil)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('la barra sigue de cinco, y "Más" despliega las secciones y el menú completo', async ({ page }) => {
+  // S88 sumó Mi día después de Home: la barra del admin pasó de cinco a seis (docs/historia/slices/S88-mi-dia.md)
+  test('la barra es de seis, y "Más" despliega las secciones y el menú completo', async ({ page }) => {
     const errores = await abrirRadar(page, { rol: 'admin' });
-    expect(await aLaVista(page, '#navPrincipal button')).toEqual(['navHome', 'navBusca', 'navCamps', 'navScout', 'navMas']);
+    expect(await aLaVista(page, '#navPrincipal button')).toEqual(['navHome', 'navMiDia', 'navBusca', 'navCamps', 'navScout', 'navMas']);
     await expect(page.locator('#navMas .lbl')).toHaveText('Más');
     await page.tap('#navMas');
     await expect(page.locator('#menuMas')).toHaveClass(/\bon\b/);

@@ -139,6 +139,23 @@ test('8.1 · hacer clic en un link no seguro de la propuesta no ejecuta nada', a
   expect(errores).toEqual([]);
 });
 
+// Un href está protegido si su expresión pasa por urlSegura (o, en las páginas públicas, que no cargan ui/formato.js,
+// por linkBorrador de calculo/revision.js: solo deja http y https, con su test). Si es una variable o una constante
+// (`link`, `esc(link)`, `MANUAL`), se mira dónde se le da valor en el mismo archivo: cada declaración con ese nombre
+// tiene que pasar por una de las dos o ser un texto fijo, y nada más le asigna otro valor. Sin declaración, no está
+// protegido.
+const SANEA = /\b(urlSegura|linkBorrador)\(/;
+const protegida = (fuente, expresion) => {
+  if (SANEA.test(expresion)) return true;
+  const nombre = expresion.trim().match(/^(?:esc\(\s*)?([A-Za-z_$][\w$]*)\s*\)?$/)?.[1];
+  if (!nombre) return false;
+  const n = nombre.replace(/\$/g, '\\$');
+  const decls = [...fuente.matchAll(new RegExp(`\\b(?:const|let|var)\\s+${n}\\s*=\\s*([^\\n;]+)`, 'g'))].map(m => m[1].trim());
+  const asignaciones = [...fuente.matchAll(new RegExp(`(?<![\\w$.])${n}\\s*=(?![=>])`, 'g'))].length;
+  return decls.length > 0 && asignaciones === decls.length
+    && decls.every(d => SANEA.test(d) || /^(['"`])[^'"`$]*\1$/.test(d));
+};
+
 // La búsqueda de la slice (grep -n 'href="\${' index.html) hecha test, para que el próximo href
 // que alguien arme con datos no se quede sin protección. Desde S12 el JS vive en src/.
 test('8.1 · ningún href armado con datos queda sin urlSegura en el código del Radar', () => {
@@ -156,7 +173,7 @@ test('8.1 · ningún href armado con datos queda sin urlSegura en el código del
         nivel += c === '{' ? 1 : c === '}' ? -1 : 0;
       }
       const expresion = html.slice(ini, fin - 1);
-      if (!expresion.includes('urlSegura(')) {
+      if (!protegida(html, expresion)) {
         sinProteger.push(`${archivo}, línea ${html.slice(0, m.index).split('\n').length}: ${expresion}`);
       }
     }

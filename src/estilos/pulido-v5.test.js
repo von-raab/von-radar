@@ -83,3 +83,34 @@ describe('"a revisar" (ER imposible) en las líneas de datos de Clientes y Campa
     expect(enLinea?.selector).toMatch(/\.sugrow/);
   });
 });
+
+describe('"Atajos y ayuda" (dialog#ayuda) cabe entero en la pantalla', () => {
+  // Desde S90 la hoja de atajos es más alta que la pantalla: el diálogo baja 12vh y, con max-height de 100dvh - 24px,
+  // su final (el manual y "Ver el tutorial guiado") quedaba debajo del borde, sin poder alcanzarse ni con scroll.
+  /** Un largo de CSS (calc con vh, dvh y px) en px, para una pantalla de `alto`. */
+  const px = (largo, alto) => Function(`return ${largo.replace(/calc\(/g, '(')
+    .replace(/(-?\d+(?:\.\d+)?)d?vh/g, (_, n) => `(${n}*${alto}/100)`).replace(/(-?\d+(?:\.\d+)?)px/g, '$1')}`)();
+  test('lo que baja más su alto máximo no pasa del borde de abajo, en escritorio y en el celular', () => {
+    const regla = reglas(css('base.css')).find(x => x.selector === ':root[data-diseno="b"] dialog.ayuda');
+    const arriba = regla?.cuerpo.match(/inset:([^\s;]+)/)?.[1];
+    const max = regla?.cuerpo.match(/max-height:([^;]+)/)?.[1];
+    expect(arriba, 'inset').toBeTruthy();
+    expect(max, 'max-height').toBeTruthy();
+    for (const alto of [568, 720, 844, 900, 1080]) expect(px(arriba, alto) + px(max, alto), `a ${alto} px`).toBeLessThanOrEqual(alto);
+  });
+});
+
+describe('al tacto, 44 px también en las piezas comprometidas y en el cruce de la vista de campaña', () => {
+  // s72 ("en la vista de una campaña todo control mide 44 px o más"): "Agregar una pieza", la fecha y el estado que
+  // abre la publicación (S87) medían 32 y 23 px; los links del resultado del cruce (S94), 19,5.
+  const alTacto = archivo => reglas([...css(archivo).matchAll(/@media \(pointer:coarse\)\{/g)]
+    .map(m => bloque(css(archivo).slice(m.index), '@media (pointer:coarse)')).join('\n'));
+  const mide44 = (r, patron) => r.some(x => patron.test(x.selector) && /min-height:44px/.test(x.cuerpo));
+  test('plan.css: "Agregar una pieza", la fecha, el estado que es link y los campos de agregar', () => {
+    const r = alTacto('plan.css');
+    for (const p of [/\.pl-mas\b/, /\.pl-fecha\b/, /a\.pl-estado\b/, /\.pl-campo\b/]) expect(mide44(r, p), String(p)).toBe(true);
+  });
+  test('campanas.css: los links del resultado del cruce', () => {
+    expect(mide44(alTacto('campanas.css'), /\.cv-cruce-res \.lnk\b/)).toBe(true);
+  });
+});

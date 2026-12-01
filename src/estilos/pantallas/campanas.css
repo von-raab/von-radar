@@ -1029,6 +1029,10 @@
 :root[data-diseno="b"] #vCampana .cv-pz-falta{padding:1px 7px;border:1px solid var(--b-warn-borde);border-radius:var(--b-r-chip);
   background:var(--b-warn-bg);color:var(--b-warn-ink);font-size:11.5px;font-weight:600;white-space:nowrap}
 :root[data-diseno="b"] #vCampana tr.cv-pz-resalte > *{background:var(--b-warn-bg)}
+/* al tacto, los links del resultado (dentro de la frase) también de 44 px */
+@media (pointer:coarse){
+  :root[data-diseno="b"] #vCampana .cv-cruce-res .lnk{display:inline-flex;align-items:center;min-height:44px;vertical-align:middle}
+}
 @media (max-width:600px){
   :root[data-diseno="b"] #vCampana .cv-cruce{margin-top:-16px}
   :root[data-diseno="b"] #vCampana .cv-cruce #cvRevisar{margin-left:0}
