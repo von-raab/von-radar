@@ -85,16 +85,6 @@ test('en B, lo que cambia una persona aparece en la otra sin recargar, con el av
 test('en B, la propuesta abierta no se pisa: "Hay cambios nuevos de otra persona · Actualizar"', async ({ browser }) => {
   const equipo = await abrirComo(browser, 'equipo');
   await suscrita(equipo.page);
-  const t0 = Date.now();
-  equipo.page.on('request', rq => { if (/\/rest\/v1\/propuestas/.test(rq.url()) && rq.method() !== 'GET') console.log('DIAG req', Date.now() - t0, rq.method(), rq.url().replace(/^.*\/rest/, ''), rq.postData()); });
-  equipo.page.on('response', rs => { if (/\/rest\/v1\/propuestas/.test(rs.url()) && rs.request().method() !== 'GET') rs.text().then(t => console.log('DIAG res', Date.now() - t0, rs.status(), t.slice(0, 400))); });
-  equipo.page.on('console', m => console.log('DIAG console', m.type(), m.text().slice(0, 300)));
-  const estado = async (et) => console.log('DIAG estado', et, Date.now() - t0, JSON.stringify(await enRadar(equipo.page, () => {
-    const x = scActual();
-    return { cli: $('scCli').value, x: x && { version: x.version, brief: x.brief, nombre: x.nombre, conf: x._conflicto },
-      pend: vivoPendiente(), conflicto: $('scConflicto').textContent.trim().slice(0, 80), avisos: avisosRecientes().slice(-4),
-      av: [...document.querySelectorAll('#avisos .aviso-b')].map(e => e.textContent.trim().slice(0, 60)) };
-  })));
 
   const nombre = unico();
   const r = await escribirBase('propuestas', { rol: 'admin', cuerpo: { nombre, brief: { cli: 'Cliente uno', camp: nombre }, seleccion: [] } });
@@ -106,7 +96,6 @@ test('en B, la propuesta abierta no se pisa: "Hay cambios nuevos de otra persona
   // El equipo la abre en Scouting.
   await enRadar(equipo.page, async i => { await irA('scout'); scAbrirPropuesta(scPropuestas().find(x => x.id === i)); }, id);
   await expect(equipo.page.locator('#scCli')).toHaveValue('Cliente uno');
-  await estado('abierta');
 
   // El admin la cambia mientras está abierta: el formulario no cambia y se ofrece "Actualizar".
   const u = await escribirBase(`propuestas?id=eq.${id}`, { rol: 'admin', metodo: 'PATCH', cuerpo: { brief: { cli: 'Cliente dos', camp: nombre } } });
@@ -115,12 +104,9 @@ test('en B, la propuesta abierta no se pisa: "Hay cambios nuevos de otra persona
   await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-accion')).toBeVisible();
   expect(await enRadar(equipo.page, () => vivoPendiente())).toBe(true);
   await expect(equipo.page.locator('#scCli')).toHaveValue('Cliente uno');
-  await estado('pisada');
 
   // "Actualizar" trae lo de la otra persona.
   await equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-accion').click();
-  for (const ms of [0, 300, 1500, 4000]) { await equipo.page.waitForTimeout(ms); await estado('tras-actualizar+' + ms); }
-  console.log('DIAG base', JSON.stringify(await leerBase(`propuestas?select=version,brief,nombre,updated_by&id=eq.${id}`, { rol: 'admin' })));
   await expect(equipo.page.locator('#scCli')).toHaveValue('Cliente dos');
   await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"]')).toBeHidden();
   expect(await enRadar(equipo.page, () => vivoPendiente())).toBe(false);
