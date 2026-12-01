@@ -1,7 +1,7 @@
 // Los cambios en vivo (S47, vistas/vivo.js) sin navegador ni Supabase: la suscripción es de mentira (el test entrega
 // los cambios con alCambio y avisa la reconexión con alVolver) y las filas pasan por memoria.js de verdad. Todo
 // sintético: ids, nombres y campañas inventados.
-import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 
 const h = vi.hoisted(() => ({
   oyentes: null, aplicados: [], opciones: [], avisos: [], abierta: null, releer: async () => ({}), releidas: 0, doc: {},
@@ -31,7 +31,9 @@ const propuesta = (version, o = {}) => ({ id: 5, owner: 'u-yo', nombre: 'Propues
 const filasBase = () => ({ campanas: [campana(1)], campana_creadores: [], propuestas: [propuesta(1)], responsables: [],
   personas: [], cuentas: [], piezas: [], config_equipo: [] });
 const update = (tabla, nueva) => ({ tabla, tipo: 'UPDATE', nueva, vieja: null });
-const esperar = () => new Promise(r => setTimeout(r, 400));   // más que lo que se juntan los cambios (300 ms)
+// COD-2 (S116): con el reloj falso. Antes cada espera eran 400 ms de verdad (16 por corrida) y con el Mac cargado el
+// archivo se pasaba de tiempo. Avanza más que lo que se juntan los cambios (300 ms) y deja correr las promesas.
+const esperar = () => vi.advanceTimersByTimeAsync(400);
 
 let V;
 beforeAll(async () => {
@@ -42,9 +44,14 @@ beforeAll(async () => {
   V.montarVivo(async (datos, o) => { h.aplicados.push(datos); h.opciones.push(o); });
 });
 beforeEach(() => {
+  vi.useFakeTimers();
   fijarFilas(filasBase());
   h.aplicados.length = 0; h.opciones.length = 0; h.avisos.length = 0; h.abierta = null; h.releidas = 0;
   h.releer = async () => ({});
+});
+afterEach(async () => {
+  await vi.runOnlyPendingTimersAsync();   // lo que quedó juntándose se aplica, como con el reloj de verdad
+  vi.useRealTimers();
 });
 
 describe('lo propio hecho en otra pestaña u otro aparato (bug #8)', () => {

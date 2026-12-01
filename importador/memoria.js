@@ -21,20 +21,23 @@ const TABLAS = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creador
 const copiar = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
 /**
- * @param {{perder?: (tabla: string, fila: any) => boolean, rpc?: (nombre: string, args: any) => any}} [opciones]
+ * @param {{perder?: (tabla: string, fila: any) => boolean, rpc?: (nombre: string, args: any) => any, desde?: any}} [opciones]
  *   `perder`: escrituras que la base "se traga" en silencio (para probar que la verificación las detecta).
  *   `rpc` (S94): lo que devuelve (o lanza) una función de la base; sin eso, un cruce que no encontró nada.
+ *   `desde` (S116, COD-2): la `foto()` de otra base; esta parte con una copia de todo lo suyo (filas, ids que siguen,
+ *   escrituras, corridas y llamadas). Así los tests importan el fixture una vez y lo clonan.
  */
-export const crearBaseMemoria = ({ perder = () => false, rpc = () => ({ fecha: null, campanas: {} }) } = {}) => {
-  const tablas = Object.fromEntries(TABLAS.map(t => [t, []]));
+export const crearBaseMemoria = ({ perder = () => false, rpc = () => ({ fecha: null, campanas: {} }), desde } = {}) => {
+  const f = desde ? structuredClone(desde) : null;
+  const tablas = f?.tablas ?? Object.fromEntries(TABLAS.map(t => [t, []]));
   // La migración deja la fila única de config_equipo.
-  tablas.config_equipo.push({ id: true, cfg: {}, formulas: {}, noticias: [], equipo: [], bench: {}, version: 1 });
-  const siguiente = Object.fromEntries([...IDENTIDAD].map(t => [t, 1]));
-  const escrituras = { upsert: 0, insertar: 0, actualizar: 0, filas: 0 };
+  if (!f) tablas.config_equipo.push({ id: true, cfg: {}, formulas: {}, noticias: [], equipo: [], bench: {}, version: 1 });
+  const siguiente = f?.siguiente ?? Object.fromEntries([...IDENTIDAD].map(t => [t, 1]));
+  const escrituras = f?.escrituras ?? { upsert: 0, insertar: 0, actualizar: 0, filas: 0 };
   /** @type {any[]} las filas de `importaciones` (S33), una por corrida */
-  const corridas = [];
+  const corridas = f?.corridas ?? [];
   /** @type {{nombre: string, args: any}[]} las funciones de la base que se llamaron (S94) */
-  const llamadas = [];
+  const llamadas = f?.llamadas ?? [];
 
   const cambia = (antes, despues) => JSON.stringify(antes) !== JSON.stringify(despues);
   const aplicar = (tabla, existente, valores) => {
@@ -53,6 +56,9 @@ export const crearBaseMemoria = ({ perder = () => false, rpc = () => ({ fecha: n
     escrituras,
     corridas,
     llamadas,
+
+    /** Una copia de todo su estado, para armar otra base igual con `crearBaseMemoria({desde})`. */
+    foto: () => structuredClone({ tablas, siguiente, escrituras, corridas, llamadas }),
 
     async rpc(nombre, args = {}) {
       llamadas.push({ nombre, args: copiar(args) });
