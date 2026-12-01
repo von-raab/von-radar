@@ -89,3 +89,61 @@ renombras, al día en el mismo commit.
 - [ ] La evidencia de HECHO: `git grep crearCampanaEnB origin/orden-archivos -- pruebas src` no encuentra nada.
 
 ## Notas de ejecución
+
+**2026-12-01 (agente, rama `s115` desde `origin/orden-archivos`, empujado directo a `orden-archivos`).**
+
+- **Paso 0:** "rama al día" y "doc en la rama"; sin "YA HECHO". Un commit por hallazgo, más uno por los README de S114
+  que nombraban lo renombrado. Rebase sobre S114 (`d45fdd0`) a mitad de camino: `scripts/README.md` pide una fila por
+  script (`docs-enlaces.test.js`), así que `css-sin-comentarios.js` y `archivos-del-radar.js` van en la fila del build.
+- **COD-4.** `crearCampanaEnB` → `crearCampanaPorPantalla` (16 E2E y `radar.mjs`), `#briefB` → `#briefCampana` (sin
+  `.brief-b`, que no usaba nadie), `#pegarB` → `#pegarLista`, `#fCiudadB`/`#fPersB` → `#fCiudad`/`#fPers`,
+  `contactoB*` → `contactoHTML`/`contactoTexto`/`contactoValores`, `TUT_B` → `TUTORIAL`, `ponerEnMarchaB` →
+  `crearYPonerEnMarcha` (`ponerEnMarcha` ya existía: es el "Armando tu campaña…"), `cifrasB` → `cifrasTarjeta` (lista)
+  y `cifrasFicha`, `ED_FUERA_B` → `ED_NO_MUESTRA`, `statsB` → `medidasCarta`, `pintarSelB` → `pintarElegidos`,
+  `pintarFiltrosB` → `pintarCiudadYPers`, `filtrosB` → `filtrosInvitados`, `persB`/`.persb` → `persFicha`/`.persficha`,
+  `avisoErB` → `avisoEr`; `B` → `BENCH` en `estado.js` y sus 9 importadores (y los mocks de 3 tests). Los "(B)",
+  "(S34, B)", "(B, admin)" de comentarios y títulos de tests, fuera. `ROTULO_B` ya no existía en el código: salió de
+  `creadores-y-scouting.md`. `un-solo-diseno.test.js`: los nombres a `VIEJOS`, un test de los "(B)" (salvo el de
+  `tema-y-barra.test.js`, que habla del selector A | B) y otro de `BENCH`. Puente: 133 → 132 nombres (ver COD-7).
+- **COD-5.** Las 72 se encontraron con postcss (mismo selector bajo `:root[data-diseno="b"]` en `pantallas/`, la misma
+  propiedad o un shorthand que la cubre, sin `@media` que la limite y sin `!important` que la salve) y se borraron con
+  un script de una vez (fuera del repo). `src/estilos/radar-sin-pisar.test.js` repite la búsqueda con un lector mínimo
+  de CSS (sin dependencias nuevas): daba 72 antes, 0 después.
+- **COD-7.** `montarBotonTema({alCambiar})` en `tema-y-barra.js`: lee `radar_tema` sin `store` (el archivo es una de
+  las excepciones), pinta `#temaVal` y devuelve `fijarTema`. Los E2E de `tema-oscuro.spec.mjs` usaban `TEMA` y
+  `pintarTema` por el puente: ahora `fijarTema(t)`, que `main.js` declara (`const fijarTema = montarBotonTema(…)`). No
+  sirvió importarlo: `tema-y-barra.js` vive en el trozo de la entrada y Rolldown no lleva al de `main` un import que
+  solo nombra la línea `void` (puente-libres lo atrapó).
+- **COD-11, COD-14, COD-15.** `ordenarFavoritos` y `TIPOS_NUM` solo los usaban sus tests. `sharp`: lo importan
+  `importador/fotos-lefty.js`, `importador/prueba-ci-fotos.mjs` y `scripts/revision-visual/comparar.mjs` (más tests);
+  ni `src/` ni el build. `npm install --package-lock-only` solo cambió las marcas `dev` (ninguna versión); `npm ci`
+  después. Vercel corre `npm ci` con las devDependencies, como la CI.
+- **COD-12.** Se quedó con el nombre el documento compartido (`estilos/reporte-final.css`); el del Radar pasó a
+  `pantallas/reporte-final-radar.css` (paralelo a `publico-reporte.css`). `hojas.test.js`: ninguna hoja repite nombre.
+- **CAR-1.** `scripts/css-sin-comentarios.js`: un recorrido carácter a carácter que salta strings (con escapes) y
+  `url()` sin comillas y, entre dos nombres, deja `/**/`. Aplicado a los 11 `.css` del build de antes, da lo mismo que
+  borrar los comentarios del AST de postcss. Corre en `generateBundle`, después de los hashes: un `.css` no cambia de
+  nombre por perder sus comentarios, pero el contenido de cada nombre sigue siendo el mismo CSS. En los dos modos.
+- **CAR-2, distinto de lo escrito.** `import('./main.js')` al comienzo de `abrirConSesion` **ejecutaría** `main.js`
+  antes de los datos: `estado.js` hace `D = datosCargados()` al cargarse y `main.js` monta todo arriba del archivo
+  (falla con "El Radar se armó antes de cargar los datos"). Un `await` de primer nivel en `estado.js` dejaría correr
+  antes a los módulos que no dependen de él, con la página a medias. Así que se pide sin ejecutar: `precargarRadar()`
+  (`app/precarga-radar.js`, sin imports) agrega un `modulepreload` por archivo y `abrirRadar` importa igual que antes.
+  La lista la escribe el plugin `archivos-del-radar` (main y lo que importa, sin lo que ya trae la entrada): son los
+  mismos archivos que `__vite__mapDeps` del `import('./main.js')`, y el helper de Vite ve los `<link>` y no los pide de
+  nuevo. `src/app/arranque.test.js` (página de mentira, capa de datos con mocks) revisa el orden: la precarga, después
+  `cargarFilas`, y `main.js` recién tras `fijarDatos`.
+- **CAR-3.** El `import()` de la página se pide con la RPC del estado; si falla, la falla queda en la promesa y se usa
+  solo con un estado válido (test: un trozo que no llega con un enlace vencido no deja rechazos sueltos). `preconnect`
+  con `%VITE_SUPABASE_URL%`, que `conPreconexion` (vite.config.js) cambia por el origen o quita si no hay URL http(s)
+  (sin `.env`, `build:test` lo quita). En la medición local el `preconnect` no se nota (el throttling de CDP suma
+  latencia por pedido, no por conexión): lo medido es el paralelo.
+- **CAR-6.** `marcarCargaCompleta`/`msDesdeLaCarga` en `datos/memoria.js`; `arranque.js` marca al terminar la carga
+  normal y la de detrás de la copia. `alVolver({primera})` no relee si `primera` y < 2 s; tras un corte, siempre. Los
+  tests nuevos van al final de `vivo.test.js` y usan el reloj falso que S116 puso en todo el archivo (`setSystemTime`).
+- **CAR-8, no se hizo.** Con un solo peso (700 → 600 en `.pub-marca`, el avatar de la lista y el de la revisión) el
+  kit dio 8 pares distintos en `publico-form` y `publico-lista` (390 y 1280, claro y oscuro): la marca "Von Raab" (~650
+  px) y las iniciales de cada creador (~110 px). Se dejó como estaba (PRD v5.2 §11: lo decide el dueño).
+- **CAR-9.** Un comando de `node -e` con sharp (`resize({width:170})`, webp calidad 90, alpha 100), sin script nuevo;
+  `scripts/poses-kal.test.js` (≤ 40 KB, 168–180 px, alpha). Comparadas lado a lado a 168 px (una imagen hecha con sharp
+  en la carpeta temporal, no las poses con Read), se ven iguales. El kit no abre Kal.AI.
