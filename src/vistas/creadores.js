@@ -89,16 +89,28 @@ export const montarCreadores = () => {
     if (!F.q) qContada = '';
     clearTimeout(qEspera); qEspera = setTimeout(contarBusqueda, 1000); });
   q.addEventListener('blur', () => { clearTimeout(qEspera); contarBusqueda(); });
+  // UX-7 (S117): en el celular (bajo 700 px) los filtros ocupan la pantalla y los resultados quedaban abajo, tapados por
+  // el teclado: Buscar (o Enter, la tecla "Ir" del teclado) lleva al título de los resultados, con el foco ahí, y así
+  // el teclado se cierra. En el computador el foco sigue en la caja, para seguir escribiendo.
+  const irAResultados = () => {
+    if (!matchMedia('(max-width:699.98px)').matches) return false;
+    const t = $('rtit');
+    // la barra de arriba es sticky en el celular: el título queda justo debajo de ella, no tapado
+    const arriba = document.querySelector('header')?.getBoundingClientRect().bottom || 0;
+    window.scrollTo({ top: window.scrollY + t.getBoundingClientRect().top - arriba - 12 });
+    t.focus({ preventScroll: true });
+    return true;
+  };
   q.addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;
     renderYa();
     // S40: Enter busca; abre la ficha solo si hay un único resultado
-    if (resultados().length === 1) abrir(resultados()[0].id);
+    if (resultados().length === 1) abrir(resultados()[0].id); else irAResultados();
   });
   $('bBuscar').onclick = async () => {
     F.q = q.value.trim(); primeraPagina();
     await cargar([['Buscando en la base', F.q ? '"'+F.q+'"' : 'toda la cartera']], renderYa);
-    if (F.q && resultados().length === 1) abrir(resultados()[0].id); else q.focus();
+    if (F.q && resultados().length === 1) abrir(resultados()[0].id); else if (!irAResultados()) q.focus();
   };
   $('orden').onchange = e => { F.orden = e.target.value; primeraPagina(); render(); };
   // Comuna (dónde vive) y tipo de contenido (nicho declarado): son listas largas, así que van

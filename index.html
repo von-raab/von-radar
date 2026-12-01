@@ -194,8 +194,6 @@
         title="Estado del guardado en la base del equipo"></span>
       <button type="button" class="guardado-acc" id="guardadoAcc" hidden>Reintentar</button>
     </div>
-    <!-- nace oculto: el Radar abre en el Home sin pasar por mostrarVista (main.js), que lo muestra solo en Creadores -->
-    <button class="tbtn oculto" id="bLista" aria-pressed="false">Vista lista</button>
     <button class="quien" id="quien" type="button" aria-expanded="false" aria-controls="menuMas"
       title="Sesión iniciada"><span class="qini" id="quienIni"></span><span class="qtxt"><b id="quienNom"></b><small id="quienRol"></small></span></button>
     <!-- S66: los atajos del teclado y el manual (ui/ayuda.js). Atajo: ? fuera de un campo -->
@@ -340,7 +338,7 @@
 
 <main>
   <div class="rbar">
-    <h2 id="rtit">Destacados</h2>
+    <h2 id="rtit" tabindex="-1">Destacados</h2>
     <span class="c" id="rc"></span>
     <button class="pbtn sec" id="bAlta" title="Agregar un creador a mano">＋ Agregar creador</button>
     <button class="pbtn bcmp" id="bCmp" title="Comparar dos creadores lado a lado">
@@ -348,6 +346,9 @@
     <!-- armar una campaña desde la búsqueda (S34) -->
     <button class="pbtn sec" id="bArmarCamp" aria-pressed="false"
       title="Marca creadores en la grilla y crea una campaña con ellos">Crear campaña</button>
+    <!-- S117 (UX-3): "Vista lista" va con Comparar y Crear campaña (antes, en el pie de la barra lateral, bajo el
+         pliegue a 1280×860). main.js lo muestra solo en Creadores (nace oculto) -->
+    <button class="pbtn sec oculto" id="bLista" type="button" aria-pressed="false">Vista lista</button>
     <!-- 2026-11-17: cada rótulo es el <label> de su selector (antes un <span> suelto: el lector de pantalla no decía qué filtra) -->
     <div class="ord">
       <label class="eyebrow" for="fComuna">Comuna</label>

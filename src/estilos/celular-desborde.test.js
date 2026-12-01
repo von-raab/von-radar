@@ -62,40 +62,36 @@ describe('Ajustes: la tabla de usuarios no ensancha la página (793 px a 390 y 6
   });
 });
 
-describe('La cabecera de Creadores a 320 px (y con el dedo a 360): "Vista lista" no ensancha la página', () => {
-  // La fila de arriba del celular: el sello, la lupa, "Deshacer", los avisos y, en .hcta, "Vista lista", la sesión y
-  // Kal.AI. Con su texto, "Vista lista" mide 80 px ("Vista plantillas", 109) y la fila no cabía.
-  const base = css('pantallas/base');
-  const r = reglas(bloques(base, '@media (max-width:699.98px)'));
-  test('en el celular queda en un cuadrado de 34 px, sin el texto a la vista (sigue para los lectores de pantalla)', () => {
-    const cuerpo = cuerpoDe(r, ':root[data-diseno="b"] .hcta #bLista');
-    expect(cuerpo).toMatch(/width:34px/);
-    expect(cuerpo).toMatch(/font-size:0\b/);
-    expect(cuerpo).toMatch(/padding:0\b/);
+// UX-3 (S117): "Vista lista" dejó la fila de arriba (y el pie de la barra lateral): va en la fila de Comparar y Crear
+// campaña (.rbar de Creadores), con su texto. Antes, en el celular, era un cuadrado de 34 px con un dibujo para que la
+// fila de arriba cupiera a 320 px (358; con el dedo, 388), y con el dedo bajo 360 px la sesión dejaba la fila. Sin él,
+// el sello, la lupa, "Deshacer", los avisos y Kal.AI (44 px cada uno) y la sesión (36) suman 240 px en 288.
+describe('UX-3: "Vista lista" va con Comparar y Crear campaña, no en la barra', () => {
+  const html = readFileSync(join(DIR, '..', '..', 'index.html'), 'utf8');
+  test('en index.html, dentro de .rbar de Creadores y fuera de <header>', () => {
+    const cabecera = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+    expect(cabecera).not.toContain('id="bLista"');
+    const rbar = html.slice(html.indexOf('<div class="rbar">'), html.indexOf('<div class="ord">', html.indexOf('<div class="rbar">')));
+    expect(rbar).toMatch(/id="bArmarCamp"[\s\S]*id="bLista"/);
   });
-  test('con un dibujo para cada estado: la lista y, apretado ("Vista plantillas"), las plantillas', () => {
-    expect(cuerpoDe(r, ':root[data-diseno="b"] .hcta #bLista::before')).toMatch(/mask:/);
-    expect(cuerpoDe(r, ':root[data-diseno="b"] .hcta #bLista[aria-pressed="true"]::before')).toMatch(/mask-image:/);
-  });
-  test('con el dedo, 44 px como "Deshacer" y los avisos', () => {
-    const t = reglas(bloques(base, '@media (pointer:coarse) and (max-width:699.98px)'));
-    expect(cuerpoDe(t, ':root[data-diseno="b"] .hcta #bLista')).toMatch(/width:44px/);
+  test('ninguna regla de la barra lo nombra (ni el cuadrado del celular ni la sesión que dejaba la fila)', () => {
+    expect(css('pantallas/base')).not.toMatch(/#bLista/);
   });
   test('bajo 360 px, menos aire entre los botones: así la fila deja su margen de 16 px a la derecha', () => {
-    const t = reglas(bloques(base, '@media (max-width:359.98px)'));
+    const t = reglas(bloques(css('pantallas/base'), '@media (max-width:359.98px)'));
     expect(cuerpoDe(t, ':root[data-diseno="b"] header')).toMatch(/column-gap:6px/);
     expect(cuerpoDe(t, ':root[data-diseno="b"] header .hcta')).toMatch(/gap:4px/);
   });
+  test('desde 1100 px, el pie de la barra lateral queda pegado abajo (sticky) con su fondo', () => {
+    const t = reglas(bloques(css('pantallas/base'), '@media (min-width:1100px)'));
+    const pie = cuerpoDe(t, ':root[data-diseno="b"] header .hcta');
+    expect(pie).toMatch(/position:sticky/);
+    expect(pie).toMatch(/bottom:0/);
+    expect(pie).toMatch(/background:var\(--app-ground\)/);
+  });
 });
 
-describe('Creadores a 320 px con el dedo: la fila de arriba cabe (338 px: siete botones de 44 px no caben en 288)', () => {
-  // El sello (28), la lupa, "Deshacer", los avisos, "Vista lista" y Kal.AI (44 cada uno) y la sesión (36): 284 px sin
-  // aire entre ellos, en 288. La sesión abre el mismo menú que "Más" (o "Mi cuenta"), que en el celular está en la barra
-  // de abajo: ahí, y solo ahí, se va de la fila.
-  test('con el dedo, bajo 360 px y con "Vista lista" a la vista, la sesión deja la fila', () => {
-    const t = reglas(bloques(css('pantallas/base'), '@media (pointer:coarse) and (max-width:359.98px)'));
-    expect(cuerpoDe(t, ':root[data-diseno="b"] header:has(#bLista:not(.oculto)) .quien')).toMatch(/display:none/);
-  });
+describe('La sesión y "Más"', () => {
   test('la sesión y "Más" abren el mismo menú', () => {
     const html = readFileSync(join(DIR, '..', '..', 'index.html'), 'utf8');
     expect(html).toMatch(/id="navMas"[^>]*aria-controls="menuMas"/);

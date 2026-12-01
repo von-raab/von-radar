@@ -45,6 +45,8 @@ const cmpPintar = () => {
   $('bCmpN').textContent = n;
   $('bCmp').classList.toggle('listo', n >= 2);
   $('cmpdock').classList.toggle('on', n > 0);
+  // UX-4 (S117): la barra se esconde (visibility:hidden) y no se puede quedar con el foco: vuelve a "Comparar"
+  if (!n && $('cmpdock').contains?.(document.activeElement)) $('bCmp').focus({ preventScroll: true });
   $('cmpsel').innerHTML = CMP.map(id => { const p = PID.get(id);
     return `<span class="pill"><b>${esc(p ? (p.u || p.id) : id)}</b>
       <button type="button" data-accion="quitar-comparar" data-cmpq="${esc(id)}"

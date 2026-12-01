@@ -38,9 +38,10 @@
 :root[data-diseno="b"] .ficha .fsaltos{display:none}
 @media (max-width:699.98px){
   :root[data-diseno="b"] .ficha .fcartaw{display:none}
-  :root[data-diseno="b"] .ficha .fsaltos{display:flex;flex-wrap:wrap;gap:4px 20px;margin:-6px 0 12px}
-  :root[data-diseno="b"] .ficha .fsaltos .lnk{min-height:44px;font-size:14px;color:var(--app-text);
-    text-decoration:underline;text-underline-offset:3px}
+  :root[data-diseno="b"] .ficha .fsaltos{display:flex;flex-wrap:wrap;gap:4px 20px;margin:-6px 0 12px;padding:0;
+    background:none;border-radius:0}
+  :root[data-diseno="b"] .ficha .fsaltos .lnk{min-height:44px;padding:0;border-radius:0;font-size:14px;font-weight:500;
+    color:var(--app-text);text-decoration:underline;text-underline-offset:3px}
 }
 /* las medidas antes de la personalidad: primero lo medido, después lo que pone el equipo */
 :root[data-diseno="b"] .ficha .fmeta > .stgrid{order:1}

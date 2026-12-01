@@ -97,7 +97,7 @@
   :root[data-diseno="b"] header{position:fixed;top:0;bottom:0;left:0;width:var(--app-lateral);
     box-sizing:border-box;display:grid;grid-template-columns:28px minmax(0,1fr);
     grid-template-rows:auto auto auto auto minmax(16px,1fr) auto;align-content:stretch;column-gap:10px;row-gap:0;
-    padding:18px 12px 14px;background:var(--app-ground);border-bottom:0;border-right:1px solid var(--app-border);
+    padding:18px 12px 0;background:var(--app-ground);border-bottom:0;border-right:1px solid var(--app-border);
     overflow-y:auto;flex-wrap:nowrap}
   :root[data-diseno="b"] header .vr{grid-column:1;grid-row:1;margin-left:4px}
   :root[data-diseno="b"] header .marca{grid-column:2;grid-row:1;align-self:center;margin-left:4px}
@@ -124,11 +124,13 @@
   :root[data-diseno="b"] #navMas[data-actual]{background:transparent;color:var(--app-muted);font-weight:500}
   :root[data-diseno="b"] .menuw .mgrupo:first-child{display:none}
   :root[data-diseno="b"] .menuw .mgrupo:first-child + .mgrupo{border-top:0;margin-top:0}
-  /* el pie de la barra: Kal.AI, la vista de lista (solo en Creadores), el guardado y la sesión */
+  /* el pie de la barra: Kal.AI, el guardado, la ayuda y la sesión. UX-3 (S117): pegado abajo (sticky) aunque la barra
+     no quepa (a 1280×860, con los atajos y los favoritos): lo de arriba se desliza por detrás. "Vista lista" se fue a
+     la fila de Comparar y Crear campaña */
   :root[data-diseno="b"] header .hcta{grid-column:1 / -1;grid-row:6;margin-left:0;flex-direction:column;
-    align-items:stretch;gap:8px;padding-top:12px;border-top:1px solid var(--app-border)}
+    align-items:stretch;gap:8px;padding:12px 0 14px;border-top:1px solid var(--app-border);
+    position:sticky;bottom:0;z-index:2;background:var(--app-ground)}
   :root[data-diseno="b"] .hcta .tut{order:1;justify-content:center}
-  :root[data-diseno="b"] .hcta #bLista{order:2}
   :root[data-diseno="b"] .hcta .guardado{order:3;max-width:none;text-align:left;padding:2px 4px}
   :root[data-diseno="b"] .hcta .guardado-acc{order:3;align-self:flex-start}
   :root[data-diseno="b"] .hcta .quien{order:5;width:100%;max-width:none}

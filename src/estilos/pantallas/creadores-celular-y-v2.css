@@ -122,7 +122,7 @@
 :root[data-diseno="b"] #vBusca .rbar #bAlta{min-height:40px;padding:0 18px;background:var(--app-am);border-color:var(--app-am);
   color:#141413;font-weight:600;font-size:14px}
 :root[data-diseno="b"] #vBusca .rbar #bAlta:hover{background:var(--app-am-hover);border-color:var(--app-am-hover)}
-:root[data-diseno="b"] #vBusca .rbar #bArmarCamp{display:inline-flex;align-items:center;min-height:34px}
+:root[data-diseno="b"] #vBusca .rbar :is(#bArmarCamp,#bLista){display:inline-flex;align-items:center;min-height:34px}
 :root[data-diseno="b"] #vBusca .rbar #bArmarCamp[aria-pressed="true"]{background:var(--app-am-100);border-color:var(--app-am-200);
   color:var(--app-am-tinta);font-weight:600}
 

@@ -17,7 +17,7 @@
 
   :root[data-diseno="b"][data-menu="plegado"]{--app-lateral:64px}
   :root[data-diseno="b"][data-menu="plegado"] header{display:flex;flex-direction:column;align-items:center;
-    padding:16px 10px 14px;overflow-x:hidden}
+    padding:16px 10px 0;overflow-x:hidden}
   :root[data-diseno="b"][data-menu="plegado"] header .vr{margin:0}
   :root[data-diseno="b"][data-menu="plegado"] header .marca,
   :root[data-diseno="b"][data-menu="plegado"] .atajos-barra{display:none!important}
@@ -32,8 +32,6 @@
   :root[data-diseno="b"][data-menu="plegado"] header .hcta{margin-top:auto;width:100%;align-items:center;padding-top:10px}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .tut{width:40px;height:40px;min-height:40px;padding:0;font-size:0;gap:0}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .tut .pt{width:24px;height:24px}
-  :root[data-diseno="b"][data-menu="plegado"] .hcta #bLista{width:44px;padding:4px 2px;font-size:11px;line-height:1.15;
-    white-space:normal;min-height:0}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .quien{width:auto;padding:4px}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .quien .qtxt{display:none}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado:not(:empty){font-size:0;width:10px;height:10px;padding:0;
@@ -136,35 +134,11 @@
     height:10px;padding:0;border-radius:50%;background:var(--app-pos)}
   :root[data-diseno="b"] .hcta .guardado[data-estado="guardando"]{background:var(--app-faint)}
   :root[data-diseno="b"] header{column-gap:8px}
-  /* "Vista lista" (solo en Creadores) queda en un cuadrado con su dibujo, como la lupa, "Deshacer" y los avisos: con su
-     texto (80 px; apretado, "Vista plantillas", 109) la fila no cabía y ensanchaba la página (358 px a 320; con el dedo,
-     388 a 320 y 360; apretado, también a 390). El texto sigue para los lectores de pantalla; el dibujo dice adónde se
-     pasa, como el texto: la lista o, apretado, las plantillas */
-  :root[data-diseno="b"] .hcta #bLista{display:grid;place-items:center;width:34px;min-width:34px;height:34px;min-height:34px;
-    padding:0;font-size:0}
-  :root[data-diseno="b"] .hcta #bLista::before{content:"";width:16px;height:16px;background:currentColor;
-    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath stroke-width='1.8' d='M9 6h11M9 12h11M9 18h11'/%3E%3Cpath stroke-width='2.8' d='M4.5 6h.01M4.5 12h.01M4.5 18h.01'/%3E%3C/svg%3E") center/16px no-repeat;
-    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath stroke-width='1.8' d='M9 6h11M9 12h11M9 18h11'/%3E%3Cpath stroke-width='2.8' d='M4.5 6h.01M4.5 12h.01M4.5 18h.01'/%3E%3C/svg%3E") center/16px no-repeat}
-  :root[data-diseno="b"] .hcta #bLista[aria-pressed="true"]::before{
-    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='4' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3C/svg%3E");
-    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='4' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3C/svg%3E")}
-}
-@media (pointer:coarse) and (max-width:699.98px){
-  :root[data-diseno="b"] .hcta #bLista{width:44px;min-width:44px;height:44px;min-height:44px}
-}
-@media (forced-colors:active) and (max-width:699.98px){
-  :root[data-diseno="b"] .hcta #bLista::before{forced-color-adjust:none;background:ButtonText}
 }
 /* bajo 360 px, menos aire entre los botones de la fila: si no, en Creadores llega hasta el borde de la pantalla */
 @media (max-width:359.98px){
   :root[data-diseno="b"] header{column-gap:6px}
   :root[data-diseno="b"] header .hcta{gap:4px}
-}
-/* con el dedo, en Creadores, ni así: el sello, la lupa, "Deshacer", los avisos, "Vista lista" y Kal.AI (44 px cada uno)
-   y la sesión (36) suman 284 px, en 288 (338 px de página a 320). La sesión abre el mismo menú que "Más" (o "Mi
-   cuenta"), que en el celular está en la barra de abajo: ahí deja la fila */
-@media (pointer:coarse) and (max-width:359.98px){
-  :root[data-diseno="b"] header:has(#bLista:not(.oculto)) .quien{display:none}
 }
 @media (pointer:coarse){
   :root[data-diseno="b"] .bdeshacer{min-height:44px}

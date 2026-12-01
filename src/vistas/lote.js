@@ -228,7 +228,7 @@ const crearBarra = (barra, o) => {
         <p class="loteelegida" hidden></p>
         <label class="loteocultar" hidden><input type="checkbox" data-lote-ocultar> <span></span></label>
       </div>
-      <p class="lotemsg" role="status"></p>`;
+      <p class="lotemsg" role="status" tabindex="-1"></p>`;
     // Escape cierra el panel (si el desplegable está abierto, esa tecla solo lo cierra a él) o "Más acciones"
     barra.addEventListener('keydown', e => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
@@ -363,25 +363,49 @@ const crearBarra = (barra, o) => {
     p.hidden = true; $(`${pre}Combo`).innerHTML = '';
     if (repintar) pintar();
   };
+  /**
+   * UX-5 (S117): después de una acción el foco no puede quedar en el body (el botón "Agregar los N" se va con el panel,
+   * o quedó deshabilitado mientras guardaba): vuelve a donde estaba si sigue a la vista; si no, al botón que abrió el
+   * panel; si tampoco se ve (en el celular, dentro de "Más acciones"), al mensaje del resultado.
+   * @param {Element | null} antes @param {string | null} que el panel que estaba abierto
+   */
+  const devolverFoco = (antes, que) => {
+    const a = document.activeElement;
+    const ve = el => el instanceof HTMLElement && el.isConnected && el.getClientRects().length > 0
+      && !(/** @type {HTMLButtonElement} */ (el).disabled);
+    if (a && a !== document.body && ve(a)) return;
+    for (const el of [antes, que ? q(`[data-panel="${que}"]`) : null, q('.lotemsg')]) {
+      if (!ve(el)) continue;
+      /** @type {HTMLElement} */ (el).focus({ preventScroll: true });
+      if (document.activeElement === el) return;
+    }
+  };
   /** Corre una acción con la barra ocupada y dice el resultado (en la barra y, si se deshace, en un aviso). */
   const correr = async (/** @type {() => Promise<Resultado>} */ hacer, { cerrar = true } = {}) => {
     if (ocupado || !o.sel.n() || sobreTope(o.sel.n())) return;
+    const antes = barra.contains(document.activeElement) ? document.activeElement : null, que = panel;
     ocupado = true; msg(''); pintar();
     let r;
     try { r = await hacer(); } catch { r = { ok: false, texto: 'Algo falló. Vuelve a intentarlo.' }; }
     ocupado = false;
-    if (!r.ok) { sfx('nada'); pintar(); msg(r.texto, 'error'); return; }
+    if (!r.ok) { sfx('nada'); pintar(); msg(r.texto, 'error'); if (antes) devolverFoco(antes, que); return; }
     if (cerrar && panel) cerrarPanel(false);
     sfx(r.n ? 'listo' : 'nada');
     registrar('lote', { accion: r.accion, n: r.n });
     if (r.n && r.deshacer) {
       const deshacer = r.deshacer;
       avisar(r.texto, { que: r.que || r.texto, accion: r.boton || null, ...(r.boton ? { duracion: 12000 } : {}),
-        deshacer: async () => { const x = await deshacer(); o.alTerminar?.(); pintar(); return x; } });
+        deshacer: async () => {
+          const x = await deshacer(); o.alTerminar?.(); pintar();
+          // UX-6 (S117): deshecho, el mensaje de la barra ("3 agregados a «…»") ya no es verdad
+          if (x !== false && /** @type {any} */ (x)?.ok !== false && q('.lotemsg')?.textContent === r.texto) msg('');
+          return x;
+        } });
     } else if (r.boton) avisar(r.texto, { accion: r.boton, fijo: true });   // S84: sin nada que deshacer, el aviso espera el botón
     o.alTerminar?.();
     pintar();
     msg(r.texto, 'ok');
+    if (antes) devolverFoco(antes, que);
   };
   const agregar = () => {
     const v = combo?.valor(); if (!v) return;

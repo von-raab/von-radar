@@ -108,10 +108,12 @@ input[type=search]::-webkit-search-cancel-button{filter:invert(var(--inv,0))}
   font-family:"Barlow Condensed",sans-serif}
 .bcmp.listo{animation:pulso 1.7s ease-in-out infinite}
 .cmpdock{position:fixed;left:50%;bottom:16px;transform:translate(-50%,26px);z-index:58;
-  display:flex;align-items:center;opacity:0;pointer-events:none;
-  transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.3,1);
+  display:flex;align-items:center;opacity:0;pointer-events:none;visibility:hidden;
+  transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.3,1),visibility 0s .22s;
   max-width:calc(100vw - 20px);flex-wrap:wrap}
-.cmpdock.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+/* UX-4 (S117): escondida no recibe el foco (antes, con opacity:0, Tab entraba a "Ver el duelo" y "Limpiar" sin verlos):
+   visibility:hidden cuando termina de irse, visible apenas aparece */
+.cmpdock.on{opacity:1;pointer-events:auto;transform:translate(-50%,0);visibility:visible;transition-delay:0s}
 .cmpdock .sel{display:flex;align-items:center;flex-wrap:wrap}
 .cmpdock .pill{display:inline-flex;align-items:center}
 .cmpdock .pill button{border:0;cursor:pointer;line-height:1;display:grid;place-items:center;padding:0}
