@@ -111,17 +111,22 @@ test('88.2 · Hecho desde Mi día con Deshacer, "¿Qué sigue?" con Deshacer y m
     await expect.poll(async () => (await leerBase(`campana_pasos?select=id&id=eq.${nuevo.id}`)).length).toBe(0);
     await expect(item(page, `paso:${nuevo.id}`)).toHaveCount(0);
 
-    // Mover la fecha de la pieza: pasa de Vencido a Próximos y el número de la barra baja
+    // Mover la fecha de la pieza: pasa de Vencido a Próximos y el número de la barra baja. La base es compartida: el
+    // número cuenta también los vencidos de las campañas que el otro worker crea a nombre de equipo mientras tanto (s87,
+    // s93…), así que se miran los vencidos de esta campaña y que la barra diga los vencidos que hay en ese momento.
     const pieza = c.piezas[0];
-    const antes = Number(await page.locator('#navMiDia .cuenta [aria-hidden]').textContent());
+    const propios = () => enRadar(page, cod => itemsDe().vencido.filter(x => x.campanaId === cod).map(x => x.id).sort(), c.cod);
+    const antes = await propios();
+    expect(antes).toContain(`pieza:${pieza}`);
     await item(page, `pieza:${pieza}`).locator('[data-accion="md-mover"]').click();
     await expect(page.locator(`[data-md-fecha="${pieza}"]`)).toBeFocused();
     await page.locator(`[data-md-fecha="${pieza}"]`).fill(iso(3));
     await expect(grupo(page, 'proximos').locator(`[data-md-item="pieza:${pieza}"]`)).toBeVisible();
     await expect.poll(async () => (await leerBase(`piezas_plan?select=fecha&id=eq.${pieza}`))[0].fecha).toBe(iso(3));
-    const despues = await page.locator('#navMiDia .cuenta').isVisible()
-      ? Number(await page.locator('#navMiDia .cuenta [aria-hidden]').textContent()) : 0;
-    expect(despues).toBe(antes - 1);
+    await expect.poll(propios).toEqual(antes.filter(id => id !== `pieza:${pieza}`));
+    const barra = async () => (await page.locator('#navMiDia .cuenta').isVisible()
+      ? Number(await page.locator('#navMiDia .cuenta [aria-hidden]').textContent()) : 0);
+    await expect.poll(async () => (await barra()) === await enRadar(page, () => itemsDe().vencido.length)).toBe(true);
     expect(errores).toEqual([]);
   } finally { await borrarCampana(c.cod, 'admin'); }
 });
