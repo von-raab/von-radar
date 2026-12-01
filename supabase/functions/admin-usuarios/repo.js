@@ -53,6 +53,8 @@ export const crearRepo = (admin) => ({
     }
     await Promise.all([...new Set(ids)].filter(Boolean).map(async (id) => {
       const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: id });
+      // la cuenta se eliminó después de leer los miembros (otra pestaña, otro admin): queda sin código, no rompe la lista
+      if (error && (error.status === 404 || error.code === 'user_not_found')) return;
       if (error) throw new Error('lectura de factores');
       const c = cuentas.get(id) || { ultimo: null, codigo: false };
       cuentas.set(id, { ...c, codigo: (data?.factors || []).some(f => f.status === 'verified') });
