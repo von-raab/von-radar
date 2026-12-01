@@ -256,7 +256,9 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
     rápido y con esa pose completa; recién ahí `precargarPoses()` pide las otras 11 detrás, sin esperarlas.
   - Cada pose se pide una vez y queda referenciada. Si alguien avanza antes de que llegue la siguiente, aparece un
     instante tarde (el recuadro no cambia de tamaño).
-  - **Una pose nueva:** su `.webp` en `ui/kal/` y su línea en `KAL`. `src/revisiones/humo.test.js` revisa que cada una
-    sea un webp válido; `ui/kal.test.js`, la precarga; `vistas/kalai.test.js`, que `tutAbrir` no espere las 12; el E2E
+  - **Una pose nueva:** su `.webp` en `ui/kal/` y su línea en `KAL`, a ~170 px de ancho (se ve a 84 px: el doble para
+    pantallas densas) y 40 KB o menos, con transparencia (S115, CAR-9: `scripts/poses-kal.test.js`; las 12 se
+    reexportaron con sharp a 170 px, webp calidad 90). `src/revisiones/humo.test.js` revisa que cada una sea un webp
+    válido; `ui/kal.test.js`, la precarga; `vistas/kalai.test.js`, que `tutAbrir` no espere las 12; el E2E
     de S46, el primer cuadro con las otras retenidas.
 - **Nunca leas con Read `src/ui/kal-cara.js` ni las poses** ([reglas-del-codigo.md](reglas-del-codigo.md)).
