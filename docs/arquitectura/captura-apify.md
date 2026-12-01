@@ -131,6 +131,9 @@ y §8.
   - `lanzarPosts` (manual): crea la fila (el candado) antes de resolver los links; `CapturaEnVuelo` (el 23505 del
     índice, de `repo.crearCaptura`) → `muy_seguido`. Esa fila es el lote 0; los siguientes llevan `detalle.lote`. Sin
     ningún link leíble, la fila queda `fallida` sin costo.
+  - **BUG-9 (S112):** si algo falla antes de que esa fila pase a una corrida (leer lo gastado o el tope propio,
+    resolver links, reservar en `lanzarCorrida`), `lanzarPosts` la deja `fallida` con costo 0 (`candadoListo`) y la
+    función responde 500: "Actualizar cifras" se puede volver a pedir al tiro, sin esperar al `reconciliar` del día.
   - `resolver.js`: `resolverTodos`, de a 8 con 20 s en total.
   - `apify.js`: solo los GET se reintentan; cada pedido con su señal de 20 s (`PLAZO_MS`, un `AbortController` con
     `setTimeout` para que los tests usen su reloj).

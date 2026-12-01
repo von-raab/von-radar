@@ -32,6 +32,17 @@ export const mezclarExtra = (spec, delJson, enBase) => {
 };
 
 /**
+ * (S112) Las columnas que el equipo corrigió en esta fila (`spec.corregidas`), con el valor que tienen en la base.
+ * Solo las de `spec.columnasCorregibles`.
+ * @param {{corregidas?: (e: any) => unknown, columnasCorregibles?: string[]}} spec @param {any} existente
+ */
+const corregidasDe = (spec, existente) => {
+  const lista = spec.corregidas?.(existente);
+  if (!Array.isArray(lista)) return {};
+  return Object.fromEntries(lista.filter(c => spec.columnasCorregibles?.includes(c)).map(c => [c, existente[c] ?? null]));
+};
+
+/**
  * @param {import('./tablas.js').TABLAS[string]} spec
  * @param {any[]} deseadas filas que salen del JSON
  * @param {any[]} existentes filas de la base (con al menos las columnas de `spec`)
@@ -51,6 +62,7 @@ export const planear = (spec, deseadas, existentes) => {
 
     const existente = suyas.get(clave);
     if (existente && spec.extraDelEquipo) fila = { ...fila, extra: mezclarExtra(spec, fila.extra, existente.extra) };
+    if (existente && spec.corregidas) fila = { ...fila, ...corregidasDe(spec, existente) };
     if (!existente) plan.crear.push(fila);
     else if (spec.choque?.(fila, existente)) plan.choques += 1;
     // BUG-3: una columna de `siLasTrae` que la fila no trae no se compara (y no se escribe: queda la de la base).

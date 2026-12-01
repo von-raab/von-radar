@@ -22,8 +22,13 @@ export const EDAD_MAX_MS = 7 * 24 * 3600 * 1000;
 /** Las tablas que nunca van a la copia: las de datos de contacto y, desde S92, los avisos (se leen o archivan en otro
  * aparato: una copia los mostraría como sin leer hasta la carga real). Una copia de antes no los trae: sigue valiendo. */
 export const TABLAS_FUERA = ['contactos', 'despachos', 'avisos'];
-/** Los campos de `ediciones` que son datos de contacto. */
-export const CAMPOS_PERSONALES = ['rut', 'telefono', 'direccion', 'email'];
+/**
+ * Los campos de `ediciones` que son datos de contacto (y de envío, del agente, y la foto vieja en data URL). S112
+ * (SEG-1): la misma lista que private.campos_sensibles() de la base, que los rechaza en `ediciones`; la carga no los
+ * pide y la copia no los guarda (por si quedara alguna fila de antes). Un Vitest (cache.test.js) compara las dos.
+ */
+export const CAMPOS_PERSONALES = ['rut', 'telefono', 'direccion', 'email', 'correo', 'depto', 'cp', 'codigo_postal',
+  'nombre_ficha', 'agente', 'agente_email', 'agente_tel', 'foto'];
 
 /**
  * Las filas de la carga sin los datos de contacto. No cambia lo que recibe.

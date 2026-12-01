@@ -18,6 +18,8 @@ import { anotarFilas, quitarFilas, anotarContactos } from './memoria.js';
 import { motivoAprobacion } from '../calculo/aprobacion.js';
 import { paginar } from './paginar.js';
 import { esFallaDeRed, MSJ_SESION_SIN_RENOVAR } from '../calculo/red.js';
+import { CAMPOS_DE_CONTACTO } from '../calculo/ediciones.js';
+import { CAMPOS_PERSONALES } from '../calculo/cache.js';
 
 export class ErrorGuardado extends Error {
   /** @param {string} mensaje @param {'red' | 'conflicto' | 'permiso' | 'repetido' | 'base'} tipo */
@@ -168,6 +170,25 @@ export const guardarAltas = async altas => {
 export const guardarEdiciones = async filas => {
   if (!filas.length) return [];
   return alDia('ediciones', await pedir(supabase.from('ediciones').insert(filas).select(COLUMNAS_CARGA.ediciones)));
+};
+
+/**
+ * S112 (SEG-1): corrige RUT, teléfono, correo o dirección de un creador en `contactos` (RPC guardar_contacto), nunca
+ * en `ediciones`. Con `esperado` (Deshacer) la base no pisa lo que otra persona cambió después y contesta
+ * `{conflicto: [campos]}`. Si entró, la fila completa queda en memoria (ya leída: la ficha no la vuelve a pedir).
+ * @param {string} personaId
+ * @param {Record<string, string | null>} campos solo rut, telefono, email y direccion (null: dejarlo sin dato)
+ * @param {Record<string, string | null> | null} [esperado] cómo dejó esos campos el cambio que se deshace
+ * @returns {Promise<{fila: any, antes: Record<string, string | null>} | {conflicto: string[]}>}
+ */
+export const guardarContacto = async (personaId, campos, esperado = null) => {
+  const claves = Object.keys(campos || {});
+  if (!claves.length || claves.some(k => !CAMPOS_DE_CONTACTO.includes(k)))
+    throw new ErrorGuardado('Solo se corrigen el RUT, el teléfono, el correo y la dirección.', 'base');
+  const r = await pedir(supabase.rpc('guardar_contacto', { p_persona_id: personaId, p_campos: campos,
+    p_esperado: esperado }));
+  if (r?.fila) anotarContactos([String(r.fila.persona_id)], [r.fila]);
+  return r;
 };
 
 /**
@@ -585,10 +606,19 @@ export const importarTrabajo = async plan => {
   // Las fotos en base64 no van al historial de ediciones: van a Storage (S21).
   const esFoto = e => e.campo === 'foto' && separarDataUrl(e.valor);
   const fotos = plan.ediciones.filter(esFoto);
+  // S112 (SEG-1): RUT, teléfono, correo y dirección van a `contactos` (uno por persona); los demás datos de contacto
+  // no se importan: la base los rechaza en `ediciones`.
+  const contactos = new Map();
+  plan.ediciones.filter(e => CAMPOS_DE_CONTACTO.includes(e.campo))
+    .forEach(e => { contactos.set(e.persona_id, { ...contactos.get(e.persona_id), [e.campo]: String(e.valor) }); });
+  const ediciones = plan.ediciones.filter(e => !CAMPOS_PERSONALES.includes(e.campo));
   const pasos = [
     ['altas', () => guardarAltas(plan.altas)],
     ['fotos', () => migrarFotos(fotos)],
-    ['ediciones', () => guardarEdiciones(plan.ediciones.filter(e => !esFoto(e)))],
+    ['ediciones', async () => {
+      await guardarEdiciones(ediciones);
+      for (const [id, campos] of contactos) await guardarContacto(id, campos);
+    }],
     ['campañas', async () => { salida.campanas = await crearCampanas(plan.campanas); }],
     ['propuestas', async () => { salida.propuestas = await crearPropuestas(plan.propuestas); }],
     ['personalidad', () => Promise.all(plan.pers.map(x => guardarPersonalidad(x.persona_id, x.personalidad)))],

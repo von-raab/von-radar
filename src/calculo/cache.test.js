@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import { sinDatosPersonales, armarCopia, copiaValida, edadCopia, textoEdad, ESQUEMA_COPIA, EDAD_MAX_MS,
   TABLAS_FUERA, CAMPOS_PERSONALES, crearCopiaEspaciada, COPIA_CADA_MS } from './cache.js';
@@ -38,8 +40,17 @@ describe('sinDatosPersonales', () => {
 
   it('quita las ediciones de RUT, teléfono, dirección y correo, y deja las demás', () => {
     const s = sinDatosPersonales(filas());
-    expect(CAMPOS_PERSONALES).toEqual(['rut', 'telefono', 'direccion', 'email']);
+    expect(CAMPOS_PERSONALES).toEqual(expect.arrayContaining(['rut', 'telefono', 'direccion', 'email']));
     expect(s.ediciones.map(e => e.id)).toEqual([1, 6]);
+  });
+
+  it('SEG-1: CAMPOS_PERSONALES es la lista de la base (private.campos_sensibles, la última migración que la define)', () => {
+    const dir = join(import.meta.dirname, '..', '..', 'supabase', 'migrations');
+    const defs = readdirSync(dir).sort().map(f => readFileSync(join(dir, f), 'utf8'))
+      .flatMap(sql => [...sql.matchAll(/create (?:or replace )?function private\.campos_sensibles\(\)[\s\S]*?\$\$([\s\S]*?)\$\$/g)].map(m => m[1]));
+    expect(defs.length).toBeGreaterThan(0);
+    const enLaBase = [...defs[defs.length - 1].matchAll(/'([a-z_]+)'/g)].map(m => m[1]);
+    expect([...CAMPOS_PERSONALES].sort()).toEqual([...enLaBase].sort());
   });
 
   it('no deja ningún marcador de contacto en lo que se guarda', () => {

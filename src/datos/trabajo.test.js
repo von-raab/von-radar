@@ -13,7 +13,7 @@ import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
   restaurarCreadores, leerEdiciones, desmarcarPaso, guardarEstadoCreadores, asignarCreadores, borrarPaso, leerEsperando,
-  quitarAgregados, restaurarPiezasPlan, solo } from './trabajo.js';
+  quitarAgregados, restaurarPiezasPlan, solo, guardarContacto, importarTrabajo } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -37,12 +37,13 @@ beforeEach(() => {
 
 describe('cada guardado deja al día filasActuales()', () => {
   it('ediciones: la fila nueva entra al historial y el rearmado ve el valor nuevo', async () => {
-    contesta([{ id: 7, persona_id: 'p1', campo: 'telefono', valor: 'S62-tel', autor: 'u-yo', creado: '2026-11-09T10:00:00Z' }]);
-    const filas = await guardarEdiciones([{ persona_id: 'p1', campo: 'telefono', valor: 'S62-tel' }]);
+    // SEG-1: un campo que no es de contacto (los de contacto van a contactos con guardarContacto)
+    contesta([{ id: 7, persona_id: 'p1', campo: 'nicho', valor: 'S62-nicho', autor: 'u-yo', creado: '2026-11-09T10:00:00Z' }]);
+    const filas = await guardarEdiciones([{ persona_id: 'p1', campo: 'nicho', valor: 'S62-nicho' }]);
     expect(filas[0].autor).toBe('u-yo');
     expect(select(red.llamadas[0])).toBe(COLUMNAS_CARGA.ediciones);
     expect(filasActuales().ediciones).toHaveLength(1);
-    expect(adaptar(filasActuales()).trabajo.ediciones.p1.telefono).toBe('S62-tel');
+    expect(adaptar(filasActuales()).trabajo.ediciones.p1.nicho).toBe('S62-nicho');
     expect(avisos).toBe(1);
   });
 
@@ -522,5 +523,55 @@ describe('solo', () => {
   it('deja solo las columnas que el cliente escribe y que vienen (undefined pasa a null)', () => {
     expect(solo({ fecha: '2026-11-20', red: undefined, id: 9, estado: 'hecha' }, ['red', 'fecha', 'orden']))
       .toEqual({ red: null, fecha: '2026-11-20' });
+  });
+});
+
+describe('SEG-1: guardarContacto, el editor corrige el contacto en contactos (nunca en ediciones)', () => {
+  const fila = (o = {}) => ({ persona_id: 'p112', rut: null, telefono: 'S112-tel', direccion: null, email: null, tarifa: null,
+    extra: { corregido: ['telefono'] }, ...o });
+
+  it('llama a guardar_contacto y deja la fila completa en memoria, ya leída', async () => {
+    contesta({ fila: fila(), antes: { telefono: null } });
+    const r = await guardarContacto('p112', { telefono: 'S112-tel' });
+    expect(red.llamadas.map(q => q.destino)).toEqual(['rpc:guardar_contacto']);
+    expect(red.llamadas[0].args).toEqual({ p_persona_id: 'p112', p_campos: { telefono: 'S112-tel' }, p_esperado: null });
+    expect(r).toEqual({ fila: fila(), antes: { telefono: null } });
+    expect(contactoLeido('p112')).toBe(true);
+    expect(filasActuales().contactos.filter(k => k.persona_id === 'p112')).toEqual([fila()]);
+  });
+
+  it('Deshacer manda lo esperado; si hay conflicto, no toca la memoria', async () => {
+    contesta({ conflicto: ['telefono'] });
+    const r = await guardarContacto('p113', { telefono: null }, { telefono: 'S112-tel' });
+    expect(red.llamadas[0].args).toEqual({ p_persona_id: 'p113', p_campos: { telefono: null },
+      p_esperado: { telefono: 'S112-tel' } });
+    expect(r).toEqual({ conflicto: ['telefono'] });
+    expect(contactoLeido('p113')).toBe(false);
+    expect(filasActuales().contactos.some(k => k.persona_id === 'p113')).toBe(false);
+  });
+
+  it('solo RUT, teléfono, correo y dirección: otra cosa no se manda', async () => {
+    await expect(guardarContacto('p1', { tarifa: 1 })).rejects.toThrow();
+    await expect(guardarContacto('p1', {})).rejects.toThrow();
+    expect(red.llamadas).toEqual([]);
+  });
+});
+
+describe('SEG-1: "Importar mis datos" no manda datos de contacto a ediciones', () => {
+  it('el teléfono y el RUT van a guardar_contacto; otro campo sensible se descarta; lo demás, a ediciones', async () => {
+    contesta([{ id: 9, persona_id: 'p1', campo: 'nicho', valor: 'moda', autor: 'u-yo', creado: '2026-11-09T10:00:00Z' }]);
+    contesta({ fila: { persona_id: 'p1', rut: 'r', telefono: 't', direccion: null, email: null, tarifa: null, extra: {} },
+      antes: { rut: null, telefono: null } });
+    const plan = { altas: [], campanas: [], propuestas: [], pers: [], aud: [], ediciones: [
+      { persona_id: 'p1', campo: 'telefono', valor: 't' }, { persona_id: 'p1', campo: 'nicho', valor: 'moda' },
+      { persona_id: 'p1', campo: 'rut', valor: 'r' }, { persona_id: 'p1', campo: 'agente', valor: 'x' }] };
+    const r = await importarTrabajo(plan);
+    expect(r.falla).toBeUndefined();
+    expect(r.hecho).toContain('ediciones');
+    const ed = red.llamadas.filter(q => q.destino === 'ediciones');
+    expect(ed).toHaveLength(1);
+    expect(ed[0].pasos.find(([k]) => k === 'insert')[1][0]).toEqual([{ persona_id: 'p1', campo: 'nicho', valor: 'moda' }]);
+    const rpc = red.llamadas.filter(q => q.destino === 'rpc:guardar_contacto');
+    expect(rpc.map(q => q.args)).toEqual([{ p_persona_id: 'p1', p_campos: { telefono: 't', rut: 'r' }, p_esperado: null }]);
   });
 });

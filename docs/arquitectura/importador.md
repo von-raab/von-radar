@@ -44,6 +44,11 @@ La fuente `lefty` (el export completo de Lefty) no existe: ver `docs/ESTADO.md`,
   (`extraDelEquipo` en `tablas.js`, `mezclarExtra` en `plan.js`; S61). **Una llave nueva que el Radar escriba en esos
   `extra` va a esa lista.** Hoy: `chequeo` y `captura` en `piezas` (S94); en `campanas`,
   `campanas.extraDelEquipo = ['tope_captura_usd']` (S102).
+- **Lo que el equipo corrigió en `contactos` no se pisa** (S112, SEG-1): el editor corrige RUT, teléfono, correo y
+  dirección en `contactos` (RPC `guardar_contacto`), que anota el campo en `extra.corregido`. Al reimportar, esas
+  columnas quedan como están en la base (`corregidas` y `columnasCorregibles` en `tablas.js`, `corregidasDe` en
+  `plan.js`) y `corregido` va por `extraDelEquipo`. Lo demás de la fila (la tarifa, el resto de `extra`) sigue la
+  planilla.
 
 ### Lo vacío no borra (BUG-3, S110)
 

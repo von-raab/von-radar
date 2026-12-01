@@ -106,6 +106,8 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
   borra su firma (migración `firmas_de_cuentas_borradas`; antes de ella, eliminar a quien había creado algo fallaba con
   "No se pudo eliminar la cuenta"). Quien tenga el Radar abierto en ese momento puede ver avisos "Alguien cambió…" por
   esas campañas y propuestas, y si alguien estaba editando una de ellas, su próximo guardado le pide recargar.
+  Si sale "No se pudo eliminar la cuenta. Vuelve a intentar." (Auth no respondió), no cambió nada: un admin sigue
+  siendo admin (BUG-10, S112) y se vuelve a intentar en un rato.
 - **Alguien perdió el teléfono con su código de verificación:** **Quitar código → Sí, quitar** en su fila (dice **Con
   código**). Se borran sus códigos y se cierran todas sus sesiones (el teléfono perdido queda afuera); entra con su
   clave y, si es admin, activa uno nuevo con el QR **en ese momento** (hasta que lo haga, cualquiera con su clave podría

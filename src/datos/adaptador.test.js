@@ -383,3 +383,11 @@ describe('adaptarVivo: lo que cambia con un cambio en vivo, igual que adaptar', 
     expect(v.tablas).toEqual(['campanas', 'campana_creadores']);
   });
 });
+
+describe('S112 (SEG-1): contactoDe no pone extra.corregido en el contacto', () => {
+  test('la marca del importador queda en la base; el contacto trae lo de la planilla y los datos', async () => {
+    const { contactoDe } = await import('./adaptador.js');
+    expect(contactoDe({ persona_id: 'p1', telefono: 'tel', extra: { nota_equipo: 'n', corregido: ['telefono'] } }, null))
+      .toEqual({ nota_equipo: 'n', telefono: 'tel' });
+  });
+});

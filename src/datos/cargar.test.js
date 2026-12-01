@@ -95,6 +95,9 @@ const crearBase = (tamanos = TAMANOS) => {
       const pasa = f => filtros.every(([k, v]) => {
         if (v === 'not.is.null') return f[k] !== null && f[k] !== undefined;
         if (v === 'is.null') return f[k] == null;
+        // SEG-1: `campo=not.in.(rut,telefono,…)`
+        const ni = /^not\.in\.\((.*)\)$/.exec(v);
+        if (ni) return !ni[1].split(',').map(x => x.replace(/^"|"$/g, '')).includes(String(f[k]));
         // S89: los recordatorios sin hacer o hechos desde una fecha (`or=(hecho_en.is.null,hecho_en.gte.<instante>)`)
         const o = k === 'or' && /^\(hecho_en\.is\.null,hecho_en\.gte\.(.+)\)$/.exec(v);
         if (o) return f.hecho_en == null || f.hecho_en >= o[1];
@@ -400,6 +403,21 @@ describe('S84: campana_creadores trae el responsable de cada creador', () => {
   test('la carga (y los cambios en vivo, que usan las mismas columnas) piden responsable', async () => {
     const { COLUMNAS_CARGA } = await cargarModulo();
     expect(COLUMNAS_CARGA.campana_creadores.split(',').map(c => c.trim())).toContain('responsable');
+  });
+});
+
+describe('SEG-1: de ediciones no baja ningún campo sensible', () => {
+  test('el pedido de ediciones deja fuera CAMPOS_PERSONALES, y no llega ninguna fila de ellos', async () => {
+    const b = crearBase();
+    // filas de antes de que ediciones los rechazara: la carga no las pide
+    ['telefono', 'rut', 'foto'].forEach((campo, i) => b.insertar('ediciones', { id: 90001 + i, n: 90001 + i, campo }));
+    const { cargarFilas } = await cargarModulo(b);
+    const { CAMPOS_PERSONALES } = await import('../calculo/cache.js');
+    const filas = await cargarFilas();
+    expect(de('ediciones').length).toBeGreaterThan(0);
+    for (const p of de('ediciones')) expect(p.filtros).toEqual({ campo: `not.in.(${CAMPOS_PERSONALES.join(',')})` });
+    expect(filas.ediciones.length).toBeGreaterThan(0);
+    expect(filas.ediciones.some(e => CAMPOS_PERSONALES.includes(e.campo))).toBe(false);
   });
 });
 

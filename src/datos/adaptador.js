@@ -177,8 +177,11 @@ const trabajoVivoDe = filas => ({
  * @param {any} k la fila de `contactos` (o undefined) @param {any} f la fila de `personas` (o undefined)
  */
 export const contactoDe = (k, f) => {
+  // S112: extra.corregido (qué corrigió el equipo, para el importador) no es un dato de la ficha
+  const { corregido, ...extra } = k?.extra || {};
+  void corregido;
   const c = {
-    ...(k?.extra || {}),
+    ...extra,
     ...conValor({ rut: k?.rut, telefono: k?.telefono, direccion: k?.direccion, email: k?.email, tarifa: num(k?.tarifa) }),
   };
   if (f?.nicho !== null && f?.nicho !== undefined) c.nicho = f.nicho;

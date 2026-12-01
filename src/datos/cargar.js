@@ -16,6 +16,7 @@
 import { supabase, sondearBase } from './cliente.js';
 import { errorDeCarga, faltaLaTabla, desdesDePaginas, desdeDePagina, claveDeOrden, juntarPaginas, pideSonda, trasSonda }
   from '../calculo/carga.js';
+import { CAMPOS_PERSONALES } from '../calculo/cache.js';
 
 export const CARGA_TIMEOUT_MS = 15000;
 const POR_PAGINA = 1000;
@@ -51,7 +52,9 @@ const TABLAS = [
   ['config_equipo', 'bench, cfg, formulas, noticias, equipo, version', 'id'],
   // S19: el trabajo del equipo. Las ediciones son el historial entero (la vigente de cada campo es la última).
   ['propuestas', 'id, owner, nombre, estado, brief, seleccion, version, created_at, updated_at, updated_by', 'id'],
-  ['ediciones', 'id, persona_id, campo, valor, autor, creado', 'id'],
+  // S112 (SEG-1): sin los campos de contacto (la base ya los rechaza; esto es por si quedara alguna fila de antes)
+  ['ediciones', 'id, persona_id, campo, valor, autor, creado', 'id',
+    q => q.not('campo', 'in', `(${CAMPOS_PERSONALES.join(',')})`)],
   // S81: quién está a cargo de cada campaña y propuesta (las filas que la RLS deja ver: las propias y las de lo
   // que uno ve; un admin, todas). Lo que se ve de campanas, propuestas y lo que cuelga ya viene filtrado por la base.
   ['responsables', 'id, campana_id, propuesta_id, user_id, agregado_por, created_at', 'id'],

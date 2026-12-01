@@ -112,7 +112,36 @@ describe('las especificaciones de tabla', () => {
         campanas: ['tope_captura_usd'],
         campana_creadores: ['estado', 'piezas_por_formato', 'redes_seguir', 'canje', 'formulario'],
         piezas: ['origen', 'id_red', 'captura', 'chequeo'],
+        // S112 (SEG-1): qué campos de contacto corrigió el equipo (guardar_contacto)
+        contactos: ['corregido'],
       });
+  });
+});
+
+describe('S112 (SEG-1): reimportar no pisa un contacto que el equipo corrigió', () => {
+  const k = (mas = {}) => ({ persona_id: 'p1', rut: 'FICTICIO-1', telefono: '+00 1', direccion: 'Calle Ficticia 1',
+    email: 'ficticio1@example.com', tarifa: 100, extra: {}, ...mas });
+
+  test('los campos de extra.corregido quedan como en la base; lo demás se actualiza', () => {
+    const enBase = k({ telefono: '+00 9', extra: { corregido: ['telefono'] } });
+    const { actualizar } = planear(TABLAS.contactos, [k({ tarifa: 200 })], [enBase]);
+    expect(actualizar).toHaveLength(1);
+    expect(actualizar[0].fila).toMatchObject({ telefono: '+00 9', tarifa: 200, extra: { corregido: ['telefono'] } });
+  });
+
+  test('si lo único distinto es lo corregido, la fila queda igual', () => {
+    const enBase = k({ telefono: '+00 9', extra: { corregido: ['telefono'] } });
+    expect(planear(TABLAS.contactos, [k()], [enBase])).toMatchObject({ actualizar: [], igual: 1 });
+  });
+
+  test('sin corregido, el importador manda como siempre', () => {
+    const { actualizar } = planear(TABLAS.contactos, [k()], [k({ telefono: '+00 9' })]);
+    expect(actualizar[0].fila.telefono).toBe('+00 1');
+  });
+
+  test('corregido solo protege columnas de contacto (no la tarifa ni el id)', () => {
+    const enBase = k({ tarifa: 50, extra: { corregido: ['tarifa', 'persona_id'] } });
+    expect(planear(TABLAS.contactos, [k()], [enBase]).actualizar[0].fila).toMatchObject({ tarifa: 100, persona_id: 'p1' });
   });
 });
 

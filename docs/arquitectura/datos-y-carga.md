@@ -66,6 +66,9 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
 - **`despachos` solo con `cargarFilas({despachos: true})`** (sin eso no se pide y llega vacía). Lo decide `arranque.js`
   con `cargaDespachos` de `calculo/permisos.js`: solo un admin. **Nunca con `telefono`** (no se muestra en ninguna
   parte; el RUT sí, por `rut_malos`). `despachos.fecha` sí va (Mi día).
+- **`ediciones` sin los campos sensibles** (S112, SEG-1): `campo=not.in.(CAMPOS_PERSONALES)`. La base ya los rechaza
+  (check `ediciones_sin_contacto`); el filtro es por si quedara alguna fila de antes. Lo demás de `ediciones` baja
+  entero (el historial; la vigente de cada campo es la última).
 - Tablas opcionales (si no existen llegan vacías, `faltaLaTabla`): `responsables`, `piezas_plan`, `recordatorios`,
   `favoritos`, `avisos`. Qué tabla queda en `T`: `T.responsables`, `T.plan`, `T.recordatorios`, `T.favoritos`,
   `T.avisos`.
@@ -94,6 +97,10 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
 - Auditoría y Kal.AI ("¿Qué me falta para poder despachar?") cuentan teléfono, RUT y dirección con `contarConDato`
   (HEAD, count=exact, sin filas; lo editado por el equipo se suma una vez con `editadosCon` de `calculo/contacto.js`).
 - El alta pide de vuelta la fila completa y la deja leída. La búsqueda de invitados no mira `nombre_ficha`.
+- **El editor corrige RUT, teléfono, correo y dirección en `contactos`** (S112, SEG-1), con `guardarContacto` de
+  `datos/trabajo.js` (RPC `guardar_contacto`): devuelve la fila (queda leída, `anotarContactos`) y lo de antes, para
+  Deshacer. Nunca como fila de `ediciones`. Detalle en [creadores-y-scouting.md](creadores-y-scouting.md), "El alta y
+  el editor"; quién puede, en [permisos-y-roles.md](permisos-y-roles.md).
 - No hay cambios en vivo de `contactos`: cada apertura de la ficha relee la fila.
 - Despacho (`vistas/mas.js`) lee `M.despachos` al pintar y rearma sus filtros si cambiaron: un admin que abre con la
   copia local los recibe con la carga de fondo.
@@ -109,8 +116,9 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
 
 - La copia de la última carga en IndexedDB nativo: `leerCopia`, `guardarCopia`, `descartarCopia`, `borrarCopia`, sin
   lanzar nunca.
-- La arma y la revisa `calculo/cache.js`: sin `contactos`, `despachos` ni ediciones de RUT, teléfono, dirección o
-  correo, con `user_id` y versión de esquema (`ESQUEMA_COPIA`), de menos de 7 días. Una copia con otro `ESQUEMA_COPIA`
+- La arma y la revisa `calculo/cache.js`: sin `contactos`, `despachos` ni ediciones de `CAMPOS_PERSONALES` (RUT,
+  teléfono, dirección, correo, envío, agente y la foto vieja; la misma lista que `private.campos_sensibles()` de la
+  base, y `cache.test.js` las compara), con `user_id` y versión de esquema (`ESQUEMA_COPIA`), de menos de 7 días. Una copia con otro `ESQUEMA_COPIA`
   se descarta.
 - Sin `avisos` (`TABLAS_FUERA`).
 - `arranque.js` abre con ella (sin marcar nada de contactos: la ficha pide la fila de la persona al abrirse, haya copia

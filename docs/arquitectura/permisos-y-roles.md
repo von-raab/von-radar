@@ -127,7 +127,12 @@ Migración `permisos_minimos` (`20261118121443_permisos_minimos.sql`); pgTAP `19
    - Lo nuevo en public: GRANT explícito, RLS con una política por comando que combine `TO authenticated` con la regla
      de quién ve qué.
 2. `contactos`: el equipo lee y agrega (el alta, `guardarAltas`); `despachos`: solo un admin lee desde S104 (los
-   escribe el importador). Sin políticas de editar ni borrar: afectan 0 filas. Borrar una persona manual se lleva su
+   escribe el importador). Sin políticas de editar ni borrar: afectan 0 filas. **S112 (SEG-1):** el editor corrige
+   RUT, teléfono, correo y dirección solo con la RPC `guardar_contacto` (security definer en `private`, cualquier
+   miembro, solo esas cuatro columnas; la tarifa y `extra` no); `ediciones` rechaza los campos sensibles (check
+   `ediciones_sin_contacto` sobre `private.campo_sensible`, que lee `private.campos_sensibles()`; las dos con EXECUTE
+   para `authenticated` y `service_role`, porque el check corre con el rol de quien escribe). pgTAP
+   `44_ediciones_sin_contacto`. Borrar una persona manual se lleva su
    contacto en cascada y deja `despachos.persona_id` en null.
 3. `cuentas`: una política por comando (`cuentas: miembros agregan` une las de INSERT; no hay política "solo admin
    corrige el usuario"). **El único freno al cambio de usuario es el trigger `cuentas_normalizar`

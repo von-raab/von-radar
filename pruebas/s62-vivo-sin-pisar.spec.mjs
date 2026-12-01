@@ -7,7 +7,7 @@
 // final; la persona que se edita (sintetica_27) no la toca ningún otro test. El teléfono es un texto inventado.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, q, abrirComo, suscrita, tieneCampana } from './radar.mjs';
-import { escribirBase, leerBase, asignar } from './sesiones.mjs';
+import { escribirBase, leerBase, asignar, rpc } from './sesiones.mjs';
 
 const unico = () => `S62 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
@@ -26,6 +26,8 @@ const campanasDeLaCopia = page => page.evaluate(() => new Promise(ok => {
 
 test('en B, un cambio en vivo de otra persona no deshace el teléfono que uno acaba de guardar', async ({ browser }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_27');
+  // S112 (SEG-1): el teléfono va a contactos (guardar_contacto); al final se deja el que tenía (sintético, del seed)
+  const [{ telefono: antes } = { telefono: null }] = await leerBase(`contactos?select=telefono&persona_id=eq.${q(id)}`);
   const nombre = unico();
   const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
   expect(r.status).toBe(201);
@@ -51,15 +53,16 @@ test('en B, un cambio en vivo de otra persona no deshace el teléfono que uno ac
   await expect.poll(() => enRadar(page, () => avisosRecientes()), { timeout: 15000 })
     .toContain(`Alguien del equipo cambió la campaña «${nuevo}»`);
 
-  // El teléfono sigue siendo el nuevo: en memoria y en la ficha.
-  expect(await enRadar(page, i => (EDITS[i] || {}).telefono, id)).toBe(tel);
+  // El teléfono sigue siendo el nuevo: en memoria y en la ficha (y nunca como edición: va a contactos).
+  expect(await enRadar(page, i => (EDITS[i] || {}).telefono, id)).toBeUndefined();
   expect(await enRadar(page, i => PID.get(i).contacto.telefono, id)).toBe(tel);
   await enRadar(page, i => abrir(i), id);
   await expect(page.locator('#ficha')).toContainText(tel);
 
   await escribirBase(`campanas?id=eq.${q(cid)}`, { rol: 'admin', metodo: 'DELETE' });
-  // La edición vuelve a "lo que trae la base" (valor null) para no dejar el texto inventado como vigente.
-  await escribirBase('ediciones', { rol: 'equipo', cuerpo: { persona_id: id, campo: 'telefono', valor: null } });
+  // El teléfono vuelve al de antes para no dejar el texto inventado en contactos.
+  const r2 = await rpc('guardar_contacto', { p_persona_id: id, p_campos: { telefono: antes } }, { rol: 'equipo' });
+  expect(r2.status).toBe(200);
   expect(errores).toEqual([]);
   await contexto.close();
 });

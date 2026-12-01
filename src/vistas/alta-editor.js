@@ -7,8 +7,9 @@
 import { esc, pf, avisoNumero } from '../ui/formato.js';
 import { guardando } from '../ui/guardado.js';
 import { filasAlta, guardarAltas, guardarEdiciones, leerEdiciones, cambiarPersonalidad, guardarCuentas, subirFoto,
-  borrarFoto } from '../datos/trabajo.js';
-import { filasEdicion, correccionesDe, vigentesDe, cambiadosDesde, textoBorrarCorrecciones } from '../calculo/ediciones.js';
+  borrarFoto, guardarContacto } from '../datos/trabajo.js';
+import { filasEdicion, correccionesDe, vigentesDe, cambiadosDesde, textoBorrarCorrecciones, separarContacto }
+  from '../calculo/ediciones.js';
 import { imgFoto, montarFotos } from '../ui/fotos.js';
 import { FOTO_LADO, validarEntrada, validarSalida } from '../calculo/fotos.js';
 import { cabeceraModal } from '../ui/modal.js';
@@ -543,6 +544,19 @@ const volverEdicion = async (id, de, a) => {
   ponerEdicion(id, nuevo, r.valor);
   return true;
 };
+// S112 (SEG-1): Deshacer una corrección de contacto la vuelve a lo de antes en `contactos`, mandando cómo la dejó el
+// guardado: si alguien la cambió después, la base no la pisa ({conflicto}) y "No se pudo deshacer" dice por qué.
+const volverContacto = async (id, { antes, despues }) => {
+  const u = PID.get(id)?.u || '';
+  const r = await guardando(guardarContacto(id, antes, despues), 'los datos de contacto de ' + u, { id });
+  if (!r.ok) return false;
+  if (r.valor?.conflicto)
+    return { ok: false, motivo: `Los datos de contacto de @${u} se volvieron a editar después de este cambio.` };
+  ponerContactos([id]).forEach(aplicarEdit);
+  render();
+  if (fichaAbierta() === id) abrir(id, { repintar: true });
+  return true;
+};
 // La confirmación de "Borrar todo lo editado" en B: cuántas correcciones, cuáles y que se puede deshacer.
 const etiquetaCampo = k => ED_CAMPOS.find(c => c[0] === k)?.[1] || (k === 'foto' ? 'La foto de antes' : k);
 const confirmacionBorrado = (p, e) => {
@@ -726,26 +740,48 @@ export const abrirEditor = id => {
       if (fotoNueva) actual().foto = r.valor; else delete actual().foto;
       if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
     } else if (e.foto) nuevo.foto = e.foto;
+    // S112 (SEG-1): el RUT, el teléfono, el correo y la dirección se corrigen en `contactos` (guardar_contacto), nunca
+    // en el historial de ediciones; lo que ya es igual a lo de la base no se manda. Como las redes y la foto: si la
+    // base no los acepta, el editor sigue abierto y dice por qué.
+    const x = actual();
+    const { contacto, resto } = separarContacto(nuevo, estadoContacto(x) === 'listo' ? (x._orig || x).contacto || {} : null);
+    /** @type {{antes: Record<string, string | null>, despues: Record<string, string>} | null} */
+    let contactoGuardado = null;
+    if (Object.keys(contacto).length) {
+      $('edGuardar').disabled = true;
+      const r = await guardando(guardarContacto(id, contacto), 'los datos de contacto de ' + p.u, { id });
+      $('edGuardar').disabled = false;
+      if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudieron guardar los datos de contacto.</b> ${esc(r.error?.message || '')}`; return; }
+      contactoGuardado = { antes: r.valor.antes, despues: contacto };
+      ponerContactos([id]).forEach(aplicarEdit);
+    }
     const antes = EDITS[id];
     // 2026-11-17: la edición se deshace si este guardado tocó solo campos de la plantilla (la foto y las redes se
     // guardan aparte, en Storage y en `cuentas`, y no se deshacen)
     const tocoAparte = !!(fotoNueva || quitarFoto || (redes && (redes.cambios.length || redes.nuevas.length)));
     // Si no quedó ningún campo, no hay nada editado: se borra la edición (cada campo vuelve a lo de la
     // base) en vez de dejar a la persona contada como editada y con "Borrar todo lo editado".
-    if (Object.keys(nuevo).length) EDITS[id] = nuevo;
+    if (Object.keys(resto).length) EDITS[id] = resto;
     else delete EDITS[id];
     // Se ve al tiro y se guarda en la base: una fila por campo que cambió. Si la base no lo acepta,
     // vuelve lo de antes y el indicador de guardado dice por qué.
-    const filas = filasEdicion(id, antes, nuevo);
+    const filas = filasEdicion(id, antes, resto);
+    // Deshacer: primero el contacto (con lo que dejó este guardado como esperado), después la plantilla
+    const deshacer = async () => {
+      const c = contactoGuardado ? await volverContacto(id, contactoGuardado) : true;
+      if (c !== true) return c;
+      return filas.length ? volverEdicion(id, resto, antes || {}) : true;
+    };
+    const conDeshacer = !tocoAparte ? { que: `edición de @${p.u}`, deshacer } : {};
     if (filas.length) guardando(guardarEdiciones(filas), 'la edición de ' + p.u, { id }).then(r => {
       if (r.ok) { T.firmas[id] = { autor: r.valor[0]?.autor ?? YO.id ?? null, fecha: r.valor[0]?.creado || new Date().toISOString() };
-        avisar(textoAviso('guardar'), !tocoAparte
-          ? { que: `edición de @${p.u}`, deshacer: () => volverEdicion(id, nuevo, antes || {}) } : {});
+        avisar(textoAviso('guardar'), conDeshacer);
         return; }
-      if (EDITS[id] !== nuevo && !(EDITS[id] === undefined && !Object.keys(nuevo).length)) return;
+      if (EDITS[id] !== resto && !(EDITS[id] === undefined && !Object.keys(resto).length)) return;
       if (antes) EDITS[id] = antes; else delete EDITS[id];
       aplicarEdit(actual()); render();
     });
+    else if (contactoGuardado) avisar(textoAviso('guardar'), conDeshacer);
     aplicarEdit(actual());
     registrar('edicion', {persona_id: id});
     cerrarDuelo(); sfx('listo');
