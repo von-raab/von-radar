@@ -48,9 +48,9 @@ Las palabras de la casa que aparecen en el código, los commits y los docs:
   `captura`, apagada).
 - **Seed** y **fixture sintético**: datos inventados para probar (`supabase/seed.sql`,
   `importador/fixtures/sintetico.js`). Nunca datos reales.
-- **Deshacer**: el botón `#bDeshacer` y su historial (`ui/deshacer.js`). Lo que se acaba de cambiar (las acciones de
-  `ACCIONES_DESHACER`) se deshace desde el aviso o el botón; una acción en lote es una sola entrada
-  ([vivo-y-guardado.md](vivo-y-guardado.md)).
+- **Deshacer**: el botón `#bDeshacer` y su historial (`ui/deshacer.js`). Lo que se acaba de cambiar se deshace desde el
+  aviso o el botón si quien guardó le pasó con qué volver atrás; una acción en lote es una sola entrada. Lo que no se
+  deshace, y por qué: [vivo-y-guardado.md](vivo-y-guardado.md#lo-que-no-se-deshace).
 - **Copia local**: los datos guardados en el navegador para abrir al tiro; la carga real llega detrás (S45,
   [datos-y-carga.md](datos-y-carga.md)).
 - **Vistas que cargan aparte**: las pantallas que no vienen al entrar y se piden la primera vez que se abren (S46,

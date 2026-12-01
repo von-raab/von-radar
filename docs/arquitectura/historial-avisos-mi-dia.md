@@ -93,7 +93,7 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   - Refresca en silencio si pasaron 30 s; cierra los canales de los bloques que ya no están (`soltarHistorial` al cerrar
     la ficha).
   - Escribir (`Ctrl/⌘ Enter`), editar en el lugar y borrar pasan por `guardando(…, 'la nota', {id: 'nota:<tipo>:<id>'})`
-    y avisan con Deshacer (`escribir-nota`, `editar-nota`, `borrar-nota` en `ACCIONES_DESHACER`).
+    y avisan con Deshacer (`escribir-nota`, `editar-nota`, `borrar-nota`).
   - Una nota de otra persona llega sola y, si estás escribiendo, `.hist-llego` (role=status) avisa sin mover el foco.
   - La @ abre un listbox (`teclaCombobox` de `ui/combobox.js`; el textarea lleva `aria-autocomplete`, `aria-controls` y
     `aria-activedescendant`).

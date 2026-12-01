@@ -81,10 +81,26 @@ vivo en B (S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "
 - Lo puro en `calculo/deshacer.js`: `crearHistorial`, `crearDeshacedor`, `TOPE_DESHACER`, `estadoBotonDeshacer`,
   `esAtajoDeshacer`, `queDeAviso`, `resultadoDeshacer` (acepta `{ok: true, nota}` y el aviso suma la nota: "1 lo cambió
   otra persona después…"), `textoDeshecho`, `textoNoDeshecho`, `motivoDeError`.
-- `calculo/avisos.js`: los textos de los avisos (`textoAviso(accion, detalle)`) y `ACCIONES_DESHACER`, las acciones que
-  admiten Deshacer.
+- `calculo/avisos.js`: los textos de los avisos (`textoAviso(accion, detalle)`). Qué se deshace no está en una lista:
+  lo decide quien guarda, que pasa `deshacer` al aviso solo si tiene con qué volver atrás (COD-1, S114).
 - `calculo/ediciones.js`: `filasEdicion`, `correccionesDe`, `vigentesDe`, `cambiadosDesde`, `textoBorrarCorrecciones`
   (revisar y deshacer correcciones de una ficha).
+
+### Lo que no se deshace
+
+Su aviso no trae "Deshacer", a propósito:
+
+- **Crear o editar una campaña:** editar mezcla el brief en `extra` y una llave nueva no se quita con el mismo guardado.
+- **"Agregar a campaña…" de a uno:** sacar las filas borraría el estado, el formulario o las piezas que se les pongan
+  después. El de lote (S83) sí: quita solo las filas que acaba de crear, que aún no tienen nada.
+- **Importar** (cifras o datos): muchas filas sin versión.
+- **La foto y las redes de un creador:** viven en Storage y en `cuentas`.
+- **Revocar un enlace:** no tiene vuelta atrás en la base.
+- **Desmarcar una tarea hecha** (`desmarcar-tarea`): volver a marcarla la firmaría quien deshace, a esa hora (la base
+  pone `hecho_por` y `hecho_at` al marcar y el cliente no puede escribirlos).
+
+Lo que sí se deshace y toca algo que otra persona pudo cambiar después (la versión de la propuesta o de la campaña, el
+historial de ediciones, la marca de hecho) lo revisa antes y, si cambió, no se deshace y lo dice.
 
 ## Cambios en vivo (S47)
 

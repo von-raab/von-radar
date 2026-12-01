@@ -1,6 +1,6 @@
 // Los avisos breves (S44): abajo a la izquierda, confirman lo que se acaba de hacer ("Guardado",
 // "Agregado a la campaña", "Filtro guardado", "Estado cambiado") y se van solos a los 5 s; con el mouse o el foco
-// encima se quedan. Donde la acción se revierte limpio (calculo/avisos.js: admiteDeshacer), traen "Deshacer", que
+// encima se quedan. Donde la acción se revierte limpio (lo decide quien avisa), traen "Deshacer", que
 // llama a lo que pase quien avisa (la misma función de guardado, con lo de antes). La caja es role="status": el
 // lector de pantalla lee cada aviso nuevo sin mover el foco.
 // S47 usa la misma caja para lo que cambió otra persona (clave 'vivo': uno a la vez, 8 s), y para "Hay cambios
