@@ -121,9 +121,10 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
 ### Lo puro (`calculo/midia.js`)
 
 - `itemsMiDia` → `{vencido, hoy, proximos, esperando, recordatorios}`, cada ítem
-  `{tipo, id, titulo, donde, fecha, dias, accion, …}`; `contarVencidos`, `resumenMiDia`, `cuandoItem`, `diaDeChile`,
+  `{tipo, id, titulo, donde, fecha, dias, accion, …}`; `contarVencidos`, `resumenMiDia`, `cuandoItem`,
   `cfgMiDia`, `DIAS_MIDIA_DEF`, `queProximoPaso`.
-- "Hoy" es la fecha de Chile (`hoyISO`, S108 C6), la misma de los recordatorios (`partesChile`): un aparato con la hora
+- "Hoy" es la fecha de Chile (`hoyISO`, S108 C6), la misma de los recordatorios (`partesChile` y `diaDeChile` de
+  `calculo/fechas.js`, S116): un aparato con la hora
   de otro país no mezcla dos "hoy".
 - Reglas:
   - campaña mía = `created_by` o responsable (S81); propuesta mía = `owner` o responsable;
@@ -164,9 +165,9 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   - Tope de 200 sin hacer (`private.tope_recordatorios`, `VR012`).
   - pgTAP `26_recordatorios.test.sql`.
 - `calculo/recordatorios.js`: `opcionesRecordar`, `opcionesPosponer`, `posponer`, `estadoRecordatorio`,
-  `contarPospuestos`, `cuandoRecordatorio`, `diaCorto`, `instanteChile`/`partesChile` con `Intl` en `America/Santiago`
-  (tests en los cambios de hora de abril y septiembre), `recordatoriosDe`, `fichaDe`, `queRecordatorio`. La tecla H está
-  en el registro de atajos (S90).
+  `contarPospuestos`, `cuandoRecordatorio`, `diaCorto` (la hora de Chile, con `instanteChile`/`partesChile` de
+  `calculo/fechas.js`, probados en los cambios de hora de abril y septiembre), `recordatoriosDe`, `fichaDe`,
+  `queRecordatorio`. La tecla H está en el registro de atajos (S90).
 - Carga: `recordatorios` (opcional; los sin hacer y los hechos de los últimos 7 días, `RECORDATORIOS_HECHOS_MS`) →
   `T.recordatorios`; va a la copia local.
 - `datos/recordatorios.js`: crear, posponer, marcar y borrar, con `anotarFilas`/`quitarFilas`.

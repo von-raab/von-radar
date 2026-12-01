@@ -8,8 +8,9 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 | Qué | Dónde | Sin Docker |
 |---|---|---|
 | Unitarios: `npx vitest run` (`src/`, `scripts/`, `importador/`, `supabase/functions/`) | local y CI | sí |
+| Los unitarios que levantan Postgres: `BASE_LOCAL=1 npx vitest run` ("Vitest: dos proyectos", abajo) | local | sí |
 | `npm run lint`, `npm run typecheck` (`calculo/` y la capa de datos contra la forma de la base) | local y CI | sí |
-| `node scripts/tipos-de-la-base.mjs --revisar`: `datos/tipos-de-la-base.js` al día con las migraciones | local | sí |
+| `node scripts/tipos-de-la-base.mjs --revisar`: los tipos al día (en la CI, con `--url`) | local y CI | sí |
 | Los dos builds, `node scripts/puente-libres.mjs`, `node scripts/chequeo-datos.js` | local y CI | sí |
 | La base: `bash scripts/base-local.sh todo` | local | sí |
 | La base con el Supabase de verdad (`supabase.yml`) | CI | no |
@@ -17,6 +18,19 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 | Las pantallas entre dos versiones: `npm run revision-visual -- <antes>` ("Revisión visual", abajo) | local | sí |
 
 `npm run test:unit` es lo mismo que `npx vitest run`.
+
+## Vitest: dos proyectos (S116, COD-2)
+
+- `npx vitest run` pasa con el `testTimeout` por defecto (5 s); ya no se corre con `--testTimeout=120000`.
+- `vite.config.js` arma dos proyectos: **`unidad`** (todo, con el tope por defecto) y **`shell`**
+  (`PRUEBAS_DE_SHELL`: los tests de `scripts/` que corren bash, git o Postgres, con 30 s por test). Un test nuevo de
+  `scripts/` que importa `node:child_process` va a esa lista (`scripts/proyectos-vitest.test.js` lo revisa). Uno solo:
+  `npx vitest run --project shell`.
+- **Los que levantan Postgres** (el `todo` de `scripts/base-local.test.js` y el "al día" de
+  `scripts/tipos-de-la-base.test.js`) corren solo con **`BASE_LOCAL=1`**; sin eso se saltan. Si se piden y falta el
+  Postgres 17 con pgTAP de Homebrew, fallan diciéndolo. **Todo:** `BASE_LOCAL=1 npx vitest run`.
+- Sin esperas de verdad: `src/vistas/vivo.test.js` usa `vi.useFakeTimers` y `importador/cargar.test.js` importa el
+  fixture sintético una vez y cada test parte de una copia (`crearBaseMemoria({desde: base.foto()})`).
 
 ## La base, en local
 
@@ -35,7 +49,12 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 ## Unitarios que revisan todo `src/`
 
 - Viven en `src/revisiones/` (no prueban un módulo): `humo`, `textos`, `controles`, `accesibilidad`, `cabecera`,
-  `almacenamiento`, `claves-subidas`, `un-solo-diseno`, `repetido` y `vistas-partidas` (`.test.js`).
+  `almacenamiento`, `claves-subidas`, `un-solo-diseno`, `repetido`, `vistas-partidas`, `una-sola-hora-de-chile`,
+  `una-sola-fuente`, `acciones-teclado`, `escape-y-formato`, `permisos-en-uso`, `proyeccion-y-referencia`,
+  `acceso-api` y `tests-de-comportamiento` (`.test.js`).
+- **Fuera de `src/revisiones/`, un test prueba comportamiento** (COD-10, S116): no lee un `.js` por su ruta para
+  comparar su texto (se rompe al mover un archivo y no prueba lo que hace). Una regla del código que sí se revisa
+  leyendo texto va aquí; `tests-de-comportamiento.test.js` lo vigila. Leer HTML, CSS o SQL afuera sí se puede.
 - `vistas-partidas.test.js`: el archivo de entrada de cada vista partida en carpeta (`creadores`, `campanas`, `mas`…)
   sigue exportando lo de antes, y sus partes no lo importan, no tienen ciclos entre ellas ni pasan de 400 líneas; y
   todas tienen la misma cabecera (la entrada lista sus partes, cada parte nombra su entrada). Lee el código, no lo

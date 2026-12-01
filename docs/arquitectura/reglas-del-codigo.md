@@ -22,13 +22,30 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
     `ui/escape.js`);
   - `urlSegura`: todo `href` armado con datos va como `esc(urlSegura(link))`; solo deja pasar http, https y mailto;
   - `nf` / `kf` / `pf` / `clp` (formato número / miles / % / pesos), `sinAc` (quitar acentos),
-    `hoyISO` (la fecha de Chile);
+    `hoyISO` (la fecha de Chile, de `ui/fechas.js`; en `calculo/`, `hoyChile` y lo demás de `calculo/fechas.js`: ver
+    "Fechas de Chile");
   - `fechaTxt` / `fechaHora` / `listaY` (`ui/formato.js`; no las copies en la vista);
   - `sfx` (sonido, en `ui/sonido.js`), `tramoDe`, `TIER`, `TRAMO_LBL`, `recalcER`;
   - `copiarBtn` (botones de "Copiar") y `cabeceraModal` (la cabecera `.nfotop` con su ✕).
 - **Un ER de persona o cuenta nuevo en pantalla va con `erHtml`, y en lo que se copia o imprime con `erCopia`**
   ([estilos-y-ui.md](estilos-y-ui.md)).
 - **Un campo nuevo de monto o cantidad lleva `data-num` y se lee con `leerCampoNum`.**
+
+## Fechas de Chile (S116, PT-1)
+
+- **La fecha y la hora de Chile se calculan solo en `src/calculo/fechas.js`:** `hoyChile(ahora?)`, `diaDeChile(iso)`
+  (la fecha de Chile de un instante), `sumarDias(iso, n)`, `partesChile(t)` (`{fecha, h, mi, dia}`),
+  `instanteChile(fecha, h, mi)` y `ZONA_CHILE`. En la UI, `ui/fechas.js` es su fachada con "ahora" puesto (`hoyISO`,
+  `isoMas`, `diaMas`). Había 7 copias de "sumar días" con 4 nombres y cada arreglo de fechas dejaba otras mal.
+- Los cambios de hora: en abril una hora que pasa dos veces es la primera (UTC−3); en septiembre una que no existe
+  (00:00–00:59 del domingo) se corre hacia adelante, así `instanteChile(fecha, 0)` es siempre el comienzo de ese día.
+- `src/revisiones/una-sola-hora-de-chile.test.js` falla si aparece `'America/Santiago'`, un `sumarDias`/`desfase`/…
+  propio o una suma de días a mano fuera de `fechas.js`. Un formateador de texto con la zona de Chile va en su lista
+  `FORMATEADORES_DE_TEXTO`, con su porqué (hoy ninguno: la hora "14:30" sale de `partesChile`).
+- Las Edge Functions (Deno) no importan `src/`: la captura tiene su propio `sumarDias` y su formateador en
+  `supabase/functions/captura/` (`perfiles.js`, `topes.js`, `mapeo.js`).
+- `calculo/enlaces.js` (`venceTexto`, "Vence hoy / mañana") cuenta los días en la hora del aparato a propósito: es el
+  texto para quien mira el enlace.
 
 ## `localStorage` y `sessionStorage`
 
@@ -89,9 +106,10 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
   aplica `supabase/migrations/` en una base local propia (la de `scripts/base-local.sh`, nunca producción) y escribe
   cada tabla (`Row`, `Insert`, `Update`, claves foráneas) y cada función que puede llamar `authenticated`. No se edita
   a mano: después de una migración que toca tablas o RPC, se corre el script y el archivo va en el mismo commit
-  (`--revisar` solo dice si está al día; `scripts/tipos-de-la-base.test.js` lo compara cuando hay Postgres). **La CI
-  no lo revisa** (no tiene el Postgres 17 con pgTAP que pide `base-local.sh`): correrlo con cada migración es
-  obligatorio.
+  (`--revisar` solo dice si está al día y qué líneas cambian; `scripts/tipos-de-la-base.test.js` lo compara con
+  `BASE_LOCAL=1`). **La CI lo revisa** (S116, PT-2): el job `ci` de `ci.yml` corre `--revisar --url <DB_URL>` contra el
+  Postgres de `supabase start` (con `--url` el script lee el catálogo de una base ya levantada, con psql, en vez de
+  levantar la de Homebrew). Igual hay que correrlo con cada migración y subir el archivo en el mismo commit.
 - `datos/cliente.js` tipa `supabase` como `ClienteBase` (`SupabaseClient<Base>`, sin null: sin configuración la app no
   se monta). Con eso tsc avisa si una tabla, una columna de un filtro (`eq`, `in`, `order`…), un insert o un update, o
   el nombre o un argumento de una RPC no existen.

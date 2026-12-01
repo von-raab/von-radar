@@ -186,7 +186,8 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 ### La página `src/publico/formulario.js`
 
 - `/p/form/<token>`, estilos en `estilos/formulario-publico.css` (cargan con la página).
-- Lo puro en `calculo/formulario.js`: `validarCampo`, `validarEnvio`, `venceFormulario`, `respuestaFormulario`,
+- Lo puro en `calculo/formulario.js`: `validarCampo`, `validarEnvio`, `venceFormulario` (la medianoche de Chile del día
+  de fin, con `instanteChile`, también la noche en que vuelve la hora: BUG-11, S116), `respuestaFormulario`,
   `periodoTexto`; `validarCampo(c, v, {region})`/`validarEnvio(entrada, {variantes, aprobacion})`, `telefonoCL`,
   `numeroCalle`.
 - `pantallaHTML`, `opcionesComuna`, `marcasDelServidor`; región `select` → comuna con `combobox(…, {completar: true,
@@ -195,8 +196,10 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - **La calle (S105, P1):** `separarNumero(calle, {aMano})` en el `input` que trae el autocompletar (el de Chrome llena
   Calle desde otro campo sin enfocarla) y al salir de la calle, solo si Número está vacío. Lo que se
   escribió a mano no se parte nunca ("Pasaje 7", "Calle 2", "Ruta 68" son calles): `origenEscritura(inputType,
-  huboTecla)` (`calculo/formulario.js`) dice si lo último que entró vino del autocompletar (`insertReplacementText`, o
-  un `input` sin tipo y sin `keydown` antes) o a mano (teclas, teclado del celular, dictado, pegar). A mano y terminando
+  huboTecla, escribioAntes)` (`calculo/formulario.js`) dice si lo último que entró vino del autocompletar
+  (`insertReplacementText`, o un `input` sin tipo y sin `keydown` antes) o a mano (teclas, teclado del celular, dictado,
+  pegar). Si algo ya entró a mano en Calle (`escritaCalle`), un reemplazo es el corrector del navegador ("Psaje 7" →
+  "Pasaje 7") y cuenta como a mano (BUG-7, S116). A mano y terminando
   en número, bajo Calle aparece `#fc_calle_sug` "¿El 1520 es el número?" con "Pasarlo a Número"
   (`data-accion="fc-pasar-numero"`, lo mueve y deja el foco en Número); se va al escribir en Calle o en Número. Lo que
   dejó el autocompletar se sigue separando solo.

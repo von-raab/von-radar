@@ -92,12 +92,14 @@ instalan nada: si falta algo, lo dicen.
 npm run lint && npm run typecheck && npx vitest run && npm run build && npm run build:test \
   && node scripts/puente-libres.mjs && node scripts/chequeo-datos.js
 bash scripts/base-local.sh todo && node scripts/tipos-de-la-base.mjs --revisar   # además, si tocaste supabase/
+BASE_LOCAL=1 npx vitest run         # además, si tocaste supabase/ o scripts/base-local.sh (los tests con Postgres)
 npm test                            # además, si hay Docker
 ```
 
-Y la consola del navegador sin errores al recorrer las vistas. La CI corre lo mismo, **salvo los tipos de la base**:
-necesitan el Postgres 17 con pgTAP de Homebrew, que la CI no tiene, así que con cada migración es obligatorio correr
-`node scripts/tipos-de-la-base.mjs` y subir `src/datos/tipos-de-la-base.js` en el mismo commit.
+Y la consola del navegador sin errores al recorrer las vistas. La CI corre lo mismo, **también los tipos de la base**
+(desde S116): `ci.yml` corre `tipos-de-la-base.mjs --revisar --url` contra el Postgres de `supabase start` y falla si
+`src/datos/tipos-de-la-base.js` no está al día. Con cada migración, `node scripts/tipos-de-la-base.mjs` y el archivo en
+el mismo commit. `npx vitest run` pasa con el tope por defecto (5 s por test; bash, git y Postgres, 30 s).
 
 ### Un arreglo suelto y un slice
 
@@ -186,7 +188,7 @@ Node 24 (`.nvmrc`) y `npm ci`. Con Node 25 también corre (`npm ci` avisa `EBADE
 | `npm run lint` | ESLint: 0 errores (hoy, 0 errores y 0 avisos) |
 | `npm run typecheck` | `tsc` en `calculo/` (sin DOM), `datos/`, `sesion/` y parte de `app/` (`jsconfig`): 0 errores |
 | `node scripts/tipos-de-la-base.mjs` | Tras una migración que toca tablas o RPC: rehace `datos/tipos-de-la-base.js` |
-| `npx vitest run` | Tests unitarios (`src/`, `scripts/`, `importador/`, `supabase/functions/`) |
+| `npx vitest run` | Unitarios (`src/`, `scripts/`, `importador/`, `supabase/functions/`); Postgres: `BASE_LOCAL=1` |
 | `node scripts/chequeo-datos.js` | Falla si se versiona un xlsx, un `datos.json`, un RUT o un correo real |
 | `node scripts/puente-libres.mjs` | Tras `npm run build:test`: cada nombre que usan los E2E existe en el puente |
 | `bash scripts/base-local.sh todo` | La base sin Docker: Postgres 17 + pgTAP de Homebrew, migraciones, seed y pgTAP |
@@ -217,7 +219,10 @@ La versión larga, con su porqué: `docs/arquitectura/reglas-del-codigo.md`.
   lo cierra la RLS.
 - **Tipos de la base:** el cliente es `SupabaseClient<Base>` y tsc revisa tablas, columnas y RPC de `src/datos/`. Un
   select va con sus columnas en un texto fijo y por `pedir`; tras una migración, `node scripts/tipos-de-la-base.mjs`
-  (obligatorio: la CI no lo revisa).
+  (la CI lo revisa y falla si el archivo quedó viejo).
+- **Fechas de Chile, solo en `calculo/fechas.js`:** `hoyChile`, `diaDeChile`, `sumarDias`, `partesChile` e
+  `instanteChile` (la UI, `hoyISO`/`isoMas`/`diaMas` de `ui/fechas.js`). `src/revisiones/una-sola-hora-de-chile.test.js`
+  falla si aparece otra copia.
 - **La base:** migraciones con `npx supabase migration new <nombre> < /dev/null`, con RLS y pgTAP, sin `select *`
   hacia afuera. Una función nueva lleva su `grant execute … to …` escrito; una tabla nueva usa identity, no `serial`.
 

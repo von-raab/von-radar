@@ -42,7 +42,8 @@ glosario, Auditoría, Despacho, exportar e importar datos). Todas cargan aparte 
 - `calculo/eficiencia.js`: `semanasDe`, `usoPorPersona`, `resumirCargas`, `fmtDuracion`, `METRICAS`.
 - `datos/eficiencia.js`: `leerActividadEquipo`, `leerCampanasCreadas`, `leerPropuestasCreadas`, `leerImportaciones` (la
   bitácora del importador, [importador.md](importador.md)).
-- `calculo/actividad.js` (S20): `resumirActividad`, `rangoPeriodo`, `PERIODOS` (Auditoría).
+- `calculo/actividad.js` (S20): `resumirActividad`, `rangoPeriodo`, `PERIODOS` (Auditoría). `rangoPeriodo` cuenta "hoy",
+  7, 30 y 90 días desde la medianoche de Chile, no la del aparato (BUG-12, S116).
 
 ## Fórmulas editables
 

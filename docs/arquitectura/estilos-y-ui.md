@@ -145,8 +145,9 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
     ("3,000,000"); con uno solo ("150,000") da NaN y el aviso "¿Son miles? Escríbelos con punto: 150.000.".
 - `campos-num.js`: cada `input[data-num]` dice su tipo; `prepararCamposNum` lo deja de texto con teclado numérico,
   `leerCampoNum` lo lee y `revisarCampoNum` pone `.numaviso` debajo si no es un número; `montarCamposNum` en `main.js`.
-- `fechas.js`: `hoyISO`, `diaMas`, `isoMas`. "Hoy" es la fecha de America/Santiago (`Intl.DateTimeFormat`), no la del
-  aparato: un computador con la hora de otro país ve el mismo día que el equipo (S108, C6). Se guarda `AAAA-MM-DD`.
+- `fechas.js`: `hoyISO`, `diaMas`, `isoMas`, la fachada de `calculo/fechas.js` (S116). "Hoy" es la fecha de Chile, no
+  la del aparato: un computador con la hora de otro país ve el mismo día que el equipo (S108, C6). Se guarda
+  `AAAA-MM-DD`.
 
 ### DOM y clics
 
@@ -159,7 +160,7 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
     nodos ni recalcula estilos), y `olvidarHTML(el)`, que llama quien cambia esos nodos a mano, como `elegir` y el lote
     de Creadores.
 - `acciones.js`: el despachador de clics por `data-accion`. Toda etiqueta con `data-accion` se alcanza con el teclado
-  (S107, `src/vistas/acciones-teclado.test.js` lee las plantillas de `src/` e `index.html`): es un control nativo,
+  (S107, `src/revisiones/acciones-teclado.test.js` lee las plantillas de `src/` e `index.html`): es un control nativo,
   lleva `role` + `tabindex` (Enter y espacio la activan) o lleva adentro un botón con la misma acción, como la fila de
   "Vista lista" de Creadores con su botón del @usuario.
 - `navegacion.js`: el `irA` de las vistas.

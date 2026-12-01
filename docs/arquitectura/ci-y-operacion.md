@@ -7,7 +7,11 @@ estado de hoy (Actions en pausa) en `docs/ESTADO.md`.
 ## Los workflows
 
 - `ci.yml` (cada PR, push a `main` y `workflow_dispatch`): los jobs `ci` (lint, typecheck, unitarios, builds, puente,
-  E2E) y `chequeos` (datos personales y detector de claves).
+  tipos de la base, E2E) y `chequeos` (datos personales y detector de claves). **Tipos de la base** (S116, PT-2): tras
+  "Levantar Supabase local", `node scripts/tipos-de-la-base.mjs --revisar --url <DB_URL de supabase status>` lee el
+  catálogo de ese Postgres con el psql del runner y falla si `src/datos/tipos-de-la-base.js` no está al día (dice qué
+  líneas cambian; la URL no se imprime). Lo que solo trae Supabase en `public` se filtra en el script
+  (`LO_DE_SUPABASE`).
 - `supabase.yml` (cambios de la base): un solo job, `Migraciones, seed y RLS`.
 - `merge-automatico.yml` (al terminar los checks): mergea los PR con `automerge`.
 - `supabase-sin-pausas.yml` (lunes y jueves): que el proyecto de Supabase no se pause.
