@@ -659,9 +659,10 @@
 }
 /* El diálogo de "Atajos y ayuda" (dialog#ayuda). Solo el dialog: el brief de Crear campaña (#briefB) y la barra de
    "Crear campaña" en Creadores (.armarbar) tienen textos con la clase .ayuda que con esta regla quedaban fijos,
-   flotando sobre la pantalla (2026-11-18). */
+   flotando sobre la pantalla (2026-11-18). Su alto máximo descuenta lo que baja (12vh): desde S90 la hoja de atajos
+   es más alta que la pantalla y, con 100dvh - 24px, el final (el manual y el tutorial) quedaba bajo el borde. */
 :root[data-diseno="b"] dialog.ayuda{position:fixed;inset:12vh 0 auto;margin:0 auto;width:min(520px,calc(100% - 32px));
-  max-width:none;max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  max-width:none;max-height:calc(100dvh - 12vh - 12px);padding:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);
   background:var(--b-surface);color:var(--b-text);box-shadow:var(--b-flota);overflow:auto} /* taste-skill-ignore: flota */
 :root[data-diseno="b"] dialog.ayuda::backdrop{background:rgba(20,20,19,.32)}
 :root[data-diseno="b"] .ay-caja{padding:18px 20px 20px}
