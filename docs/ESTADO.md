@@ -24,6 +24,7 @@ mergea. Las ramas están apiladas: `main` → `integracion-v4` → `mejoras` →
 
 La v4 además despliega `admin-usuarios` y el correo de Auth; la v5, `captura` (apagada) y otra vez `admin-usuarios`.
 La v5.1 (S103–S109, [PRD](PRD-v5-1-arreglos.md) §12) va entera en `v5`. La cuenta al día: "Datos fijos" de cada salida.
+La v5.2 ([PRD](PRD-v5-2.md), la auditoría del 2026-12-01): S110–S113 van en `v5`; S114–S117, en `orden-archivos`.
 
 ## Mañana (1 de diciembre): paso a paso
 
@@ -38,8 +39,8 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
    mano con merge commit, prueba de humo): [v4](salida-v4.md) (27 → 38 migraciones), [mejoras](salida-mejoras.md)
    (→ 41) y [v5](salida-v5.md) (→ 64). El paso 1 de mejoras y de v5 trae lo que haya entrado a `main` desde la rama
    anterior. Los "Documentos al día" de los tres cierres se anotan y van juntos en un PR de docs al final (paso 7).
-   **[Dueño] SB-06 antes de la v5** (abajo).
-4. **`orden-archivos` → `main`** (archivos partidos y typecheck más amplio; sin base ni funciones), desde el repo:
+   **Antes de la v5:** S110–S113 de la [v5.2](PRD-v5-2.md) en `v5` (SB-06 y lo urgente de la auditoría).
+4. **`orden-archivos` → `main`** (archivos partidos, typecheck y S114–S117; sin base ni funciones), desde el repo:
    `gh pr create --base main --head orden-archivos`, `gh pr checks <n> --watch` en verde y `gh pr merge <n> --merge`.
    Vercel publica solo: entrar, Home, Creadores, una ficha y una campaña, sin errores en la consola.
 5. **Dependabot**, de a uno, con `@dependabot rebase`, la CI en verde y `gh pr merge <n> --merge`: #108 (Playwright,
@@ -72,9 +73,8 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
 ## Decisiones pendientes del dueño
 
 1. **Respaldo de producción** (SB-02): paso 1 de arriba. Ninguna salida toca la base sin uno.
-2. **Consentimiento del formulario (SB-06, urgente):** la Ley 21.719 rige desde el 2026-12-01. Dejar de copiar a
-   `contactos` (A) o cambiar el texto (B), y en cuántos días se borran las respuestas ([PRD v5.1](PRD-v5-1-arreglos.md)
-   §6). Conviene antes de la salida de la v5; después es un slice chico (S110).
+2. **Consentimiento del formulario (SB-06): decidido el 2026-12-01.** Opción A (el formulario no copia a `contactos`)
+   y las respuestas no se borran nunca. Lo hace S110 ([PRD v5.2](PRD-v5-2.md)), antes de la salida de la v5.
 3. **La pausa de Supabase (SB-03):** plan Pro o un ping externo. Mientras tanto, entrar al Radar una vez por semana.
 4. **`contactos` legible por la API para todo el equipo (SB-07):** ¿se deja así? Cerrarlo cambia el producto.
 5. **Borrar ramas** (pasos 6 y 7), **encender Apify** (topes: US$20 al mes, US$6 por campaña, US$2 por corrida), **el
@@ -86,4 +86,4 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
   [runbook.md](runbook.md); workflows y Auth: [operacion.md](operacion.md). **Vercel:** [despliegue.md](despliegue.md).
 - **Base e importador:** [supabase.md](supabase.md). **Código:** [CLAUDE.md](../CLAUDE.md), [arquitectura/](arquitectura/README.md)
   y lo pendiente, [auditoría del 2026-12-01](auditoria-2026-12-01.md). **Planes:** [v4](PRD-v4-entrega.md),
-  [v5](PRD-v5-trabajo-diario.md), [v5.1](PRD-v5-1-arreglos.md). **Historia:** [historia/](historia/README.md) (no hace falta).
+  [v5](PRD-v5-trabajo-diario.md), [v5.1](PRD-v5-1-arreglos.md), [v5.2](PRD-v5-2.md). **Historia:** [historia/](historia/README.md).

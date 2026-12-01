@@ -7,6 +7,9 @@ todavía.** No hay nada crítico, y la reorganización del 2026-11-30 (vistas y 
 
 Esfuerzo: S (horas), M (un día), L (varios días). Los ids sirven para nombrar el arreglo en commits y slices.
 
+**El plan para arreglarlo:** [PRD v5.2](PRD-v5-2.md) (S110–S117), con la revisión posterior PT-1..PT-4 (al final de
+este documento) y las decisiones del dueño del 2026-12-01.
+
 ## Orden recomendado
 
 1. **En el panel de Supabase, sin código:** SEG-2 (borrar el comodín de Redirect URLs) y SEG-3 (encender el CAPTCHA de
@@ -119,3 +122,14 @@ las 87 políticas envuelven sus funciones en `(select …)`; consultas de la car
 
 Bien: lint, typecheck y 4.715 tests en verde; casi sin código repetido; todas las dependencias y scripts en uso; sin
 clases CSS huérfanas; `calculo/` puro.
+
+## Revisión posterior (PT)
+
+Una revisión más, después de las cinco, buscó lo repetido y lo que la CI no revisa. Mismo formato.
+
+| Id | Valor | Qué | Dónde | Arreglo | Esf. |
+|---|---|---|---|---|---|
+| PT-1 | alto | La fecha y la hora de Chile se calculan en 9 archivos: 7 copias de "sumar días" con 4 nombres, 3 formateadores `FECHA_CHILE`/día y 2 desfases con signo opuesto. Es la causa de BUG-11 y BUG-12: cada arreglo de fechas toca un lugar y deja los otros. | `src/ui/fechas.js`, `src/calculo/{midia,formulario,recordatorios,plan,seguimiento,clientes,cruce,captura}.js` | Un solo `src/calculo/fechas.js` (`hoyChile`, `sumarDias`, `partesChile`, `instanteChile`) y borrar las copias; las Edge Functions mantienen la suya en `_compartido/`. | M |
+| PT-2 | medio | La CI no revisa que `src/datos/tipos-de-la-base.js` esté al día: el test se salta sin el Postgres de Homebrew, así que una migración sin los tipos rehechos pasa. | `scripts/tipos-de-la-base.mjs`, `.github/workflows/ci.yml` | `--url` en el script y `ci.yml` lo corre con `--revisar` contra el Postgres de `supabase start`. | S |
+| PT-3 | — | La captura con Apify (apagada) son ~5.400 líneas. | `supabase/functions/captura/`, `src/calculo/captura.js`, vistas y base | **Decisión del dueño (2026-12-01): se queda.** No se toca. | — |
+| PT-4 | — | "Importar mis datos" del menú Más (el rescate de la versión sin login) son ~460 líneas. | `src/vistas/mas/migracion.js` y lo que usa de `datos/` (en `v5`, dentro de `mas.js`) | **Decisión del dueño (2026-12-01): se queda por ahora.** No se toca. | — |
