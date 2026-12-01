@@ -1,7 +1,7 @@
 // ui/dom.js: ponerHTML no reemplaza los nodos si el HTML es el mismo de la última vez (2026-11-17). Elementos de
 // mentira: solo importa qué se asigna a innerHTML.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { ponerHTML, olvidarHTML, mensajeEn, verClave } from './dom.js';
+import { ponerHTML, olvidarHTML, mensajeEn, verClave, focoAlCerrar } from './dom.js';
 
 const elemento = () => {
   const el = { asignaciones: 0, _html: '' };
@@ -73,5 +73,19 @@ describe('verClave', () => {
     expect(campo.a.type).toBe('password');
     expect(btn.a['aria-pressed']).toBe('false');
     expect(btn.textContent).toBe('Mostrar');
+  });
+});
+
+describe('focoAlCerrar', () => {
+  const body = { isConnected: true }, boton = { isConnected: true }, campana = { isConnected: true };
+  it('vuelve a quien abrió el diálogo si sigue en la página', () => {
+    expect(focoAlCerrar(boton, campana, body)).toBe(boton);
+  });
+  it('si se abrió con un atajo desde la página (el foco estaba en el body), va al respaldo', () => {
+    expect(focoAlCerrar(body, campana, body)).toBe(campana);
+  });
+  it('si quien lo abrió ya no está, o no hay nadie, también va al respaldo', () => {
+    expect(focoAlCerrar({ isConnected: false }, campana, body)).toBe(campana);
+    expect(focoAlCerrar(null, campana, body)).toBe(campana);
   });
 });

@@ -15,6 +15,7 @@ import { acciones } from '../ui/acciones.js';
 import { conAtajo, registrarAtajos } from '../ui/atajos.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
+import { focoAlCerrar } from '../ui/dom.js';
 import { T, PID, YO, todasCampanas } from '../app/estado.js';
 import { textoAviso as fraseAccion } from '../calculo/avisos.js';
 import { textoAviso, destinoDe, porDia, contarNoLeidos, cuentaCampana, rotuloCampana, normalizarAviso, aplicarAviso,
@@ -202,6 +203,7 @@ const leerPanel = async (mas = false) => {
 };
 
 /** @type {Element | null} */ let volver = null;
+/** Si al cerrar el foco vuelve (no, cuando se va a un destino). */ let devolverFoco = true;
 /** Ubica el panel junto a la campana (en el celular, de lado a lado). */
 const ubicarPanel = () => {
   const dlg = dialogo(), b = campana();
@@ -218,6 +220,7 @@ export const abrirBandeja = () => {
   const dlg = dialogo();
   if (!dlg || dlg.open) return;
   volver = document.activeElement;
+  devolverFoco = true;
   NUEVOS.clear();
   ubicarPanel();
   pintarPanel();
@@ -230,7 +233,7 @@ export const abrirBandeja = () => {
 const cerrar = (devolver = true) => {
   const dlg = dialogo();
   if (!dlg?.open) return;
-  if (!devolver) volver = null;
+  devolverFoco = devolver;
   dlg.close();
 };
 
@@ -400,7 +403,9 @@ export const montarBandeja = o => {
   registrarAtajos({ 'ir-bandeja': () => { abrirBandeja(); } });
   dlg?.addEventListener('close', () => {
     campana()?.setAttribute('aria-expanded', 'false');
-    if (volver instanceof HTMLElement && volver.isConnected) volver.focus();
+    // a quien la abrió; abierta con G luego B desde la página (el foco en el body), a la campana (S92: Esc devuelve
+    // el foco a la campana)
+    if (devolverFoco) /** @type {HTMLElement | null | undefined} */ (focoAlCerrar(volver, campana()))?.focus();
     volver = null;
   });
   // el contenido va en una caja interna: un clic con el dialog de destino es el velo
