@@ -109,6 +109,7 @@ const escribiendo = () => {
 /** Lo que queda por repintar al salir del campo: nada (null), todo ('todo') o lo de estas tablas y personas.
  * @type {null | 'todo' | Alcance} */
 let alSalir = null;
+let apretando = false;   // hay un botón del mouse o un dedo apretado (pointerdown sin su pointerup todavía)
 /** @param {null | 'todo' | Alcance} a @param {Alcance | null} b */
 const juntarAlcance = (a, b) => (a === 'todo' || !b ? 'todo' : !a ? b
   : { tablas: [...new Set([...a.tablas, ...b.tablas])], ids: new Set([...a.ids, ...b.ids]) });
@@ -119,20 +120,15 @@ const repintarAlSalir = () => {
   alSalir = null;
   rearmar(true, alcance === 'todo' ? null : alcance);
 };
-// Si se sale del campo con un clic (el mousedown en "Agregar" o "Guardar" le quita el foco), se repinta cuando el clic
-// terminó: repintar entre el mousedown y el mouseup reemplazaba el botón y el clic se perdía (E2E s88 88.2). El click
-// llega en el mismo evento que el pointerup: el setTimeout lo deja pasar primero.
-let apretando = false, trasSoltar = false;
-const alSalirDelCampo = () => {
-  if (apretando) { trasSoltar = true; return; }
-  setTimeout(repintarAlSalir, 0);
-};
+// Mientras se aprieta (un clic, un arrastre del tablero) no se repinta: se repinta al soltar. Repintar entre el
+// mousedown y el mouseup reemplazaba el botón y el clic se perdía (E2E s88 88.2, "Agregar" de "¿Qué sigue?" al salir
+// del campo), o soltaba la tarjeta que se estaba arrastrando (s93 93.1). El click llega en el mismo evento que el
+// pointerup: el setTimeout lo deja pasar primero.
+const alSalirDelCampo = () => { if (!apretando) setTimeout(repintarAlSalir, 0); };
 const alSoltar = () => {
   if (!apretando) return;
   apretando = false;
-  if (!trasSoltar) return;
-  trasSoltar = false;
-  setTimeout(repintarAlSalir, 0);
+  if (alSalir) setTimeout(repintarAlSalir, 0);
 };
 // Sin `alcance`, se rearma todo desde las filas (la relectura de bug #17, "Actualizar", una asignación de S81); con
 // él, solo lo que cambió (adaptarVivo) y la vista se repinta solo si lo muestra (main.js, vistaAfectada).
@@ -143,7 +139,7 @@ const rearmar = async (repintar, alcance = null) => {
   await guardadosPendientes();
   const filas = /** @type {any} */ (filasActuales());
   if (!filas) return;
-  const ahora = repintar && !escribiendo();
+  const ahora = repintar && !escribiendo() && !apretando;
   if (repintar && !ahora) alSalir = juntarAlcance(alSalir, alcance);
   await aplicar(alcance ? adaptarVivo(filas, alcance) : adaptar(filas), { repintar: ahora });
 };
@@ -366,6 +362,7 @@ export const montarVivo = aplicarDatos => {
   document.addEventListener('pointerdown', () => { apretando = true; }, true);
   document.addEventListener('pointerup', alSoltar, true);
   document.addEventListener('pointercancel', alSoltar, true);
+  window.addEventListener('blur', alSoltar);   // se soltó fuera de la ventana: que no quede apretado para siempre
   window.addEventListener('pagehide', parar);
   // S106 (R9): lo pendiente de la copia local se escribe al ocultar la pestaña o salir de la página
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') copiaLocal.ya(); });

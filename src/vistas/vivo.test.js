@@ -274,4 +274,18 @@ describe('lo que se rearma con un cambio en vivo', () => {
     expect(h.aplicados).toHaveLength(2);
     expect(h.opciones.at(-1).repintar).toBe(true);
   });
+  it('mientras se arrastra (puntero apretado) un cambio ajeno no repinta; al soltar, sí (s93 93.1)', async () => {
+    h.doc.pointerup();   // nada apretado de antes
+    await esperar();
+    h.aplicados.length = 0; h.opciones.length = 0;
+    fijarFilas({ ...filasBase(), campana_creadores: [cc('invitado')] });
+    h.doc.pointerdown();
+    h.oyentes.alCambio(update('campana_creadores', cc('acepto', { updated_by: 'u-otra' })));
+    await esperar();
+    expect(h.opciones.at(-1).repintar).toBe(false);
+    h.doc.pointerup();
+    await esperar();
+    expect(h.aplicados).toHaveLength(2);
+    expect(h.opciones.at(-1).repintar).toBe(true);
+  });
 });
