@@ -1,0 +1,1842 @@
+{
+ "sintesis": {
+  "paquetes": [
+   {
+    "nombre": "textos-y-etiquetas",
+    "objetivo": "Corregir textos y etiquetas que hoy faltan o dicen algo falso en pantallas de uso diario, sin tocar lógica: idioma de la página, nombre de los filtros, nota de categorías, textos de prototipo y Kal.AI mandando al equipo a Ajustes.",
+    "hallazgos": [
+     "accesibilidad-3",
+     "accesibilidad-4",
+     "usabilidad-2",
+     "usabilidad-6",
+     "hueco-rol-equipo-y-celular-5"
+    ],
+    "archivos": [
+     "index.html",
+     "src/vistas/reportes.js",
+     "src/vistas/scouting.js",
+     "src/vistas/campanas.js",
+     "src/vistas/home.js",
+     "src/vistas/kalai.js"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "integracion-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Vitest nuevo para Kal.AI (equipo sin ve('cfg') no recibe 'Ajustes'); npx vitest run y npm run lint en verde; build y grep: dist/index.html con <html lang=\"es\">, y ninguna de las frases viejas en src/ ni index.html; en vite preview, getByLabel('Comuna') resuelve #fComuna.",
+    "encargo": "Contexto: Radar Von-Raab (Vite + JS vanilla en src/, Supabase). Lee CLAUDE.md por partes (pesa 106 KB y Read no lo abre entero). Trabaja en una rama desde integracion-v4 (lo que sale con el PR #107). Este paquete va DENTRO de integracion-v4: solo textos y marcado, nada de lógica nueva, migraciones ni Edge Function. Si al rebasar chocas con el trabajo en curso que fuerza la versión B (quita 'Diseño clásico'), respeta lo de B.\n\nCambios:\n1) index.html:2: `<html>` → `<html lang=\"es\">` (publico.html, crear-clave.html y manual.html ya lo tienen).\n2) index.html:306-312: los tres `<span class=\"eyebrow\">` (Comuna, Contenido, Ordenar) hermanos de #fComuna, #fNicho y #orden pasan a `<label class=\"eyebrow\" for=\"fComuna\">`, `for=\"fNicho\"` y `for=\"orden\"`. Antes, revisa con grep en src/estilos que ningún selector dependa de que sean <span> (radar.css:105 estiliza la clase .eyebrow, no el elemento). En src/vistas/reportes.js:207 agrega `aria-label=\"Campaña\"` al `<select id=\"repSel\">` (las opciones son campañas: no uses 'Cliente').\n3) index.html:~343: la nota al pie dice '(nano, micro, mid, macro, mega)'; cámbiala a '(nano, micro, macro o celebrity)'. Solo el texto: la lógica de los filtros de tramo y rango es otro paquete.\n4) Textos viejos:\n - src/vistas/scouting.js:445 e index.html:691: quita 'Generar el .pptx directamente es lo que sigue' (y 'el paso que sigue'). Deja algo como 'La propuesta se imprime a PDF o se copia como texto para la plantilla de la agencia'. No mandes a Reportes: ese .pptx es el de campaña y el equipo no entra ahí.\n - scouting.js:492 (y :487 y el comentario de :36): 'Las de todo el equipo' → 'Las tuyas y las que te asignaron (un admin ve todas)'; 'del equipo' → 'que puedes ver'. Desde S81 el equipo ve solo las suyas y las asignadas.\n - src/vistas/campanas.js:~1008 (pie de Crear campaña): quita el lema 'Esto es un ejemplo funcional, no una maqueta…' y muestra la frase del bench solo si B.n_posts y B.campana_base existen (hoy con bench vacío sale 'undefined publicaciones'). NO toques las líneas siguientes que usan B.emv_imp/B.activacion ni el 'se afinan solos': son de otro paquete y de una decisión pendiente.\n - src/vistas/home.js:316: 'Publica la primera.' solo para admin (por ejemplo con un <span data-solo-admin>, el mismo mecanismo que ya oculta el botón de publicar). El equipo ve 'Todavía no hay noticias.'.\n5) src/vistas/kalai.js: tres respuestas mandan al equipo a Ajustes, que no tiene (S79): Tramos ('Están definidos en Ajustes y fórmulas…'), EMV ('se puede cambiar en Ajustes…') y No publicó ('Pon el costo del producto en Ajustes…'). Búscalas por texto (los números de línea varían). Ármalas con ve('cfg') como ya hace pregListaHTML (~l.403-408): si no ve Ajustes, 'pídeselo a un admin'. No toques la respuesta de preferencias (tema, sonido): ya está bien.\n\nTDD: primero un vitest (por ejemplo src/vistas/kalai-textos.test.js, con vi.mock de permisos como en otros tests de vistas) que, con ve('cfg') falso, recorra las respuestas y falle si alguna contiene 'Ajustes'; y con ve('cfg') verdadero las deje igual. Si armarlo exige demasiados mocks, reemplázalo por un grep documentado en el PR.\n\nNo tocar: estilos B, main.js, ids, data-accion, migraciones, Edge Function, docs/salida-v4.md. No cambies ningún texto que verifique la prueba de humo de salida-v4.\n\nVerificación: npx vitest run; npm run lint; npm run build (con las VITE_ de Supabase) y `grep -o '<html[^>]*>' dist/index.html` → `<html lang=\"es\">`; `grep -rn \"mid, macro, mega\\|es lo que sigue\\|ejemplo funcional\\|Las de todo el equipo\" src index.html` no devuelve nada. En `npx vite preview` (o un script Playwright con pedidos interceptados), `page.getByLabel('Comuna')` resuelve #fComuna. Empuja junto con los demás paquetes de integracion-v4 en un solo push (cada push corre CI de pago) y nunca durante la ventana entre el db push y el merge de salida-v4."
+   },
+   {
+    "nombre": "reporte-alcance-rotulo",
+    "objetivo": "Que el reporte final que recibe el cliente no diga 'cuentas únicas' cuando el alcance es una suma de piezas.",
+    "hallazgos": [
+     "hueco-entregables-al-cliente-4",
+     "datos-y-calculos-5"
+    ],
+    "archivos": [
+     "src/calculo/reporte-final.js",
+     "src/calculo/reporte-final.test.js",
+     "CLAUDE.md",
+     "docs/manual-del-radar.md"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "integracion-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Test vitest de kpisTexto que exige la nota nueva y prohíbe 'cuentas únicas'; npx vitest run; git grep 'cuentas únicas' src pruebas sin resultados.",
+    "encargo": "Contexto: Radar Von-Raab. Rama desde integracion-v4; va dentro del PR #107 (solo texto, verificable con vitest). Lee CLAUDE.md por partes.\n\nProblema: src/calculo/reporte-final.js:100 calcula el alcance como suma del alcance de cada pieza (quien vio dos piezas cuenta dos veces), pero kpisTexto (:171) le pone la nota 'cuentas únicas de las piezas medidas'. Esa nota sale en pantalla, en /p/reporte, en el PDF, el .xlsx y el .pptx que recibe el cliente. El 'Reporte de campaña' de Reportes (src/vistas/reportes.js:72) ya dice lo correcto: no lo toques.\n\nCambio: en la entrada 'alcance' de kpisTexto, nota → 'suma del alcance de cada pieza (no son personas únicas)'. NO cambies ninguna fórmula: el ER del reporte es un promedio simple por pieza, está rotulado así y probado (reporte-final.test.js:61); con datos reales difiere unas décimas del ponderado. Deja escrita esa convención en una línea de CLAUDE.md (donde describe el reporte final) y, si el manual describe el KPI de alcance, ajústalo.\n\nTDD: primero agrega a src/calculo/reporte-final.test.js un caso que pida kpisTexto y exija que la nota de 'alcance' contenga 'no son personas únicas' y no contenga 'cuentas únicas'. Debe fallar, luego cambias el texto.\n\nNo tocar: ninguna otra función de reporte-final.js (otro paquete posterior cambiará docReporte), reportes.js, la RPC reporte_publico.\n\nVerificación: npx vitest run src/calculo; `git grep -n 'cuentas únicas' src pruebas` sin resultados (hoy no hay E2E que fijen ese texto). Empuja junto con los otros paquetes de integracion-v4 en un solo push."
+   },
+   {
+    "nombre": "docs-de-entrega-corregidos",
+    "objetivo": "Corregir documentos de entrega que hoy afirman cosas falsas (recuperación de contraseña, causa del #89, avisos esperados del advisor) antes de que el nuevo desarrollador los use.",
+    "hallazgos": [
+     "operacion-5",
+     "base-de-datos-2"
+    ],
+    "archivos": [
+     "README.md",
+     "docs/despliegue.md",
+     "docs/runbook.md",
+     "docs/operacion.md",
+     "docs/salida-v4.md",
+     "docs/supabase.md",
+     "docs/PRD-fase2-solido-seguro-supabase.md"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "integracion-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Solo documentos: greps de las frases falsas sin resultados; el texto del #89 coincide con `gh issue view 89`; la tabla de avisos lista los 19 nombres esperados; ningún paso numerado de salida-v4 cambia.",
+    "encargo": "Contexto: Radar Von-Raab; el desarrollador actual se va y otro tomará el repo con estos documentos. Rama desde integracion-v4. Es un PR SOLO de documentos: no toques código, workflows ni migraciones.\n\nA) Afirmaciones falsas (operacion-5):\n- README.md:9-10: dice que no hay recuperación por correo. Desde S80 existe 'Enviar enlace'. Nuevo: 'No hay registro abierto. Si alguien olvida su contraseña, un admin le manda un enlace con Enviar enlace (Usuarios)'.\n- docs/despliegue.md:103-106: justificar el borrado del comodín de Redirect URLs con 'los correos de S80 arman el enlace con el Site URL, no con las Redirect URLs, así que los previews no lo necesitan'. Quita la frase de '¿Olvidaste tu contraseña?'. En :259, 'Enviar enlace (función admin-usuarios, que no pasa por el CAPTCHA)'.\n- docs/runbook.md §7 (~399-403) y docs/salida-v4.md ('Datos fijos', ~l.28, y la sección que lo repite): la causa del #89 no es la pausa de Actions; es la protección de Vercel / VERCEL_BYPASS (corrida 42701609557 del 9-nov, producción redirigía a vercel.com; resuelta el 12-nov con Standard Protection). Cópiala de `gh issue view 89 -R von-raab/von-radar`. Mantén la instrucción de correr la vigía y cerrar el #89 cuando salga en verde. NO cambies ningún paso numerado ni la prueba de humo de salida-v4.\n- runbook §1 (~51-52) y operacion.md (~323): los titulares de Vercel y Supabase. No escribas titulares que no hayas verificado: si no puedes confirmarlos, deja '[confirmar con el usuario]' y anota que falta un segundo dueño en cada servicio. La checklist 1 de despliegue se marca hecha solo si el usuario confirma que en Vercel no hay variables extra.\n\nB) Avisos del advisor (base-de-datos-2): docs/supabase.md:204-207 dice que tras el db push los advisors deben decir 'No issues found'; producción muestra 17 avisos esperados y serán 19 con la v4. Reemplázalo, y agrega en el runbook, una tabla de avisos esperados con su motivo:\n - anon_security_definer_function_executable y authenticated_…: confirmar_lista, enlace_publico_estado, enviar_formulario, formulario_publico, lista_publica, reporte_publico, responder_lista (RPC públicas: validan un token hasheado, vigencia y usos; search_path='').\n - solo authenticated: crear_enlace_publico, errores_recientes, renovar_enlace, equipo_asignable (validan es_miembro o el rol).\n - auth_leaked_password_protection: pendiente, requiere plan Pro.\n Advierte en la tabla: revocar EXECUTE a anon rompe la lista, el formulario y el reporte públicos. Marca como superado lo de PRD-fase2:180 y docs/slices/S16:74 ('nada de SECURITY DEFINER en public'). La comparación automática en supabase.yml queda fuera de este paquete.\n\nNo escribas datos personales. Verificación: `grep -n 'ni recuperación por correo' README.md` y `grep -n 'ya no manda enlaces de recuperación' docs/despliegue.md` vacíos; `git diff docs/salida-v4.md` no toca pasos numerados. Empuja junto con los otros paquetes de integracion-v4 en un solo push."
+   },
+   {
+    "nombre": "base-local-sin-docker",
+    "objetivo": "Poder probar migraciones, seed y RLS (pgTAP) en local en segundos sin Docker ni GitHub Actions, como chequeo previo que no reemplaza la CI.",
+    "hallazgos": [
+     "base-de-datos-1"
+    ],
+    "archivos": [
+     "scripts/base-local.sh",
+     "scripts/base-local/imitacion.sql",
+     "docs/supabase.md"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "En un clon limpio: iniciar, migrar --seed, probar y parar en menos de 15 s; los 35 archivos pgTAP en verde salvo las 2 aserciones de pg_cron reportadas como esperadas; shellcheck sin avisos; el script se niega a correr con PGHOST o DATABASE_URL ajenos.",
+    "encargo": "Contexto: Radar Von-Raab. La CI de supabase.yml no corre (GitHub Actions bloqueado por pagos) y docs/supabase.md:20-25 dice que sin Docker la base solo se prueba en Actions. En este Mac hay Postgres 17 con pgTAP en /opt/homebrew/opt/postgresql@17/bin (sin pg_prove) y no hay Docker. NO instales nada. Rama nueva desde mejoras-v5 (después del merge de #107; no empujes nada a integracion-v4).\n\nQué hacer:\n1) scripts/base-local.sh (el nombre no debe empezar con 'supabase-' para no caer en los paths de supabase.yml) con subcomandos:\n - iniciar: initdb con -E UTF8 --locale=C y LC_ALL=C en un directorio temporal; socket en un `mktemp -d` corto bajo /tmp (las rutas largas pasan el límite de 103 bytes); puerto libre al azar; solo localhost. PG_BIN configurable, por defecto el de Homebrew.\n - migrar [--seed]: aplica scripts/base-local/imitacion.sql y luego supabase/migrations/*.sql en orden con `psql -v ON_ERROR_STOP=1`, quitando al vuelo `create extension pg_cron` (la imitación trae un cron.schedule simulado); con --seed, supabase/seed.sql.\n - probar: corre cada supabase/tests/database/*.test.sql con `psql -At`, cuenta líneas 'not ok' y falla si hay alguna, EXCEPTO las 2 aserciones has_extension('pg_cron'), que reconoce como fallo esperado de la imitación y lo dice en la salida.\n - parar: detiene y borra el directorio temporal.\n El script debe negarse a correr si PGHOST, PGPORT o DATABASE_URL apuntan a algo que no sea su socket o puerto temporal, y nunca usar SUPABASE_DB_URL.\n2) scripts/base-local/imitacion.sql (FUERA de supabase/tests para que `supabase test db` no la recoja): roles anon, authenticated, service_role, supabase_auth_admin; esquema auth con auth.users con las columnas que pide seed.sql (confirmation_token, recovery_token, email_change_token_new…), auth.sessions, auth.refresh_tokens, auth.mfa_factors; auth.uid(), auth.jwt(), auth.role(); storage.buckets, storage.objects con sus grants y storage.foldername; la publicación supabase_realtime; esquema cron con cron.schedule simulado. Si todavía existe, parte de la receta probada en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/escept-base-local/imit.sql (es de solo referencia).\n3) No modifiques ningún archivo pgTAP: la CI real sigue exigiendo pg_cron.\n4) docs/supabase.md: cambia 'Este Mac no tiene Docker' por 'Sin Docker' y documenta el script como 'chequeo rápido previo, no reemplaza la CI'. Lista lo que NO cubre: cron real, Auth/GoTrue, Storage, Realtime, advisors, pruebas por API, importador, respaldo y E2E. Deja explícito que la puerta de salida (todo en verde en Actions) sigue igual.\n\nTDD: primero corre el flujo y deja que falle; itera hasta tener los 35 archivos en verde con las 2 excepciones esperadas. Rompe a propósito una política en una copia temporal para comprobar que 'probar' sale con código distinto de 0.\n\nVerificación: `bash scripts/base-local.sh iniciar && bash scripts/base-local.sh migrar --seed && bash scripts/base-local.sh probar && bash scripts/base-local.sh parar` en menos de 15 s; `shellcheck scripts/base-local.sh` limpio; `PGHOST=otro bash scripts/base-local.sh probar` se niega."
+   },
+   {
+    "nombre": "actions-sin-minutos-perdidos",
+    "objetivo": "Dejar de pagar minutos de GitHub Actions que no hacen nada: filtrar el merge automático, unir dos chequeos de 10 s en un job y agrupar Dependabot por mes.",
+    "hallazgos": [
+     "pruebas-y-ci-1",
+     "operacion-8",
+     "pruebas-y-ci-7",
+     "pruebas-y-ci-6"
+    ],
+    "archivos": [
+     ".github/workflows/merge-automatico.yml",
+     ".github/workflows/ci.yml",
+     ".github/dependabot.yml",
+     "scripts/workflows.test.js",
+     "docs/operacion.md"
+    ],
+    "toca_base": false,
+    "riesgo": "medio",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Tests nuevos en scripts/workflows.test.js para los if del merge automático y para la lista de checks ['ci','chequeos']; actionlint .github/workflows/*.yml; npx vitest run scripts/workflows.test.js; con Actions de vuelta, un PR con automerge real se mergea solo (incluido uno que toque supabase/ y termine después de la CI) y gh run list muestra 1-2 corridas con job por PR.",
+    "encargo": "Contexto: Radar Von-Raab; GitHub Actions ahora se paga por minuto (cada job se redondea al minuto). Medido: el merge automático gastó 325 min facturables por 27 reales en noviembre; datos-personales y secretos son dos jobs de ~10 s que cobran 1 min cada uno; Dependabot abre PR sueltos que disparan CI y supabase. Rama desde mejoras-v5, después del merge de #107. No empujes a integracion-v4.\n\n1) merge-automatico.yml (líneas 22-44): mueve el filtro al `if` del job (un job saltado no se cobra). Mantén los tres disparadores.\n - workflow_run: correr solo si `github.event.workflow_run.conclusion == 'success'` y `github.event.workflow_run.head_branch != 'main'` y el evento es 'pull_request' o 'push' (supabase.yml dispara con push en las ramas de los PR: no uses solo pull_request).\n - check_suite: solo si `conclusion == 'success'`, `head_branch != 'main'`, `github.event.check_suite.pull_requests[0] != null` y `github.event.check_suite.app.slug != 'dependabot'`. No quites check_suite: cubre el caso en que Vercel termina después de la CI.\n - pull_request labeled: igual que hoy.\n Actualiza el comentario de cabecera (13-14).\n2) ci.yml: une los jobs datos-personales y secretos en uno llamado `chequeos` (checkout con fetch-depth 0 y persist-credentials false, setup-node, `node scripts/chequeo-datos.js`, y después la instalación de gitleaks fijada por SHA y la búsqueda de claves, sin cambiar nada de lo que hace cada uno). En merge-automatico.yml cambia la lista exigida en sus dos apariciones (el jq de checks verdes y el cálculo de 'faltan', ~88 y ~98) a [\"ci\", \"chequeos\"].\n3) .github/dependabot.yml: npm con interval monthly y un grupo 'menores' con patterns ['*'] y update-types [minor, patch] (reemplaza al grupo 'desarrollo'; las mayores siguen separadas); github-actions monthly con un grupo 'acciones' patterns ['*']. Mantén cooldown y open-pull-requests-limit. Las alertas de seguridad no dependen de esto.\n4) docs/operacion.md: anota que los PR abiertos antes del cambio necesitan un push nuevo para tener el check 'chequeos'.\n\nTDD: primero agrega a scripts/workflows.test.js casos que fallen: el if acepta workflow_run con event push en una rama distinta de main y rechaza conclusion failure y head_branch main; check_suite exige pull_requests[0] y excluye dependabot; la lista exigida es ['ci','chequeos'] en las dos apariciones; existe el job chequeos y ya no existen datos-personales ni secretos. Ajusta los cortes por /^ {2}secretos:$/ y la aserción de ~l.213.\n\nNo tocar: supabase.yml (lo cambia otro paquete), playwright.config.mjs, los pasos de E2E.\n\nVerificación: `actionlint .github/workflows/*.yml`, `npx vitest run scripts/workflows.test.js`. Cuando Actions vuelva a correr (depende de que el usuario regularice el pago): en un PR con automerge, `gh api .../runs/<id>/jobs` muestra 2 jobs (ci y chequeos) y el PR se mergea solo; probarlo también con un PR que toque supabase/migrations donde supabase termine después de la CI."
+   },
+   {
+    "nombre": "paginas-publicas-sin-supabase-js",
+    "objetivo": "Que la lista, el reporte y el formulario públicos (los abren clientes y creadores en el celular) no bajen supabase-js entero para dos RPC, y que no se queden colgados si la base no responde.",
+    "hallazgos": [
+     "red-y-carga-1",
+     "fiabilidad-1"
+    ],
+    "archivos": [
+     "src/datos/cliente-publico.js",
+     "src/datos/cliente-publico.test.js",
+     "src/datos/cliente-auth-publico.js",
+     "src/datos/crear-clave.js",
+     "eslint.config.js"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Vitest de rpcPublica con fetch simulado (ok jsonb, 400 demasiadas_respuestas, 502 HTML, error de red, fetch colgado que corta por tiempo); build con variables de Supabase y grep de que publico.html y sus chunks no referencian supabase-*.js y crear-clave.html sí; Playwright con pedidos interceptados sobre /p/lista; E2E s53, s54, s55, s57, s77, correcciones-publico y s80 cuando haya CI.",
+    "encargo": "Contexto: Radar Von-Raab. src/datos/cliente-publico.js:8 importa createClient de supabase-js y solo usa .rpc(): el chunk supabase pesa 155 KB gzip, el 88 % del JS de /p/lista. Medido en 4G lento: lista 1.730 → 596 ms con fetch. Además rpcPublica no tiene tope de tiempo: con la base colgada la página quedó 45 s en 'Abriendo el enlace…'. Rama desde mejoras-v5 (después del merge de #107). No cambies ninguna RPC ni la base.\n\nCambios:\n1) En src/datos/cliente-publico.js deja rpcPublica con el MISMO nombre, firma y contrato (así los vi.mock de lista.test.js y main.test.js y los import de src/publico/* no cambian), implementada con fetch:\n - POST `${URL}/rest/v1/rpc/${nombre}` con headers apikey, `Authorization: Bearer ${CLAVE}` (como hace hoy supabase-js 2.118), Content-Type y Accept application/json, cuerpo JSON.stringify(args ?? {}).\n - Tope de tiempo de 15 s con un AbortController propio y setTimeout (limpia el temporizador en finally). Al cortar, lanza el mismo error que un fallo de red.\n - fetch dentro de try/catch: ante error de red o corte por tiempo, `new Error('la base no respondió')` con codigo null, sin mensaje técnico.\n - Lee la respuesta con res.text() y JSON.parse dentro de un try; cuerpo vacío → null.\n - Si !res.ok: `Object.assign(new Error('la base no respondió'), { codigo: codigoError(cuerpo) })`, con cuerpo el objeto parseado o null (un 502 en HTML no rompe nada). Los códigos de S77 tienen que seguir llegando en `codigo`.\n - Mantén el throw 'sin configuración' si faltan URL o clave.\n - Sin reintentos: las RPC de escritura no son idempotentes.\n2) Mueve el cliente con Auth (createClient con persistSession:false y storageKey 'radar-publico', usado para verifyOtp, mfa y updateUser) a src/datos/cliente-auth-publico.js y cambia solo el import de src/datos/crear-clave.js.\n3) eslint.config.js:~23: en los ignores de la regla que limita quién importa @supabase, reemplaza cliente-publico.js por cliente-auth-publico.js, para que supabase-js no vuelva a las páginas públicas.\n\nTDD: primero src/datos/cliente-publico.test.js con fetch simulado: ok con jsonb; 400 con {message:'demasiadas_respuestas'} → codigo 'demasiadas_respuestas'; 502 con cuerpo HTML → codigo null; TypeError de red → 'la base no respondió'; fetch que nunca resuelve → rechaza a los 15 s (vi.useFakeTimers). Luego implementa.\n\nNo tocar: src/publico/*.js (otro paquete unifica esc ahí), las RPC, cliente.js del Radar.\n\nVerificación: npx vitest run; npm run lint; build CON las variables VITE_ de Supabase (sin ellas el chunk desaparece y la prueba no sirve): publico.html y los chunks publico, lista, reporte y formulario no tienen supabase-*.js en modulepreload ni en __vite__mapDeps; crear-clave.html sí. En el navegador con pedidos interceptados: /p/lista responde, 'demasiadas_respuestas' pinta 'Reintentar', un 502 muestra 'No pudimos abrir el enlace' y un pedido colgado termina en error a los ~15 s. Con CI: s53, s54, s55, s57, s77, correcciones-publico y s80-crear-clave."
+   },
+   {
+    "nombre": "alta-y-editor-de-creador",
+    "objetivo": "Que el alta y el editor de creadores lean bien '150.000', avisen el error en el campo correcto y no borren las correcciones del equipo con un solo toque.",
+    "hallazgos": [
+     "datos-y-calculos-3",
+     "usabilidad-3",
+     "accesibilidad-6"
+    ],
+    "archivos": [
+     "src/vistas/alta-editor.js",
+     "src/vistas/alta-editor.test.js",
+     "src/ui/formato.js",
+     "src/ui/formato.test.js",
+     "pruebas/alta-editor-b.spec.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Unitarios de leerNumero ('3,000,000' monto = 3000000; '150,000' cantidad con aviso; numCL('0,230',{decimal:true}) sigue en 0,23) y de vista para el alta/editor; E2E nuevo en B: '150.000' de tarifa y '12.000' de seguidores se ven así en la ficha, Guardar vacío deja foco en #ma_u con aria-invalid y role=alert, chip con aria-pressed, y 'Borrar todo lo editado' no hace POST /ediciones hasta 'Sí, borrar'; s3-alta-y-editor y s35 en CI.",
+    "encargo": "Contexto: Radar Von-Raab. Las personas usan solo la versión B; la A se mantiene para E2E viejos, así que A tiene que seguir funcionando igual. Rama desde mejoras-v5 (después de #107). Lee CLAUDE.md por partes (datos personales, guardando, data-accion).\n\nTres problemas en src/vistas/alta-editor.js:\n\nA) Números (datos-y-calculos-3): seguidores y tarifa del alta (:103, :108) y tarifa del editor (:252/:432) son type=number y se leen con +valor (:135, :142, :377): '150.000' da 150, '1.500.000' da 1,5. Una tarifa así pasa primero en Scouting por alcance por peso.\n - Alta (MAN_CAMPOS): seg con data-num='cantidad', tarifa con data-num='monto' (deja type number, como estadistica.js:121). Tras pintar el modal, prepararCamposNum($('cmpbox')). En maGuardar lee con leerCampoNum; si en B da NaN o ≤0, revisarCampoNum(el), aviso y no guardar. Pasa a manAPersona el número ya leído como String(v).\n - Editor: data-num='monto' en ed_tarifa (y 'cantidad' en ed_seg, que solo existe en A), prepararCamposNum tras pintar; en edGuardar normaliza ANTES de guardar: nuevo.tarifa = String(leerCampoNum(el)) o bloquea con aviso si es NaN. aplicarEdit (+e[k]) no cambia.\n - NO toques numCL en general (cambiaría numCL('0,230',{decimal:true}) de Ajustes, mas.js:142). Si aceptas '3,000,000', hazlo solo en leerNumero (src/ui/formato.js:116) para monto/cantidad con 2 o más grupos `^\\d{1,3}(,\\d{3}){2,}$`; con una sola coma y 3 dígitos ('150,000') muestra el aviso de avisoNumero en vez de adivinar.\n\nB) 'Borrar todo lo editado' (usabilidad-3, :496-503): hoy un clic manda guardarEdiciones(editFilas(id,e,{})) y location.reload(), sin confirmar. El primer toque no guarda nada: muestra en la misma fila '¿Borrar las N correcciones del equipo (campos: …)? Vuelven los valores de la base.' con 'Sí, borrar' (estilo de peligro usr-peligro de usuarios.js) y 'Cancelar'. El handler actual corre solo con 'Sí, borrar' y se deshabilita para que un doble toque no lo repita (patrón S68). Separa visualmente el botón de 'Cancelar'. Sin Deshacer.\n\nC) Errores accesibles (accesibilidad-6): role=\"alert\" en #maAviso (:180) y #edAviso (:455). Un helper avisar(avisoEl, html, campo) que copie avisarBrief (campanas.js:84-89): limpia aria-invalid del modal, pone aria-invalid=\"true\" y aria-describedby en el campo que falla y le lleva el foco (#ma_u si falta usuario, #ma_seg si faltan seguidores, #ma_er si el ER no se entiende; en el editor RUT, seguidores o ER). aria-required=\"true\" en los MAN_CAMPOS con req. Los chips de #maPers (:177) nacen con type=\"button\" y aria-pressed=\"false\", y el onclick (:190-195) hace setAttribute('aria-pressed', String(elegidas.has(v))).\n\nTDD: primero los unitarios de leerNumero en src/ui/formato.test.js y casos en src/vistas/alta-editor.test.js (el primer clic de borrar no llama a guardarEdiciones; 'Sí, borrar' lo llama una vez; la validación pone aria-invalid y foco). Después el E2E en B (pruebas/alta-editor-b.spec.mjs, con el patrón enB de s43).\n\nNo tocar: el foco al ABRIR el modal y el atrapado de Tab (lo hace el paquete capas-con-foco), ficha.js, la carga de contactos.\n\nVerificación: npx vitest run; npm run lint; build; en CI s3-alta-y-editor, s35 y el E2E nuevo."
+   },
+   {
+    "nombre": "reporte-final-impresion-y-celular",
+    "objetivo": "Que el reporte final que recibe el cliente se imprima bien (cifras enteras, sin media página en blanco, Total una vez) y que en el celular la tabla por creador muestre el nombre fijo y avise que sigue.",
+    "hallazgos": [
+     "hueco-entregables-al-cliente-2",
+     "hueco-entregables-al-cliente-5",
+     "hueco-rol-equipo-y-celular-4"
+    ],
+    "archivos": [
+     "src/estilos/reporte-final.css"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Playwright con pedidos interceptados (40 creadores, 60 piezas) a 390, 600, 900 y 1280 px y en page.pdf A4: ningún dd de cifras ocupa más de una línea ni desborda; pdftotext -layout muestra los EMV enteros, 'Total' una sola vez y sin página a medio llenar antes de 'Por creador'; a 390 px la primera columna de .rf-tabla queda fija. E2E s57 y s63 en CI.",
+    "encargo": "Contexto: Radar Von-Raab. /p/reporte (página pública que abre el cliente) y la impresión desde el Radar usan src/estilos/reporte-final.css. Rama desde mejoras-v5 (después de #107). Toca SOLO ese archivo: no toques src/ui/reporte-final.js ni src/estilos/b/reporte-final.css.\n\nProblemas medidos (40 creadores, 60 piezas): en las tarjetas de 'Los mejores contenidos' el EMV se parte ('$2.445.6' / '25') por overflow-wrap:anywhere en .rf-pieza-cifras dd (:59) con 3 columnas en tarjetas angostas; `.rf-tabla{break-inside:avoid}` (:103) deja media página en blanco; Chrome repite el tfoot en cada página y 'Total' aparece a mitad; a 390 px la tabla 'Por creador' mide 895 px en 356 visibles y no muestra cifras ni avisa.\n\nCambios:\n1) .rf-pieza-cifras pasa de grid de 3 columnas a `display:flex;flex-wrap:wrap;gap:4px 16px` y `.rf-pieza-cifras dd{white-space:nowrap;overflow-wrap:normal}`. No pongas nowrap con el grid repeat(3,minmax(0,1fr)): desborda.\n2) @media print: saca .rf-tabla de break-inside:avoid (los tr ya lo tienen en :105) y agrega `.rf-tabla tfoot{display:table-row-group}`. Opcional: .rf-mejores en 2 columnas al imprimir.\n3) @media (max-width:599px), sin aplicar al imprimir: primera columna fija `.rf-tabla :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--rf-surface);border-right:1px solid var(--rf-rule)}` y un aviso de que hay más columnas (degradado en el borde derecho del contenedor con overflow, o un texto corto 'Desliza para ver las cifras →' hecho con CSS). Revisa que en print la celda vuelva a position:static y que el hover o las filas resaltadas no dejen la celda fija de otro color.\n4) NO cambies '—' por 0 en las celdas sin medir: es la convención 'sin medir' (campanas.js:728, E2E s38:80).\n\nTDD: antes de cambiar, arma un script Playwright en una carpeta tuya (sirve dist con `npx vite preview` en un puerto libre e intercepta reporte_publico con datos sintéticos; puedes partir de /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/hueco-entregables-al-cliente/publicas.mjs y anchos.mjs si siguen existiendo) que falle con lo de hoy: cuenta dd con más de una línea, 'Total' en el texto del PDF y si la primera columna queda fija a 390 px. Cierra el servidor al terminar. Ningún dato real.\n\nVerificación: el script pasa a 390, 600, 900, 1280 px y en print; pdftotext -layout del PDF; mira también la vista de reporte final dentro del Radar (usa el mismo CSS). En CI, s57 y s63."
+   },
+   {
+    "nombre": "pptx-del-reporte-que-quepa",
+    "objetivo": "Que el .pptx del reporte final quepa en sus láminas (cifras, tablas y links), pese poco y tenga el título correcto en portada y pie.",
+    "hallazgos": [
+     "hueco-entregables-al-cliente-1"
+    ],
+    "archivos": [
+     "src/ui/exportar-google.js",
+     "src/ui/exportar-google.test.js",
+     "src/calculo/exportar-reporte.js",
+     "src/calculo/exportar-reporte.test.js",
+     "src/calculo/reporte-final.js",
+     "src/vistas/reporte-final.js"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "reporte-alcance-rotulo"
+    ],
+    "plan_de_pruebas": "Test de Node en exportar-google.test.js: doc con 8 cifras y 40 creadores, ninguna figura con a:off+a:ext en y por encima de 5143500 EMU y el .pptx comprimido; tests existentes de exportar-reporte y s39/s57 (nombres de archivo) sin cambios; abrir el .pptx en Google Slides.",
+    "encargo": "Contexto: Radar Von-Raab. El reporte final se descarga como .pptx para el cliente (src/ui/exportar-google.js, dibujarLaminas). Medido con 40 creadores y 60 piezas: la tercera fila de 'En cifras' (8 cifras en 3 columnas) termina en 6,05 in en una lámina de 5,625 in; la tabla 'Mejores contenidos' da el 30 % del ancho a la columna '#' (exportar-google.js:111) y mide ~9 in con el link completo (reporte-final.js:~215); 'Por creador' con 12 filas por lámina (FILAS_POR_LAMINA, exportar-reporte.js:106) termina bajo la lámina; pesa 797 KB porque se escribe sin compresión (:130); la portada dice 'Reporte final <campaña> 2026-11-17' porque usa el nombre de archivo (vistas/reporte-final.js:73) y el pie dice 'Radar Von-Raab' (:94). Rama desde mejoras-v5, encima del paquete reporte-alcance-rotulo (toca el mismo src/calculo/reporte-final.js).\n\nCambios (versión acotada, para no mover lo que fijan los tests):\n1) Cifras: calcula la altura según el espacio: filas = ceil(n/cols); h = min(1.5, (ALTO-0.7-1.3-0.2·(filas-1))/filas). Mantén 3 columnas.\n2) Anchos: agrega a la tabla del Doc un campo opcional `anchos` (fracciones). Sin él, se mantiene la regla actual del 30 %. Solo docReporte (src/calculo/reporte-final.js:190) pasa anchos ('#' ≈0,05 y 'Creador' ancho). Los reportes de reportes.js (s39) no cambian.\n3) Link: docReporte lo sigue entregando (el Excel lo necesita); solo dibujarLaminas lo acorta con linkCorto con options.hyperlink, u omite la columna, marcado con un campo opcional como `colsLamina`.\n4) Filas por lámina: calcula por alto disponible solo para tablas de 8 columnas o más, o con un parámetro opcional; la constante sigue existiendo para sus tests.\n5) pres.write({ outputType: 'blob', compression: true }).\n6) Título: agrega al Doc un campo opcional `archivo` y usa nombreArchivo(doc.archivo ?? doc.titulo, ext). En vistas/reporte-final.js:73 usa `{...docReporte(r), archivo: tituloArchivo(...)}`. El título queda 'Reporte final · <campaña>' y los nombres de archivo que exigen s57:133 y s39:76/109 no cambian.\n7) Pie de portada: 'Radar Von-Raab' → 'Von Raab'.\n\nTDD: primero el test en src/ui/exportar-google.test.js que genere el .pptx en Node con un doc de 8 cifras y 40 creadores y falle si alguna figura termina por debajo de 5143500 EMU en y o si el zip va 'Stored'. Luego implementa.\n\nNo tocar: kpisTexto ni las fórmulas del reporte, la RPC reporte_publico, el CSS del reporte.\n\nVerificación: npx vitest run; npm run lint; build; descarga el .pptx en vite preview con datos sintéticos (puedes partir de /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/hueco-entregables-al-cliente/tablas-pptx.mjs si existe) y ábrelo en Google Slides: menos de 150 KB, portada 'Reporte final · <campaña>'. En CI, s39 y s57."
+   },
+   {
+    "nombre": "topes-de-tiempo-y-base-caida",
+    "objetivo": "Que ningún pedido a Supabase quede colgado para siempre y que, si la base está en pausa o da 5xx, la pantalla de entrada diga que el Radar no responde (y no 'revisa tu conexión').",
+    "hallazgos": [
+     "fiabilidad-1",
+     "fiabilidad-4"
+    ],
+    "archivos": [
+     "src/datos/cliente.js",
+     "src/datos/cliente.test.js",
+     "src/arranque.js",
+     "src/datos/sesion.js",
+     "src/calculo/carga.js",
+     "src/calculo/carga.test.js"
+    ],
+    "toca_base": false,
+    "riesgo": "medio",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Vitest de cliente.js (fetch que nunca resuelve rechaza como AbortError a los N ms; con señal externa aborta igual; un GET colgado sale una sola vez); vitest de errorDeCarga con {status:503} en línea → mensaje de base que no responde y sin red → 'Revisa tu conexión'; Playwright e1-base-caida y e2-guardado sobre un build aparte; E2E de versión A sin cambios en CI.",
+    "encargo": "Contexto: Radar Von-Raab. conKeepalive (src/datos/cliente.js:77-78) es el fetch global de supabase-js y no tiene tope; con un PATCH colgado la barra quedó 62 s en 'Guardando…' y bloqueó los guardados siguientes; con /auth/v1/user colgado la pantalla quedó en blanco 60 s. Además, con 503 en Auth/REST el arranque dice 'No pudimos revisar tu acceso. Revisa tu conexión' (arranque.js:268-269 y 279-280) porque miMembresia (sesion.js:188) lanza sin status y errorDeCarga solo se usa en cargarFilas: el mensaje de 'base en pausa' de S75 nunca aparece. Rama desde mejoras-v5 (después de #107; solo frontend).\n\nCambios:\n1) conKeepalive: un AbortController propio con setTimeout que llama a ctrl.abort() sin motivo (sale como AbortError: postgrest-js no lo reintenta y traducir() de trabajo.js ya lo toma como 'red' por /abort/; no toques trabajo.js). Si el pedido trae opciones.signal (la carga de cargar.js), ponle un listener 'abort' que aborte el tuyo, sin AbortSignal.any. Limpia el temporizador en finally. Topes: 20 s para /rest/v1 con GET, HEAD y PATCH y POST /rpc chicos; 60 s para /storage, /functions/v1 y POST /rest/v1 con cuerpo de más de ~50 KB (altas, Importar). /auth/v1 y las tablas que van con keepalive (actividad, errores_cliente) quedan como hoy.\n2) Arranque: Promise.race de 10-15 s sobre miMembresia, leerSeguridad y estadoCodigo que muestre el error con 'Reintentar' sin cancelar nada.\n3) miMembresia relanza conservando el estado: `throw Object.assign(new Error(error.message || 'No se pudo leer la membresía'), { status })`, sacando status de la respuesta de supabase-js como en cargar.js:69. Lo mismo en leerSeguridad y estadoCodigo si hoy lanzan sin status.\n4) En los dos catch de abrirConSesion: `fallaCarga(errorDeCarga({ porTiempo: <si fue el tope>, enLinea: navigator.onLine !== false, error: e }).mensaje)`, dejando 'No pudimos revisar tu acceso…' para el tipo propio de la base (403/RLS).\n\nTDD: primero src/datos/cliente.test.js con fetch que nunca resuelve (vi.useFakeTimers), con señal externa y comprobando un solo intento; y en src/calculo/carga.test.js los casos {status:503} o 'Failed to fetch' en línea → MSJ_SIN_RESPUESTA y sin red → 'Revisa tu conexión'.\n\nNo tocar: src/datos/cliente-publico.js (lo cubre otro paquete), scouting.js y guardado.js (paquete guardados-que-no-se-pierden), los textos de sesion.js:36 (otro paquete).\n\nVerificación: npx vitest run; npm run lint; un build aparte con `npx vite build --outDir <tu carpeta>` y Playwright con rutas interceptadas: PATCH colgado → 'Sin conexión: no se guardó…' a los ~20 s y el siguiente cambio sí sale; Auth colgado → error con Reintentar; 503 en todo → mensaje de base que no responde (puedes partir de /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/fiabilidad/e1-base-caida.mjs y e2-guardado.mjs si existen). En CI, los E2E de versión A no cambian (ningún pedido sano se acerca a 20 s)."
+   },
+   {
+    "nombre": "guardados-que-no-se-pierden",
+    "objetivo": "Que la barra no diga 'Guardado' cuando algo falló, que Scouting reintente al volver la red y que Salir o cerrar la pestaña no pierdan el último cambio.",
+    "hallazgos": [
+     "fiabilidad-2",
+     "fiabilidad-3",
+     "fiabilidad-1"
+    ],
+    "archivos": [
+     "src/ui/guardado.js",
+     "src/ui/guardado.test.js",
+     "src/vistas/scouting.js",
+     "src/vistas/scouting.test.js",
+     "src/main.js",
+     "src/salida.test.js"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "topes-de-tiempo-y-base-caida",
+     "textos-y-etiquetas"
+    ],
+    "plan_de_pruebas": "guardado.test.js (fallo por red + online → no 'guardado'; sinRed + online → 'guardado'; hayPendientes); scouting.test.js (online programa el guardado; tras un PATCH cortado se relee la versión y no se marca conflicto si coincide); salida.test.js (salir espera un antes() lento); Playwright E3/E4/E4b con build aparte; E2E en CI.",
+    "encargo": "Contexto: Radar Von-Raab. Medido: (E3) con la red cortada en un PATCH de propuesta la barra dijo 'Sin conexión: no se guardó la propuesta' y al volver la red (evento online, guardado.js:98 → olvidarError) pasó a 'Guardado' sin reintentar; la base quedó con el valor viejo. (E4) escribir en la propuesta y apretar Salir dejó 0 PATCH. (E4b) cerrar la pestaña con 'Guardando…' no pidió confirmación. Rama desde mejoras-v5, encima de topes-de-tiempo-y-base-caida (con él, un pedido colgado termina como error de red) y de textos-y-etiquetas (toca scouting.js).\n\nCambios:\n1) src/ui/guardado.js: en crearIndicador separa los dos errores de red: el 'Sin conexión' que pone sinRed (nada perdido) y el 'Sin conexión: no se guardó X' que deja seguir() cuando un guardado falla. En 'online' borra solo el primero; si había un guardado fallido, pinta 'Sin guardar: <qué>. Vuelve a intentarlo' (estado error). Mantén lo de S63: el error se borra cuando el siguiente guardado sale bien. El clic en #guardado puede seguir olvidándolo. Expón un `hayPendientes()` síncrono (guardados en curso).\n2) src/vistas/scouting.js: escucha 'online' y llama a scProgramarGuardado() (va en fila, manda la versión, detecta conflicto y no hace nada si no cambió). Si un PATCH falla con tipo 'red', antes del siguiente guardado relee con leerPropuesta: si la versión ya avanzó y la selección coincide, adóptala como guardada y no marques conflicto (el PATCH pudo entrar aunque se cortó). Expón si hay un autoguardado programado.\n3) src/main.js: registra con antesDeSalir `() => Promise.all([scGuardarYa(), guardadosPendientes()])`, además de lo de la actividad; ya corre dentro de TOPE_SALIR_MS y antes de signOut. Agrega un beforeunload que pida confirmación solo mientras hayPendientes() o haya autoguardado programado.\n4) NO guardes en alCerrarse (sin sesión la RLS lo rechaza) y NO difieras el cierre por vencimiento de S82. NO agregues reintento genérico a la ficha, el estado o las cifras (esos deshacen en memoria al fallar).\n\nTDD: primero los tests que fallen en src/ui/guardado.test.js, src/vistas/scouting.test.js y src/salida.test.js (salir espera un antes() lento). Luego implementa.\n\nNo tocar: cliente.js, arranque.js, el resto de main.js (otros paquetes cambian la navegación y la carga de vistas).\n\nVerificación: npx vitest run; npm run lint; Playwright sobre un build aparte (puedes partir de /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/fiabilidad/e2-guardado.mjs si existe): E3 → tras online sale un segundo PATCH y recién entonces 'Guardado'; E4 → 1 PATCH antes de /auth/v1/logout; E4b → aparece el diálogo de beforeunload. Nota: navigator.onLine no es fiable (wifi sin internet), pero el cambio 1 vale igual porque la barra deja de mentir."
+   },
+   {
+    "nombre": "pantallas-tras-un-deploy",
+    "objetivo": "Que después de un despliegue las vistas que cargan aparte se recuperen con 'Reintentar' (recargando) y que el mensaje esté bien escrito.",
+    "hallazgos": [
+     "fiabilidad-5"
+    ],
+    "archivos": [
+     "src/main.js",
+     "src/calculo/avisos.js",
+     "src/calculo/avisos.test.js",
+     "pruebas/vista-tras-deploy.spec.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "guardados-que-no-se-pierden"
+    ],
+    "plan_de_pruebas": "Unitario de fraseError ('No se pudo cargar esta pantalla'); Playwright con route 404 sobre el chunk clientes-*.js del build de producción: Reintentar recarga y la vista abre sin el 404; E2E nuevo en CI.",
+    "encargo": "Contexto: Radar Von-Raab en Vercel Hobby: tras un deploy, los /assets/*-hash.js viejos dan 404 y la sesión dura 30 días, así que las pestañas viven a través de deploys. main.js:165-172 (traerVista) muestra errorBloque con 'vista-reintentar', que llama a irA(vistaActual) y pide el mismo archivo 404. Medido: 3 Reintentar = 3 pedidos más al 404. El texto dice 'No se pudieron cargar esta pantalla'. Rama desde mejoras-v5, encima de guardados-que-no-se-pierden (toca main.js).\n\nCambios:\n1) main.js: cuando cargarVista falla y navigator.onLine es true, 'vista-reintentar' hace location.reload() (clic explícito: nada se pierde sin querer; publico/main.js ya lo hace así). Sin red, se queda como hoy.\n2) Opcional: escuchar window 'vite:preloadError' y recargar UNA vez, con una marca en sessionStorage (envuelta en try/catch) para no entrar en bucle.\n3) src/calculo/avisos.js:~123 (fraseError): corrige la concordancia pasando un parámetro (singular o el sustantivo) para que diga 'No se pudo cargar esta pantalla'; revisa los demás llamados para que sigan diciendo lo correcto.\n\nTDD: primero el test de fraseError en src/calculo/avisos.test.js. Después un E2E (pruebas/vista-tras-deploy.spec.mjs) que con page.route devuelva 404 al chunk de Clientes la primera vez, apriete Reintentar y espere que la página recargue y la vista abra.\n\nNo tocar: el resto de main.js (navegación, puente de pruebas), perezosas.js salvo lo indispensable.\n\nVerificación: npx vitest run; npm run lint; build y prueba manual con Playwright sobre dist (route 404 a clientes-*.js); el E2E en CI."
+   },
+   {
+    "nombre": "repintado-en-vivo-sin-cambios",
+    "objetivo": "Que un cambio en vivo de otra persona no rehaga la grilla de Creadores ni el Home cuando lo visible no cambió (sin parpadeo ni tareas largas en equipos lentos).",
+    "hallazgos": [
+     "ejecucion-1"
+    ],
+    "archivos": [
+     "src/vistas/creadores.js",
+     "src/vistas/home.js",
+     "src/estilos/b/creadores.css",
+     "pruebas/repintado-en-vivo.spec.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "textos-y-etiquetas"
+    ],
+    "plan_de_pruebas": "Playwright con Realtime falso y Creadores a la vista: MutationObserver en #grid sin childList tras un cambio que no altera lo visible; las tarjetas no vuelven a opacity 0; medición de tareas a CPU 1x y 4x antes/después; E2E s47-cambios-en-vivo y s43 en CI.",
+    "encargo": "Contexto: Radar Von-Raab. En vivo.js, rearmar llama a aplicar(adaptar(filas)) y main.js repinta la vista; creadores.js:747 y pintarHCards de home.js asignan innerHTML sin comparar. Medido con 20 cambios de campana_creadores: 1.259 ms de tareas a CPU 1x y long tasks de hasta 290 ms a 4x; con un solo cambio el HTML de #grid queda idéntico (89.605 caracteres) pero se reemplazan los 40 nodos y se repite la animación de entrada. Rama desde mejoras-v5, encima de textos-y-etiquetas (toca home.js).\n\nCambios:\n1) En render() de creadores.js (grilla y lbody de la vista lista) y en pintarHCards de home.js, guarda el último HTML asignado y no vuelvas a asignar innerHTML si es igual. Invalida ese HTML guardado en todo lo que toca la grilla directamente (elegir, el lote, armando/ELEGIDOS, pintarArmar…), o compara contra un HTML que ya incluya esos estados. Busca con grep cada sitio que modifica #grid o #lbody fuera de render().\n2) Cuando el repintado viene de un cambio en vivo (el camino silencioso / registrarVista:false), que la grilla no repita la animación de entrada: una clase en #grid durante ese repintado y en src/estilos/b/creadores.css `#grid.sin-entrada .item{animation:none}` (ajusta el selector al real).\n3) NO hagas el recálculo parcial por persona (más riesgo; queda para después).\n\nTDD: primero un script Playwright (o un E2E pruebas/repintado-en-vivo.spec.mjs) con Realtime falso vía routeWebSocket que falle hoy: tras un cambio que no altera lo visible, un MutationObserver en #grid registra childList. Luego implementa.\n\nNo tocar: vivo.js, main.js, la lógica de filtros (otro paquete cambia tramo/rango en creadores.js después de este).\n\nVerificación: npx vitest run; npm run lint; el script: 'nodos reemplazados: false' y menos de ~10 ms por cambio a CPU 1x; en CI, s47-cambios-en-vivo, s43-acciones-en-lote y los de Creadores."
+   },
+   {
+    "nombre": "e2e-dos-workers",
+    "objetivo": "Bajar ~30-40 % el tiempo pagado de los E2E corriéndolos con 2 workers en la CI, sin volverlos intermitentes.",
+    "hallazgos": [
+     "pruebas-y-ci-2"
+    ],
+    "archivos": [
+     "playwright.config.mjs",
+     "CLAUDE.md"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "3 corridas de ci.yml con workflow_dispatch en la rama: comparar la línea 'passed (' con los 7,8 min actuales; 0 fallos y 0 flaky; si la mejora es menor al 20 % o aparece un choque que no se arregla con modo serial, volver a 1 worker.",
+    "encargo": "Contexto: Radar Von-Raab. El log de la CI dice 'Running 341 tests using 1 worker' y '341 passed (7.8m)': los runners privados tienen 2 vCPU y Playwright usa la mitad. playwright.config.mjs:64 tiene fullyParallel:true pero no fija workers. Actions se paga por minuto. Rama desde mejoras-v5, después del merge de #107 (no arriesgar la CI en la ventana de migración).\n\nCambios:\n1) playwright.config.mjs: `workers: process.env.CI ? 2 : undefined`. Dos, no tres: en esos 2 vCPU también corre el Supabase en Docker.\n2) Pasa s9-sin-esperas.spec.mjs a un proyecto propio 'tiempos' que corra solo, con dependencies: ['chromium'], igual que config-compartida, y encadena config-compartida detrás de 'tiempos', para que sus mediciones de 500 y 1500 ms no compitan por CPU.\n3) retries sigue en 0: un choque de paralelo tiene que verse.\n4) Si un test con umbral de tiempo (s41-buscador-global, <50 ms por tecla) o con estado compartido (s47, s71) falla, márcalo con test.describe.configure({ mode: 'serial' }) o muévelo a un proyecto con dependencies; nunca relajes el umbral.\n5) Anota en CLAUDE.md (sección de tests) por qué se usan 2 workers.\n\nVerificación: los E2E no corren en local (necesitan Supabase con Docker). Lanza ci.yml 3 veces con workflow_dispatch en la rama (requiere que Actions funcione) y compara `gh run view --log | grep 'passed ('`. Si la mejora es menor al 20 % o hay choques que no se resuelven, vuelve a workers 1 y cierra el PR explicando la medición."
+   },
+   {
+    "nombre": "supabase-ci-un-solo-stack",
+    "objetivo": "Que supabase.yml levante un solo Supabase por corrida (hoy tres) y no repita las migraciones con db reset justo después de start: ~5 min en vez de 10 por corrida.",
+    "hallazgos": [
+     "pruebas-y-ci-3"
+    ],
+    "archivos": [
+     ".github/workflows/supabase.yml",
+     ".github/workflows/merge-automatico.yml",
+     "scripts/workflows.test.js",
+     ".github/workflows/respaldo-semanal.yml",
+     "CLAUDE.md",
+     "docs/operacion.md"
+    ],
+    "toca_base": false,
+    "riesgo": "medio",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "actions-sin-minutos-perdidos"
+    ],
+    "plan_de_pruebas": "actionlint; npx vitest run scripts/workflows.test.js con un test nuevo que exige que cada check pedido por merge-automatico exista como name de un job; un push de prueba que toque supabase/: un job verde con las tres fases (pgTAP, conteos del importador, diff vacío del respaldo) en ≤5 min facturables; revisar con gh api la protección de rama de main.",
+    "encargo": "Contexto: Radar Von-Raab; Actions se paga por minuto. Los jobs base, importador y respaldo de supabase.yml (:43, :87, :201) levantan cada uno su Supabase (start 87-98 s) y base (:65) y respaldo (:239) corren db reset apenas termina start (30 s más). Son 10 min facturables por corrida y hubo 139 corridas en 34 días. Rama desde mejoras-v5, después del merge de #107 y encima de actions-sin-minutos-perdidos (los dos tocan merge-automatico.yml y workflows.test.js).\n\nCambios:\n1) Un solo job en ubuntu-24.04 (respaldo necesita postgresql-client-17 de PGDG: instálalo antes de start), timeout-minutes: 40, un solo `supabase start`.\n2) Fase A: pgTAP, advisors y supabase-acceso-api.mjs sobre lo que deja start, sin el db reset de :65 (config.toml siembra el seed al arrancar). Agrega un paso barato que falle si faltan los usuarios del seed (auth.users > 0) para no confiar a ciegas en la CLI 2.120.0.\n3) Fase B (importador): todos sus pasos con `if: ${{ !cancelled() }}`; empieza con `db reset --no-seed`; la prueba de fotos al final.\n4) Fase C (respaldo): `if: ${{ !cancelled() }}`; empieza con `db reset` + fixture, como hoy.\n5) Cada fase con un paso-título claro para que el log diga qué falló. Mantén los pasos de logs con if: failure() y supabase stop con if: always().\n6) Nombre del check: opción a) el job se llama 'Migraciones, seed y RLS' y en merge-automatico.yml:~89 se quita 'Importador (fixture sintético)'; opción b) nombre nuevo en esa lista. Actualiza en cualquier caso el comentario de merge-automatico.yml:6, el encabezado de supabase.yml (hoy dice que corren en paralelo), el de respaldo-semanal.yml:7, CLAUDE.md (~664/682) y docs/operacion.md (~96/218).\n7) Revisa con `gh api repos/von-raab/von-radar/branches/main/protection` si la protección exige un check con nombre viejo.\nNo toques ci.yml (su stack sirve a los E2E).\n\nTDD: primero un test en scripts/workflows.test.js que verifique que cada nombre exigido en merge-automatico.yml existe como `name:` de un job (falla si renombras sin actualizar), y ajusta los que nombran los jobs viejos.\n\nVerificación: actionlint; npx vitest run scripts/workflows.test.js; cuando Actions funcione, un push que toque supabase/ y `gh api .../runs/<id>/jobs`: un job verde con los conteos del importador y el diff vacío del respaldo. Paso mínimo alternativo si algo complica: solo quitar el db reset de :65."
+   },
+   {
+    "nombre": "permisos-minimos-en-la-base",
+    "objetivo": "Quitar permisos que sobran en la base: que funciones y tablas nuevas no queden abiertas a anon por defecto, que el equipo no pueda borrar en masa contactos y despachos, y limpiar políticas redundantes de cuentas.",
+    "hallazgos": [
+     "base-de-datos-3",
+     "seguridad-1",
+     "base-de-datos-4"
+    ],
+    "archivos": [
+     "supabase/migrations/<nueva>_permisos_minimos.sql",
+     "supabase/tests/database/03_acceso.test.sql",
+     "supabase/tests/database/06_cuentas_y_estado.test.sql",
+     "supabase/tests/database/18_privilegios_por_defecto.test.sql",
+     "CLAUDE.md",
+     "docs/runbook.md"
+    ],
+    "toca_base": true,
+    "riesgo": "medio",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "base-local-sin-docker"
+    ],
+    "plan_de_pruebas": "pgTAP local con scripts/base-local.sh (todos en verde) y en CI: 03 con los casos de equipo pasados a 'no puede' y el cascade de personas manuales; 06 (equipo no cambia usuario 42501, admin sí, red sin cifras, manual con cifras); test nuevo de privilegios por defecto (función nueva sin EXECUTE para anon y las 7 RPC públicas con anon=X); 09_formulario_creadores, 15_formulario_fundido y 14_segundo_factor en verde; get_advisors performance sin multiple_permissive_policies en cuentas; E2E de alta, formulario (s55) y s3 en CI.",
+    "encargo": "Contexto: Radar Von-Raab (Supabase Postgres 17 con RLS). Lee CLAUDE.md por partes y la skill supabase-postgres-best-practices. Producción: SOLO lectura; la migración se aplica en el segundo despliegue (mejoras-v5) con su prevuelo, nunca en la ventana de #107. Rama desde mejoras-v5, encima de base-local-sin-docker (para probar sin Docker).\n\nUna migración nueva (no edites migraciones existentes):\n\nA) Privilegios por defecto (base-de-datos-3). Hoy pg_default_acl para postgres en public da EXECUTE a anon/authenticated en funciones nuevas, Dxtm en tablas y w (UPDATE) en secuencias; las 13 secuencias de public tienen anon=w y authenticated=w.\n `alter default privileges for role postgres revoke execute on functions from public;` (global, sin in schema)\n `alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated;`\n `alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;`\n `alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;`\n `revoke all on all sequences in schema public from anon, authenticated;`\n OJO antes del último: nextval exige USAGE o UPDATE en la secuencia salvo en columnas identity. Verifica en local (y en producción solo con SELECT sobre catálogos) que las 13 secuencias son de columnas `generated … as identity` (pg_depend deptype 'i'). Si alguna es de un serial (deptype 'a') en una tabla donde inserta authenticated, no le quites el permiso a esa (o deja USAGE) y anótalo.\n Documenta en CLAUDE.md y el runbook: un helper nuevo en private usado por una política RLS necesita `grant execute … to authenticated` explícito.\n\nB) Contactos y despachos (seguridad-1, versión segura: solo políticas, NO toques los GRANT). Con RLS, una acción sin política devuelve 0 filas, igual que el resto. drop policy de 'contactos: miembros editan' y 'contactos: miembros borran' (nombres exactos en la migración base, :528-532) y las de insert, update y delete de despachos (:564-572). Se mantienen select de ambas e insert de contactos (lo usa guardarAltas, trabajo.js:98). El on delete cascade y enviar_formulario (security definer) siguen funcionando. El frontend no hace update ni delete en esas tablas (compruébalo con grep en src/datos).\n\nC) Cuentas (base-de-datos-4). drop policy \"cuentas: solo admin corrige el usuario\" (redundante: la de miembros ya deja pasar; el freno real es el trigger cuentas_normalizar, 20261103143612:44-50). Agrega un COMMENT en private.normalizar_cuenta: es el único freno al cambio de usuario y no se debe borrar. Une las dos de INSERT en 'cuentas: miembros agregan' con `with check ((select private.es_miembro()) and (exists (select 1 from public.personas p where p.id = cuentas.persona_id and p.origen = 'manual') or (seg = 0 and er is null and tramo is null and audiencia = '{}'::jsonb and extra = '{}'::jsonb)))`.\n\nTDD (pgTAP primero, que falle):\n- supabase/tests/database/18_privilegios_por_defecto.test.sql (usa el número libre siguiente): dentro de la transacción crea una función en public y exige has_function_privilege('anon', …, 'EXECUTE') = false; exige que las 7 RPC públicas (confirmar_lista, enlace_publico_estado, enviar_formulario, formulario_publico, lista_publica, reporte_publico, responder_lista) sigan con EXECUTE para anon; y que pg_default_acl de postgres en public no nombre a anon ni authenticated.\n- 03_acceso.test.sql: en el bloque del miembro pasa de isnt_empty a is_empty ('equipo: no puede') 'agregar despachos' (:229), 'editar contactos/despachos' (:250, :255) y 'borrar contactos/despachos' (:312, :316); los de sin membresía y anon quedan igual. Caso nuevo: como equipo, borrar una persona manual sigue borrando su contacto en cascada y deja despachos.persona_id en null.\n- 06_cuentas_y_estado: equipo no cambia el usuario (42501), admin sí, equipo agrega una red sin cifras a un importado y con cifras a un manual.\n\nVerificación: `bash scripts/base-local.sh iniciar && … migrar --seed && … probar && … parar`; en CI el job de supabase; get_advisors performance (lectura) tras aplicar en el segundo despliegue. No escribas datos personales en tests ni notas."
+   },
+   {
+    "nombre": "importador-fusion-estable",
+    "objetivo": "Que un cambio de orden en una fusión de creadores entre dos exports no bloquee la carga entera del importador.",
+    "hallazgos": [
+     "hueco-importador-y-carga-de-datos-1"
+    ],
+    "archivos": [
+     "importador/importar.js",
+     "importador/mapeo.js",
+     "importador/cargar.test.js"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Vitest en importador/cargar.test.js: cambio de orden de la fusión → ok, 0 choques, 0 personas creadas y mismo persona_id en cuentas, piezas y despachos; dos ids existentes con cuentas repartidas → sigue el choque con aviso; persona manual en p.ids → no se adopta. npx vitest run importador; node importador/prueba-ci.mjs en CI; dry-run contra producción lo corre el usuario.",
+    "encargo": "Contexto: Radar Von-Raab. El importador (importador/) carga el JSON de Lefty a Supabase. fundirPersonas (src/calculo/personas.js:91) usa como base la plantilla con más seguidores y su id pasa a ser personas.id. Si en el export siguiente cambia cuál tiene más seguidores, tablas.js:43 cuenta 'choques' (la cuenta ya existe con otra persona_id) y la carga entera se detiene ({ok:false, choques:2}): no se escribe ninguna de las 6.504 personas. Rama desde mejoras-v5. No necesita migración.\n\nCambio (el id se resuelve una vez por persona y ANTES de repartir filas):\n1) En importar(), lee las personas existentes antes de mapear, o pasa existentes.personas a mapear como mapear(datos, {idsImport}).\n2) Por cada persona fundida, mira cuáles de sus p.ids ya existen en personas con origen 'import':\n - exactamente uno → cambia p.id a ese id ANTES de llamar a filasPersona, filasCuentas, filasContactos, filasCampanaCreadores, filasPiezas y filasDespachos, para que todas las tablas salgan coherentes;\n - más de uno → usa el que ya es dueño de las cuentas de esa persona; si las cuentas están repartidas, no elijas ninguno: se sigue contando como choque, con un aviso que lo explique (sin datos de personas).\n3) No cambies el choque de cuentas en tablas.js: con el id corregido deja de haber diferencia y la barrera sigue protegiendo las cuentas manuales.\n4) La verificación del importador vuelve a planear con las mismas tablas ya corregidas.\n5) De paso, que el resumen (importar.js:~176) diga por tabla dónde están los choques, solo conteos.\n\nTDD: primero los tres casos en importador/cargar.test.js (cambio de orden; dos ids con cuentas repartidas; persona manual en p.ids), que deben fallar hoy. Puedes mirar el caso 2 de /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/hueco-importador-y-carga-de-datos/casos.mjs si existe.\n\nNo tocar: src/calculo/personas.js, tablas.js, la base. No uses datos reales en fixtures.\n\nVerificación: npx vitest run importador; node importador/prueba-ci.mjs (en CI). Deja escrito en el PR que antes de la próxima carga real el usuario corra el importador con --dry-run contra producción y revise los conteos."
+   },
+   {
+    "nombre": "claude-md-como-mapa",
+    "objetivo": "Que quien tome el repo tenga por dónde arrancar: CLAUDE.md de menos de 25 KB que describa el presente, la historia por slice aparte, y un README con 'Para desarrollar'.",
+    "hallazgos": [
+     "codigo-1",
+     "operacion-6",
+     "codigo-8"
+    ],
+    "archivos": [
+     "CLAUDE.md",
+     "docs/historia-por-slice.md",
+     "docs/arquitectura.md",
+     "README.md",
+     "docs/supabase.md",
+     "docs/runbook.md",
+     "docs/PRD-v4-entrega.md"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "wc -c CLAUDE.md < 25.000 y Read lo abre entero; los identificadores entre backticks siguen existiendo (refs-claude.mjs si existe); grep de cada título citado desde el código encuentra su sección; 'Diseño clásico|cfgClasico' solo en el doc de historia; el diff del primer commit se revisa como texto movido.",
+    "encargo": "Contexto: Radar Von-Raab; el desarrollador actual se va. CLAUDE.md pesa 106.442 caracteres (~26.000 tokens): Read se niega a abrirlo y Claude Code lo carga entero en cada sesión. Las líneas 73-438 ('Reglas') son casi todo historia por slice; 'Estructura' (16-60) ocupa 40 KB. Tiene errores: 'main.js ~300 líneas' (tiene ~500, :36), 'descargar de ui/exportar-google.js' (:139; vive en ui/descargar.js), typescript no está en el repo ni en la CI, 'los avisos los atacan S13-S15' (:70) ya no aplica, el 'Estado (2026-11-16)' queda viejo tras el merge de #107. README (1,9 KB) no tiene nada técnico. Solo documentos: no toques código ni workflows. Empieza SOLO cuando estén mergeados #107 y el trabajo en curso que fuerza B y paraleliza la carga (ese trabajo edita CLAUDE.md).\n\nPasos:\n1) Commit propio: copia TEXTUAL la historia por slice (S30…S82, bugs #N) a docs/historia-por-slice.md y la tabla 'Estructura' por módulo a docs/arquitectura.md, sin reescribir, para que el diff se revise como texto movido. La mitad histórica de 'Publicar' (el artifact anterior a S18) va a la historia.\n2) CLAUDE.md de 20-25 KB: Estructura (una línea por carpeta/archivo, sin listar funciones), Comandos, Reglas vigentes sin historia (helpers, store, calculo/ puro, CSP, data-accion, guardando, datos personales), Vistas que cargan aparte, Datos personales, Importador, Cómo probar, Flujo de trabajo y Publicar, con enlaces a los dos docs nuevos. Conserva EXACTOS los títulos o anclas que cita el código: 'Cómo probar', 'Datos personales', 'Puente de pruebas' y la regla del catch vacío (los citan pruebas/radar.mjs, pruebas/sesiones.mjs, src/arranque.js, src/datos/errores.js, scripts/chequeo-datos.js, eslint.config.js, importador/fixtures/sintetico.js, docs/runbook.md:599 y las plantillas de docs/slices). Búscalos con grep antes de empezar.\n3) Corrige lo falso listado arriba y pon el 'Estado' posterior al merge.\n4) Viñeta 'Clics' (codigo-8, ~:129-135): el código nuevo usa data-accion + acciones() de ui/acciones.js; hoy conviven ~111 `.onclick =` (re-enganchados tras cada innerHTML en main.js, campanas.js, mas.js, scouting.js, alta-editor.js) y ~54 addEventListener('click'), que se pasan a data-accion solo cuando se toca esa función. Avisa que un `.onclick =` reemplaza al anterior y que acciones() pisa un nombre ya registrado. Sin regla de ESLint.\n5) Regla nueva en el flujo: 'CLAUDE.md describe el presente; la historia va al doc del slice', y actualiza docs/PRD-v4-entrega.md:101 para que no la contradiga.\n6) README: sección 'Para desarrollar' de 10-15 líneas: Node 24 (.nvmrc), npm ci, npx vitest run, npm run lint, npm run build, npm run preview; que `npm run dev` necesita las VITE_ en .env y, sin Docker, apunta a PRODUCCIÓN con datos personales reales (usar solo con un usuario propio y para mirar); E2E y pgTAP con Docker (npx supabase start) o en la CI, que cuesta minutos; mencionar scripts/base-local.sh si ya existe.\n7) docs/supabase.md:23 'Este Mac no tiene Docker' → 'Sin Docker'. runbook:597 apunta al README además de a CLAUDE.md.\nNo agregues paths-ignore a ci.yml (el merge automático exige el check 'ci').\n\nVerificación: `wc -c CLAUDE.md` < 25.000; Read lo abre sin offset; grep de cada título citado; `grep -n 'Diseño clásico\\|cfgClasico' CLAUDE.md` vacío. Ningún dato personal."
+   },
+   {
+    "nombre": "ficha-contacto-completo",
+    "objetivo": "Que la ficha de B muestre RUT y dirección (de solo lectura) y deje de mandar a una 'versión A' que las personas ya no usan.",
+    "hallazgos": [
+     "usabilidad-4"
+    ],
+    "archivos": [
+     "src/vistas/ficha.js",
+     "src/vistas/ficha.test.js"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Vitest de contactoBHTML/contactoBValores: con RUT y dirección los muestra, con RUT malo marca el aviso de dígito verificador, sin datos no inventa nada; grep de 'versión A' en ficha.js vacío; E2E s35 en CI.",
+    "encargo": "Contexto: Radar Von-Raab. Las personas usan solo la versión B. src/vistas/ficha.js:117 dice 'El resto de la ficha de envío (RUT, dirección) está en la base y se ve en la versión A.' Rama desde mejoras-v5 (después de #107 y del trabajo en curso que fuerza B).\n\nCambios:\n1) En contactoBHTML/contactoBValores (ficha.js:96-117) agrega RUT (con el aviso de dígito verificador, como ya hace contactoHTML de A) y Dirección y comuna, de solo lectura, desde p.contacto. Respeta el estado de 'contactos pendientes' que ya pinta ui/contacto.js si los contactos todavía no llegaron.\n2) Cambia la nota de :117 para que no mencione la versión A (por ejemplo, 'Para corregirlos: Editar').\n3) Decide si Copiar (contactoBTexto) los incluye y déjalo explicado en el PR (la ficha de envío completa es útil para despachar).\n4) NO toques equipo.js ni eficiencia.js: sus ramas !esB() se quitan en el PR que fuerza B.\n\nTDD: primero src/vistas/ficha.test.js (créalo si no existe, con DOM falso como los otros tests de vistas) que pida contactoBHTML con un contacto sintético (RUT inventado válido e inválido) y falle hoy.\n\nNo tocar: el foco al abrir y cerrar la ficha (paquete capas-con-foco), la carga de contactos. Datos sintéticos solamente.\n\nVerificación: npx vitest run; npm run lint; build; en CI s35 y s3-alta-y-editor."
+   },
+   {
+    "nombre": "build-sin-espacios",
+    "objetivo": "Que el build de producción quite espacios y comentarios del JS (sin renombrar nada) para bajar ~100 KB gzip la pantalla de entrar.",
+    "hallazgos": [
+     "red-y-carga-2"
+    ],
+    "archivos": [
+     "vite.config.js"
+    ],
+    "toca_base": false,
+    "riesgo": "medio",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Comparar tamaños gzip de supabase-*.js (~155 → ~68 KB) e index-*.js; el build de test sigue sin minificar (mismo hash de puente); npm test en CI con los E2E que van contra dist/ (s12, s18, s22, s22a, s46, s53.6, s80); revisión a mano del Radar en el preview de Vercel.",
+    "encargo": "Contexto: Radar Von-Raab. vite.config.js:63 tiene minify:false para todo, porque el puente de pruebas de los E2E (window.__radar con eval, main.js:496) depende de los nombres y para que producción no pase por una transformación que los E2E no ven. Medido: supabase-js va en 155 KB gzip en vez de 54; la pantalla de entrar en 4G lento pasa de 2.757 a ~1.650 ms. Rama desde mejoras-v5, PR propio y aparte (si hay que deshacerlo, es solo desplegar el commit anterior en Vercel).\n\nCambio (paso 1, solo JS y solo fuera de mode test): en build.rollupOptions.output de producción agrega `minify: { compress: false, mangle: false, codegen: { removeWhitespace: true } }`. Deja build.minify:false y el CSS sin minificar. El build de test (mode 'test') queda EXACTAMENTE igual, así el puente no cambia. Actualiza el comentario de :60-62 explicando la excepción: en producción solo se quitan espacios y comentarios, sin renombrar ni reordenar.\nNO hagas el CSS en este paquete (lightningcss puede reescribir selectores con :is() y media queries; queda para después con un control de CSSOM).\n\nTDD/medición previa: anota los tamaños gzip actuales de dist/assets (npm run build con las VITE_) y comprueba que `npx vite build --mode test --outDir <tu carpeta>` da el mismo resultado antes y después.\n\nVerificación: tamaños gzip después (supabase ~68 KB); grep de que los nombres exportados siguen presentes en dist (no hubo mangle); npm run lint; en CI npm test (s12, s18, s22-csp, s22a, s46, s53.6, s80 corren contra dist/); revisar a mano el Radar con datos reales en el preview de Vercel antes de mergear."
+   },
+   {
+    "nombre": "navegacion-accesible",
+    "objetivo": "Que la navegación y la cabecera se usen bien con teclado y lector de pantalla y en el celular: menú 'Más' sin paradas invisibles, barra lateral como navegación real, 'Saltar al contenido', foco no tapado por la barra de abajo y 'Vista lista' solo en Creadores.",
+    "hallazgos": [
+     "accesibilidad-2",
+     "accesibilidad-7",
+     "accesibilidad-5",
+     "usabilidad-7"
+    ],
+    "archivos": [
+     "index.html",
+     "src/main.js",
+     "src/estilos/b/base.css",
+     "src/estilos/radar.css",
+     "src/diseno.js",
+     "pruebas/s30-cimientos-v2.spec.mjs",
+     "pruebas/s58-panel-clientes.spec.mjs",
+     "pruebas/s79-vistas-por-rol.spec.mjs",
+     "pruebas/navegacion-teclado.spec.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "textos-y-etiquetas",
+     "pantallas-tras-un-deploy"
+    ],
+    "plan_de_pruebas": "E2E nuevo en B: 40 Tabs desde el inicio del Home no pasan por #menuMas; Enter en #navMas deja el foco en el primer .mit y Escape lo devuelve; el primer Tab enfoca 'Saltar al contenido' y Enter deja el foco en el main visible; árbol AX con 1 navigation, 0 tab y sin role=menu cerrado; a 640x400 y 390x844 ningún foco tapado por la barra; #bLista oculto en el Home y visible en Creadores. s30, s58, s79, s72, s40, s43 y diseno-ab en CI.",
+    "encargo": "Contexto: Radar Von-Raab; las personas usan B; A queda para E2E viejos y debe seguir pasando. Rama desde mejoras-v5, encima de textos-y-etiquetas (index.html) y pantallas-tras-un-deploy (main.js).\n\n1) Menú 'Más' (accesibilidad-2): cerrado solo baja a opacity 0, así que deja 12 paradas de Tab invisibles y un role=menu en el árbol AX.\n - src/estilos/b/base.css: `:root[data-diseno=\"b\"] .menuw:not(.on){visibility:hidden;transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1),visibility 0s linear .22s}` y `:root[data-diseno=\"b\"] .menuw.on{visibility:visible;transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1)}` (mismo patrón que #propw en b/scouting.css:240-241; conserva opacity y transform).\n - main.js, onclick de #navMas: si se abre, tras un requestAnimationFrame enfoca el primer `#menuMas .mit` con checkVisibility(). En el keydown de Escape: si el menú está .on y el foco está dentro de #menuMas, cerrarMas() y $('navMas').focus(); si no, comportamiento de hoy (no robar foco a un <dialog>).\n - index.html:182: role=\"menu\" → role=\"group\", manteniendo el aria-label (s79 lo verifica). En #quien (:172) quita aria-haspopup=\"menu\" o cámbialo por aria-expanded sincronizado. Sin patrón menuitem con flechas.\n2) Barra lateral (accesibilidad-7): index.html:126 `<nav role=\"tablist\" id=\"navPrincipal\">` → `<nav id=\"navPrincipal\" aria-label=\"Secciones\">`; quita role=\"tab\" y aria-selected de los botones (127-149). main.js:139: aria-current=\"page\" en el activo y quitarlo en los demás. Cambia a [aria-current=\"page\"] los selectores que leen aria-selected de la nav: radar.css:184, 188, 193, 1218; b/base.css:118, 163, 628 (con :has()); diseno.js:109 si depende del atributo. NO toques los aria-selected de .pal-op, .pkrow, .cpstab ni .cbx-op. Ajusta las aserciones de pruebas/s30-cimientos-v2.spec.mjs:24, s58-panel-clientes.spec.mjs:21 y s79-vistas-por-rol.spec.mjs:200. Primer hijo del body: `<a class=\"saltar\" href=\"#\">Saltar al contenido</a>`, visible solo con :focus; al activarlo enfoca el <main> de la vista sin .oculto (tabindex=-1).\n3) Foco tapado (accesibilidad-5): en b/base.css, dentro de @media (max-width:699.98px) (~610), `:root[data-diseno=\"b\"]{scroll-padding-bottom:calc(var(--b-barra) + 8px)}` y con el menú abierto `:root[data-diseno=\"b\"]:has(#navMas[aria-expanded=\"true\"]){scroll-padding-bottom:calc(var(--b-barra) + var(--b-tab) + 8px)}`. Para #armarBarra, #loteBarra y .cmpdock suma su altura con :has() solo si lo compruebas midiendo.\n4) 'Vista lista' en el Home (usabilidad-7): main.js:141 la oculta solo en mostrarVista, que no corre al arrancar. index.html:171: class=\"tbtn oculto\" en #bLista y oculta también #masw desde el inicio (misma regla en main.js:142). s43 hace click en #bLista después de ir a Creadores: sigue sirviendo.\n\nTDD: primero el E2E nuevo pruebas/navegacion-teclado.spec.mjs en B (enB como en s43) con los casos del plan de pruebas, y un script Playwright local con pedidos interceptados para iterar sin CI (los E2E necesitan Supabase con Docker).\n\nNo tocar: el foco de las capas (ficha, duelo, alta: otro paquete), los estilos táctiles (otro paquete posterior en b/base.css).\n\nVerificación: npx vitest run; npm run lint; build; script local; en CI s30, s58, s79, s72, s40, s43, diseno-ab y el nuevo."
+   },
+   {
+    "nombre": "publicaciones-sin-estados-falsos",
+    "objetivo": "Que registrar, importar y borrar publicaciones de una campaña no deje piezas invisibles, filas perdidas sin aviso ni creadores en 'Publicó' por error.",
+    "hallazgos": [
+     "hueco-vistas-secundarias-sin-dueno-1",
+     "hueco-vistas-secundarias-sin-dueno-2",
+     "hueco-vistas-secundarias-sin-dueno-5"
+    ],
+    "archivos": [
+     "src/vistas/publicaciones.js",
+     "src/vistas/publicaciones.test.js",
+     "src/datos/piezas.js",
+     "src/calculo/importar-cifras.js",
+     "src/calculo/importar-cifras.test.js",
+     "pruebas/s56-publicaciones.spec.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Vitest: registrar con falla en el 2.º PATCH relee y marca a los que sí quedaron; yaAqui desconocidos se agregan y marcan; el aviso sale sin esperar los estados; importar con 5 de 67 fallas dice 'N no se guardaron' y un solo Deshacer que no pisa lo editado por otro; borrar la última pieza de un creador en 'Publicó' ofrece 'Volver a Aceptó'. Ajustar publicaciones.test.js:113-121. Extender s56 con page.route que corta 2 PATCH.",
+    "encargo": "Contexto: Radar Von-Raab, vista de publicaciones de una campaña (src/vistas/publicaciones.js). Rama desde mejoras-v5. Sin migración y sin cambiar RPC (no crees registrar_piezas transaccional).\n\nA) Registrar (hv-1): registrarPiezas (src/datos/piezas.js:38-56) hace upsert, lectura y un PATCH por pieza suelta. Con el 2.º PATCH en 500, quedan 65 piezas en la base, la pantalla dice '0 registradas' y nadie pasa a 'Publicó'; al reintentar solo 2 creadores pasan.\n (a) En guardarPegado, si r.ok es false: llama a leer(c.id) (publicaciones.js:86; solo lee, sincroniza y repinta) y, con lo que quedó en PZ.get(c.id).filas, pasa por CTX.marcarPublico a los persona_id de los `listos` cuyo link aparece.\n (b) repartirExistentes devuelve también la lista `aqui` (persona_id de los que ya estaban en esta campaña), sin quitar el número yaAqui. En guardarPegado agrega a la tabla y marca solo las de `aqui` que la pantalla no conocía. No marques a ciegas todos los yaAqui.\n (c) Sigue usando CTX.marcarPublico/ponerEstado por creador (mantienen VERSIONES, GUARDANDO, ids fundidos y el `antes` para Deshacer) pero en paralelo de a 6, con un solo sonido.\n (d) Muestra el aviso al terminar registrarPiezas, sin esperar los estados; el Deshacer espera la promesa de `cambiados`.\nB) Importar cifras (hv-2, :397-407): hoy 5 PATCH fallidos de 67 quedan en silencio ('62 publicaciones actualizadas') y el indicador vuelve a 'Guardado'. No toques src/ui/guardado.js.\n - Tandas de 6 conservando el orden. Junta {id, link} de los que devolvieron null y agrega 'N no se guardaron (sin conexión o error): vuelve a importar el mismo archivo' con hasta 3 links. Las frases actuales ('X publicación(es) actualizada(s)', 'N link(s) no está(n) registrado(s)') quedan idénticas (s56:128-129).\n - Con fallas, avisa con tono de error y, si fueron de red, llama al sinRed() que ya existe.\n - Un solo avisar(…, {deshacer}) con [{id, antes, importado}] de los buenos (una entrada en el historial de 20 de calculo/deshacer.js). Al deshacer: resuelve por id con piezasDeCampana(campanaId capturado), restaura solo las piezas cuyas cifras actuales siguen siendo las importadas (no pises lo editado por otro), en tandas de 6, y devuelve false con el conteo si alguna falla.\n - Separa la parte pura (resumen de importación) en src/calculo/importar-cifras.js con su test.\nC) Borrar (hv-5, :361-379): tras borrar con éxito, si al creador no le quedan piezas en la campaña y su estado es 'publico', el aviso dice 'Publicación borrada. @x sigue como «Publicó»' con una acción 'Volver a Aceptó' que llama a CTX.volverEstado(c.id, pid, 'acepto'). No lo cambies solo (el estado también se pone a mano).\n\nTDD: primero los tests de src/vistas/publicaciones.test.js y src/calculo/importar-cifras.test.js. Ajusta los de :113-121 que esperan marcados=[['cA','p1']].\n\nNo tocar: guardado.js, la RPC guardar_estado_creador, campana.js.\n\nVerificación: npx vitest run; npm run lint; build; en CI s56 extendido (page.route que corta 2 PATCH, espera 'N no se guardaron' y que Deshacer devuelva las cifras)."
+   },
+   {
+    "nombre": "kalai-y-duelo-textos",
+    "objetivo": "Que Kal.AI y el Duelo no contradigan sus propias cifras ni describan la versión A, y que en el celular el tutorial no enseñe atajos de teclado.",
+    "hallazgos": [
+     "hueco-vistas-secundarias-sin-dueno-6",
+     "hueco-rol-equipo-y-celular-6"
+    ],
+    "archivos": [
+     "src/vistas/kalai.js",
+     "src/vistas/duelo.js",
+     "src/ui/ayuda.js",
+     "src/textos.test.js",
+     "src/vistas/duelo.test.js"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "textos-y-etiquetas"
+    ],
+    "plan_de_pruebas": "Vitest del veredicto del Duelo con 3 creadores, extra < 1 y 0 indicadores; regla en src/textos.test.js contra 'barra de arriba' y 'Ver como lista'; Playwright a 390x844 con hasTouch: el paso 2 del tutorial sin ⌘ ni Ctrl, y en escritorio igual que hoy; E2E del tutorial (s66, s75, s79) en CI.",
+    "encargo": "Contexto: Radar Von-Raab; todos usan la versión B. Rama desde mejoras-v5, encima de textos-y-etiquetas (que ya arregló las frases de Kal.AI que mandaban a Ajustes).\n\nA) Duelo (src/vistas/duelo.js, cmpCuerpo ~:140-159): con 3 creadores dice 'Los dos'; dice 'entrega ×0,82 más alcance' cuando 0,82 es menos; sin indicadores dice 'Empate en 0 de 0 indicadores… rinden parecido'.\n - totRend === 0 → 'No hay indicadores de rendimiento con dato para comparar'.\n - 'Los dos'/'de los dos' según k = ps.length ('los dos', 'los tres'…).\n - Muestra la frase de alcance '×N más' solo si extra > 1; si extra < 1, omítela (o 'menos' con 1/extra).\n Si conviene para testear, extrae el veredicto a una función pura.\nB) Kal.AI (src/vistas/kalai.js, respuestas de uso, ~:27-116): reescríbelas para B tomando docs/manual-del-radar.md como fuente: 'en el menú de la izquierda' en vez de 'barra de arriba'; 'Vista lista' en vez de 'Ver como lista'; 'por seguidor' en vez de 'por peso'; los pasos reales de Crear campaña (no 'Son cuatro pasos' si no son cuatro); 'Limpiar' en vez de 'la ✕ del panel de abajo'; matizar 'su export de Lefty todavía no se cargó' (falso para las campañas armadas en el Radar); ubicar bien el menú Más. NO toques el texto de 'se afinan solos' (decisión pendiente del usuario) ni las frases de Ajustes ya corregidas.\nC) Celular (hueco-rol-6): paso 2 de TUT_B (kalai.js:~329-334): si matchMedia('(hover:none) and (pointer:coarse)').matches, título 'Busca lo que sea con la lupa de arriba' y sin la frase de / y ?. En escritorio igual. En src/ui/ayuda.js, arriba de .ay-atajos, una línea que solo se agregue en táctil (decide con el mismo matchMedia en JS, sin CSS nuevo): 'Los atajos son para el teclado; en el celular usa la lupa y el menú Más'. No escondas la lista.\n\nTDD: primero src/vistas/duelo.test.js (3 creadores, extra < 1, totRend 0) y la regla en src/textos.test.js que falle si vuelven 'barra de arriba' o 'Ver como lista'.\n\nNo tocar: abrir/cerrar del Duelo y el foco (paquete capas-con-foco, que va después), la carga de datos de Kal.AI.\n\nVerificación: npx vitest run; npm run lint; build; Playwright a 390x844 hasTouch y en escritorio; en CI s66, s75, s79."
+   },
+   {
+    "nombre": "capas-con-foco",
+    "objetivo": "Que la ficha, el alta/duelo y el «?» de Estadística atrapen y devuelvan el foco, y que cerradas no queden enfocables ni en el árbol de accesibilidad.",
+    "hallazgos": [
+     "accesibilidad-1"
+    ],
+    "archivos": [
+     "src/ui/capa.js",
+     "src/ui/capa.test.js",
+     "src/vistas/ficha.js",
+     "src/vistas/duelo.js",
+     "src/vistas/estadistica.js",
+     "src/vistas/alta-editor.js",
+     "src/estilos/b/creadores.css",
+     "pruebas/capas-foco.spec.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "alta-y-editor-de-creador",
+     "ficha-contacto-completo",
+     "repintado-en-vivo-sin-cambios",
+     "kalai-y-duelo-textos"
+    ],
+    "plan_de_pruebas": "Vitest del ayudante con DOM falso (guarda y devuelve el foco, ciclo de Tab, ignora con dialog[open]); E2E en B: Enter sobre una carta deja el foco en #ficha, 30 Tabs no salen, Escape lo devuelve a la carta, Ctrl+K con la ficha abierta enfoca #palQ; con todo cerrado ningún control de #cmpw ni #nfow recibe foco y el árbol AX no expone dialog; s41, s35, s3-alta-y-editor y estadistica.spec en CI.",
+    "encargo": "Contexto: Radar Von-Raab. La ficha, #cmpw (alta y duelo), #nfow (el «?» de los gráficos de Estadística) son div role=dialog sin aria-modal que se abren con classList.add('on'). Medido: la ficha abre con Enter pero el foco queda en la carta (40 de 40 Tabs caen fuera); al abrir 'Agregar creador' el foco queda en BODY; con #cmpw cerrado hay 29 controles invisibles enfocables. Los <dialog> nativos (paleta, ayuda, contraseña) funcionan bien. Rama desde mejoras-v5, encima de alta-y-editor-de-creador, ficha-contacto-completo, repintado-en-vivo-sin-cambios y kalai-y-duelo-textos (mismos archivos).\n\nVersión segura, sin inert global:\n1) CSS en src/estilos/b/creadores.css: `.nfow:not(.on){visibility:hidden;transition:opacity .16s,visibility 0s linear .16s}` y `.nfow.on{visibility:visible}` (con el prefijo :root[data-diseno=\"b\"] como el resto del archivo; mismo patrón que .ficha:not(.on) y #propw:not(.on)). Así #cmpw y #nfow cerrados salen del Tab y del árbol AX.\n2) src/ui/capa.js con abrirCapa(el, {foco}) y cerrarCapa(el):\n - abrir: guarda document.activeElement solo si no está dentro de la capa (para que un repintar no lo pise); pone aria-modal=\"true\" (así no hace falta tocar index.html); lleva el foco con focus({preventScroll:true}) a la ✕ (#fc, #cmpX, #nfoX) o al h2 con tabindex=-1.\n - cerrar: devuelve el foco si el guardado sigue isConnected; si no, busca .carta[data-id=…]; si tampoco, nada.\n - atrapa Tab/Shift+Tab con un keydown que cicla dentro de la capa; se ignora si hay un dialog[open] (paleta, ayuda, contraseña). Sin inert en hermanos: #ovl, la paleta y las regiones aria-live siguen funcionando.\n3) Úsalo en abrir/cerrar de la ficha (ficha.js:324, :345-353; no lo repitas en repintar), abrirDuelo/cerrarDuelo (duelo.js:218-221), el alta (alta-editor.js:186) y abrirNfo/cerrarNfo (estadistica.js:374-381). #propw de Scouting queda para después.\n\nTDD: primero src/ui/capa.test.js con DOM falso; después pruebas/capas-foco.spec.mjs en B (enB como en s43).\n\nNo tocar: los <dialog> nativos, la validación del alta (ya hecha), la paleta.\n\nVerificación: npx vitest run; npm run lint; build; script Playwright local con pedidos interceptados; antes de mergear, en CI s41, s35, s3-alta-y-editor y estadistica.spec (el foco que se mueve al abrir podría afectar a E2E de A que escriben justo después de abrir) y el E2E nuevo."
+   },
+   {
+    "nombre": "compartir-con-cliente-visible",
+    "objetivo": "Que en Scouting se vea desde el principio dónde se comparte la propuesta con el cliente y qué falta para hacerlo.",
+    "hallazgos": [
+     "usabilidad-5"
+    ],
+    "archivos": [
+     "src/vistas/lista-cliente.js",
+     "pruebas/compartir-visible.spec.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "E2E en B (build de pruebas): después de Proponer, #scCliente visible con la línea de ayuda y sin suscripción Realtime; después de Guardar aparece 'Compartir con el cliente'; s53/s54 en CI.",
+    "encargo": "Contexto: Radar Von-Raab. Después de 'Proponer creadores', #scCliente está vacío; recién tras 'Guardar propuesta' aparece 'Lista para el cliente · Borrador · Actualizar · Compartir con el cliente', sin ninguna pista en pantalla. Rama desde mejoras-v5.\n\nCambio: en pintarListaCliente (src/vistas/lista-cliente.js:~114), si esB() y la propuesta todavía no tiene id, deja #scCliente visible y pinta solo una línea fija: 'Guarda la propuesta para compartirla con el cliente.' Sin armar(), sin suscribirse a Realtime y sin botón activo. Con x.id sigue el camino actual. Opcional: title=\"Volver a leer las respuestas del cliente\" en 'Actualizar' (:87), sin cambiarle el nombre.\n\nTDD: primero el E2E pruebas/compartir-visible.spec.mjs en B, o un vitest de pintarListaCliente con DOM falso si existe el patrón.\n\nNo tocar: scouting.js, la creación de enlaces, fechaHora de este archivo (otro paquete la unifica después).\n\nVerificación: npx vitest run; npm run lint; build; en CI el E2E nuevo, s53 y s54."
+   },
+   {
+    "nombre": "enlaces-de-otra-persona",
+    "objetivo": "Que al equipo no se le ofrezcan 'Renovar' y 'Revocar' en enlaces que creó otra persona (la base los rechaza y salen dos avisos confusos).",
+    "hallazgos": [
+     "hueco-rol-equipo-y-celular-1"
+    ],
+    "archivos": [
+     "src/ui/enlace-publico.js",
+     "src/ui/enlace-publico.test.js",
+     "pruebas/s81-responsables.spec.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Vitest de enlace-publico (admin ve los botones; creador ve los botones; equipo no creador ve la nota y ningún botón); caso nuevo en s81 con equipo y equipo2; script r2-acciones sin rpc/renovar_enlace ni PATCH a enlaces_publicos.",
+    "encargo": "Contexto: Radar Von-Raab. Desde S81 el responsable asignado de una propuesta no suele ser quien creó su enlace público. enlace-publico.js:80-81 pinta Renovar y Revocar en todo enlace activo aunque la fila trae created_by (src/datos/enlaces.js:17); la base solo deja a su creador o a un admin (renovar_enlace y la política 'revoca su creador (si lo ve) o un admin'). Medido: Renovar → 403 y Revocar → PATCH con 0 filas, con dos mensajes a la vez, uno que sugiere que perdió el acceso. Rama desde mejoras-v5. NO cambies renovar_enlace ni la RLS.\n\nCambio: en pintar() de src/ui/enlace-publico.js calcula puedeGestionar = esAdmin || f.created_by === YO.id (usa los helpers de rol y de usuario actual que ya existen). Pinta Renovar y Revocar solo si es true. Si no, una nota corta: 'Lo creó otra persona: puede renovarlo o desactivarlo ella o un admin' (si el nombre ya está a mano por equipo_asignable, úsalo; no hagas un pedido solo para esto). Los mensajes de permiso de :146 y :170 quedan como respaldo.\n\nTDD: primero los casos en src/ui/enlace-publico.test.js.\n\nVerificación: npx vitest run; npm run lint; build; en CI el caso nuevo de s81 (equipo responsable ve el enlace de otra persona sin botones)."
+   },
+   {
+    "nombre": "despachos-solo-admin",
+    "objetivo": "Que los navegadores del equipo dejen de descargar los despachos con RUT y teléfono, que solo usa la vista Despacho (de admin).",
+    "hallazgos": [
+     "red-y-carga-5"
+    ],
+    "archivos": [
+     "src/datos/cargar.js",
+     "src/datos/cargar.test.js",
+     "src/datos/vivo.js"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Vitest de la lista de tablas por rol (equipo sin despachos; admin con despachos sin telefono); con medir/Playwright interceptado, el rol equipo no pide despachos; E2E s19, s79 (Despacho solo admin) y s11-exportar-datos en CI.",
+    "encargo": "Contexto: Radar Von-Raab. src/datos/cargar.js:26 pide despachos (id, persona_id, archivo, hoja, lote, nombre, rut, telefono, comuna, producto, bultos, extra) para cualquier miembro. Despacho es solo de admin (calculo/permisos.js:11, VISTAS_SOLO_ADMIN incluye 'desp'); mas.js:226 no muestra RUT ni teléfono; Kal.AI (kalai.js:75) y Estadística (:325) solo cuentan filas y son de admin o llevan a 'desp'. Es una copia de datos personales en cada navegador del equipo. Rama desde mejoras-v5, después del trabajo en curso que paraleliza la carga (también cambia cargar.js): rebasa encima.\n\nCambios:\n1) Quita telefono del select de despachos (no se muestra en ningún lado; confírmalo con grep en src/). Deja rut si lo usa el conteo de RUT malos; si solo necesitas saber si hay RUT y extra.rut_ok, documéntalo y deja rut por ahora.\n2) Pide despachos solo si el rol es admin (usa el rol ya conocido al cargar; si no está disponible en ese punto, carga despachos al abrir Despacho). Revisa src/datos/vivo.js (Realtime) para que el equipo no se suscriba ni relea despachos, y que M.despachos vacío no rompa Kal.AI ni Estadística (usan `M.despachos || {}`).\n3) La caché local ya excluye contactos y despachos (calculo/cache.js:17): no la toques.\n\nTDD: primero un test en src/datos/cargar.test.js que, con rol equipo, compruebe que la lista de tablas pedidas no incluye despachos y, con admin, que el select no trae telefono.\n\nNo tocar: contactos (paquete contactos-a-pedido, posterior), la RLS.\n\nVerificación: npx vitest run; npm run lint; build; script Playwright con pedidos interceptados que confirme que el rol equipo no pide /rest/v1/despachos; en CI s19, s79, s11."
+   },
+   {
+    "nombre": "celular-tactil-y-tablas",
+    "objetivo": "Que en el celular los controles de campaña, ficha, Clientes y Creadores tengan tamaño táctil y que la tabla de Clientes mantenga el nombre a la vista.",
+    "hallazgos": [
+     "hueco-rol-equipo-y-celular-3",
+     "hueco-rol-equipo-y-celular-4"
+    ],
+    "archivos": [
+     "src/estilos/b/base.css",
+     "src/estilos/b/campanas.css",
+     "src/estilos/b/clientes.css",
+     "src/estilos/b/creadores.css",
+     "pruebas/s72-celular.spec.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "navegacion-accesible",
+     "capas-con-foco"
+    ],
+    "plan_de_pruebas": "Playwright a 390x844 con hasTouch: en la vista de campaña n24 y n32_24 en 0; primera columna de .clt fija; en escritorio nada cambia; s72 extendido para medir #vCampana en CI.",
+    "encargo": "Contexto: Radar Von-Raab. El @media (pointer:coarse) de B (b/base.css:~652-656 y ~725-729) solo da 44 px a la navegación. Medido como equipo a 390x844 táctil en una campaña con 6 creadores: 39 controles, 29 bajo 44 px; nombre del creador 91x16, 'Estado' 104x30, 'Enviar formulario' 126x28 a 6 px del select. La tabla de Clientes (.cl-tabla/.clt) muestra 356 de 736 px sin primera columna fija. Solo CSS, sin cambios en escritorio. Rama desde mejoras-v5, encima de navegacion-accesible (b/base.css) y capas-con-foco (b/creadores.css).\n\nCambios:\n1) b/base.css, bloque @media (pointer:coarse): `.pbtn.chico{min-height:44px}`.\n2) b/campanas.css (~:706), dentro de @media (pointer:coarse): `#vCampana .cv-estado{min-height:44px}`; `#vCampana .abrir` (o el [data-accion=ficha] de texto) con display:inline-flex, min-height:44px y align-items:center; más de 8 px entre el select de estado y 'Enviar formulario'.\n3) b/clientes.css: [data-accion=cl-periodo] con min-height 44 en pointer:coarse; y en @media (max-width:700px) `#vClientes .clt :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--b-surface);border-right:1px solid var(--b-rule)}`; en print vuelve a static; cuida que hover o filas resaltadas no dejen la celda fija con otro color. Degradado opcional.\n4) b/creadores.css: atajos de tramo y campos de rango de seguidores con 44 px en pointer:coarse.\nNo toques src/estilos/reporte-final.css (ya lo cubrió otro paquete).\n\nTDD: primero un script Playwright local (o extiende pruebas/s72-celular.spec.mjs; usa el nombre real del spec de S72) que mida #vCampana a 390x844 hasTouch y falle hoy. Puedes partir de /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/hueco-rol-equipo-y-celular/r5-celular.mjs y r8-tablas.mjs si existen.\n\nVerificación: npx vitest run; npm run lint; build; el script en verde; capturas de escritorio antes/después idénticas; en CI s72."
+   },
+   {
+    "nombre": "crear-campana-usa-ajustes",
+    "objetivo": "Que la nota 'Cómo se calcula', los mensajes y el pie de Crear campaña muestren los valores de Ajustes que usa el cálculo, no el benchmark medido.",
+    "hallazgos": [
+     "datos-y-calculos-6"
+    ],
+    "archivos": [
+     "src/vistas/campanas.js",
+     "src/vistas/campanas.test.js"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "textos-y-etiquetas"
+    ],
+    "plan_de_pruebas": "Vitest de la nota/pie con CFG distinto de CFG_DEF (muestra el valor de CFG y '(ajustado por el equipo; medido: X)'); en el build de pruebas cambiar emv_imp en Ajustes y ver la nota y el pie nuevos y calzados con los KPI.",
+    "encargo": "Contexto: Radar Von-Raab. En Crear campaña el cálculo usa CFG (campanas.js:484-485, proyectar con CFG), pero los textos escriben B.imp_seg_INSTA, B.imp_seg_TIK_TOK, B.emv_imp y B.activacion (el benchmark medido). Si un admin cambia el EMV por impresión o la activación, la nota no calza con los KPI. Hoy config_equipo.cfg está vacío: error latente. Rama desde mejoras-v5, encima de textos-y-etiquetas (ya tocó el pie de :1008).\n\nCambios en src/vistas/campanas.js, solo en tres lugares: la nota proyNota (:808-812, incluido Math.round(B.activacion*10)), MSGS (:490-492) y pieCamp (:1011-1012): usa CFG.*. Si CFG[k] difiere de CFG_DEF[k], agrega '(ajustado por el equipo; medido: X)'; en ese caso, 'medianas de N publicaciones en campana_base' no puede quedar pegado al valor ajustado. MSGS es una constante del módulo evaluada una vez: conviértela en función para que lea CFG al mostrarse. El brief no se toca. NO toques el texto 'se afinan solos' ni la mención a ingesta.py (decisión pendiente del usuario sobre el benchmark).\n\nTDD: primero un vitest que, con CFG.emv_imp distinto de CFG_DEF, espere el valor de CFG en la nota y el pie.\n\nVerificación: npx vitest run; npm run lint; build; en el build de pruebas, cambiar emv_imp en Ajustes y abrir Crear campaña."
+   },
+   {
+    "nombre": "categoria-tramo-o-rango",
+    "objetivo": "Que en Creadores los dos filtros de categoría (tramo y rango de seguidores) no se contradigan: apretar uno apaga el otro.",
+    "hallazgos": [
+     "usabilidad-2"
+    ],
+    "archivos": [
+     "src/vistas/creadores.js",
+     "src/calculo/filtros.js",
+     "src/calculo/filtros.test.js",
+     "pruebas/categoria-creadores.spec.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "repintado-en-vivo-sin-cambios"
+    ],
+    "plan_de_pruebas": "Vitest en filtros.test.js (elegir tramo limpia el rango; atajo de rango vacía F.tramo); E2E en B: tramo Nano y después atajo Macro da lo mismo que Macro, no 0; s42 (filtros guardados) y Kal.AI 'Llévame ahí' en CI.",
+    "encargo": "Contexto: Radar Von-Raab. En Creadores, la fila #tags (Nano-, Micro-, Macro-influencer: filtra p.tramo) y los atajos de rango (index.html:279-283, data-accion=segAtajo: Nano, Micro, Macro, Celebrity, Cualquiera: fijan segDesde/segHasta) se combinan: 'Nano-influencer' da 1.403 y al sumar 'Macro' da 0 con 'Sin resultados'. La nota al pie ya la corrigió textos-y-etiquetas. Rama desde mejoras-v5, encima de repintado-en-vivo-sin-cambios (creadores.js).\n\nCambio (la opción menos riesgosa, sin quitar botones): que se apaguen entre sí. Apretar una etiqueta de tramo limpia segDesde/segHasta y el estado visual del atajo; apretar un atajo de rango vacía F.tramo y llama a sincronizarTags. Pon la regla en una función pura (src/calculo/filtros.js si ahí vive el estado de filtros) para testearla. Así ningún filtro guardado ni ningún 'Llévame ahí' de Kal.AI queda filtrando sin un botón visible. No saques las etiquetas de tramo.\n\nTDD: primero los casos en src/calculo/filtros.test.js y el E2E pruebas/categoria-creadores.spec.mjs en B.\n\nNo tocar: render() y la comparación de HTML (ya hechas), index.html.\n\nVerificación: npx vitest run; npm run lint; build; en CI el E2E nuevo, s42 y los de Kal.AI."
+   },
+   {
+    "nombre": "contrasena-en-toda-la-ui",
+    "objetivo": "Usar una sola palabra ('contraseña') en lo que ve la persona y corregir el error del login y la casilla 'en este equipo'.",
+    "hallazgos": [
+     "usabilidad-8"
+    ],
+    "archivos": [
+     "src/datos/sesion.js",
+     "src/vistas/usuarios.js",
+     "src/vistas/usuarios.test.js",
+     "supabase/functions/admin-usuarios/reglas.js",
+     "index.html",
+     "pruebas/s18-login.spec.mjs",
+     "pruebas/s59-usuarios.spec.mjs",
+     "pruebas/s65-claves.spec.mjs",
+     "pruebas/s82-mantener-sesion.spec.mjs",
+     "docs/manual-del-radar.md"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "topes-de-tiempo-y-base-caida",
+     "navegacion-accesible"
+    ],
+    "plan_de_pruebas": "usuarios.test.js con los rótulos nuevos; E2E ajustados (s18:54, s59:55/100/105, s65:167-170, s82:33/42) en CI; grep de 'Cambiar clave|Guardar clave' vacío en la UI; redeploy de la Edge Function admin-usuarios anotado como paso del segundo despliegue.",
+    "encargo": "Contexto: Radar Von-Raab. En la UI conviven 'clave' y 'contraseña' (Usuarios dice 'Cambiar clave' y 'Guardar clave'; el resto 'Cambiar mi contraseña'); el login rotula 'Usuario o correo' y el error dice 'El correo o la contraseña no coinciden.'; la casilla dice 'en este equipo' y en el Radar 'equipo' es un rol. Rama desde mejoras-v5, encima de topes-de-tiempo-y-base-caida (sesion.js) y navegacion-accesible (index.html). Va al segundo despliegue: la prueba de humo de salida-v4 (paso 1) cita el texto viejo de la casilla, así que NO entra en integracion-v4.\n\nSolo textos (sin tocar ids, claves de localStorage ni nombres de funciones):\n1) src/datos/sesion.js:36 → 'El usuario o la contraseña no coinciden.'.\n2) src/vistas/usuarios.js (:60, :61, :90, :91, :100, :103, :166) y supabase/functions/admin-usuarios/reglas.js:55-57: 'clave' → 'contraseña' ('Cambiar contraseña', 'Contraseña nueva para…', 'Guardar contraseña'). reglas.js la usa la Edge Function: deja escrito en el PR que hay que redesplegar admin-usuarios en el segundo despliegue (tú no despliegas).\n3) index.html:33 → 'Mantener mi sesión iniciada en este computador o teléfono'.\n4) Ajusta en el mismo PR s18:54, s59:55/100/105, s65:167-170, s82:33/42, usuarios.test.js:11/24 y el manual (docs/manual-del-radar.md ~43-44; si manual.html se genera de él, regénéralo como indique CLAUDE.md).\nNo agregues un test que busque 'clave' en toda la UI (falsos positivos con identificadores). No toques la política de contraseñas (6 caracteres, decisión del usuario) ni 'Código y sesiones'.\n\nTDD: primero cambia usuarios.test.js a los rótulos nuevos y míralo fallar.\n\nVerificación: npx vitest run (incluye los tests de la función si existen); npm run lint; build; en CI los E2E ajustados."
+   },
+   {
+    "nombre": "lista-publica-fecha-chile",
+    "objetivo": "Que 'Propuesta del …' de la lista pública use la fecha de Chile y no la UTC (hoy una propuesta creada de noche sale con el día siguiente).",
+    "hallazgos": [
+     "datos-y-calculos-8"
+    ],
+    "archivos": [
+     "supabase/migrations/<nueva>_lista_publica_fecha_chile.sql",
+     "supabase/tests/database/17_lista_publica_fundido.test.sql"
+    ],
+    "toca_base": true,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "base-local-sin-docker"
+    ],
+    "plan_de_pruebas": "pgTAP en 17_lista_publica_fundido: con created_at '2026-11-17 01:30+00' la fecha es '2026-11-16'; el resto del archivo y 09/10 de lista_publica en verde con scripts/base-local.sh y en CI; grants y comment iguales (has_function_privilege anon EXECUTE sigue true).",
+    "encargo": "Contexto: Radar Von-Raab. lista_publica (migración 20261116170103_lista_publica_fundidos.sql:49) hace `pr.created_at::date` en una sesión UTC: después de las 21:00 (verano) o 20:00 (invierno) en Chile muestra el día siguiente. El cliente (src/publico/lista.js:23) ya lee la fecha a mediodía. Rama desde mejoras-v5, encima de base-local-sin-docker. Producción solo lectura; la migración sale en el segundo despliegue.\n\nCambio: migración NUEVA con `create or replace function public.lista_publica` copiando la versión de 20261116170103 y cambiando solo la línea de la fecha a `(pr.created_at at time zone 'America/Santiago')::date`. Misma firma; vuelve a fijar los mismos revoke, grant y comment (líneas ~164-166: execute solo a anon y authenticated, security definer, search_path ''). No agregues claves nuevas. Si para entonces el usuario aprobó ocultar el ER sobre el tope en la lista pública, ese cambio va en ESTA misma migración (pregunta antes de empezar).\n\nTDD: primero agrega a supabase/tests/database/17_lista_publica_fundido.test.sql el caso created_at = '2026-11-17 01:30+00' → fecha '2026-11-16', y míralo fallar con scripts/base-local.sh.\n\nVerificación: `bash scripts/base-local.sh iniciar && … migrar --seed && … probar && … parar`; en CI el job de supabase; E2E s54 en CI."
+   },
+   {
+    "nombre": "respaldo-con-rol-propio",
+    "objetivo": "Que el respaldo semanal use un rol de solo lectura y no la URL del rol postgres (control total) como secreto del repo.",
+    "hallazgos": [
+     "seguridad-4"
+    ],
+    "archivos": [
+     "docs/operacion.md",
+     "docs/runbook.md"
+    ],
+    "toca_base": true,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "Un workflow_dispatch del respaldo termina en verde con el mismo conteo de entradas y auth.users=1; con la URI nueva, 'delete from public.campanas' y 'create table x()' dan permiso denegado; el job 'Respaldo y restauración' de supabase.yml sigue en verde.",
+    "encargo": "Contexto: Radar Von-Raab. respaldo-semanal.yml (:38/52/74) usa SUPABASE_DB_URL = URI 'postgres.<ref>' (docs/operacion.md:41-43). En GitHub Free privado cualquier workflow de cualquier rama empujada puede leer el secreto: con él se puede borrar la base o crearse admin. Rama desde mejoras-v5. Tú NO ejecutas nada en producción ni tocas secretos: preparas el procedimiento y el usuario lo corre.\n\n1) Escribe en docs/operacion.md (sección del respaldo) y en el anexo B del runbook (~666, rotación) el procedimiento:\n - En Supabase → SQL Editor, como postgres: `create role respaldo login bypassrls password '<larga, del gestor>'; grant pg_read_all_data to respaldo;` sin CREATE ni otros grants (BYPASSRLS porque pg_dump falla si la RLS filtra).\n - En el secreto SUPABASE_DB_URL de GitHub, cambiar el usuario 'postgres.<ref>' por 'respaldo.<ref>' (Supavisor acepta roles propios con el sufijo del ref).\n - Ahora se rota la clave de 'respaldo', no la de postgres; restaurar sigue necesitando postgres.\n - Dejar explícito que esto NO reduce la exposición de lectura: el secreto sigue dando acceso a todos los datos personales.\n2) Una checklist de verificación: workflow_dispatch del respaldo en verde con los mismos conteos y auth.users=1; con esa URI, delete y create table dan permiso denegado.\nNo escribas contraseñas ni datos personales en los docs. No cambies el workflow.\n\nVerificación del paquete: revisión del texto; la ejecución queda pendiente del usuario y de que Actions vuelva a correr."
+   },
+   {
+    "nombre": "gitleaks-sin-falsos-positivos",
+    "objetivo": "Que un escaneo completo de la historia con gitleaks parta de 0 avisos, para que quien tome el repo vea de inmediato un hallazgo real.",
+    "hallazgos": [
+     "seguridad-7"
+    ],
+    "archivos": [
+     ".gitleaksignore",
+     "docs/operacion.md"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [],
+    "plan_de_pruebas": "`gitleaks git . --config .gitleaks.toml` (o `gitleaks detect --source . --config .gitleaks.toml`) termina en 'no leaks found'; el job de secretos de la CI sigue en verde.",
+    "encargo": "Contexto: Radar Von-Raab. gitleaks sobre la historia completa (673 commits) da 5 falsos positivos: claves sintéticas 'sb_secret_…_PRUEBA_…' en importador/entorno.test.js e importador/importar.test.js (commits db293ba2… y 71112caa…) y un token de prueba en src/calculo/errores.test.js:51 (a6e0502b…). La CI solo revisa el diff. Rama desde mejoras-v5. gitleaks ya está instalado; no instales nada.\n\n1) Corre `gitleaks git . --config .gitleaks.toml --report-format json --report-path <tu carpeta>/r.json` (tarda ~10 min) y toma el campo Fingerprint de cada uno (formato commit:archivo:regla:línea, con SHA completo). Comprueba que son exactamente esos 5 y que son claves de prueba; si aparece otro, detente y avisa.\n2) Crea .gitleaksignore en la raíz con esas 5 huellas exactas. NO uses un allowlist por regex: no cubre 'FALSA' ni el token y taparía claves futuras.\n3) docs/operacion.md, 'Detector de claves': una línea con el comando de escaneo completo, que tarda ~10 minutos y que esas huellas son claves de prueba ya revisadas.\n\nVerificación: el mismo comando termina en 'no leaks found'. No copies los valores de las claves a ningún lado."
+   },
+   {
+    "nombre": "fuentes-propias",
+    "objetivo": "Servir las fuentes desde el propio sitio: sin CSS de Google que bloquea el render, sin dos orígenes más y sin enviar la IP de clientes y creadores a Google.",
+    "hallazgos": [
+     "red-y-carga-7"
+    ],
+    "archivos": [
+     "index.html",
+     "publico.html",
+     "crear-clave.html",
+     "manual.html",
+     "vercel.json",
+     "src/estilos/fuentes.css",
+     "src/estilos/fuentes/",
+     "scripts/cabeceras-vercel.test.js",
+     "pruebas/radar.mjs"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "contrasena-en-toda-la-ui"
+    ],
+    "plan_de_pruebas": "Vitest de scripts/cabeceras-vercel.test.js con la CSP nueva; en dist, cero pedidos a dominios de Google y los woff2 empiezan antes de ~300 ms en 4G lento (cascada Playwright); s22-csp y s22a-cabeceras en CI; comparación visual de entrar, una página pública y el manual.",
+    "encargo": "Contexto: Radar Von-Raab. index.html:7-9 (y publico.html:9-11, crear-clave.html:9-11, manual.html) enlazan fonts.googleapis.com como stylesheet (bloquea el render y sin tope si Google tarda) con preconnect a dos orígenes; los woff2 (~64 KB) se piden recién cuando termina el CSS propio (0,8 s después en 4G lento). En las páginas públicas la IP de cada cliente o creador va a Google. Rama desde mejoras-v5, encima de contrasena-en-toda-la-ui (último que toca index.html).\n\n1) Aloja en src/estilos/fuentes/ los woff2 del subconjunto latin: Archivo variable que cubra 400-700 y Barlow Condensed 500, 600 y 700. Descárgalos con curl de las URL que entrega la propia hoja de Google Fonts (son OFL; agrega el archivo de licencia OFL en esa carpeta). NO instales paquetes npm ni programas.\n2) src/estilos/fuentes.css con los @font-face (font-display: swap, unicode-range latin), enlazado con `<link rel=\"stylesheet\" href=\"/src/estilos/fuentes.css\">` en cada HTML (así Vite copia los woff2 a /assets con hash y no hace falta tocar radar.css ni publico.css). Agrega `<link rel=preload as=font type=font/woff2 crossorigin>` para Archivo (el texto base); si Vite no resuelve el href del preload, hazlo con un import `?url` o déjalo solo para el que se pueda referenciar con hash.\n3) Quita preconnect y stylesheet de Google de los 4 HTML.\n4) vercel.json: CSP font-src 'self' y quita https://fonts.googleapis.com de style-src.\n5) Actualiza scripts/cabeceras-vercel.test.js y la constante FUENTES de pruebas/radar.mjs:11.\n\nTDD: primero cambia scripts/cabeceras-vercel.test.js a la CSP nueva y míralo fallar.\n\nVerificación: npx vitest run; npm run lint; build; Playwright sobre dist con 4G lento: ningún pedido a Google y woff2 antes de ~300 ms; capturas antes/después de entrar, /p/lista y el manual; en CI s22-csp y s22a-cabeceras."
+   },
+   {
+    "nombre": "un-solo-esc",
+    "objetivo": "Tener una sola función para escapar HTML (de ella depende no tener XSS) y juntar las copias idénticas de formatos de fecha.",
+    "hallazgos": [
+     "codigo-6"
+    ],
+    "archivos": [
+     "src/ui/escape.js",
+     "src/ui/escape.test.js",
+     "src/ui/formato.js",
+     "src/publico/main.js",
+     "src/publico/lista.js",
+     "src/publico/formulario.js",
+     "src/vistas/campana.js",
+     "src/vistas/campanas.js",
+     "src/vistas/formulario-creador.js",
+     "src/vistas/lista-cliente.js",
+     "src/vistas/alertas.js"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "alta-y-editor-de-creador",
+     "compartir-con-cliente-visible",
+     "crear-campana-usa-ajustes"
+    ],
+    "plan_de_pruebas": "Vitest nuevo que falla si hay más de una definición de esc en src; esc(null) da ''; npx vitest run; el chunk público no crece más de 1 KB; E2E s53, s54 y s55 en CI.",
+    "encargo": "Contexto: Radar Von-Raab. esc está definido en ui/formato.js:12, publico/formulario.js:14, publico/lista.js:20 y publico/main.js:32; el de main.js ya es distinto (String(s) en vez de String(s ?? ''): esc(null) da 'null'). Un arreglo futuro quedaría en una sola copia. Además hay copias idénticas de formatos de fecha. Rama desde mejoras-v5, encima de alta-y-editor-de-creador (formato.js), compartir-con-cliente-visible (lista-cliente.js) y crear-campana-usa-ajustes (campanas.js).\n\n1) src/ui/escape.js SIN imports (para que las páginas públicas no arrastren version.js) con el esc de formato.js (con ?? ''). formato.js lo reexporta; publico/main.js, lista.js y formulario.js lo importan y borran su copia.\n2) Junta solo las copias idénticas: listaY y fechaTxt de campana.js (:42-43) con las de campanas.js (:80, :505) en ui/formato.js; la fechaLarga de vistas/alertas.js:123 equivale a fechaTxt; fechaHora de formulario-creador.js:25 y lista-cliente.js:21 a ui/formato.js.\n3) Deja separadas las dos linkCorto (reporte-final.js:20 y publicaciones.js:99 no hacen lo mismo) y las fechaLarga/fechaCorta con otro formato a propósito.\n\nTDD: primero src/ui/escape.test.js: esc(null) === '', escapa < > & \" ', y un test que lea los .js de src (como almacenamiento.test.js con localStorage) y falle si aparece más de una definición `const esc =` o `function esc`.\n\nVerificación: npx vitest run; npm run lint; build y compara el tamaño del chunk público antes/después (≤ +1 KB); en CI s53, s54, s55."
+   },
+   {
+    "nombre": "puente-de-pruebas-chequeado",
+    "objetivo": "Que renombrar algo que usan los E2E por el puente de pruebas falle en segundos antes de la suite pagada, y quitar 5 entradas muertas del puente.",
+    "hallazgos": [
+     "codigo-7"
+    ],
+    "archivos": [
+     "src/main.js",
+     "scripts/puente-libres.mjs",
+     ".github/workflows/ci.yml",
+     "CLAUDE.md"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "navegacion-accesible",
+     "actions-sin-minutos-perdidos"
+    ],
+    "plan_de_pruebas": "npm run lint pasa con 62 entradas en el void; el script contra dist-test pasa con el nombre original y falla mostrando nombre y spec al renombrar a propósito tramoDe en una rama local; en CI el paso nuevo corre antes de Playwright.",
+    "encargo": "Contexto: Radar Von-Raab. main.js:496 expone window.__radar = src => eval(src) y main.js:489-495 tiene un void [...] con 67 nombres; en pruebas/ hay 447 llamadas a enRadar con lambdas que usan variables libres resueltas por nombre. Renombrar algo rompe E2E que ESLint no ve (pruebas/** tiene no-undef apagado) y se descubre en la CI pagada. Rama desde mejoras-v5, encima de navegacion-accesible (main.js) y actions-sin-minutos-perdidos (ci.yml).\n\n1) Saca del void [...] de main.js T, buscarPaleta, vistasPedidas, listarEnlaces y revocarEnlace (0 usos en pruebas/: confírmalo con grep -w) y sus imports si main.js no los usa para otra cosa.\n2) scripts/puente-libres.mjs: con espree y eslint-scope (ya están en node_modules por ESLint; no instales nada) extrae los identificadores libres de cada lambda de enRadar en pruebas/, quita los globals.browser, y verifica que cada uno esté declarado con su nombre exacto en el chunk main-*.js de dist-test (el build de test no minifica ni divide). Si falta alguno, sale con error mostrando el nombre y el spec. Puedes partir del prototipo /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/puente/libres.mjs si existe.\n3) ci.yml: en el job que construye dist-test, un paso `node scripts/puente-libres.mjs` justo después del build y antes de Playwright.\n4) CLAUDE.md (líneas ~116-120 ya explican el puente): una línea que nombre el chequeo nuevo.\n\nTDD: primero el script contra un dist-test construido en tu carpeta (`npx vite build --mode test --outDir <tu carpeta>`): pásalo en verde, renombra a propósito tramoDe en una rama local y confirma que falla con el nombre y el spec.\n\nVerificación: npm run lint; npx vitest run; actionlint .github/workflows/ci.yml."
+   },
+   {
+    "nombre": "typecheck-de-calculo",
+    "objetivo": "Que los 791 tipos JSDoc de src/calculo se revisen de verdad: typescript fijado, script typecheck en 0 errores y paso en el job de lint de la CI.",
+    "hallazgos": [
+     "codigo-3"
+    ],
+    "archivos": [
+     "package.json",
+     "package-lock.json",
+     "src/calculo/jsconfig.json",
+     "src/calculo/handles.js",
+     "src/calculo/listas.js",
+     "src/calculo/eficiencia.js",
+     "src/calculo/exportar-reporte.js",
+     "src/calculo/calendario.js",
+     "src/calculo/seguimiento.js",
+     "src/calculo/brief.js",
+     "supabase/functions/admin-usuarios/reglas.js",
+     ".github/workflows/ci.yml",
+     "CLAUDE.md"
+    ],
+    "toca_base": false,
+    "riesgo": "bajo",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "pptx-del-reporte-que-quepa",
+     "contrasena-en-toda-la-ui",
+     "puente-de-pruebas-chequeado"
+    ],
+    "plan_de_pruebas": "npm run typecheck sale con 0; npx vitest run y npm run lint sin cambios; un cambio de prueba que rompa un @param deja el typecheck en rojo; actionlint de ci.yml.",
+    "encargo": "Contexto: Radar Von-Raab. Hay 1.287 etiquetas JSDoc en src (791 en calculo/) y src/calculo/jsconfig.json con checkJs y strictNullChecks, pero typescript no está en package.json ni en la CI (ci.yml:114-116 solo corre npm ci, lint y vitest), y CLAUDE.md:113-115 manda a revisarlo a mano con npx. Hoy hay 43 errores. Rama desde mejoras-v5, encima de pptx-del-reporte-que-quepa (exportar-reporte.js), contrasena-en-toda-la-ui (reglas.js) y puente-de-pruebas-chequeado (ci.yml).\n\nIMPORTANTE: agregar typescript como devDependency exige correr npm install; pide un sí explícito al usuario antes de instalar nada.\n\n1) typescript con versión fija (5.9.3) en devDependencies y el script \"typecheck\": \"tsc -p src/calculo/jsconfig.json\".\n2) src/calculo/jsconfig.json: agrega a lib lo que falta (\"DOM\" o \"WebWorker\") para URL, atob, URLSearchParams y TextDecoder, que existen en navegador y en Deno.\n3) Arregla los 43 errores SIN cambiar comportamiento (solo JSDoc o tipos): JSDoc mal formado en handles.js:84, listas.js:92 y supabase/functions/admin-usuarios/reglas.js:20; el tipo de `filas` en eficiencia.js:68; los tipos de exportar-reporte, calendario y seguimiento; brief.js:81. Si algún error revela un bug real, no lo arregles aquí: anótalo en el PR.\n4) Recién con 0 errores, agrega `- run: npm run typecheck` después de lint en el job ci de ci.yml (sin job nuevo).\n5) CLAUDE.md:114-115: 'npm run typecheck', que también corre en la CI.\nAmpliarlo a datos/ y ui/ queda fuera.\n\nTDD: el propio typecheck es la prueba: córrelo antes (43 errores) y después (0).\n\nVerificación: npm run typecheck; npx vitest run; npm run lint; actionlint .github/workflows/ci.yml."
+   },
+   {
+    "nombre": "contactos-a-pedido",
+    "objetivo": "Dejar de bajar al entrar los 6.504 contactos (1,29 MB con RUT, teléfono, dirección y correo) y pedir la fila completa solo al abrir la ficha o el editor de un creador.",
+    "hallazgos": [
+     "red-y-carga-5"
+    ],
+    "archivos": [
+     "src/datos/cargar.js",
+     "src/datos/cargar.test.js",
+     "src/datos/adaptador.js",
+     "src/datos/trabajo.js",
+     "src/ui/contacto.js",
+     "src/vistas/ficha.js",
+     "src/vistas/alta-editor.js",
+     "src/vistas/mas.js",
+     "src/vistas/kalai.js"
+    ],
+    "toca_base": false,
+    "riesgo": "medio",
+    "destino": "despues-de-v4",
+    "depende_de": [
+     "despachos-solo-admin",
+     "capas-con-foco",
+     "kalai-y-duelo-textos",
+     "ficha-contacto-completo",
+     "alta-y-editor-de-creador"
+    ],
+    "plan_de_pruebas": "Vitest de cargar (contactos: un pedido persona_id,tarifa con tarifa not null) y de la lectura por persona; Playwright interceptado: de 7 páginas de contactos a 1 pedido chico al entrar y 1 pedido de una fila al abrir la ficha; la ficha sigue mostrando los cinco datos de contacto; E2E s35, s3-alta-y-editor, s11-exportar-datos, s19 y s79 en CI.",
+    "encargo": "Contexto: Radar Von-Raab. src/datos/cargar.js:22 pide de las 6.504 filas de contactos persona_id, rut, telefono, direccion, email, tarifa y extra (7 páginas, 1,29 MB, ~25 % de la carga). Solo 259 tienen algún dato y 45 tienen tarifa. Fuera de la ficha y el editor solo se usan tarifa (costoDe en Scouting, canje de invitados) y unos conteos de Más y Kal.AI; extra.nombre_ficha es igual a personas.nombre en todas menos 2. Es una copia masiva de datos personales en cada navegador. Rama desde mejoras-v5, encima de despachos-solo-admin, capas-con-foco, kalai-y-duelo-textos, ficha-contacto-completo y alta-y-editor-de-creador. Sin cambios en la base.\n\n1) Al entrar: `contactos?select=persona_id,tarifa&tarifa=not.is.null`.\n2) La fila completa (rut, telefono, direccion, email, extra) se pide al abrir la ficha o el editor (un pedido de una fila, como formularios.js y las fotos), reusando el estado contactosPendientes() que ya pinta src/ui/contacto.js.\n3) Los conteos de Kal.AI y Más pasan a pedidos count=exact con head al abrir esas vistas.\n4) Quita el nombre_ficha de la búsqueda de invitados (difiere en 2 filas).\n5) Revisa trabajo.js (alDia de contactos tras un alta) y las ediciones de campos personales, que hoy se mezclan sobre p.contacto; y el export de datos (s11) que pueda leer contactos.\n6) Realtime de contactos: que una actualización traiga o invalide solo la fila de esa persona.\n\nTDD: primero tests en src/datos/cargar.test.js y uno de la lectura por persona; después un script Playwright con pedidos interceptados que cuente pedidos y bytes de contactos al entrar.\n\nNo tocar: la RLS, la caché local (calculo/cache.js ya excluye contactos).\n\nVerificación: npx vitest run; npm run lint; build; el script (7 páginas → 1 pedido chico); en CI s35, s3-alta-y-editor, s11, s19 y s79."
+   }
+  ],
+  "decisiones": [
+   {
+    "pregunta": "¿Hacemos hoy mismo una copia de seguridad de la base desde este Mac y arreglamos el pago de GitHub para que las copias semanales vuelvan a funcionar?",
+    "contexto": "Hoy no existe ninguna copia de seguridad de los datos del Radar (6.504 creadores con RUT, teléfono y dirección). La copia semanal automática depende de GitHub Actions, que está detenido desde el 9 de noviembre porque falló un pago o se llegó al límite de gasto. Eso también tiene detenidas la vigilancia de producción, el 'sin pausas' de Supabase y las pruebas automáticas que el PR #107 necesita en verde para salir. Este Mac ya tiene las herramientas para hacer la copia cifrada (pg_dump y gpg) y el script del repo funciona tal cual.",
+    "recomendacion": "Sí, las dos cosas. (1) Hoy, y siempre antes de migrar la v4: copia cifrada desde el Mac con la URL del Session pooler (puerto 5432, sin contraseña en la línea de comandos; la frase y la contraseña se cargan con read -s y se borran al final), verificarla y subir solo el archivo .gpg a una carpeta del Drive de la agencia restringida a admins; la frase va al gestor de contraseñas, nunca al mismo Drive. Repetirla una vez por semana mientras Actions siga detenido. (2) Revisar en GitHub → Billing el medio de pago que falló y después poner un presupuesto pequeño (USD 5–10) para que el respaldo y la vigía no se detengan cuando el desarrollo gasta la cuota. (3) Agregar al runbook y a salida-v4 la sección 'Respaldo sin GitHub Actions' como camino válido. Nunca hacer el respaldo durante la ventana entre migrar y mergear.",
+    "hallazgos": [
+     "operacion-1",
+     "base-de-datos-1"
+    ]
+   },
+   {
+    "pregunta": "Las 28 publicaciones medidas de la campaña real no aparecen en el reporte final ni en el reporte que ve el cliente. ¿Autorizas asignarlas a su campaña directamente en la base?",
+    "contexto": "El importador carga las publicaciones sin decir a qué campaña pertenecen. Por eso el reporte final, la página pública del reporte y el ER de Clientes muestran 'Todavía no hay piezas medidas' y Alcance/ER vacíos, aunque Reportes sí las ve. Hay dos caminos: corregir esos 28 registros una sola vez (asignarles la campaña del 27-jul al 6-ago, solo si no tienen campaña, el creador está en esa campaña y la fecha cae en el período), o cambiar el código para que las deduzca al leer (más trabajo y con casos ambiguos cuando un creador está en dos campañas al mismo tiempo).",
+    "recomendacion": "Autorizar la corrección única, después de mergear el PR #107: primero contar con una consulta de solo lectura que dé exactamente 28 y luego actualizar solo esas filas. El importador no toca ese campo, así que el arreglo no se pierde al reimportar, y los enlaces que ya tienen los clientes empiezan a mostrar los datos sin cambiar nada más. Después, como trabajo aparte, que el importador asigne la campaña cuando no haya ambigüedad, para que no vuelva a pasar con las campañas siguientes.",
+    "hallazgos": [
+     "datos-y-calculos-1"
+    ]
+   },
+   {
+    "pregunta": "Hay 349 creadores con un engagement declarado imposible (hasta 3.075 %). ¿Qué debe ver el cliente en la lista que le compartimos y en el Excel?",
+    "contexto": "El 98 % del engagement viene declarado y no medido. 349 creadores superan el tope de 25 % y 72 tienen 100 % o más (parecen porcentajes guardados sin dividir por 100). Dentro del Radar se marcan con '*' y no cuentan en los rankings, pero la lista pública que abre el cliente y el Excel de 'Creadores elegidos' muestran el número tal cual (por ejemplo 'Engagement 3.075,0 %'). Hoy hay 0 propuestas, así que todavía no le llegó a ningún cliente.",
+    "recomendacion": "Ocultarlo: que el cliente vea '—' (o 'en revisión') cuando el engagement supera el tope, y que el Excel deje la celda vacía con una columna 'ER a revisar'. Hacerlo primero solo en la pantalla y el Excel (sin tocar la base) y después en la función de la base, con la misma salida y en el segundo despliegue. No dividir por 100 automáticamente: entregar a un admin la lista de esos creadores para que los corrija desde la ficha. Cuando la limpieza termine, agregar la regla en la base que impida guardar valores mayores a 100 %.",
+    "hallazgos": [
+     "datos-y-calculos-2",
+     "hueco-entregables-al-cliente-3"
+    ]
+   },
+   {
+    "pregunta": "¿Quieren poder marcar en una campaña que un creador 'No aceptó', para que no infle los invitados ni las piezas comprometidas?",
+    "contexto": "Hoy un creador invitado solo puede estar en Invitado, Aceptó o Publicó. Si dice que no (también por el formulario), sigue contando como invitado y sus piezas como comprometidas, y no hay forma de sacarlo. Las opciones son agregar el estado 'No aceptó' (se conserva el historial) o un botón 'Quitar de la campaña' (más simple, pero se pierde el historial y la respuesta del formulario).",
+    "recomendacion": "Agregar el estado 'No aceptó'. Versión segura: un cambio pequeño en la base que solo acepta el nuevo valor, sin tocar el formulario público; el Radar considera 'No aceptó' a quien respondió que no en el formulario y no tiene otro estado puesto por el equipo. 'Invitados' sigue contando a todos (sí se les invitó) y se muestra aparte 'N no aceptaron'; las piezas comprometidas los descuentan. Falta que decidan si el reporte para el cliente los muestra: recomiendo no mostrarlos. No recomiendo 'Quitar de la campaña'.",
+    "hallazgos": [
+     "usabilidad-1"
+    ]
+   },
+   {
+    "pregunta": "¿Cuándo se considera 'cerrada' una campaña creada en el Radar? Hoy no hay forma de cerrarla y quedará con una alerta roja para siempre.",
+    "contexto": "Las campañas que vienen del export de Lefty se cierran solas; las creadas en el Radar no tienen botón 'Cerrar'. La campaña real termina el 26 de noviembre y desde el 27 todo el equipo verá 'terminó hace N días y sigue sin cerrar', y el calendario la pintará en rojo. Archivarla la saca de Clientes, así que no sirve como salida.",
+    "recomendacion": "Agregar un botón 'Cerrar campaña' (con Deshacer y opción de reabrirla) en la campaña y en la alerta. No necesita cambios en la base y conviene tenerlo antes del 27 de noviembre. Opcionalmente, considerar cerrada también una campaña vencida que ya tiene su reporte final; eso lo deciden ustedes.",
+    "hallazgos": [
+     "hueco-vistas-secundarias-sin-dueno-4"
+    ]
+   },
+   {
+    "pregunta": "Las proyecciones de alcance y EMV usan mediciones de solo 28 publicaciones de creadores chicos (Nano y Micro). ¿Basta con avisarlo en pantalla, o quieren que el cálculo se ajuste por tamaño del creador?",
+    "contexto": "Con el promedio actual, una cuenta TikTok Micro se proyecta en unas 3.000 impresiones cuando lo medido fue unas 700 (4 veces más), y una cuenta grande de Instagram da 7,1 millones de pesos de EMV sin ninguna medición detrás. Además, la pantalla dice que los benchmarks 'se afinan solos' y no es así: solo cambian al volver a importar. Calcular por tamaño cambiaría el ranking de Scouting y los números de las propuestas a clientes.",
+    "recomendacion": "Por ahora, solo el aviso: corregir el texto ('se actualizan al importar nuevas mediciones', con cuántas piezas y de qué tamaños lo respaldan) y mostrar un aviso en Crear campaña cuando la selección tenga creadores Mid, Macro o Celebrity. El cálculo por tamaño dejarlo para cuando haya más campañas medidas, detrás de un interruptor de admin apagado por defecto y con un mínimo de publicaciones por tamaño.",
+    "hallazgos": [
+     "datos-y-calculos-4"
+    ]
+   },
+   {
+    "pregunta": "Antes de que se vaya el desarrollador, ¿le pedimos el script que convierte el export de Lefty al archivo que carga el Radar?",
+    "contexto": "Hoy solo él sabe producir ese archivo (el runbook lo dice). El importador además acepta datos mal formados sin avisar: seguidores '15.000' se cargan como 0, un ER de 4 queda como 400 %, una persona sin id queda con id 'undefined'. Sin el script ni una descripción del formato, la próxima carga de datos depende de alguien que ya no estará.",
+    "recomendacion": "Sí, pedírselo esta semana y guardarlo en el repo sin datos. Además, que un agente escriba docs/formato-json.md (campos obligatorios, unidades, redes válidas) y agregue al importador una revisión previa: que se detenga solo si falta lo esencial (persona sin id o sin usuario, cuenta sin red) y que el resto (ER mayor a 100 %, 0 seguidores, fechas raras) salga como avisos con conteos, para no bloquear cargas reales que hoy son válidas.",
+    "hallazgos": [
+     "hueco-importador-y-carga-de-datos-3"
+    ]
+   },
+   {
+    "pregunta": "Para recuperar la base después de un desastre hay que crear un proyecto nuevo en Supabase, pero el plan gratis ya está lleno. ¿Liberamos un cupo y hacemos una prueba de restauración?",
+    "contexto": "La organización de Supabase tiene 3 proyectos: el Radar, 'tareas-pruebas' (activo, no es del Radar) y 'von-raab N8N' (pausado). El plan gratis permite 2 activos, así que el día de una emergencia el primer paso del procedimiento fallaría. La restauración nunca se probó en un Supabase real. Además, el costo del plan Pro calculado en el runbook no considera que los otros proyectos de la organización también cobrarían.",
+    "recomendacion": "(1) Documentar ya en el runbook el límite de proyectos y que, si no hay cupo, se PAUSA (no se borra) un proyecto que no sea el Radar, después de preguntarle a su dueño. (2) Decidir si el Radar se pasa a una organización propia antes de contratar Pro, para pagar solo por él; no hacerlo entre la migración y el merge de la v4. (3) Cuando exista el primer respaldo real y la v4 esté en producción, hacer una prueba de restauración en un proyecto temporal que se borre el mismo día.",
+    "hallazgos": [
+     "operacion-3"
+    ]
+   },
+   {
+    "pregunta": "¿Agregamos un aviso externo y gratuito que revise cada 5 minutos que el Radar y las páginas de clientes están en línea?",
+    "contexto": "La vigilancia automática de producción nunca vigiló de verdad: sus corridas 'verdes' eran avisos de que faltaban secretos, la única real falló el 9 de noviembre y desde entonces GitHub Actions está detenido. Además no revisa las páginas que abren los clientes ni el manual. Si GitHub no corre, nadie se entera de una caída.",
+    "recomendacion": "Sí: (1) un monitor externo gratuito (por ejemplo UptimeRobot o Better Stack) que revise la portada y una página pública de prueba y avise a la casilla de la agencia; solo prueba que el sitio responde. (2) Que un agente agregue a la vigía la revisión de una página pública con un enlace inventado ('Enlace no válido') y del manual, sin sesión. (3) Corregir el runbook: la vigía todavía no tiene una corrida verde real y la primera hay que lanzarla a mano cuando Actions vuelva.",
+    "hallazgos": [
+     "operacion-4"
+    ]
+   },
+   {
+    "pregunta": "¿Autorizas borrar las ramas viejas del repositorio y activar que GitHub las borre solo al mergear?",
+    "contexto": "El repositorio tiene 93 ramas: 79 son de cambios ya incorporados, 3 de cambios cerrados sin incorporar y 2 de respaldo sin PR. Quien llegue nuevo no sabe cuál está viva. GitHub no tiene activado borrar la rama al mergear.",
+    "recomendacion": "Activar ya 'Automatically delete head branches' en GitHub. Con tu sí explícito, y después de que la v4 esté en producción, borrar las 79 ramas mergeadas y luego integracion-v4. Las 3 de cambios cerrados y las 2 de respaldo solo si confirmas que no se necesitan. El tag 'antes-de-v4' se queda.",
+    "hallazgos": [
+     "operacion-7"
+    ]
+   },
+   {
+    "pregunta": "¿Aceptan bordes un poco más marcados en los campos y menús de la versión B, para que se distingan bien (accesibilidad)?",
+    "contexto": "Hoy el borde de los campos de búsqueda, selectores y casillas casi no se ve (contraste 1,46 a 1, la norma pide 3 a 1), y es lo único que marca dónde está cada campo. Cambiarlo modifica el aspecto de todo B, así que lo decide quien cuida el diseño.",
+    "recomendacion": "Sí, solo en el borde de campos, selectores y áreas de texto (no en las etiquetas ni en los separadores), con un tono gris medio en claro y en oscuro. Antes de aprobarlo, ver una captura de Creadores antes y después.",
+    "hallazgos": [
+     "accesibilidad-8"
+    ]
+   }
+  ],
+  "resumen": "Lo más urgente no es código: no existe ninguna copia de seguridad de la base, y GitHub Actions está detenido por un pago fallido desde el 9 de noviembre. Eso bloquea el respaldo semanal, la vigilancia y la salida del PR #107. Recomiendo hacer hoy un respaldo cifrado desde el Mac y regularizar el pago.\nLos clientes reciben entregables con errores. El reporte final no ve las 28 publicaciones medidas de la campaña real (se arregla asignándoles la campaña), la lista pública puede mostrar engagements absurdos como 3.075 %, el .pptx se sale de las láminas, el PDF parte las cifras y el reporte dice 'cuentas únicas' cuando el alcance es una suma.\nHay riesgos de datos y de seguridad acotados. El equipo puede borrar en masa contactos y despachos, y las funciones nuevas quedan abiertas por defecto. El importador se bloquea entero si cambia el orden de una fusión, el alta lee '150.000' como 150 y 'Borrar todo lo editado' no pide confirmación.\nLa app pierde cambios sin avisar cuando la red falla o al salir, y ningún pedido tiene tope de tiempo. Las páginas públicas bajan 155 KB que no necesitan.\nActions se paga por minuto y un tercio del gasto se puede recortar: el merge automático corre sin hacer nada, hay jobs de 10 s que se cobran como 1 minuto y la CI levanta tres bases por push.\nPara el próximo desarrollador, CLAUDE.md pesa 106 KB y hay documentos que afirman cosas falsas.\nEl plan: 3 paquetes chicos y seguros (textos, rótulo del alcance y documentos) entran en integracion-v4 en un solo push. Otros 36 van a mejoras-v5, encadenados para que no se pisen archivos. Hay 11 decisiones que son del usuario."
+ },
+ "vivos": [
+  {
+   "id": "red-y-carga-1",
+   "titulo": "Las páginas públicas (lista, reporte, formulario) bajan supabase-js entero para hacer dos RPC",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "red-y-carga-2",
+   "titulo": "El build de producción sale sin minificar (ni JS ni CSS)",
+   "impacto": "medio",
+   "riesgo": "medio",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "red-y-carga-5",
+   "titulo": "Se bajan siempre 1,29 MB de contactos y los despachos con RUT y teléfono, aunque casi no se usan",
+   "impacto": "bajo",
+   "riesgo": "medio",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "red-y-carga-7",
+   "titulo": "Las fuentes vienen de Google: CSS de terceros que bloquea el render, dos orígenes más y woff2 descubiertos tarde",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "ejecucion-1",
+   "titulo": "Un cambio en vivo de otra persona rehace todos los datos y vuelve a pintar la vista aunque lo visible no cambie",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "base-de-datos-1",
+   "titulo": "La base no tiene dónde probarse: la CI de supabase está caída por facturación y la receta local sin Docker (7 s) no está en el repo",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "base-de-datos-2",
+   "titulo": "Producción muestra 17 avisos de seguridad esperados (19 tras v4), pero la documentación dice que el advisor debe dar 'No issues found'",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "base-de-datos-3",
+   "titulo": "Los privilegios por defecto de public siguen dando EXECUTE a anon en funciones nuevas y UPDATE (setval) en las 13 secuencias",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": true,
+   "decision_usuario": false
+  },
+  {
+   "id": "base-de-datos-4",
+   "titulo": "cuentas: dos pares de políticas permisivas, y la de 'solo admin corrige el usuario' no restringe nada",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": true,
+   "decision_usuario": false
+  },
+  {
+   "id": "seguridad-1",
+   "titulo": "Cualquier cuenta equipo puede borrar o reescribir en masa contactos y despachos, y la app no lo necesita",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": true,
+   "decision_usuario": false
+  },
+  {
+   "id": "seguridad-4",
+   "titulo": "El respaldo semanal usa la URL del rol postgres (control total) como secreto del repo",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": true,
+   "decision_usuario": false
+  },
+  {
+   "id": "seguridad-7",
+   "titulo": "gitleaks sobre la historia completa reporta 5 falsos positivos",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "accesibilidad-1",
+   "titulo": "Ficha, alta/editor/duelo, «?» de los gráficos y propuesta: el foco no entra, no queda atrapado ni vuelve, y cerradas siguen siendo enfocables",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "accesibilidad-2",
+   "titulo": "Menú «Más» cerrado: 12 paradas de Tab invisibles en cada vista, y al abrirlo el foco no entra",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "accesibilidad-3",
+   "titulo": "index.html sin idioma: <html> no lleva lang=\"es\" (3.1.1, nivel A)",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "accesibilidad-4",
+   "titulo": "Filtros Comuna, Contenido y Ordenar de Creadores (y el selector de Reportes) sin etiqueta",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "accesibilidad-5",
+   "titulo": "En el celular y con zoom al 200 %, la barra fija de abajo tapa el elemento con foco (2.4.11, nuevo en WCAG 2.2)",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "accesibilidad-6",
+   "titulo": "«Agregar creador» y «Editar»: el error no se anuncia ni se asocia al campo, y los chips de personalidad no dicen si están elegidos",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "accesibilidad-7",
+   "titulo": "La barra lateral se presenta como pestañas (role=tablist) sin serlo: no hay landmark de navegación, ni vista actual, ni «Saltar al contenido»",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "accesibilidad-8",
+   "titulo": "Bordes de campos, selects y chips casi invisibles: contraste 1,46:1 (1.4.11 pide 3:1)",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": true
+  },
+  {
+   "id": "usabilidad-1",
+   "titulo": "En una campaña creada no se puede marcar \"No aceptó\" ni sacar a un creador: los que rechazan inflan Invitados y piezas comprometidas",
+   "impacto": "medio",
+   "riesgo": "medio",
+   "estado": "confirmado",
+   "toca_base": true,
+   "decision_usuario": true
+  },
+  {
+   "id": "usabilidad-2",
+   "titulo": "Creadores tiene dos filtros de categoría casi iguales que se contradicen (y la nota habla de \"mid\" y \"mega\")",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "usabilidad-3",
+   "titulo": "\"Borrar todo lo editado\" borra las correcciones del equipo sin confirmar ni deshacer, y recarga toda la app",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "usabilidad-4",
+   "titulo": "La ficha de B manda a la \"versión A\" para ver RUT y dirección, y otras vistas dicen \"apaga Diseño clásico\"",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "usabilidad-5",
+   "titulo": "\"Compartir con el cliente\" está oculto hasta guardar la propuesta, sin ninguna pista; \"Actualizar\" no dice qué actualiza",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "usabilidad-6",
+   "titulo": "Textos viejos o de prototipo en pantallas de uso diario (pptx \"lo que sigue\", \"ejemplo funcional\", \"de todo el equipo\", \"Publica la primera\")",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "usabilidad-7",
+   "titulo": "El botón \"Vista lista\" aparece en el Home al entrar; en el Home no hace nada y en el celular tapa el logo",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "usabilidad-8",
+   "titulo": "Palabras mezcladas en acceso y cuentas: clave/contraseña, \"Usuario o correo\" con error de \"correo\", y \"en este equipo\"",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "fiabilidad-1",
+   "titulo": "Ningún pedido a Supabase tiene tope de tiempo salvo la carga inicial: un guardado colgado bloquea todos los siguientes y congela los cambios en vivo",
+   "impacto": "medio",
+   "riesgo": "medio",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "fiabilidad-2",
+   "titulo": "Al volver la red, la barra dice 'Guardado' aunque lo que falló no se guardó ni se reintentó",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "fiabilidad-3",
+   "titulo": "Salir, el cierre de sesión desde otra pestaña, el vencimiento de S82 y cerrar la pestaña pierden lo que falta guardar",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "fiabilidad-4",
+   "titulo": "Con Supabase en pausa o con errores 5xx, el Radar dice 'Revisa tu conexión': el mensaje de pausa de S75 nunca llega a verse",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "fiabilidad-5",
+   "titulo": "Después de un deploy, las vistas que cargan aparte quedan rotas hasta recargar, y 'Reintentar' vuelve a pedir el mismo archivo que da 404",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "codigo-1",
+   "titulo": "CLAUDE.md pesa 106 KB y es un registro de slices, no un mapa: no se puede cargar ni mantener",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "codigo-3",
+   "titulo": "Los tipos JSDoc de calculo/ no los revisa nadie: 1.287 anotaciones sin chequeo",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "codigo-6",
+   "titulo": "esc (escapar HTML) copiado 4 veces, una ya distinta, y formatos de fecha repetidos en 15 archivos",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "codigo-7",
+   "titulo": "El puente de pruebas por eval ata 447 llamadas E2E a nombres internos, sin chequeo estático; tiene 5 entradas muertas",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "codigo-8",
+   "titulo": "Tres formas de manejar clics conviviendo; la regla de CLAUDE.md no describe el código",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "pruebas-y-ci-1",
+   "titulo": "Merge automático: gasta un minuto de runner por evento sin hacer nada",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "pruebas-y-ci-2",
+   "titulo": "Los E2E corren con 1 worker en runners de 2 vCPU: son el 65 % del job ci",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "pruebas-y-ci-3",
+   "titulo": "supabase.yml levanta 3 stacks por push y repite las migraciones con db reset justo después de start",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "pruebas-y-ci-6",
+   "titulo": "Dependabot: dependencias de producción y actions sin agrupar, cada semana; cada PR dispara CI y supabase.yml",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "pruebas-y-ci-7",
+   "titulo": "datos-personales y secretos son dos jobs de unos 10 s, pero cada uno se cobra 1 minuto entero",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "operacion-1",
+   "titulo": "No existe ningún respaldo de producción, y el único camino para hacerlo depende de GitHub Actions, que está en pausa por pagos",
+   "impacto": "alto",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": true
+  },
+  {
+   "id": "operacion-3",
+   "titulo": "La restauración nunca se probó en Supabase real y el procedimiento choca con el límite de 2 proyectos activos del plan Free; además, el costo de Pro no considera los otros proyectos de la organización",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": true
+  },
+  {
+   "id": "operacion-4",
+   "titulo": "La vigía nunca ha vigilado de verdad, no revisa las páginas de clientes ni el correo, y falla junto con todo lo demás cuando cae GitHub Actions",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": true
+  },
+  {
+   "id": "operacion-5",
+   "titulo": "Hay documentos de entrega que hoy dicen algo falso: README, despliegue paso 2, la causa del #89 y los dueños de las cuentas",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "operacion-6",
+   "titulo": "Un desarrollador nuevo no tiene por dónde arrancar: el README no tiene sección técnica, CLAUDE.md pesa 106 KB y sin Docker la app local solo abre contra producción",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "operacion-7",
+   "titulo": "Quedan 79 ramas remotas de PR ya mergeados y GitHub no borra las ramas al mergear",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": true
+  },
+  {
+   "id": "operacion-8",
+   "titulo": "El merge automático gasta el 15 % de los minutos facturables de Actions para 2 % de trabajo real, ahora que Actions se paga por minuto",
+   "impacto": "bajo",
+   "riesgo": "medio",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "datos-y-calculos-1",
+   "titulo": "El reporte final, el reporte público y el ER de Clientes no ven las 28 piezas del export (la corrección #13 solo arregló Reportes)",
+   "impacto": "alto",
+   "riesgo": "medio",
+   "estado": "confirmado",
+   "toca_base": true,
+   "decision_usuario": false
+  },
+  {
+   "id": "datos-y-calculos-2",
+   "titulo": "ER declarado sin control: 72 personas con 100 % o más, y la lista pública para clientes lo muestra crudo",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": true,
+   "decision_usuario": true
+  },
+  {
+   "id": "datos-y-calculos-3",
+   "titulo": "Seguidores y tarifa escritos '150.000' en el alta manual y el editor se guardan como 150 (quedó fuera de la corrección #6)",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "datos-y-calculos-4",
+   "titulo": "Las proyecciones usan un benchmark congelado de 28 piezas Nano/Micro para todos los tramos, y la pantalla dice que 'se afinan solos'",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": true
+  },
+  {
+   "id": "datos-y-calculos-5",
+   "titulo": "El ER del reporte al cliente es un promedio simple de piezas, y 'Alcance' dice 'cuentas únicas' cuando es una suma",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "datos-y-calculos-6",
+   "titulo": "La nota 'Cómo se calcula' y el brief copiado muestran el benchmark medido (B) y no los valores de Ajustes que usa el cálculo (CFG)",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "datos-y-calculos-8",
+   "titulo": "'Propuesta del …' de la lista pública usa la fecha UTC",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": true,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-importador-y-carga-de-datos-1",
+   "titulo": "Si cambia el orden de una fusión entre dos exports, se bloquea la carga entera",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-importador-y-carga-de-datos-3",
+   "titulo": "Solo quien se va sabe producir el JSON, y el importador acepta datos mal formados sin avisar",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": true
+  },
+  {
+   "id": "hueco-entregables-al-cliente-1",
+   "titulo": "El .pptx del reporte final se sale de la lámina: 2 de 8 cifras fuera, tabla 'Mejores contenidos' de unas 9 in en una lámina de 5,6 in y 'Por creador' que no cabe",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-entregables-al-cliente-2",
+   "titulo": "Imprimir / PDF del reporte final: cifras partidas ('$2.445.6 / 25'), media página en blanco, 'Total' a mitad de la tabla y '— de 5'",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-entregables-al-cliente-3",
+   "titulo": "El ER sin filtrar llega al cliente: la lista pública muestra 'Engagement 3.075,0 %' y el Excel del lote lo exporta sin marca (349 creadores sobre el tope de 25 %)",
+   "impacto": "medio",
+   "riesgo": "medio",
+   "estado": "confirmado",
+   "toca_base": true,
+   "decision_usuario": true
+  },
+  {
+   "id": "hueco-entregables-al-cliente-4",
+   "titulo": "El reporte final rotula 'Alcance — cuentas únicas de las piezas medidas', pero es la suma del alcance de cada pieza (y el reporte de Reportes dice lo contrario)",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-entregables-al-cliente-5",
+   "titulo": "En el celular, la tabla 'Por creador' del reporte esconde Piezas, Impresiones, ER y EMV sin ninguna pista",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-rol-equipo-y-celular-1",
+   "titulo": "«Renovar» y «Revocar» se ofrecen al equipo en enlaces que no creó; la base los rechaza y salen dos avisos, uno que sugiere que perdió el acceso",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-rol-equipo-y-celular-3",
+   "titulo": "En el celular, la vista de campaña tiene 23 de 39 controles bajo 32 px; la regla táctil de 44 px solo cubre la navegación",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-rol-equipo-y-celular-4",
+   "titulo": "En el celular, las tablas de Clientes y del Reporte final esconden la mitad de las columnas, sin aviso y sin primera columna fija",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-rol-equipo-y-celular-5",
+   "titulo": "Kal.AI manda al equipo a Ajustes, una pantalla que no tiene (S79)",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-rol-equipo-y-celular-6",
+   "titulo": "En el celular, el recorrido de Kal.AI y la ayuda enseñan atajos de teclado",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-vistas-secundarias-sin-dueno-1",
+   "titulo": "Registrar publicaciones no es atómico: una falla a mitad deja piezas invisibles y creadores sin \"Publicó\"",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-vistas-secundarias-sin-dueno-2",
+   "titulo": "Importar cifras pierde en silencio las filas que fallan y no tiene Deshacer",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-vistas-secundarias-sin-dueno-4",
+   "titulo": "Toda campaña creada en el Radar queda con la alerta \"sigue sin cerrar\" para siempre",
+   "impacto": "medio",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": true
+  },
+  {
+   "id": "hueco-vistas-secundarias-sin-dueno-5",
+   "titulo": "Corregir una pieza cargada al creador equivocado deja un \"Publicó\" falso",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  },
+  {
+   "id": "hueco-vistas-secundarias-sin-dueno-6",
+   "titulo": "Textos del Duelo y de Kal.AI que contradicen sus propias cifras o describen la versión A",
+   "impacto": "bajo",
+   "riesgo": "bajo",
+   "estado": "confirmado",
+   "toca_base": false,
+   "decision_usuario": false
+  }
+ ],
+ "refutados": [
+  {
+   "id": "red-y-carga-3",
+   "titulo": "El código del Radar (≈200 KB gz) se empieza a bajar recién cuando terminan de llegar los datos",
+   "motivo": "El mecanismo existe. En origin/integracion-v4 (8683a60), src/arranque.js:143 hace `await import('./main.js')` dentro de abrirRadar, que se llama recién después de cargarFilas (línea 326). En dist/index.html solo se precargan ayudantes, supabase, personas y codigo. Los 10 archivos de __vite__mapDeps "
+  },
+  {
+   "id": "red-y-carga-4",
+   "titulo": "La pantalla de entrar espera el CSS entero (495 KB, 95 KB gz) y usa solo el 3 %",
+   "motivo": "Lo que describe es cierto: dist/assets/index-B1IU3t29.css pesa 495.581 B (95.608 B gz) y es la única hoja de la app. dist/index.html:16 la enlaza como bloqueante, y index.html en origin/integracion-v4 (8683a60) sigue enlazando radar.css y b/indice.css. Además vite.config.js:63 tiene minify:false.\nEl"
+  },
+  {
+   "id": "red-y-carga-6",
+   "titulo": "Tres viajes en serie a Supabase antes de abrir el Radar, también con la copia local, y /auth/v1/user se pide dos veces",
+   "motivo": "La cascada existe y sigue igual en origin/integracion-v4 (8683a60). Va así: sesionActual→getUser (sesion.js:63), luego `await miMembresia` (arranque.js:269) y luego Promise.all de leerSeguridad y estadoCodigo (arranque.js:280). En auth-js 2.118, _listFactors llama a this.getUser() (GoTrueClient.js:5"
+  },
+  {
+   "id": "ejecucion-2",
+   "titulo": "No hay una medición de rendimiento con el volumen real que el próximo desarrollador pueda repetir",
+   "motivo": "El vacío existe, pero es más chico de lo que dice la propuesta. Las cifras se confirman en origin/integracion-v4 (0f982e9): sintetico.js tiene personas 1235 y N_SCOUTING = 1180 (líneas 29 y 56), y creadores.js tiene POR_PAGINA = 40 (línea 212), renderPronto (línea 777) y txtBusca/p._txt (línea 182)."
+  },
+  {
+   "id": "ejecucion-3",
+   "titulo": "El selector de creador de Audiencia filtra y ordena las 6.504 personas en cada tecla, sin espera ni caché",
+   "motivo": "El código existe igual en origin/integracion-v4 (0f982e9): audiencia.js:98-117 pkPintarLista recalcula sinAc([u,nom,cuentas,ciudad]) para las 6.504 en cada 'input' (l.340), sin caché ni espera. creadores.js:182 ya tiene txtBusca/_txt y renderPronto (l.777), así que el patrón está en el repo. Pero me"
+  },
+  {
+   "id": "base-de-datos-5",
+   "titulo": "actividad crece sin límite: sin limpieza por pg_cron, sin tope y con lectura completa en Eficiencia 'Todo'",
+   "motivo": "El hecho es cierto, pero hoy no causa ningún problema medible. Revisé origin/integracion-v4 (0f982e9): solo hay dos cron.schedule, limpiar-errores-cliente y limpiar-sesiones-viejas, y ninguno toca actividad. También es cierto que datos/eficiencia.js:31-35 lee todas las filas de 'sesion' y 'vista' cu"
+  },
+  {
+   "id": "seguridad-2",
+   "titulo": "CAPTCHA apagado: el login de cuentas que ven todo el dato personal depende solo de la clave",
+   "motivo": "Revisé origin/integracion-v4 (0f982e9). Lo que dice el hallazgo es cierto: despliegue.md:71 dice \"**apagado**\" y :230 dice \"El login solo tiene el límite de intentos por IP de Supabase (30 cada 5 min)\". El S76 exige aal2 solo a los admins (migración 20261110154349_segundo_factor_admins.sql), así que"
+  },
+  {
+   "id": "seguridad-3",
+   "titulo": "La carga inicial baja todos los contactos y despachos (RUT, teléfono, dirección, correo) en cada sesión",
+   "motivo": "La descarga existe: en origin/integracion-v4 (0f982e9), src/datos/cargar.js:33 y :37 piden contactos y despachos con rut, teléfono, dirección y correo en cada carga (la propuesta citaba :22 y :26, pero el código se movió). Lo que falla es el beneficio de seguridad. En supabase/migrations/20261014135"
+  },
+  {
+   "id": "seguridad-5",
+   "titulo": "CORS de admin-usuarios acepta cualquier proyecto de Vercel 'von-radar-*' y supabase-js va sin versión fija",
+   "motivo": "Los hechos son ciertos en origin/integracion-v4 (0f982e9). En reglas.js:73 está /^https:\\/\\/von-radar-[a-z0-9-]+\\.vercel\\.app$/. En index.ts:16 está 'npm:@supabase/supabase-js@~2.117.2', y no hay deno.lock en supabase/functions. Aun así, ese CORS amplio no abre ningún ataque. manejador.js:93 exige u"
+  },
+  {
+   "id": "seguridad-6",
+   "titulo": "eslint 10.14.0 trae minimatch con ReDoS (solo desarrollo)",
+   "motivo": "El aviso existe: en la copia, npm audit da 3 moderadas (eslint 10.14.0 → @eslint/config-array 0.23.5 → minimatch 10.2.6, GHSA-g3hv-75wg-m249), y con --omit=dev da 0. origin/integracion-v4 (0f982e9) sigue con eslint 10.14.0 en package.json y en el lock. eslint 10.15.0 pide minimatch ^11.0.5 y @eslint"
+  },
+  {
+   "id": "fiabilidad-6",
+   "titulo": "Crear campaña y el alta manual son varios pedidos sueltos: un corte a mitad deja datos a medias y el reintento choca con 'Ya existe uno igual'",
+   "motivo": "Lo comparé con origin/integracion-v4 actual (1235d05) y el código hace lo que dice el otro agente. ponerEnMarchaB (campanas.js:598-637) manda tres pedidos separados: cpsAgregar, luego crearCampanaCreadores y luego crearPasos. El id de la campaña es slugCamp(cli)-slugCamp(nom) (campanas.js:848). Si c"
+  },
+  {
+   "id": "fiabilidad-7",
+   "titulo": "Formulario público: si se pierde la respuesta, el reintento gasta otro de los 3 usos del enlace y duplica la respuesta",
+   "motivo": "Lo leí en origin/integracion-v4 tras hacer fetch. El mecanismo existe: enviar_formulario (20261112180005_formulario_todos_los_ids.sql:55-63) llama a private.usar_enlace e inserta en respuestas_formulario en cada llamada, y no tiene clave de idempotencia. formulario.js:193-219 deja reintentar si fall"
+  },
+  {
+   "id": "codigo-2",
+   "titulo": "Versión A: lo caro no son los bytes sino 115 esB() y unos 196 E2E sobre una interfaz que nadie usa (dimensionado, sin borrar)",
+   "motivo": "El problema existe. En origin/integracion-v4 (0f982e9, más nuevo que la copia) hay 119 esB() en 34 archivos, 34 de ellos en campanas.js. src/diseno.js deja A solo para MODE==='test' (hayClasico). pruebas/radar.mjs:58-63 sigue fijando radar_diseno_clasico='1' (A) por defecto, y el flujo #flujo/#fCopy"
+  },
+  {
+   "id": "codigo-4",
+   "titulo": "Módulos y funciones gigantes donde más se trabaja: campanas.js (1.015 líneas) y funciones con complejidad 58 y 50",
+   "motivo": "Las mediciones son correctas en origin/integracion-v4 (e6380d7). wc -l da campanas 1015, creadores 889, mas 731, estadistica 674 y main 501. campanas.js tiene 34 esB(). Con eslint complexity>20 salen 21 funciones: pintarEst (estadistica.js:384) da 58 y abrir da 50. Una corrección: abrir está en fich"
+  },
+  {
+   "id": "codigo-5",
+   "titulo": "ESLint pasa en 0, pero no tiene topes: nada impide que crezcan esB(), los archivos grandes o la complejidad",
+   "motivo": "Las mediciones cuadran. En origin/integracion-v4 (e6380d7), eslint.config.js no tiene topes, y con eslint --rule sobre src/ salen complexity>20: 21 (con >25, que es lo que propone, solo 9), max-lines 600: 4, no-shadow: 20, prefer-const: 4, eqeqeq: 0 y no-console: 5. El lint corre en la CI (ci.yml:11"
+  },
+  {
+   "id": "pruebas-y-ci-4",
+   "titulo": "El merge automático lanza supabase.yml en main después de cada merge, aunque el PR no toque la base",
+   "motivo": "El comportamiento existe: en origin/integracion-v4 (e6380d7), merge-automatico.yml:132-135 pide `gh workflow run supabase.yml --ref main` sin condición cuando hubo un merge, y supabase.yml:20-33 solo filtra por rutas en push. Pero la evidencia de volumen está inflada. `gh run list -w supabase.yml` m"
+  },
+  {
+   "id": "pruebas-y-ci-5",
+   "titulo": "La CI completa (Supabase + 341 E2E) corre en commits que solo cambian documentación",
+   "motivo": "El problema existe, pero el ahorro real es menos de la mitad del que dice el otro agente y equivale a 1 o 2 dólares al mes.\n- Lo que está bien: en origin/integracion-v4 (e6380d7), ci.yml corre el job ci completo (npm ci, lint, vitest, playwright install, supabase start y E2E) en todo pull_request, s"
+  },
+  {
+   "id": "pruebas-y-ci-8",
+   "titulo": "Esperas fijas en los E2E: unos 33 s por corrida, 16 s en un solo test",
+   "motivo": "Las esperas existen. En origin/integracion-v4 (1235d05) conté 21 waitForTimeout en 16 specs, que suman 33,15 s. La de 16 s está en s76-sesiones.spec.mjs:57, no en la 56. Pero la premisa de \"1 worker\" es falsa: playwright.config.mjs no fija workers y tiene fullyParallel: true, así que en ubuntu-lates"
+  },
+  {
+   "id": "operacion-2",
+   "titulo": "Lo que vive solo en este Mac: clave secreta en .env, brief de agentes, ramas sin subir, memoria con estado operativo, y sin prueba de que RESPALDO_CLAVE esté en el gestor",
+   "motivo": "Los hechos son ciertos: /Users/balu/von-radar/.env (644, 15-oct) tiene SUPABASE_URL y SUPABASE_SECRET_KEY con valor y no está versionado, y .brief-agentes.txt no está en git. Pero la propuesta casi entera ya está en el runbook de origin/integracion-v4. El anexo B (líneas 663-678) pide borrar la secr"
+  },
+  {
+   "id": "datos-y-calculos-7",
+   "titulo": "Faltan CHECKs contra cifras imposibles en piezas, campana_creadores y campanas",
+   "motivo": "Es cierto que faltan esos CHECK. En producción, pg_constraint muestra en piezas solo piezas_extra_objeto, en campana_creadores solo piezas>=0 y extra, y en campanas solo origen, periodo y extra (esquema_base_y_rls.sql:255 y 283). Ninguna fila los violaría: 28 piezas, 32 campana_creadores y 3 campana"
+  },
+  {
+   "id": "hueco-importador-y-carga-de-datos-2",
+   "titulo": "Lo que el equipo agrega a mano y después llega en el export bloquea toda la carga, y el aviso no dice qué revisar",
+   "motivo": "El comportamiento existe y no cambió en origin/integracion-v4 (ddbdf9a no toca importador/). importador/cargar.js:87 devuelve antes de escribir si hay choques. resumir (importar.js:51-52) no muestra la columna choques, y el error de importar.js:176 no dice tabla ni cuenta. Pero es un tope de segurid"
+  },
+  {
+   "id": "hueco-importador-y-carga-de-datos-4",
+   "titulo": "Una carga no se puede deshacer y la bitácora no dice lo que realmente escribió",
+   "motivo": "Revisé origin/integracion-v4 (ddbdf9a). Los defectos existen. importador/cargar.js:92-119 solo registra la corrida en el catch o al final, y no hay manejo de SIGINT ni SIGTERM en importar.js, así que con kill o Ctrl+C no queda ninguna fila. En bitacora.js:46, 'escritas' suma crea+actualiza del plan,"
+  },
+  {
+   "id": "hueco-importador-y-carga-de-datos-5",
+   "titulo": "Dos personas distintas con el mismo usuario en redes distintas se funden y se mezclan sus datos de contacto",
+   "motivo": "El mecanismo existe en origin/integracion-v4 (ddbdf9a): agruparPersonas (src/calculo/personas.js:195-203) agrupa solo por normU0(p.u). El contacto se arma con Object.assign sobre las plantillas en orden inverso: la base gana en los campos que trae y las demás llenan los vacíos. Eso cumple lo que dic"
+  },
+  {
+   "id": "hueco-entregables-al-cliente-6",
+   "titulo": "Las páginas públicas descargan supabase-js entero (153 de 172 KB gz) para 3 o 4 RPC: de 1,6 a 2,0 s en Slow 4G",
+   "motivo": "El problema existe. Un build con las variables VITE_SUPABASE_* (en mi carpeta) hace que publico.html precargue supabase-BlwvusuY.js: 741 KB, 155 KB con gzip -9, contra unos 6 KB del resto. La cifra del otro agente sí se ve en el dist/ de la copia, pero ese build se hizo sin env: allí rpcPublica qued"
+  },
+  {
+   "id": "hueco-rol-equipo-y-celular-2",
+   "titulo": "El navegador del equipo descarga los despachos (RUT y teléfono de quien recibe) aunque solo los usan vistas de admin",
+   "motivo": "El hecho es cierto: en origin/integracion-v4 (ddbdf9a), cargar.js:28-29 y la entrada de TABLAS para despachos (nombre, rut, telefono, comuna) se cargan para cualquier miembro, y solo los usan vistas de admin (mas, est, Kal.AI). Pero la ganancia es casi nula. El equipo ya baja, ve y edita a propósito"
+  },
+  {
+   "id": "hueco-vistas-secundarias-sin-dueno-3",
+   "titulo": "Agregar en lote a una campaña no se puede deshacer, y la app no deja sacar a un creador de una campaña",
+   "motivo": "La copia e0fb55d está desactualizada. En origin/integracion-v4 (ddbdf9a) ya entró el commit 75e9f0c, del 2026-11-17, que no es ancestro de e0fb55d: «Campaña (B): \"No aceptó\" en el selector y \"Quitar\" con confirmación y Deshacer». En src/vistas/campana.js (quitarCelda / quitarConfHTML) cada fila tien"
+  }
+ ],
+ "mediciones": [
+  {
+   "tema": "red-y-carga",
+   "mediciones": "Medido con Chromium de Playwright, vite preview (gzip), un Supabase de mentira local (REST paginado, 40 ms por página) y datos sintéticos del volumen real (6.504 personas, 6.744 cuentas, 6.504 contactos y 267 despachos; 5,7 MB de JSON). Cada caso se corrió 3 veces y se tomó la mediana. Perfiles de red: 4G (170 ms y 9 Mbps) y 4G lento (150 ms y 1,6 Mbps).\n\nBuild actual:\n- Pantalla de entrar: 371 KB en 11 pedidos (CSS 94 KB, supabase-js 154, fuentes 65). Listo en 1.015 ms en 4G (FCP 696) y en 2.757 ms en 4G lento (FCP 1.676).\n- Radar en frío: 105 pedidos, 1.100 KB (JS 445, datos 477 gz). Listo en 3.483 ms en 4G y en 7.209 ms en 4G lento.\n- Radar con caché y copia local: 1,3 s. Igual baja los 477 KB de datos detrás.\n- Páginas públicas: 243-265 KB (154 de supabase-js), listas en 1,73-1,82 s en 4G lento.\n- crear-clave: 242 KB. Manual: 71 KB (50 de fuentes).\n- Red sin limitar: entrar 241 ms, Radar en frío 543 ms, Radar con copia 125 ms.\n\nExperimentos en 4G lento:\n- Minificar: entrar 1.647 ms (219 KB), Radar 5.859 ms.\n- Minificar sin renombrar: entrar 1.642 ms, Radar 5.983 ms.\n- Páginas públicas con fetch en vez de supabase-js: 581-596 ms (91-110 KB).\n- Precargar el Radar mientras llegan los datos: 6.403 ms en 4G lento y 2.941 en 4G.\n\nCSS (495 KB crudos / 94,6 KB gz / 74 KB br):\n- B: 313 KB. Lo que no es B: 89 KB (17 KB gz). Comentarios: 79 KB (24 KB gz).\n- La pantalla de entrar usa el 3 % (16 KB).\n- Lo que no es B y queda sin usar tras recorrer todas las vistas de B: 48 KB crudos /",
+   "omitidos": 6
+  },
+  {
+   "tema": "ejecucion",
+   "mediciones": "Datos sintéticos con el volumen real (6.504 personas, 6.611 cuentas, 6.504 contactos, 267 despachos; 5,6 MB de JSON) generados con mapear() del importador. Builds propios con un Supabase falso (page.route y routeWebSocket), Chromium de Playwright, CPU 1x y 4x.\nARRANQUE: 1.ª visita, Home en 438 ms sin long tasks (1x) y en 1.006 ms con long tasks de 70, 73 y 131 ms (4x). 2.ª visita con la copia de IndexedDB: 312 ms (1x) y 692 ms con long tasks de 165 y 190 ms (4x). Heap tras el arranque: 11,6 MB; 8.948 nodos.\nCREADORES (1x / 4x): abrir 84/233 ms; ordenar A-Z 62/227; por ER 31/196; página 2 48/196; etiqueta de tramo 40/177; vista lista 52/158; abrir ficha 63/175. Buscar 'alba' escribiendo: INP máximo 48 ms a 1x, resultados unos 200 ms después de la última tecla. Long tasks máximas a 4x: 94-140 ms; el costo es estilo y layout (65+55 ms), no JS (5 ms).\nOTRAS VISTAS: Home, Campañas, Clientes, Scouting, Estadística, Reportes y Audiencia entre 26 y 74 ms (1x) y entre 60 y 166 ms (4x). Exportar .pptx: 138 ms (1x) y 221 ms (4x). Proponer en Scouting sobre 6.504 candidatos: long task de 64 ms (4x). Abrir una campaña: 86 ms (4x).\nFUGAS: 105 cambios de vista. Heap de 13,5 a 13,8 MB, listeners 260 → 260, setInterval 4 → 4; ningún contenedor crece. Sin fugas.\nEN VIVO: un cambio ajeno da una long task de 50 ms (1x) o de 241 ms (4x). Una ráfaga de 50 cambios se junta en una sola tarea de 178 ms (4x). 20 cambios separados suman 1.259 ms (1x) o 4.117 ms en 20 long tasks, la mayor de 290 ms (4x)",
+   "omitidos": 6
+  },
+  {
+   "tema": "base-de-datos",
+   "mediciones": "Producción (solo lectura):\n- Tamaño: 21 MB de 500 MB (cuentas 2,7 MB, personas 2,6 MB, contactos 1,4 MB); 0 objetos en Storage.\n- pg_stat_statements desde el 03-11 (13,3 días): 397,8 s de ejecución en total.\n  - Realtime Postgres Changes: 313,5 s (79 %): 53.723 sondeos de 5,7 ms, con 1.633 bloques cada uno; 8 suscripciones activas.\n  - La app (authenticated): 47,2 s. anon: 0 s.\n- Carga inicial (media por llamada): personas 44,9 ms la primera página (con count) y 15,1 ms las siguientes; cuentas 31,9 y 12,5 ms; contactos 31,7 y 9,6 ms. Unos 380 ms de base por carga completa.\n- Advisors:\n  - security: 7 WARN anon + 9 WARN authenticated (funciones definer) + 1 de claves filtradas;\n  - performance: 20 INFO unused_index + 2 WARN multiple_permissive (cuentas);\n  - health: sin avisos.\n  - Sin initplan, sin índices duplicados y sin FK sin índice.\n- actividad: 1.643 filas (19-10 a 16-11). Hay 1 job de cron.\n- Las 13 secuencias tienen anon=w. Las tablas no dan nada a anon.\n\nLocal (Postgres 17 + imitación, con el volumen real sintético: 6.508 personas, 6.569 cuentas, 6.475 contactos):\n- RLS con EXPLAIN ANALYZE, como admin y como equipo: entre 0,2 y 2,8 ms por consulta, siempre con InitPlan o hashed SubPlan.\n- Las RPC públicas: lista_publica unos 14 ms y reporte_publico 12-15 ms. De eso, clave_usuario() sobre todas las personas son 11 ms (0,8 ms sin la función). Con un índice de expresión, reporte_publico baja a 1-3,5 ms; lista_publica no cambia.\n- Triggers en un update masivo de cuentas:",
+   "omitidos": 9
+  },
+  {
+   "tema": "seguridad",
+   "mediciones": "npm audit completo: 3 moderadas, solo de desarrollo (minimatch vía eslint 10.14.0, se arregla con 10.15.0); con --omit=dev: 0. gitleaks: 673 commits, 5 falsos positivos en la historia y 0 en el árbol. actionlint 1.7.12: 0 errores en 6 workflows; ninguno usa pull_request_target, todas las 'uses:' están fijadas a SHA y los permisos son mínimos. Cabeceras de producción (curl): CSP en enforce sin unsafe-inline/eval en script-src y con connect-src acotado, HSTS de 2 años, XFO DENY, nosniff, no-referrer y Permissions-Policy; falta COOP. Build: 0 scripts inline, 0 atributos on* y 0 .map. Prueba de XSS dinámica (build propio con Supabase falso + Playwright): ~30 campos hostiles en las 3 páginas públicas y 21 tablas o RPC con payload en 15 pantallas de B como admin dieron 0 elementos inyectados, 0 ejecuciones y 0 links javascript:. Advisors de producción: 7 avisos anon SECURITY DEFINER y 9 authenticated, todos RPC hechas a propósito con token de 256 bits o chequeo de miembro, más 1 de leaked password protection (plan Pro). Producción tiene 27 de 37 migraciones: faltan las 10 de v4, así que la RLS con aal2 aún no existe; hay 0 factores TOTP. Datos personales (agregados): 6.504 contactos (150 con RUT, 187 con teléfono, 148 con dirección, 80 con correo, ≈1 MB) y 267 despachos; 5 miembros, 3 admins. authenticated tiene SELECT/INSERT/UPDATE/DELETE en contactos y despachos. postgres tiene pg_read_all_data WITH ADMIN OPTION y bypassrls. En el navegador solo quedan preferencias radar_*, la se",
+   "omitidos": 6
+  },
+  {
+   "tema": "accesibilidad",
+   "mediciones": "Build de producción propio con Supabase simulado por page.route y datos sintéticos del fixture (1.235 personas, 1.275 cuentas), Chromium de Playwright 1.64.1, teclado real y árbol AX por CDP. Contraste de texto: 0 fallas en 10 vistas más la ficha, en claro y en oscuro (unos 2.260 textos por tema); los tokens de texto de B dan 4,56:1 o más. Contraste no textual del borde de campos y chips: 1,46:1 en claro y 1,85:1 en oscuro (pide 3:1). Controles sin nombre: 4 en 12 vistas (#fComuna, #fNicho, #orden, #repSel). Tab desde el inicio del Home: 60 paradas, todas con indicador visible, pero 12 son el menú «Más» cerrado (invisible). Ficha abierta: 40 de 40 Tabs fuera de ella. #nfow abierto: 17 de 20 fuera. #cmpw cerrado: 29 enfocables invisibles, y el árbol AX expone 2 dialog con todo cerrado. Alta manual: foco en BODY al abrir; el error no tiene role ni aria-invalid. Foco tapado por la barra inferior: 4 de 120 Tabs a 640×400 (zoom 200 %), 16 de 120 a 390×844, 0 a 1280. Objetivos táctiles a 390 px: 1 de 158 bajo 24 px (casilla de 16×16) y 103 bajo 44 px. Reflow: a 320 px, Creadores se pasa 16 px; a 640 px, solo la tabla de usuarios (exenta). lang vacío en index.html (las otras 3 entradas tienen «es»). Landmarks del Home: banner 1, main 1, navigation 0, sin enlace para saltar. #avisos no existe hasta el primer aviso. prefers-reduced-motion: hay una regla global en radar.css:75. Páginas públicas, crear-clave, acceso y manual: 0 fallas de contraste y 0 controles sin nombre. Informe compl",
+   "omitidos": 11
+  },
+  {
+   "tema": "usabilidad",
+   "mediciones": "Medido sobre un build de pruebas propio y un Supabase falso con datos sintéticos del volumen real (6.504 personas, 6.551 cuentas, 6.504 contactos, 3 campañas, 32 creadores en campañas):\n- Carga: de Entrar al Radar pintado, 412 ms sin latencia (36 pedidos) y ≈4,3 s con 400 ms por pedido.\n- Errores: un 503 en la carga da un mensaje claro con Reintentar. Una falla al guardar el estado de un creador vuelve atrás y lo dice en la barra.\n- Filtros de Creadores: \"Nano-influencer\" da 1.403 resultados; con el atajo \"Macro\" encima, 0.\n- \"Borrar todo lo editado\": 0 confirmaciones, 0 Deshacer y recarga toda la página.\n- \"Vista lista\" se ve en el Home al entrar, en escritorio y en celular.\n- Celular a 390 px: sin scroll horizontal en 6 vistas. En la vista de campaña los botones miden 28 px de alto y los nombres 16 px.\n- El recuadro \"Compartir con el cliente\" tiene 0 caracteres hasta guardar la propuesta.\n- Textos de la UI: 165 \"clave\" contra 48 \"contraseña\".\n- Producción (solo lectura, conteos): bench con 9 claves; 0 noticias; 6.392 de 6.504 personas solo ficha; 28 piezas; 1 enlace; 0 propuestas; 5 miembros.\n- Informe completo: /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/usabilidad/informe.md\n- Capturas: /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/usabilidad/capturas/",
+   "omitidos": 9
+  },
+  {
+   "tema": "fiabilidad",
+   "mediciones": "Medí con Playwright 1.64.1 y Chromium, con un Supabase de mentira (page.route sobre https://falso.supabase.co) y un build propio con esa URL. Datos: fixture sintético de 1.235 personas, y ×5 en E8.\n- Arranque normal: 473 ms, 20 pedidos, 0 errores.\n- E1, base en pausa (503 en todo, o Auth bien y REST 503): 'No pudimos revisar tu acceso. Revisa tu conexión'. El mensaje de pausa de S75 solo aparece cuando la membresía responde y las tablas no.\n- E1, red colgada: con /auth/v1/user colgado, 60 s de pantalla en blanco. Con la membresía colgada, 60 s en 'Revisando tu acceso', sin botón.\n- E2, un PATCH de propuesta colgado: 62 s en 'Guardando…' y 1 solo PATCH de 3 cambios. Los dos últimos nunca salen, aunque la red ya está sana. guardadosPendientes() sigue sin resolver.\n- E3, PATCH sin red y luego el evento online: la barra pasa a 'Guardado' con 0 reintentos. La base queda con el valor viejo.\n- E4, Salir justo después de escribir: 0 PATCH; el logout sí sale.\n- E4b, cerrar la pestaña con 'Guardando…': sin diálogo de confirmación.\n- E5, chunk de una vista en 404 tras un deploy: 3 Reintentar dan 3 pedidos más al mismo 404 y la vista nunca abre.\n- E6, página pública: con 503 muestra 'No pudimos abrir el enlace' y Reintentar (bien). Colgada, queda 45 s en 'Abriendo el enlace…'.\n- E7, copia local dañada (5 variantes): el Radar abrió en las 10 recargas sin errores. Es robusta.\n- E8, carga a volumen real (6.175 personas, 2,0–2,3 MB sin comprimir): sin límite 1,1 s, 4G de 4 Mbps 3,0 s, 3G de ",
+   "omitidos": 7
+  },
+  {
+   "tema": "codigo",
+   "mediciones": "Todas las cifras, los comandos y lo omitido están en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/codigo/informe.md; los scripts están en la misma carpeta.\n\nTamaño:\n- JS de la app: 22.497 líneas (1,24 MB, 24 % comentarios, 670 referencias a slices). Tests unitarios: 10.336 líneas.\n- Más grandes: campanas.js 1.015 líneas / 67 KB; creadores.js 889; mas.js 731; estadistica.js 674; alta-editor.js 592; main.js 496 (55 commits desde septiembre, el más cambiado).\n- CSS: radar.css 95 KB + b/ 403 KB. El bundle CSS pesa 495 KB sin minificar.\n- Complejidad > 20: 21 funciones; la peor, estadistica.js:384 con 58.\n\nVersión A:\n- 115 esB() en 33 archivos, 66 ramas.\n- JS que solo corre en A: unos 12 KB estáticos (213 líneas) + unos 10,5 KB por cobertura (42 funciones), cerca del 2 % del JS.\n- CSS que solo usa A: 1,5 KB. B es una capa encima, con 2.831 prefijos y 117 !important.\n- E2E: 45 de 73 specs tienen tests en A y 32 no tienen ninguno en B; unos 196 tests en A contra 69 en B.\n\nCLAUDE.md:\n- 106.442 caracteres (unos 26.000 tokens), 682 líneas.\n- 693 de 699 identificadores existen en el código.\n- 10 afirmaciones revisadas: 7 correctas, 2 falsas y 1 a medias.\n\nESLint: hoy 0/0. Las reglas que faltan darían: no-shadow 20, no-console 5, prefer-const 4, max-lines 4, complexity 21, esB() 109.\n\nTipos: 1.287 anotaciones JSDoc, sin typescript en el repo ni en la CI.\n\nDependencias: todas se usan. sharp (28 MB) está en dependencies y solo lo usa el",
+   "omitidos": 5
+  },
+  {
+   "tema": "pruebas-y-ci",
+   "mediciones": "Medido con gh run list (766 corridas, toda la historia desde 2026-10-14) y gh api .../runs/<id>/jobs. Minutos facturables = suma por job de ceil(duración); no cuento los jobs que nunca arrancaron. El endpoint /timing devuelve billable 0 en esta cuenta y no sirve. Resultados:\n- Consumo: 2.783 min facturables en 34 días (≈2.456 cada 30 días). Del 01 al 10 de noviembre se gastaron ≈2.040 min. Desde el 10-nov los jobs no arrancan ('spending limit').\n- Reparto: CI/pull_request 1.437 min en 178 corridas (8,1 min por corrida); supabase/push 730 en 139 (5,3); CI/push a main 265 en 51; Merge automático 255 jobs de 1 min (348 corridas, 4,8 por commit; 40 de 40 sin PR que mergear); datos-personales 146 jobs de 0,1 min cobrados a 1 min.\n- Job ci: mediana 8,3 min (p90 10,4). E2E 326 s con '341 tests using 1 worker', supabase start 89 s, playwright install 23 s, vitest 17 s.\n- supabase.yml: 3 jobs de 2,6, 2,6 y 3,3 min. Cada uno hace start (87–98 s) y además un db reset de 30 s que repite las migraciones.\n- Por PR: mediana 18 min por rama (22 si toca la base, 10 si no) y 2 corridas de CI por rama. Main: ≈5 min por merge (≈21 con los workflows actuales si toca la base). Hubo 83 merges (31 automáticos).\n- Desperdicio: 287 min en commits que solo tocan docs; 249 min de Dependabot (10 ramas); 453 min en corridas de CI en rojo (los fallos son reales, no tests inestables).\n- Pruebas: unitarias 117 archivos y 1.806 tests en 12,6 s. E2E 413 tests en 73 archivos (179 solo en A, 141 en B, 67 mixtos)",
+   "omitidos": 6
+  },
+  {
+   "tema": "operacion",
+   "mediciones": "Producción: la base pesa 21 MB de 500 MB (4 %); el esquema public ocupa 8,0 MB y auth 1,6 MB. Storage tiene 0 objetos (0 fotos). Hay 27 migraciones aplicadas (la última es 20261110140035) y 1 trabajo de pg_cron. Las tablas importaciones y errores_cliente están en 0, y hay 5 miembros. La carga inicial baja unos 7,4 MB de JSON sin comprimir (personas 3,0 MB, cuentas 2,5 MB, contactos 1,9 MB). La organización de Supabase tiene 3 proyectos: 2 activos (von radar y tareas-pruebas) y 1 pausado (N8N). GitHub: no hay ningún artefacto, o sea, ningún respaldo. La vigía y el respaldo nunca terminaron en verde de verdad: los verdes de antes de S69 eran avisos de que faltaban secretos, y la única corrida real (9-nov) falló por la protección de Vercel y abrió el #89. Desde el 9-nov todo falla porque GitHub no cobra (cuenta con pagos fallidos o límite de gasto). Minutos facturables del 1 al 16 de noviembre: unos 2.217 (CI 1.320, supabase 532, merge automático 325 por solo 27 minutos reales). Hay 93 ramas remotas: 79 de PR ya mergeados (71 a main y 8 a integracion-v4), 3 de PR cerrados y 2 sin PR. La opción de borrar ramas al mergear está apagada. Hay 8 PR abiertos. Dependabot propone actualizaciones de versiones, pero sus alertas y arreglos de seguridad están apagados. La vigía, programada a las 11:00 UTC, corre entre 5 y 10 horas tarde. Vercel: el team Vonraab tiene 1 solo dueño y el proyecto solo 2 variables de entorno (las dos VITE_). En este Mac: un .env con la clave secreta de Supabase ",
+   "omitidos": 9
+  },
+  {
+   "tema": "datos-y-calculos",
+   "mediciones": "Pruebas: vitest de calculo/ + importador/ + ui/formato: 55 archivos y 1.078 pruebas, todas pasan; lo corregido en #104 sigue bien. Producción (solo agregados): 6.504 personas, 6.551 cuentas y 28 piezas. De los 5.948 ER, 5.836 (98 %) son declarados (p50 6,2 %, p95 32 %, p99 142,8 %). 349 personas superan el tope de 25 % y 72 tienen 100 % o más (máx. 3.075 %). Las 28 piezas son IG Nano 7, IG Micro 1, TikTok Nano 14 y TikTok Micro 7; ninguna Macro ni Celebrity (931 cuentas en esos tramos). Mediana de alcance por seguidor: TikTok Nano 0,279 contra Micro 0,036, y el bench plano de TikTok es 0,1552, así que una TikTok Micro se proyecta ×4,3. Benchmark: emv_imp 48,4867, activación 0,5185, n=28. Las 28 piezas tienen campana_id NULL y están todas dentro del período; el reporte final simulado recibe 0 piezas. ER del reporte en un ejemplo de 2 piezas: 16 % con promedio simple contra 2,1 % ponderado. Chromium con input type=number: '150.000' da 150 y '1.500.000' da 1,5; leerNumero('3,000,000','monto') da 3. En producción: 0 negativos en piezas, campana_creadores y campanas; 0 incoherencias de seg o tramo; 0 duplicados (red, usuario). Hoy hay 0 propuestas, 0 enlaces de lista, 0 altas manuales y 0 ediciones, y cfg y formulas están vacíos: los riesgos 2, 3 y 6 todavía no dejaron datos dañados. Informe completo: /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/auditoria/datos-y-calculos/informe.md (scripts numinput.mjs, bordes.mjs y reporte.mjs en la m",
+   "omitidos": 9
+  },
+  {
+   "tema": "hueco-importador-y-carga-de-datos",
+   "mediciones": "Vitest del importador corrido desde mi carpeta con --root apuntando a la copia: 10 archivos y 173 tests en verde, 3,8 s; la copia sigue sin cambios.\n\nCarga completa al volumen real, con datos sintéticos: 6.504 personas, 6.551 cuentas y 6.504 contactos (6.519 plantillas, JSON de 3,2 MB).\n- Pedidos HTTP: 82 en total. Son 34 lecturas de página (8 iniciales y 26 de la verificación), 47 escrituras (14 por cada una de personas, cuentas y contactos, y 1 por cada otra tabla) y 1 fila de bitácora.\n- Datos: 4,9 MB subidos y 4,9 MB bajados.\n- Tiempo: 2,4 s en memoria, sin red. Con Supabase Free estimo entre 30 y 90 s; es una estimación por conteo de pedidos, no una medición.\n- Re-corrida sin cambios: 52 lecturas (unos 9,8 MB), 0 escrituras y 1 fila en la bitácora.\n\nCortes a mitad de la carga:\n- SIGKILL en la escritura 20: la base queda con personas 6.504, cuentas 2.500 y contactos 0, y la bitácora sin ninguna fila. La 2.ª corrida crea 4.051 cuentas más el resto con 28 escrituras y la verificación cuadra. La 3.ª da 0 cambios.\n- Ctrl+C: la base queda con 3.500 cuentas y la bitácora sin ninguna fila.\n- Error de red en la escritura 20: queda una fila con ok:false y escritas 19.664, aunque solo se escribieron 9.004.\n\nCasos de fusión y de trabajo del equipo:\n- Dos personas distintas con el mismo usuario en dos redes: se funden y el contacto queda con el RUT de una y el teléfono y la dirección de la otra.\n- Cambio de la plantilla base entre dos exports: 2 choques y 0 filas escritas.\n- Alta man",
+   "omitidos": 4
+  },
+  {
+   "tema": "hueco-entregables-al-cliente",
+   "mediciones": "Las páginas públicas se midieron en 16 escenarios × 390 y 1280 px, con el build de producción, la CSP real y las RPC interceptadas.\n- Desbordes: 0 desborde horizontal y 0 elementos fuera de la pantalla.\n- Lista de 60 creadores a 390 px: 33.800 px de alto, unas 40 pantallas hasta 'Confirmar' (el resumen es sticky). 7 de 60 tarjetas muestran un ER ≥ 100 %.\n- Reporte a 390 px: la tabla 'Por creador' tiene 895 px de contenido en 356 visibles. Hay de 2 a 4 usuarios cortados con '…'.\n- Cifras partidas en las tarjetas (con Archivo): 6 de 6 a 600 y 900 px y 10 de 18 al imprimir; 0 a 390, 768, 1024 y 1280 px.\n- PDF A4 de 40 creadores × 60 piezas: 4 páginas, la página 2 a medio llenar, 'Total' a mitad de la tabla.\n\n.pptx del reporte final:\n- 797 KB sin comprimir (0 %).\n- En 'En cifras', 2 de 8 valores van de 5,25 a 6,05 in, en una lámina de 5,625 in.\n- La columna '#' mide 2,70 in y las otras 7 miden 0,90 in.\n- Alto estimado de las tablas: 'Mejores contenidos' 9,0 in (12,3 in con tracking) y 'Por creador' de 5,9 a 6,3 in.\n\nArchivos .xlsx (reporte y lote):\n- Cifras como números con formato $#,##0, #,##0 y 0.0 %.\n- 0 datos de contacto: el contacto sintético no aparece en ningún XML.\n- En el lote, un ER de 30,75 queda como 3075,0 %.\n\nChunks (gzip):\n- pptxgen: 149 KB gz; 33 ms en la oficina y 1.122 ms en Slow 4G con CPU 4×.\n- write-excel-file con fflate: 31 KB gz; 15 ms y 479 ms.\n- /p/lista hasta la primera tarjeta: 214 ms y 1.590 ms. /p/reporte: 86 ms y 2.040 ms. supabase-js es 153 de 172 ",
+   "omitidos": 10
+  },
+  {
+   "tema": "hueco-rol-equipo-y-celular",
+   "mediciones": "Sobre un build de pruebas propio (e0fb55d) contra un Supabase falso que imita la RLS de v4 para «equipo». Datos sintéticos: 6.504 personas, 6.744 cuentas, 6 campañas, 38 creadores en campañas y 2 propuestas.\n\nEscritorio:\n- La barra del equipo tiene 6 botones (Home, Creadores, Campañas, Clientes, Scouting y «Mi cuenta») y ningún elemento [data-solo-admin] visible.\n- El menú trae solo sus 6 entradas.\n- irA a 8 vistas de admin manda al Home en los 8 casos.\n- ⌘K devuelve 0 resultados con 11 búsquedas de vistas de admin.\n- No hay rutas por hash.\n- Kal.AI ofrece 19 de 25 preguntas y ningún «Llévame ahí» a una vista de admin; 3 respuestas mandan a Ajustes.\n- El recorrido de B tiene 8 pasos, todos de vistas del equipo.\n- Acciones que la base rechaza: Renovar enlace ajeno → 403; Revocar enlace ajeno → PATCH con 0 filas; en los dos casos salen 2 avisos.\n- Responsables y el usuario de una red están bien bloqueados en la UI.\n\nCelular (390x844, táctil, dpr 3):\n- 0 pantallas con scroll horizontal de página, de 15.\n- La barra de abajo mide 6x(64x52) y no tapa el final de ninguna pantalla (8 revisadas); la ficha queda encima de la barra.\n- Controles bajo 44 / bajo 32 / bajo 24 px por pantalla:\n  - campaña: 29/16/7 de 39 controles;\n  - ficha: 28/3/3 de 34;\n  - propuesta: 30/2/3 de 42;\n  - Creadores: 72/8/0 de 121;\n  - Clientes: 8/5/0 de 15;\n  - menú, paleta y Kal.AI: sin controles bajo 32.\n- Tablas: Clientes deja oculto el 52 % (356 de 736 px) y Reporte final el 50 % (356 de 706), las dos sin",
+   "omitidos": 5
+  },
+  {
+   "tema": "hueco-vistas-secundarias-sin-dueno",
+   "mediciones": "Medido con CPU ×4, el build de pruebas apuntando a un Supabase falso y datos sintéticos del volumen real (6.504 personas, 3 campañas, 32 creadores en campaña, 28 piezas sin campaña).\n- Publicaciones: abrir la vista de la campaña, 116 ms. Pegar 67 links hasta la vista previa, 280 ms (incluye 120 ms de espera fija). Editar una cifra, 10 ms el manejador y 77 ms hasta pintar. Importar un CSV de 67 filas, 464 ms, con 67 PATCH lanzados en 16 ms. Guardar 64 links con 250 ms por pedido: la tabla aparece a los 384 ms, pero el aviso con Deshacer llega a los 8.675 ms (32 RPC de estado, una tras otra).\n- Falla a mitad del guardado: 65 piezas quedan en la base y la pantalla muestra 0. Al reintentar dice \\\"2 guardadas (65 ya estaban)\\\" y solo 2 de 32 creadores pasan a \\\"Publicó\\\".\n- CSV con 5 fallas de red: dice \\\"62 actualizadas\\\" y el indicador queda en \\\"Guardado\\\".\n- Lote: marcar una página, 29–41 ms; paginar, 50–68 ms; agregar 200, 101 ms con 2 pedidos; vista de la campaña con 200 creadores, 321 ms; sin Deshacer.\n- Alertas: Home con el banner, 81 ms; calendario, 26 ms y 20 ms al cambiar de mes.\n- Clientes: lista 37 ms, un cliente 46 ms, cambiar de período 30–32 ms. Las cifras coinciden con la vista de la campaña (Piezas 25, 1,7M, $5,9M).\n- Duelo con 3, 42 ms. Kal.AI, 25–39 ms por respuesta (25 respuestas). Filtros guardados, 47 ms.\n- Producción (solo agregados): 28 piezas (0 con campaña), 0 pasos, 0 filtros guardados, 0 propuestas. La campaña del Radar tiene piezas en null y termina e",
+   "omitidos": 6
+  }
+ ],
+ "cobertura": "La cobertura técnica es buena: red, ejecución, base, seguridad, CI, operación, código, datos, accesibilidad y fiabilidad tienen dueño, con mediciones y archivo:línea. Los huecos están en dos zonas. La primera, los procesos de los que depende el negocio y que nadie trató como tales: cargar creadores nuevos (el importador, que depende de un JSON que se arma fuera del repo, y S73 no se hizo) y lo que el cliente recibe (las páginas públicas con datos, el pptx, el xlsx y el reporte impreso). La segunda, un sesgo de método: todos los recorridos de navegador fueron como admin y en escritorio, aunque equipo es quien más usa el Radar. También quedaron sin dueño pantallas secundarias (Publicaciones, Clientes, Alertas, lote, Duelo), el manual, que los cambios en curso dejarán desactualizado, y la cadena de correo de alta y recuperación. Las fechas locales se revisaron de pasada (src/ui/fechas.js ya corrige el salto UTC) y no hacen falta como hueco aparte."
+}

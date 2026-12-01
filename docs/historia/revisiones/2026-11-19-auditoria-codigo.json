@@ -1,0 +1,1510 @@
+{
+  "summary": "Audita el código del Radar (origin/v5) buscando lo que se puede comprimir sin cambiar comportamiento, y verifica cada hallazgo",
+  "agentCount": 8,
+  "logs": [
+    "59 hallazgos confirmados, ~1156 líneas menos"
+  ],
+  "result": {
+    "confirmados": [
+      {
+        "zona": "calculo-datos",
+        "id": "T1",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/datos/avisos.test.js",
+          "src/datos/favoritos.test.js",
+          "src/datos/plan.test.js",
+          "src/datos/recordatorios.test.js",
+          "src/datos/responsables.test.js",
+          "src/datos/trabajo.test.js",
+          "src/datos/historial.test.js",
+          "src/datos/seguidores.test.js",
+          "src/datos/historias-capturadas.test.js"
+        ],
+        "que": "El supabase-js de mentira (la cola `red` con `respuestas`/`llamadas` y la consulta Proxy que anota cada paso) está copiado en 7 tests de datos/. Además se repiten el `vi.mock('./cliente.js', …)`, el `beforeEach` (navigator en línea y vaciar la cola) y los helpers `pasos`/`paso`.",
+        "propuesta": "Un módulo de prueba (por ejemplo `src/datos/consulta-falsa.js`, que no termine en .test.js) exporta `red` (con `consulta`, `rpc` que anota `args`, y `reiniciar()`), `clienteFalso` y `pasos`/`paso`. Cada test queda en `import { red, paso } from './consulta-falsa.js'` y `vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso))`. Lo propio de historial (`canal`, `removeChannel`) se suma encima. Probé el patrón con vi.mock asíncrono y el módulo compartido en el scratchpad con el vitest 5.0.5 del repo: pasa, y el test y el mock ven la misma `red`.",
+        "lineas_menos": 70,
+        "riesgo": "bajo",
+        "evidencia": "El bloque `const red = vi.hoisted(() => {…})` tiene el mismo md5 (1d58f0b1…, 14 líneas) en avisos, favoritos, plan, recordatorios y responsables. trabajo.test.js:5-20 y historial.test.js:5-27 traen el mismo núcleo Proxy con un comentario o `canal` de más. La línea 19 es `vi.mock('./cliente.js', () => ({ supabase: { from: t => red.consulta(t) } }))` en 4 archivos. `pasos`/`paso` se repiten en avisos.test.js:26-27 y favoritos.test.js:26-27, y `vi.stubGlobal('navigator', { onLine: true }); red.respuestas.length = 0; red.llamadas.length = 0;` en los 7. seguidores.test.js:5-17 e historias-capturadas.test.js:6-19 traen una variante de un solo `red.respuesta`.",
+        "veredicto": {
+          "id": "T1",
+          "real": true,
+          "lineas_menos": 70,
+          "motivo": "Lo confirmé: el bloque `red` tiene el mismo md5 (1d58f0b1…) en avisos, favoritos, plan, recordatorios y responsables. trabajo.test.js trae el mismo núcleo más 2 comentarios y la rpc con `args`. Ninguno de los 9 tests usa vi.resetModules, así que el test y el mock comparten la misma `red`. Un `consulta-falsa.js` en src/datos/ no rompe almacenamiento, repetido, textos ni claves-subidas: no nombra localStorage ni textos de pantalla. Cuidado con tres cosas. El `pasos` de historial.test.js:41 es otra función (aplana [k, ...a]) y no se puede unificar. La `rpc` de responsables no anota args; la versión que sí los anota los cubre igual. El `beforeEach` sigue en cada archivo porque casi todos llaman a fijarFilas; solo se ahorra 1 línea en cada uno. Cuenta neta: unas 14 líneas menos en cada uno de los 5 archivos iguales, unas 17 en trabajo y unas 8 en historial, más los paso/pasos, contra unas 25 del módulo nuevo. Da 70-75. captura.test.js y personalidad.test.js traen variantes que el auditor no vio, pero no rinden casi nada."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "M1",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/calculo/lote.js",
+          "src/calculo/lote.test.js"
+        ],
+        "que": "`textoResultado` y `claveFiltros` (calculo/lote.js) solo los llaman sus pruebas. Son restos de S43, cuando la selección se limpiaba al cambiar `claveFiltros(F)`. S83 reemplazó eso por `montarSeleccion` y los textos de `textoLote`.",
+        "propuesta": "Borrar las dos funciones con su JSDoc, sus `describe` en lote.test.js y `nuevoF` de ese test, que solo usaba claveFiltros.",
+        "lineas_menos": 44,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rnw 'textoResultado\\|claveFiltros' src importador scripts pruebas supabase index.html vite.config.js | grep -v .test.js` solo da las definiciones (lote.js:56 y lote.js:76). Fuera de lote.test.js solo aparecen en docs/historia-por-slice.md:125 (S43, histórico). No están en el puente ni se usan como string. lote.js:52-57 y 69-77; lote.test.js:8-9, 37-43 y 56-74.",
+        "veredicto": {
+          "id": "M1",
+          "real": true,
+          "lineas_menos": 45,
+          "motivo": "Busqué con grep -w en src, importador, scripts, pruebas, supabase y los html. Tampoco hay import dinámico, namespace (`import * as`) ni acceso por string. `textoResultado` y `claveFiltros` solo aparecen en lote.js y en lote.test.js; `nuevoF` solo lo usa el describe de claveFiltros. Conté 16 líneas en lote.js y unas 31 en el test. Hay que actualizar el comentario de cabecera de lote.test.js (\"cuándo cambiaron los filtros\")."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "M2",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/calculo/frescura.js",
+          "src/calculo/frescura.test.js"
+        ],
+        "que": "`frescuraDatos` (S94) no la llama ninguna vista. Las vistas usan `lineaCifras`, `frescuraPerfil` y `fechaExport`. Al sacarla, la rama de `diaDe` que acepta objetos `{fecha|inicio}` también queda sin uso, porque las tres que quedan reciben siempre strings. El cálculo `dias = Math.max(0, diasEntre(x, hoy)); viejo = dias > DIAS_VIEJO` se repite en las tres.",
+        "propuesta": "Borrar `frescuraDatos` y su `describe`. `diaDe` queda en `typeof v === 'string'` (o se deja igual si se prefiere no tocarla). Opcional: un `edad(fecha, hoy) → {dias, viejo}` para las dos que quedan. Actualizar la mención en docs/arquitectura.md (fila S94).",
+        "lineas_menos": 36,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rnw frescuraDatos src … | grep -v test` solo da frescura.js:30. Los imports reales son vistas/ficha.js:21 y creadores.js:21 (`frescuraPerfil, fechaExport`) y vistas/cruce.js:15 (`lineaCifras, fechaExport`). `fechasDe` (vistas/cruce.js:29-37), `fechaExport` y `fechaApify` entregan strings AAAA-MM-DD. frescura.js:23-37 son 15 líneas; frescura.test.js:6-25 son 20.",
+        "veredicto": {
+          "id": "M2",
+          "real": true,
+          "lineas_menos": 36,
+          "motivo": "`frescuraDatos` solo aparece en frescura.js y en su test; ni pruebas/ ni el puente la nombran. Se puede simplificar `diaDe`. Las tres funciones que quedan reciben strings: fechasDe (vistas/cruce.js) filtra con typeof string, fechaExport y fechaApify devuelven strings, y los tests de lineaCifras y frescuraPerfil pasan strings. El `p.captura?.fecha` de ficha.js:198 da null igual en las dos versiones si no es string. La función tiene 15 líneas y su describe 20. Hay que actualizar docs/arquitectura.md:65 y el doc de S94. Aparte, vistas/cruce.js:26 tiene su propio `masNueva`, casi igual al de frescura.js."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "T2",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/datos/cliente.test.js",
+          "src/datos/cargar.test.js",
+          "src/datos/contactos.test.js",
+          "src/datos/topes.test.js",
+          "src/datos/salir.test.js",
+          "src/calculo/sesion.test.js",
+          "src/inactividad.test.js"
+        ],
+        "que": "El almacenamiento de mentira `memoria()` (Map con getItem/setItem/removeItem) está copiado en 7 tests. En cargar, contactos y topes también se repite el arranque del cliente de verdad: stubs de localStorage, sessionStorage y navigator, los dos `stubEnv` de Supabase, `resetModules` y el `afterEach` que los suelta.",
+        "propuesta": "Un helper de prueba con `memoria(inicial)` y `entornoCliente(fetch)`, que pone los stubs y el env y devuelve local y pestaña. Ojo: src/almacenamiento.test.js falla si un .js de src que no sea test nombra `localStorage`. El helper que haga los stubs tiene que ser `.mjs` (la regex es `/\\.js$/`) o vivir fuera de src/, o dejar los `vi.stubGlobal` en cada test y compartir solo `memoria()`.",
+        "lineas_menos": 30,
+        "riesgo": "bajo",
+        "evidencia": "`grep -rln \"getItem: k => (m.has(k) ? m.get(k) : null)\" src` da 7 archivos (cliente.test.js:9, cargar.test.js:112, contactos.test.js:6, topes.test.js:7, salir.test.js:11, calculo/sesion.test.js:11, inactividad.test.js:6). Los 6-7 stubs seguidos son iguales en cargar.test.js:118-127, contactos.test.js:12-29 y topes.test.js:24-31. `vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321')` aparece en 5 tests.",
+        "veredicto": {
+          "id": "T2",
+          "real": true,
+          "lineas_menos": 18,
+          "motivo": "`memoria()` está copiado en 7 archivos, pero en variantes. cliente y calculo/sesion aceptan `inicial`; inactividad y sesion exponen `m`. Un helper que cubra todo eso sirve. `roto()` también se repite en cliente.test.js y calculo/sesion.test.js, y eso no lo vio el auditor. Hay tres trampas. (1) La regla de ESLint de src/calculo/**/*.js prohíbe importar de datos/, y abarca calculo/sesion.test.js. Por eso el helper no puede vivir en src/datos/. (2) Si el helper hace `vi.stubGlobal('localStorage', …)` y es .js de src, falla almacenamiento.test.js; tiene que ser .mjs o vivir fuera de src. (3) topes.test.js pone el stub de fetch DESPUÉS de arrancar el cliente (getSession), así que `entornoCliente(fetch)` necesita el fetch opcional. Cada archivo suma una línea de import, y el stub de fetch de contactos es propio y no se comparte. El ahorro neto queda cerca de 15-20 líneas, no 30."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "M3",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/datos/favoritos.js",
+          "src/datos/favoritos.test.js"
+        ],
+        "que": "`ordenarFavoritos` no lo usa ninguna pantalla, porque reordenar favoritos nunca se construyó.",
+        "propuesta": "Borrarlo con su test, o dejarlo si el equipo todavía piensa construir \"arrastrar para reordenar\". Lo decide el usuario: S91 lo dejó a propósito.",
+        "lineas_menos": 22,
+        "riesgo": "medio",
+        "evidencia": "`grep -rnw ordenarFavoritos src … | grep -v test` solo da favoritos.js:45. vistas/favoritos.js solo usa `ordenNuevo`. docs/slices/S91-favoritos-y-recientes.md:76 dice: \"No hecho: reordenar los favoritos desde la pantalla (arrastrar). `ordenarFavoritos` existe y está probado\". favoritos.js:40-50 son 11 líneas; favoritos.test.js:67-76 son 10.",
+        "veredicto": {
+          "id": "M3",
+          "real": true,
+          "lineas_menos": 21,
+          "motivo": "Está muerto en la app: solo aparece en favoritos.js y en su test, y vistas/favoritos.js usa `ordenNuevo`. Pero S91 lo dejó a propósito para arrastrar y reordenar (docs/slices/S91:76), y la migración da el GRANT de UPDATE de `orden` justamente para eso. Borrarlo es una decisión de producto que toma el usuario, no un ajuste de limpieza. Si se borra, hay que tocar docs/arquitectura.md:54 y el doc de S91; los helpers pasos y paso de favoritos.test.js siguen en uso."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "D1",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/datos/eficiencia.js",
+          "src/datos/actividad.js",
+          "src/datos/errores.js",
+          "src/datos/trabajo.js"
+        ],
+        "que": "El bucle de paginar de a 1.000 ya existe como `paginar(armar, que)` en datos/eficiencia.js. Está reescrito a mano en `leerActividad` (actividad.js), `leerErrores` (errores.js) y `leerPasos` (trabajo.js), y cada uno define su propio `POR_PAGINA`.",
+        "propuesta": "Mover `paginar` a un módulo que venga al entrar (por ejemplo datos/cargar.js, que ya tiene POR_PAGINA, o uno nuevo chico). Que reciba el mensaje completo, para conservar \"No se pudieron leer los errores\". leerActividad y leerErrores quedan como en eficiencia.js. leerPasos también puede, pasando un `armar` que use `pedir`, porque lanza ErrorGuardado. No importar desde eficiencia.js: hoy carga aparte y errores.js va en la entrada.",
+        "lineas_menos": 16,
+        "riesgo": "bajo",
+        "evidencia": "Los bucles `for (let i = 0; ; i += POR_PAGINA) { … .range(i, i + POR_PAGINA - 1); if (error) throw …; filas.push(...); if (… < POR_PAGINA) return filas; }` están en actividad.js:149-158, errores.js:133-141, trabajo.js:574-583 y eficiencia.js:16-24. `const POR_PAGINA = 1000` aparece en actividad.js:131, errores.js:126, eficiencia.js:7, cargar.js:21 y trabajo.js:575. Los mensajes solo se usan en el throw; vistas/mas.js:487 trae su propio texto.",
+        "veredicto": {
+          "id": "D1",
+          "real": true,
+          "lineas_menos": 12,
+          "motivo": "Los cuatro bucles son la misma paginación. Hay diferencias menores: leerActividad no trae el guard `data || []` (paginar es más tolerante), y leerPasos lanza el ErrorGuardado de `pedir`, que se propaga igual si `armar` llama a pedir dentro. errores.js entra en arranque.js, así que paginar tiene que ir en cargar.js, que ya está en la entrada, o en un módulo chico. No puede ir en eficiencia.js ni en trabajo.js, porque trabajo importa importador/mapeo.js. Hay que pasarle el mensaje completo. Ningún test ni vista compara esos mensajes. Calculo unas 12 líneas: suma una línea de import en actividad, errores y eficiencia, y en leerPasos hay que adaptar `pedir` a {data, error} o dejar que lance."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "M4",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/calculo/bandeja.js",
+          "src/calculo/tablero.js",
+          "src/calculo/midia.js",
+          "src/datos/fotos.js"
+        ],
+        "que": "Hay constantes y un getter que solo existen para que el test los compare: `TIPOS_AVISO` (bandeja.js), `MODOS_CAMPANA` (tablero.js), `ITEMS_VACIOS` (midia.js) y `urlEnCache` (datos/fotos.js).",
+        "propuesta": "Borrarlos. En los tests, quitar `expect(TIPOS_AVISO).toEqual([...])` y `expect(MODOS_CAMPANA)…`, que son tautológicos. Para ITEMS_VACIOS, poner el literal en el `toEqual`. En fotos.test.js, la cuenta de `createSignedUrls` ya prueba la memoria.",
+        "lineas_menos": 11,
+        "riesgo": "nulo",
+        "evidencia": "El script de exports de la zona, con cada nombre buscado en src, importador, scripts, pruebas, supabase, index.html y vite.config, da 0 usos fuera de sus tests: TIPOS_AVISO (solo bandeja.test.js:180), MODOS_CAMPANA (tablero.test.js:124), ITEMS_VACIOS (midia.test.js:227) y urlEnCache (fotos.test.js:21,26). Ninguno está en el puente ni en un data-accion.",
+        "veredicto": {
+          "id": "M4",
+          "real": true,
+          "lineas_menos": 12,
+          "motivo": "Los cuatro existen solo para sus tests. Busqué grep -w en src, pruebas, scripts, importador, supabase y los JSDoc (`typeof MODOS_CAMPANA`); no aparecen en ningún otro lado. TIPOS_AVISO no se compara contra el `check` de la migración, como sí hace plan.test.js con FORMATOS: su test es tautológico. El comentario de ITEMS_VACIOS dice \"no se usa como valor\". Con urlEnCache borrado, el test de fotos sigue probando la memoria con la cuenta de createSignedUrls. Son unas 2 líneas por constante más 1-3 de test cada una."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "V1",
+        "tipo": "verboso",
+        "archivos": [
+          "src/datos/memoria.js",
+          "src/datos/plan.js",
+          "src/datos/recordatorios.js",
+          "src/datos/favoritos.js",
+          "src/datos/responsables.js",
+          "src/datos/trabajo.js"
+        ],
+        "que": "`anotarFilas` no devuelve nada, así que cada guardado repite `const filas = …; anotarFilas(tabla, filas); return filas[0];`. trabajo.js define `alDia` solo para devolverlas.",
+        "propuesta": "Que `anotarFilas` devuelva `filas`, también en el `return` temprano. Los guardados quedan en `return anotarFilas('piezas_plan', alMenosUna(await pedir(…)))[0]`, y `alDia` se reduce a pasar `CLAVES_FILAS`.",
+        "lineas_menos": 8,
+        "riesgo": "bajo",
+        "evidencia": "`grep -n 'anotarFilas(' src/datos/*.js` da 9 llamadas como sentencia, sin usar el valor: favoritos.js:25,48, plan.js:31,45,57, responsables.js:53, recordatorios.js:24,36 y trabajo.js:88,427. memoria.js:102-108 no tiene `return filas`.",
+        "veredicto": {
+          "id": "V1",
+          "real": true,
+          "lineas_menos": 8,
+          "motivo": "Nadie usa hoy lo que devuelve anotarFilas: estado.js, vistas/bandeja.js y vistas/vivo.js la llaman como sentencia. Así que devolver `filas` no rompe nada, y con alMenosUna el early return no cambia nada. Hay que poner `return filas` en los tres caminos (early, `!FILAS` y el final, +1 línea). Varios `return anotarFilas(...)[0]` pasan de las 120 columnas y se parten (recordatorios.js:23 ya tiene unas 118). En la práctica cada sitio ahorra 1-2 líneas, unas 8 en total."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "D4",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/datos/plan.js",
+          "src/datos/recordatorios.js",
+          "src/datos/trabajo.js",
+          "src/datos/actividad.js"
+        ],
+        "que": "Hay dos repeticiones chicas en datos/. `solo(f, columnas)`, que deja solo las columnas que el cliente escribe, está idéntico en plan.js y recordatorios.js. La detección de error de permiso (`42501`/`PGRST301` o /row-level security|permission denied/) está escrita igual en `traducir` (trabajo.js) y en `enviarASupabase` (actividad.js).",
+        "propuesta": "Exportar `solo` y un `esDePermiso(error)` desde trabajo.js, que los dos ya importan (pedir, alMenosUna). No tocar config.js:27, que no mira PGRST301: unificarlo cambiaría qué cuenta como permiso.",
+        "lineas_menos": 3,
+        "riesgo": "bajo",
+        "evidencia": "plan.js:17 y recordatorios.js:16 tienen el mismo texto: `const solo = (f, columnas) => Object.fromEntries(columnas.filter(c => c in f).map(c => [c, f[c] ?? null]));`. `grep -rn PGRST301 src | grep -v test` da trabajo.js:62 y actividad.js:107.",
+        "veredicto": {
+          "id": "D4",
+          "real": true,
+          "lineas_menos": 2,
+          "motivo": "Vale solo para `solo`: es idéntico en plan.js y recordatorios.js, con su JSDoc (4 líneas), y los dos ya importan de trabajo.js. Exportarlo desde ahí ahorra unas 2 líneas netas. `esDePermiso` no ahorra nada. actividad.js NO importa trabajo.js (el auditor dice que sí), así que suma una línea de import y otra de definición. Además difieren: traducir mira `error.message || error.name` y actividad solo `error.message`."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "V2",
+        "tipo": "verboso",
+        "archivos": [
+          "src/calculo/invitados.js"
+        ],
+        "que": "`calzaEdad` termina con dos ifs y un `return true` que se dicen en una línea, como ya hace `calzaCanje` en el mismo archivo. `pasaFiltrosB` termina con `if (!coincideBusqueda(p, f.busca)) return false; return true;`.",
+        "propuesta": "Usar `return (!hayMin || r[1] >= Number(min)) && (!hayMax || r[0] <= Number(max));` en calzaEdad y `return coincideBusqueda(p, f.busca);` en pasaFiltrosB.",
+        "lineas_menos": 3,
+        "riesgo": "nulo",
+        "evidencia": "invitados.js:57-59 (calzaEdad) contra invitados.js:74 (calzaCanje, mismo patrón en una línea). invitados.js:117-118 en pasaFiltrosB. invitados.test.js cubre los dos.",
+        "veredicto": {
+          "id": "V2",
+          "real": true,
+          "lineas_menos": 3,
+          "motivo": "`coincideBusqueda` siempre devuelve un booleano (`true` o `.some`), así que `return coincideBusqueda(p, f.busca)` es equivalente. En calzaEdad, `(!hayMin || r[1] >= Number(min)) && (!hayMax || r[0] <= Number(max))` es la negación exacta de los dos ifs; con NaN no cambia nada, porque hayMin y hayMax ya exigen isFinite. Es el mismo patrón que usa calzaCanje."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "T1",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/vistas/mas-auditoria.test.js",
+          "src/vistas/mas-despacho.test.js"
+        ],
+        "que": "Los dos archivos prueban src/vistas/mas.js y copian el mismo setup: el DOM falso `el(id)` y unos 18 vi.mock idénticos (store, sonido, guardado, acciones, estado.js con la misma lista de funciones, formulas, trabajo, actividad, audiencia, creadores, duelo, home, alta-editor, scouting, usuarios, seguridad).",
+        "propuesta": "Juntarlos en un solo src/vistas/mas.test.js con un `h` hoisted que sume los dos estados (h.M con n_medidos, fuentes y despachos; h.b para esB) y los dos describe tal cual. vi.mock no se puede sacar a un helper importado, así que la única forma real de compartirlo es el mismo archivo.",
+        "lineas_menos": 24,
+        "riesgo": "bajo",
+        "evidencia": "El detector de ventanas repetidas marca mas-auditoria.test.js:23 y 31-35 contra mas-despacho.test.js:20 y 25-29. Las líneas de vi.mock de ./formulas.js, ../datos/trabajo.js, ../datos/actividad.js, ./audiencia.js, ./creadores.js, ./duelo.js, ./home.js, ./alta-editor.js, ./scouting.js, ./usuarios.js, ./seguridad.js y el mock de ../estado.js (cfgGuardar, cfgEnRango, cfgRestablecer, cfgVolverAGuardada, recalcER, todasCampanas) son textualmente iguales en los dos. Hay un solo cuidado: despacho no mockea ../ui/version.js, así que en el archivo unido hay que dejar h.b en true para ese describe.",
+        "veredicto": {
+          "id": "T1",
+          "real": true,
+          "lineas_menos": 24,
+          "motivo": "Confirmado: el DOM falso `el` y unos 17 vi.mock son iguales en los dos archivos. Solo cambian el mock de estado.js (despacho usa `M: h.M` sin getter, `P: []` y `YO: {}`) y que despacho no mockea version.js ni contactos.js, y todo eso se resuelve con la unión. El cuidado con h.b no hace falta: el entorno de Vitest es node, pintarDesp nunca llama a esB y, si lo hiciera, el esB real fallaría sin document. Al unirlos, mas.js se importa una sola vez para los dos describe, pero pintarDesp no depende del estado del módulo (AUD_*, EQUIPO) y el beforeEach de auditoría limpia h.els, lo que no le hace daño a despacho. Ahorro neto de 22 a 26 líneas, contando que hay que juntar los dos comentarios de cabecera."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D1",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/arranque.js",
+          "src/vistas/mi-clave.js"
+        ],
+        "que": "El cargador perezoso del CAPTCHA está copiado entero: SITIO_CAPTCHA, `pedirCaptcha = import.meta.env.VITE_TURNSTILE_SITE_KEY ? () => import('./captcha.js') : null`, la bandera de 'ya pedido', `prepararCaptcha` y `verificacion`/`mcVerificacion`, que devuelven {token, falta}.",
+        "propuesta": "Un módulo chico en src/ (por ejemplo `src/captcha-perezoso.js`, que arranque.js sí puede importar porque no está en ui/ ni en vistas/) con `crearVerificacion(contenedor, alError)` → {preparar, verificacion, reiniciar}. Ahí va la condición con la variable tal cual, para que sin la clave captcha.js siga fuera del build. Después hay que confirmarlo con `npx vite build` sin VITE_TURNSTILE_SITE_KEY y grep de 'turnstile' en dist.",
+        "lineas_menos": 15,
+        "riesgo": "bajo",
+        "evidencia": "grep -rn 'pedirCaptcha|crearCaptcha' src: arranque.js:92-111 y mi-clave.js:14-31 tienen el mismo cuerpo (`if (xPedido || !pedirCaptcha || !captchaActivo(SITIO_CAPTCHA)) return; ... pedirCaptcha().then(({ crearCaptcha }) => {...}, () => { xPedido = false; ...})` y `if (!captchaActivo(SITIO_CAPTCHA)) return { token: '', falta: '' }; const token = x?.token() || ''; return { token, falta: faltaCaptcha(x?.estado() || 'cargando', token) };`). El detector marca arranque.js:89/105 contra mi-clave.js:14/29.",
+        "veredicto": {
+          "id": "D1",
+          "real": true,
+          "lineas_menos": 13,
+          "motivo": "Los dos cuerpos son iguales: solo cambian el contenedor (`el('accCaptcha')` contra `$('mcCaptcha')`) y el callback de error, `aviso('accEntrarMsg', …)` contra mcMensaje, así que alError como parámetro lo cubre. Los dos usan además `captcha?.reiniciar()` tras enviar (arranque.js:366 y mi-clave.js:105), así que el módulo tiene que exponerlo. Un módulo en src/ no rompe la regla de arranque.js (no es ui/ ni vistas/). Ningún test unitario mockea esas variables y el E2E s71 solo mira #mcCaptcha. Mi estimación es algo menor, porque el módulo nuevo lleva su comentario y su JSDoc, como se acostumbra en el repo."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D2",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/main.js",
+          "src/vistas/equipo.js",
+          "src/vistas/midia.js",
+          "src/vistas/scouting.js"
+        ],
+        "que": "'Abrir una propuesta por id' está escrito 5 veces: `const x = scPropuestas().find(y => String(y.id) === String(id)); await irA('scout'); if (x) scAbrirPropuesta(x);`.",
+        "propuesta": "Exportar desde scouting.js `abrirPropuestaPorId = async id => { const x = scPropuestas().find(y => String(y.id) === String(id)); await irA('scout'); if (x) scAbrirPropuesta(x); }`, que suma el import de irA desde ui/navegacion.js, y usarla en irAFicha y en la paleta ⌘K de main.js, en 'eq-propuesta' de equipo.js y en 'md-prop' y 'md-ficha' de midia.js.",
+        "lineas_menos": 12,
+        "riesgo": "bajo",
+        "evidencia": "grep -rn \"scPropuestas().find\" src: main.js:114 y :426, equipo.js:104, midia.js:283 y :299. Cada uno va seguido de `await irA('scout')` y `if (x) scAbrirPropuesta(x)` (main.js:115-116 y 427-428, equipo.js:105-106, midia.js:284-285 y 300-301). main.js:426 compara `y.id === e.id` sin String(): con String() acepta lo mismo y más. main.js lo puede tocar S97 (enlace del cliente), así que conviene hacerlo después de esa tanda.",
+        "veredicto": {
+          "id": "D2",
+          "real": true,
+          "lineas_menos": 8,
+          "motivo": "Las 5 copias existen y el String() es compatible. Hay un matiz: el irA que se importaría en scouting.js es el de ui/navegacion.js, que delega en el irA de main.js con fijarIrA, así que es el mismo destino. Pero muchos E2E usan `scAbrirPropuesta` y `scPropuestas` por el puente (s81, s86, s89, s68, s47, s54, s63). Si main.js deja de usar scAbrirPropuesta, hay que mantener el import y pasarlo a la línea `void [...]`, o puente-libres falla. No hay tests unitarios de equipo ni de midia que mockeen scouting.js (vivo.test lo mockea, pero vivo.js no cambia). Restando la función nueva y su comentario, el ahorro neto queda en unas 8 líneas, no 12."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D3",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/seguridad.js"
+        ],
+        "que": "cambiarExigir, guardarHoras y guardarDias repiten el mismo guardado: deshabilitar el botón, limpiar el mensaje, `await configGuardar(cambios, 'la seguridad')`, habilitar, si falla `pintarValores()` y el mismo texto de error, y si sale bien `anotarSeguridad(cambios)`. guardarHoras y guardarDias además repiten la validación del campo (aria-invalid, focus, mensaje).",
+        "propuesta": "Un helper `guardarSeg(boton, cambios, msg)` que devuelva true/false y deje anotado lo guardado, y otro `leerCampo(id, validar, msg)` para la validación con aria-invalid. Cada función queda en sus líneas propias: el texto de 'Listo', cambiarHorasInactividad y el chequeo del código.",
+        "lineas_menos": 11,
+        "riesgo": "bajo",
+        "evidencia": "seguridad.js:62-78 (cambiarExigir), 80-95 (guardarHoras) y 98-113 (guardarDias). Las tres tienen `b.disabled = true; mensaje('');` / `const r = await configGuardar({...}, 'la seguridad');` / `b.disabled = false;` / `if (!r.ok) { pintarValores(); return mensaje(r.error?.message || 'No se guardó. Vuelve a intentar.'); }` / `anotarSeguridad({...})`, y las dos últimas la validación con setAttribute('aria-invalid')/focus/removeAttribute.",
+        "veredicto": {
+          "id": "D3",
+          "real": true,
+          "lineas_menos": 6,
+          "motivo": "El patrón está tres veces, con dos matices: cambiarExigir pone aria-checked antes de guardar y tiene su propio guard `if (b.disabled)`, y guardarDias usa mensajeDias, otro setter. Las dos cosas caben con el setter como parámetro. Pero el helper guardarSeg (unas 6 líneas) y leerCampo (unas 4) se comen gran parte del ahorro. En la validación, 2 líneas por función pasan a 1 más un helper de 3 o 4, y eso da casi cero. El neto real ronda las 5 o 6 líneas, no 11."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D4",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/estado.js"
+        ],
+        "que": "(a) `completar` repite línea por línea el cuerpo de `prepararPersona` (VACIO, VACIO_CUENTA, tier, chl). (b) reemplazarDatos y actualizarVivo repiten los 5 `fundirPorId(T.campanas/propuestas/responsables/plan/recordatorios)` más `fundirPorId(CPS, …)` y `CPS.sort(...)`.",
+        "propuesta": "(a) `const completar = lista => lista.forEach(prepararPersona)`, subiendo prepararPersona por encima de `completar(P)` para que no caiga en la zona muerta del const. Que además calcule erOk no cambia nada, porque recalcER() lo vuelve a poner justo después en los dos lugares. (b) `fundirTrabajo(t, conservar)` con las 7 líneas, llamada desde las dos funciones.",
+        "lineas_menos": 10,
+        "riesgo": "bajo",
+        "evidencia": "estado.js:174-180 contra 211-220: las líneas `const v = VACIO(); for (const k in v) …; p.cuentas.forEach(c => { const w = VACIO_CUENTA(); for (const k in w) …` son idénticas (el detector marca 175-178 contra 212-215). estado.js:325-329 + 343-344 contra 391-397: los mismos fundirPorId y el mismo CPS.sort. En reemplazarDatos, CPS se funde después de rearmar P, y moverlo antes no depende de P.",
+        "veredicto": {
+          "id": "D4",
+          "real": true,
+          "lineas_menos": 8,
+          "motivo": "(a) Confirmado: completar repite el cuerpo de prepararPersona salvo el erOk, y recalcER() lo recalcula justo después en los dos lugares, al arrancar y en reemplazarDatos, donde corre después del P.splice. Hay que subir prepararPersona por encima de `completar(P)` (línea 182) por la zona muerta. CFG ya existe en la línea 145. Ahorro: 5 líneas. (b) Los 5 fundirPorId y el CPS fundido y ordenado son iguales. agrupar, cfgDe y completar no leen CPS, así que moverlo antes en reemplazarDatos es seguro. Pero la función nueva ocupa 8 o 9 líneas, y el ahorro neto de (b) queda en 3 o 4."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D5",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/mi-clave.js",
+          "src/vistas/mi-cuenta.js",
+          "src/vistas/usuarios.js",
+          "src/vistas/seguridad.js"
+        ],
+        "que": "Cuatro copias del setter de mensaje de estado: `(texto, tipo = 'error') => { const m = $(id); m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo; }`. seguridad.js ya tiene la versión factorizada, `mensajeEn(id)`.",
+        "propuesta": "Mover `mensajeEn` a ui/dom.js, que los cuatro ya importan por `$`, y dejar `const mcMensaje = mensajeEn('mcMsg')`, `const mensaje = mensajeEn('cuMsg')` y `mensajeEn('usrMsg')`.",
+        "lineas_menos": 9,
+        "riesgo": "nulo",
+        "evidencia": "Línea repetida 4 veces, `m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo;`, en mi-clave.js:59, mi-cuenta.js:49, seguridad.js:50 y usuarios.js:145. Las definiciones: mi-clave.js:57-60, mi-cuenta.js:47-50, usuarios.js:143-146 y seguridad.js:48-51. Solo usuarios y seguridad traen el guard `if (!m) return`: agregarlo a los otros dos es inocuo.",
+        "veredicto": {
+          "id": "D5",
+          "real": true,
+          "lineas_menos": 8,
+          "motivo": "Las cuatro definiciones son iguales. Revisé el riesgo de los mocks de ui/dom.js que solo traen `$`: ningún test que lo mockea importa mi-clave, mi-cuenta, usuarios o seguridad sin mockearlos (mas.js los importa, pero los dos tests de mas los mockean). mi-clave.test y mi-cuenta.test usan el dom.js real. Crear mensajeEn en el nivel del módulo solo arma la closure, sin tocar el DOM. Neto: -3 -3 -3 -4 +5 (dom.js con su comentario) = unas 8 líneas."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "T2",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/vistas/plan.test.js",
+          "src/vistas/kalai-preguntas.test.js",
+          "src/estado-contactos.test.js",
+          "src/estado-vivo.test.js"
+        ],
+        "que": "Hay setup copiado dentro de los tests: (a) plan.test.js arma dos veces el submit de 'agregar pieza' (datos, stubGlobal FormData, form falso, h.oyentes.submit); (b) kalai-preguntas.test.js repite el test 'se le ofrece al equipo en B, y al admin' en cada describe; (c) estado-contactos.test.js y estado-vivo.test.js copian BENCH, persona() y cuenta().",
+        "propuesta": "(a) Un helper `enviarAgregar(datos, pid)` al inicio de plan.test.js. (b) `test.each` sobre las preguntas para el caso 'se le ofrece'. (c) Un módulo de fixtures sintéticas (sin vi.mock) que importen los dos tests de estado.",
+        "lineas_menos": 12,
+        "riesgo": "nulo",
+        "evidencia": "(a) plan.test.js:158-161 y 263-266: `const datos = { formato: 'Story', red: 'INSTA', fecha: '2027-03-20' }; vi.stubGlobal('FormData', …); const form = Object.assign(new HTMLFormElement(), { dataset: { agregar: 'p3' }, … }); h.oyentes.submit(…)`. El detector marca plan.test.js:156 contra :258. (b) kalai-preguntas.test.js:38-43 y 54-59 son el mismo test con otra Q. (c) estado-contactos.test.js:17-20 y estado-vivo.test.js:17-20: BENCH, persona y cuenta son idénticos.",
+        "veredicto": {
+          "id": "T2",
+          "real": true,
+          "lineas_menos": 5,
+          "motivo": "(a) Confirmado (plan.test.js:156-159 y 258-261). Un helper de 3 o 4 líneas ahorra 2 o 3 netas. (b) Son solo 2 copias de 6 líneas; con test.each se ahorran unas 3 o 4, pero el test sale de su describe. (c) No conviene: son 4 líneas por archivo, y un módulo de fixtures en src/ que no termina en .test.js entra en lo que revisan repetido.test.js, textos/almacenamiento y el typecheck, con su comentario de cabecera. El ahorro es casi cero o negativo. El total realista es unas 5 líneas, no 12."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D6",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/mas.js"
+        ],
+        "que": "'Descargar el archivo' de Exportar reimplementa a mano `descargar` de ui/descargar.js: createObjectURL, el <a download>, append, click, remove y revokeObjectURL con setTimeout.",
+        "propuesta": "`descargar(new Blob([expTexto()], {type: 'application/json'}), expArchivo());` dentro del try, que conserva el texto del botón y el sfx.",
+        "lineas_menos": 5,
+        "riesgo": "bajo",
+        "evidencia": "mas.js:707-712 contra ui/descargar.js:4-13. grep -rn createObjectURL src: fuera de descargar.js solo aparecen mas.js:707 y alta-editor.js (vistas previas de foto, que no son descargas). Las diferencias son menores: revoca a los 60 s en vez de 10 y el <a> va hidden. S102 puede tocar mas.js para montar Ajustes de captura, así que conviene hacerlo después de esa tanda.",
+        "veredicto": {
+          "id": "D6",
+          "real": true,
+          "lineas_menos": 4,
+          "motivo": "Es la misma descarga a mano que hace descargar() (ui/descargar.js). Las diferencias son el <a hidden>, revocar a los 60 s y no a los 10, y que descargar lee a.href. Ninguna cambia el comportamiento, y la regla de CLAUDE.md pide usar descargar. Los tests de mas no mockean ui/descargar.js y lo usan sin problema. Se van 6 líneas y entra una de import, o un nombre en un import ya existente, y la llamada: el neto es 4 o 5."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D7",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/scouting.js"
+        ],
+        "que": "scPintar, scTexto y scVerPropuesta calculan igual los elegidos y sus totales: `const B2 = scBrief(); const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean); const alc = ps.reduce(...scAlcance...); const emv = ps.reduce(...scEmv...)`.",
+        "propuesta": "`const scTotales = () => { const B2 = scBrief(), ps = SC_SEL.map(id => PID.get(id)).filter(Boolean); return { B2, ps, alc: ps.reduce(…), emv: ps.reduce(…) }; }` y `const { B2, ps, alc, emv } = scTotales();` en los tres. Son reduce puros, así que calcularlos antes del return temprano de scPintar no cambia nada.",
+        "lineas_menos": 5,
+        "riesgo": "nulo",
+        "evidencia": "El detector de funciones idénticas: `ps` en scouting.js:327, 563 y 586; `alc` en 356, 564 y 588; `emv` en 357, 565 y 589. `cost` (358) y `gasto` (338) son la misma expresión: `ps.reduce((a,p) => a + scCosto(p)*B2.pz, 0)`.",
+        "veredicto": {
+          "id": "D7",
+          "real": true,
+          "lineas_menos": 4,
+          "motivo": "Confirmado: B2, ps, alc y emv son iguales en scPintar, scTexto y scVerPropuesta. En scPintar, el return temprano solo ocurre con ps vacío, así que adelantar los reduce no cambia nada. Tres sitios de 4 líneas pasan a 1 línea cada uno, más un helper de 3 o 4: el neto es 4 o 5. El reemplazo gasto/cost es otra línea opcional."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D8",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/mi-clave.js",
+          "src/vistas/usuarios.js"
+        ],
+        "que": "El botón 'Mostrar/Ocultar' de un campo de contraseña está dos veces: `verClave(btn)` en usuarios.js y el mismo cuerpo en línea dentro de montarMiClave.",
+        "propuesta": "Mover `verClave` a ui/dom.js, o a un ui/ que ya importen los dos, y en mi-clave dejar `forEach(btn => btn.addEventListener('click', () => verClave(btn)))`.",
+        "lineas_menos": 5,
+        "riesgo": "nulo",
+        "evidencia": "usuarios.js:23-29 (campo.type, aria-pressed, 'Ocultar' : 'Mostrar') contra mi-clave.js:85-91, que hace lo mismo con get/setAttribute('type'). Para un input es equivalente.",
+        "veredicto": {
+          "id": "D8",
+          "real": true,
+          "lineas_menos": 5,
+          "motivo": "Para un input, `campo.type` y get/setAttribute('type') son equivalentes. mcLimpiar sigue con setAttribute y no le afecta. verClave solo se usa en usuarios.js:205 y no aparece en pruebas/. Al mover verClave a dom.js las 7 líneas solo cambian de archivo, y en mi-clave 6 líneas pasan a 1. Neto: 5."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D9",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/creadores.js",
+          "src/vistas/scouting.js"
+        ],
+        "que": "Las listas de Comuna y Contenido con su conteo, `cuenta = campo => {...}` más el `<option>…(n)</option>`, están en Creadores y en Scouting. Dentro de scouting.js la línea del option además se repite para scComuna y scNicho.",
+        "propuesta": "Un helper `opcionesConConteo(campo, cero)` en un módulo que los dos ya importen, o en calculo/ la parte del conteo. Para no cambiar nada, conservar el orden de cada uno: Creadores desempata por nombre y Scouting no, así que el desempate va como parámetro.",
+        "lineas_menos": 5,
+        "riesgo": "bajo",
+        "evidencia": "creadores.js:812-819 contra scouting.js:652-656: las tres primeras líneas de `cuenta` son idénticas (el detector marca creadores.js:812 contra scouting.js:652). scouting.js:658-661 repite `cuenta(p => …).map(([k,n2]) => `<option value=\"${esc(k)}\">${esc(k)} (${n2})</option>`).join('')` dos veces.",
+        "veredicto": {
+          "id": "D9",
+          "real": true,
+          "lineas_menos": 5,
+          "motivo": "El conteo es igual salvo el desempate: Creadores usa `localeCompare(…,'es')` y Scouting deja el orden de inserción, así que el desempate tiene que ir como parámetro. creadores.js ya importa de scouting.js, que puede exportar el helper. Las dos vistas cargan al entrar, sin cambiar chunks. El ahorro ronda las 5 a 8 líneas; queda en 5."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D10",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/reportes.js",
+          "src/vistas/home.js"
+        ],
+        "que": "'Dónde rinde mejor cada seguidor' ordena M.eficiencia por EMV/seguidor y calcula la razón primera/última categoría con la misma fórmula en Reportes (repCostos) y en rendimientoHTML del Home.",
+        "propuesta": "Exportar desde home.js, que reportes ya importa (homeTot), `eficienciaOrdenada()` y `vecesRinde(E)`, y usarlos en repCostos.",
+        "lineas_menos": 4,
+        "riesgo": "bajo",
+        "evidencia": "reportes.js:113-114 y 122-124 contra home.js:158-159 y 166-168: `(M.eficiencia||[]).slice().sort((a,b) => (b.emv/(b.seguidores||1)) - (a.emv/(a.seguidores||1)))` y `E.length >= 2 ? (E[0].emv/(E[0].seguidores||1)) / (E[E.length-1].emv/(E[E.length-1].seguidores||1)) : null`. El detector de funciones idénticas marca reportes.js:113 E contra home.js:157 EF.",
+        "veredicto": {
+          "id": "D10",
+          "real": true,
+          "lineas_menos": 3,
+          "motivo": "Las fórmulas son idénticas, y reportes.js, que carga aparte, ya importa homeTot desde home.js, que viene al entrar: no se arrastra ningún chunk. No hay test de reportes que mockee home.js, y los de mas solo traen pintarHome, pero mas no usa lo nuevo. Neto: 3 líneas, porque los helpers exportados cuestan unas 2."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "V1",
+        "tipo": "verboso",
+        "archivos": [
+          "src/vistas/duelo.js",
+          "src/vistas/mas.js",
+          "src/vistas/scouting.js",
+          "src/vistas/alta-editor.js",
+          "src/vistas/home.js"
+        ],
+        "que": "Cada uno de los 7 llamados a abrirModal() engancha después `$('cmpX').onclick = cerrarDuelo`, la ✕ que pinta cabeceraModal dentro de #cmpbox.",
+        "propuesta": "Que abrirModal lo haga (`const x = $('cmpX'); if (x) x.onclick = cerrarDuelo;`), y sacar la línea de duelo.js, mas.js (2) y scouting.js. En alta-editor y home queda solo `$('maCancelar').onclick = cerrarDuelo`.",
+        "lineas_menos": 3,
+        "riesgo": "nulo",
+        "evidencia": "grep -n \"abrirModal|cmpX\": duelo.js:249-250, mas.js:701-703 y 808-810, scouting.js:741-742, alta-editor.js:211-212 y 610/617, home.js:349-350. En los 7 casos se asigna cerrarDuelo a cmpX justo después de abrirModal, que vive en duelo.js:258-261.",
+        "veredicto": {
+          "id": "V1",
+          "real": true,
+          "lineas_menos": 3,
+          "motivo": "Los 7 llamados a abrirModal engancharían cmpX. Ningún otro código abre #cmpw sin abrirModal, y volver a asignar onclick después no daña nada. Los tests que mockean duelo.js no cambian, y en capa.test cmpX existe. Hace falta el guard `if (x)`. Neto: 4 líneas fuera (duelo 1, mas 2, scouting 1) y 1 dentro, o sea 3."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D11",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/eficiencia.js",
+          "src/vistas/mas.js",
+          "src/vistas/scouting.js"
+        ],
+        "que": "La tarjeta KPI `<div class=\"kpi\" style=\"--i:${i}\"><b>${v}</b><span>${esc(l)}</span>${s2 ? `<em>…</em>` : ''}</div>` está escrita como helper `kpi` en eficiencia.js y copiada en línea en tres .map.",
+        "propuesta": "Exportar `kpi(v, l, s2, i)` desde un ui/ común y usar `.map(([v, l, s2], i) => kpi(v, l, s2, i)).join('')` en pintarDesp, en la salud de Auditoría y en scPintar.",
+        "lineas_menos": 3,
+        "riesgo": "bajo",
+        "evidencia": "eficiencia.js:39 (el helper). mas.js:265-266, mas.js:361-362 y scouting.js:368-369: las dos líneas del .map son textualmente iguales (el detector las marca 3 veces). La única diferencia es el salto de línea antes de <em>, que es espacio en blanco dentro del div.",
+        "veredicto": {
+          "id": "D11",
+          "real": true,
+          "lineas_menos": 2,
+          "motivo": "Las copias existen, pero la evidencia se equivoca en algo: el salto de línea no es irrelevante en todos los casos. En B, .kpi es flex en columna (admin.css:160 y scouting.css:72) y no importa. En A (solo el build de prueba), .kpi span y .kpi em son inline en radar.css, y ese espacio separa el rótulo del <em>. Sin él quedarían pegados ('BULTOS20% del total'). El helper compartido debería conservar el espacio, `</span> ${s2…}`. Además tiene que vivir en un ui/ que ya carguen eficiencia, mas y scouting, por ejemplo formato.js. Neto: unas 2 líneas."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D12",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/campanas.js"
+        ],
+        "que": "`detalleInvitado` (crear campaña) y `detalleDe` (copiar el brief) tienen el mismo cuerpo de tres líneas: piezas por formato, redes a seguir y canje.",
+        "propuesta": "`const detalleInvitado = id => { const inv = esB() && INV.get(id); return inv ? detalleDe(inv) : ''; };`. Como las dos son flechas que se llaman al usar, el orden de declaración no importa.",
+        "lineas_menos": 3,
+        "riesgo": "nulo",
+        "evidencia": "campanas.js:408-414 contra 566-571: las líneas `const pz = Object.entries(x.piezas_por_formato)…`, `return `${x.redes_seguir.length ? …` y `${pz ? …}${x.canje ? …}` son idénticas (el detector marca 411-412 contra 568-569). Las dos llaman a extraInvitado sobre su argumento.",
+        "veredicto": {
+          "id": "D12",
+          "real": true,
+          "lineas_menos": 3,
+          "motivo": "Los cuerpos son idénticos. detalleInvitado se usa como valor por defecto de un parámetro (campanas.js:534), pero solo se evalúa al llamar, así que el orden de declaración da igual. Pasa de 6 líneas a 2 o 3. Neto: 3."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D13",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/campana-lote.js"
+        ],
+        "que": "asignarLote, quitarLote y copiarLote filtran igual a los elegidos de la campaña: `const elegidos = new Set(ids); const elegidas = (CTX ? CTX.creadores(c) : []).filter(f => elegidos.has(f.p.id));`. Las dos primeras repiten además el mismo mensaje 'Ninguno de los elegidos está en esta campaña.'",
+        "propuesta": "`const elegidasDe = (c, ids) => { const s = new Set(ids); return (CTX ? CTX.creadores(c) : []).filter(f => s.has(f.p.id)); };` y una constante para el texto.",
+        "lineas_menos": 3,
+        "riesgo": "nulo",
+        "evidencia": "campana-lote.js:226-228, 259-261 y 346-347 (el detector marca 226 contra 259). El texto también aparece en :147.",
+        "veredicto": {
+          "id": "D13",
+          "real": true,
+          "lineas_menos": 2,
+          "motivo": "Los tres filtros de 2 líneas existen (226-227, 259-260 y 346-347). Pasarlos a 1 línea cada uno con un helper de una línea ahorra 2 netas. La constante del texto no ahorra líneas, solo evita la copia."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D14",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/audiencia.js",
+          "src/vistas/ficha.js"
+        ],
+        "que": "La barra de género (genbar negro/rojo y la línea 'Mujeres x% · Hombres y%') es el mismo HTML en Audiencia y en la sección Audiencia de la ficha.",
+        "propuesta": "Un `barraGenero(f)` exportado desde uno de los dos, o desde ui/graficos.js, usado en ambos. Lo que cambia, el texto 'Sin datos de género' o '', queda en quien llama.",
+        "lineas_menos": 3,
+        "riesgo": "bajo",
+        "evidencia": "audiencia.js:232-235 contra ficha.js:273-276. El detector marca audiencia.js:232/233/234 contra ficha.js:273/274/275, línea por línea.",
+        "veredicto": {
+          "id": "D14",
+          "real": true,
+          "lineas_menos": 2,
+          "motivo": "El HTML es idéntico. Pero 2 de los 3 lugares propuestos dañarían la carga perezosa. audiencia.js carga aparte (cargadores.js) y ui/graficos.js solo lo importa estadistica.js, también perezosa. ficha.js carga al entrar (main.js:45), así que importar cualquiera de los dos desde ficha mete ese módulo en el bundle de entrada. Solo sirve exportarlo desde ficha.js y que audiencia lo importe. Neto: unas 2 líneas."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "M1",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/vistas/responsables.js"
+        ],
+        "que": "`export const equipoLeido = () => RESP_GENTE;` no lo usa nadie. Su comentario dice 'La usa también la vista Equipo', pero equipo.js no la importa.",
+        "propuesta": "Borrar la función y su comentario.",
+        "lineas_menos": 2,
+        "riesgo": "nulo",
+        "evidencia": "grep -rn equipoLeido en todo el repo (src, pruebas, importador, scripts, docs, *.html): una sola aparición, la definición en responsables.js:26. El script de exports sin uso la da con 1 uso en su archivo y 0 fuera. Nació en bb911ce (S81). No es un data-accion ni un nombre del puente (main.js void[]).",
+        "veredicto": {
+          "id": "M1",
+          "real": true,
+          "lineas_menos": 3,
+          "motivo": "Confirmado: equipoLeido solo aparece en su definición, en src, pruebas/, importador, scripts y docs. No está en el `void [...]` de main.js ni lo usa ningún E2E por el puente. Se borran el comentario, la línea y la línea en blanco."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "V2",
+        "tipo": "verboso",
+        "archivos": [
+          "src/vistas/vivo.js"
+        ],
+        "que": "El par `HISTORIAL.push(texto); if (HISTORIAL.length > 50) HISTORIAL.shift();` está 3 veces en vivo.js.",
+        "propuesta": "`const anotar = t => { HISTORIAL.push(t); if (HISTORIAL.length > 50) HISTORIAL.shift(); };` y un `anotar(texto)` en cada lugar.",
+        "lineas_menos": 2,
+        "riesgo": "nulo",
+        "evidencia": "vivo.js:178-179, 238-239 y 275-276. bandeja.js:363-364 tiene la misma pareja sobre su propio HISTORIAL.",
+        "veredicto": {
+          "id": "V2",
+          "real": true,
+          "lineas_menos": 2,
+          "motivo": "Son las tres parejas de vivo.js (178-179, 238-239 y 275-276). Pasan a 3 líneas más un helper de 1. Neto: 2."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "V3",
+        "tipo": "verboso",
+        "archivos": [
+          "src/diseno.js",
+          "src/main.js"
+        ],
+        "que": "(a) elegirDiseno normaliza `v = d === 'a' && hayClasico() ? 'a' : 'b'`, que es lo mismo que hace aplicarDiseno. (b) pintarTema de main.js repite aplicarTema de diseno.js, y el comentario de aplicarTema dice 'igual que pintarTema'.",
+        "propuesta": "(a) `if (hayClasico()) try { localStorage.setItem(CLAVE, d === 'a' ? '1' : '0'); } catch {…}` y luego `aplicarDiseno(d)`. (b) En pintarTema, `aplicarTema(TEMA === 'auto' ? null : TEMA)`, importándola de ./diseno.js, que main.js ya importa.",
+        "lineas_menos": 3,
+        "riesgo": "nulo",
+        "evidencia": "diseno.js:54 y :67 tienen la misma línea `const v = d === 'a' && hayClasico() ? 'a' : 'b';` (el detector las marca). main.js:482-483 contra diseno.js:30-33. main.js está en la zona de S97, así que conviene hacerlo después.",
+        "veredicto": {
+          "id": "V3",
+          "real": true,
+          "lineas_menos": 2,
+          "motivo": "(a) Equivalente: dentro de `if (hayClasico())`, v==='a' si y solo si d==='a', y aplicarDiseno ya normaliza. Ahorra 1 línea. (b) Equivalente. pintarTema y TEMA tienen que seguir existiendo con ese nombre, porque los usa tema-oscuro.spec por el puente, y la propuesta los conserva. aplicarTema entra en el import de ./diseno.js que ya existe (main.js:12). Ahorra 1 línea. Total: 2, no 3."
+        }
+      },
+      {
+        "zona": "vistas",
+        "id": "D15",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/kalai.js",
+          "src/vistas/creadores.js",
+          "src/vistas/ficha.js",
+          "src/vistas/publicaciones.js",
+          "src/vistas/historias-capturadas.js",
+          "src/vistas/equipo.js"
+        ],
+        "que": "Hay helpers de una línea redefinidos, iguales a otros que ya existen: esTactil (igual a ui/ayuda.js), d1 (creadores y ficha), linkCorto (igual a calculo/importar-cifras.js), arroba (como calculo/seguimiento.js, que solo cambia 'un'/'Un creador') y eqCuantos (igual a plural de calculo/trabajo.js).",
+        "propuesta": "Exportar el original y borrar la copia, pero solo cuando se toque cada archivo: cada uno ahorra 1 línea y suma un nombre al import. No vale la pena una pasada solo para esto.",
+        "lineas_menos": 2,
+        "riesgo": "nulo",
+        "evidencia": "El detector de funciones idénticas: ui/ayuda.js:18 contra vistas/kalai.js:400 (esTactil); vistas/ficha.js:79 contra vistas/creadores.js:44 (d1); calculo/trabajo.js:189 contra vistas/equipo.js:29 (plural/eqCuantos). grep: linkCorto en vistas/publicaciones.js:117 y calculo/importar-cifras.js:24; arroba en vistas/historias-capturadas.js:27 y calculo/seguimiento.js:42.",
+        "veredicto": {
+          "id": "D15",
+          "real": true,
+          "lineas_menos": 2,
+          "motivo": "esTactil, d1 y eqCuantos/plural son textualmente iguales. linkCorto difiere solo en String(l), que es más amplio. arroba no es igual ('Un creador' contra 'un creador'), así que necesita un parámetro y ahorra 0. Ninguno se exporta hoy. Hacerlo de a uno cuando se toque cada archivo, como propone el auditor, ahorra unas 2 a 4 líneas."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H01",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/ui/guardado.test.js"
+        ],
+        "que": "El mismo setup de dos líneas está copiado unas 25 veces: `const p = pantalla();` seguido de `const ind = crearIndicador(p);`.",
+        "propuesta": "Agregar un helper junto a `pantalla()`: `const armar = (o = {}) => { const p = pantalla(); return { p, ind: crearIndicador({ ...p, ...o }) }; };`. Cada test queda con `const { p, ind } = armar();`, y el caso de la línea 461 con `armar({ ofrecerReintento: () => false })`.",
+        "lineas_menos": 25,
+        "riesgo": "nulo",
+        "evidencia": "`grep -c \"const p = pantalla();\" src/ui/guardado.test.js` da 28 y `grep -c \"crearIndicador(p)\"` da 26 (por ejemplo, líneas 13-14, 24-25, 36-37, 45-46…). crearIndicador solo lee `pintar` y `ofrecerReintento`, así que pasarle `{...p, ...o}` da lo mismo.",
+        "veredicto": {
+          "id": "H01",
+          "real": true,
+          "lineas_menos": 25,
+          "motivo": "Confirmado. En guardado.test.js hay 28 pares `const p = pantalla();` + `const ind = crearIndicador(p…)` (líneas 13/14 … 460/461). crearIndicador solo desestructura `pintar` y `ofrecerReintento` (guardado.js:51), así que `{...p, ...o}` no cambia nada. Cada par pasa a una línea y el helper suma una, así que se ahorran unas 25-27."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H02",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/b/creadores.css",
+          "index.html"
+        ],
+        "que": "Las reglas de la casilla de la tabla, `:is(#vBusca,#vScout) table.lst .lsel input` (base, :hover, :focus-visible, :checked/:indeterminate, ::after × 2, más una línea en el media de 700 px y otra en reduced-motion), repiten tal cual las de `input.selcas`. Las casillas de esas filas ya llevan la clase `selcas`: `casillaSel` la pone por defecto. La única que no la lleva es `#loteTodos` en index.html.",
+        "propuesta": "Agregar `class=\"selcas\"` al `<input id=\"loteTodos\">` de index.html (línea 361) y borrar en creadores.css las líneas 822-830, 870 y 874. Las de `input.selcas` (882-892, 926, 929) ya cubren lo mismo: 22 px en el celular y sin transición con reduced-motion. Se mantienen `th.lsel[hidden]` y `:is(th,td).lsel`, porque estilan la celda.",
+        "lineas_menos": 11,
+        "riesgo": "bajo",
+        "evidencia": "`src/ui/seleccion.js:19` define `casillaSel = (id, usuario, on, clase = 'selcas')` y `src/vistas/creadores.js:354` la usa: `<td class=\"lsel\">${casillaSel(p.id, p.u, elegido(p.id))}</td>`. Así cada input de `.lsel` ya recibe las dos reglas. `index.html:361`: `<th class=\"lsel\" hidden><input type=\"checkbox\" id=\"loteTodos\" …>` no tiene la clase. Ningún JS consulta `.selcas` (grep: solo seleccion.js y pruebas/pulido-v5.spec.mjs, en #vScout). Las únicas diferencias son `flex:none` (no aplica en una celda) y `opacity` dentro de la transition (la opacidad de esa casilla nunca cambia).",
+        "veredicto": {
+          "id": "H02",
+          "real": true,
+          "lineas_menos": 11,
+          "motivo": "Confirmado. Las celdas td.lsel ya llevan la clase `selcas` por casillaSel (creadores.js:354), y #loteTodos (index.html:361) es la única casilla de .lsel que no la tiene. Revisé la cascada: base.css carga antes que creadores.css (indice.css), así que el borde de selcas (0,3,1) le sigue ganando a `:is(input,…):focus` de base.css:260, que tiene la misma especificidad. Los :hover, :checked y :focus-visible de selcas (0,4,1) ganan igual. En #vScout no hay .lsel: scouting usa `<th>`/`<td>` sin esa clase. Ningún test ni E2E depende de `.lsel input`. Las diferencias reales son `flex:none` y la opacidad en la transición, y ninguna de las dos se nota. Se ahorran 822-830, 870 y 874: 11 líneas."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H03",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/estilos/contraste-b.test.js",
+          "src/estilos/pulido-v5.test.js"
+        ],
+        "que": "Los dos tests copian la fórmula de contraste de WCAG (`canal`, `luminancia`/`lum`, `contraste`), la lectura de `BASE`, el extractor de tokens de un bloque (`bloque`/`tokens`) y las constantes `CLARO`, `OSCURO` y `OSCURO_SISTEMA`.",
+        "propuesta": "Pasar esas funciones a un helper de pruebas en src/estilos (por ejemplo `contraste-css.js`, que exporte `contraste`, `tokensDe` y los tres temas) e importarlo desde los dos tests. No conviene importar un .test.js desde el otro, porque sus describe se registrarían dos veces.",
+        "lineas_menos": 12,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rln \"0.04045\"` encuentra solo esos dos archivos. pulido-v5.test.js:24-33 dice «Luminancia y contraste de WCAG 2.x (como contraste-b.test.js)». contraste-b.test.js:13-33 tiene las mismas fórmulas y los mismos tres `bloque(':root[data-diseno=\"b\"]…{')`.",
+        "veredicto": {
+          "id": "H03",
+          "real": true,
+          "lineas_menos": 12,
+          "motivo": "Confirmado: las fórmulas son idénticas. Hay dos diferencias de forma. En pulido-v5, OSCURO ya viene mezclado con CLARO, y contraste-b usa `temaCompleto`. Además, `bloque` lanza un error si no encuentra el bloque y `tokens` no. El helper tiene que exportar los tokens sin mezclar, o las dos variantes. Ningún script ni la configuración de vitest ni de eslint impide un .js de apoyo en src/estilos. Neto: se quitan unas 30 líneas y el helper suma unas 16 más 2 imports, o sea entre 12 y 15."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H04",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/ui/store.js"
+        ],
+        "que": "Los seis métodos de `crearStore` (get, set, getTexto, setTexto, quitar, claves) repiten la misma estructura: `try { … return x; } catch { return valorPorDefecto; }`, de 3 a 4 líneas cada uno.",
+        "propuesta": "Sacar el patrón a una función (Extract Method): `const intentar = (f, siFalla) => { try { return f(); } catch { return siFalla; } };`. Por ejemplo, `getTexto: clave => intentar(() => dame().getItem(clave), null)` y `set: (clave, valor) => intentar(() => { dame().setItem(clave, JSON.stringify(valor)); return true; }, false)`. El JSDoc de cada método no cambia, y el catch vacío sigue en un solo lugar de store.js, como pide CLAUDE.md.",
+        "lineas_menos": 10,
+        "riesgo": "bajo",
+        "evidencia": "store.js:27-30, 37-40, 46-49, 56-59, 65-68 y 74-80: cinco bloques `try { … } catch { return porDefecto|false|null; }` iguales. store.test.js (100 líneas) cubre los seis métodos.",
+        "veredicto": {
+          "id": "H04",
+          "real": true,
+          "lineas_menos": 10,
+          "motivo": "Confirmado. Cinco métodos tienen exactamente la forma `try { … } catch { return x; }`, y `claves` es un sexto, en varias líneas. `intentar(f, siFalla)` mantiene JSON.parse y dame() dentro del try. Ninguna regla de eslint ni ningún test depende de cuántos `catch` hay en store.js (almacenamiento.test.js solo revisa qué archivos nombran localStorage). Cada método pasa de 4 líneas a 1 y el helper suma 1: entre 10 y 14 menos."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H05",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/b/base.css"
+        ],
+        "que": "La grilla de la barra lateral de B se definió en tres pasos, uno por cada slice (la barra, \"Buscar…\" en S41, \"Deshacer\"), y cada paso pisa al anterior en el mismo media. Por eso hay reglas enteras muertas y declaraciones que se sobrescriben.",
+        "propuesta": "Borrar las reglas que quedan pisadas enteras: base.css:362 (`header{grid-template-columns:28px minmax(0,1fr) 30px}`, la pisa la 462), 439 (`header{grid-template-columns:auto minmax(0,1fr) auto auto}`, la pisa la 470) y 442 (`header .hcta{grid-column:4}`, la pisa la 472). Opcional: llevar los valores finales a la definición original (94: grid-template-rows; 101: nav grid-row 3 y margin-top 12px; 111: bsecciones grid-row 4; 125: hcta grid-row 6) y borrar 427, 429, 430 y 431, para que la grilla se lea en un solo lugar.",
+        "lineas_menos": 7,
+        "riesgo": "bajo",
+        "evidencia": "Un script de declaraciones pisadas, mismo selector y mismo media, da: `b/base.css:362 -> :462 header{grid-template-columns: …30px => …34px}`, `:439 -> :470` y `:442 -> :472 .hcta{grid-column: 4 => 5}`, y además `:94 -> :427 grid-template-rows`, `:101 -> :429 nav{grid-row 2=>3; margin-top 26px=>12px}`, `:111 -> :430` y `:125 -> :431`. Son la misma especificidad y la regla posterior gana.",
+        "veredicto": {
+          "id": "H05",
+          "real": true,
+          "lineas_menos": 7,
+          "motivo": "Confirmado. 362 la pisa 462 (los dos en min-width:1100px, mismo selector), 439 la pisa 470 y 442 la pisa 472, todos en el mismo media y con la misma especificidad. Entre 94/101/111/125 y 427-431 solo hay reglas de `[data-menu=plegado]`, que pasan el header a flex y no compiten. Ningún test lee esos valores de la grilla. Llevar los valores finales a la definición original cambia valores dentro de líneas que ya existen, así que se ahorran 3 líneas seguras más 4 opcionales."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H06",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/b/base.css",
+          "src/estilos/b/admin.css",
+          "src/estilos/b/clientes.css",
+          "src/estilos/b/bandeja.css",
+          "src/estilos/b/favoritos.css",
+          "src/estilos/b/midia.css",
+          "src/estilos/b/campanas.css"
+        ],
+        "que": "La misma regla de «solo para el lector de pantalla» (`position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap`) está escrita 8 veces con nombres distintos. Además `#vCampana .cv-sr` está definida dos veces en campanas.css (720 y 935).",
+        "propuesta": "Dejar una sola regla en base.css: `:root[data-diseno=\"b\"] :is(.pal-tit,.pal-estado,.esq-sr,.bd-sr,.fav-sr,.md-sr), :root[data-diseno=\"b\"] :is(#cfgUsuarios .usr-sr,#vClientes .cl-sr,#vCampana .cv-sr){…}`. El :is() solo con clases conserva la especificidad (0,3,0), y el que lleva id conserva la suya. Borrar las 7 copias y la segunda `.cv-sr` (campanas.css:935-936). A futuro, una clase única `.b-sr` permitiría borrarlas todas, pero eso toca vistas que hoy cambian otros.",
+        "lineas_menos": 7,
+        "riesgo": "bajo",
+        "evidencia": "`grep -n \"clip-path:inset(50%)\" src/estilos/b/*.css` encuentra admin.css:677, clientes.css:154, bandeja.css:95, base.css:505/537/638, favoritos.css:19 y midia.css:17, todas con el mismo cuerpo en una línea, más campanas.css:720 y 935, que son el mismo selector `#vCampana .cv-sr` dos veces.",
+        "veredicto": {
+          "id": "H06",
+          "real": true,
+          "lineas_menos": 7,
+          "motivo": "La consolidación es real, pero la evidencia tiene un error: campanas.css:935-936 NO es igual a la 720. Agrega `padding:0;margin:-1px;clip:rect(0 0 0 0);border:0`, y cv-sr va sobre `<p>` (tbAyuda y tbVivo en tablero.js), donde el margen del navegador sí cuenta. Hay que borrar la 720 y quedarse con la 935, o meter padding:0, margin:-1px y border:0 en la regla común. Con :is() la especificidad se conserva. Subir las reglas a base.css cambia su orden, pero no encontré ninguna regla con la misma especificidad que les cambie position o width a esos elementos. Contra la propuesta pesa que junta ids de varias vistas (#cfgUsuarios, #vClientes, #vCampana) en base.css, cuando la convención es un archivo por área. Pasan unas 11 líneas a 3 o 4."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H07",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/b/creadores.css",
+          "src/estilos/b/analitica.css",
+          "src/estilos/b/home.css",
+          "src/estilos/b/admin.css",
+          "src/estilos/b/bandeja.css",
+          "src/estilos/b/clientes.css",
+          "src/estilos/b/recordatorios.css"
+        ],
+        "que": "Ocho reglas `:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}` sobre elementos que son `<button>` repiten tal cual la regla global de base.css:243, `:root[data-diseno=\"b\"] :is(.pbtn,.tbtn,.tag,button):focus-visible`, con el mismo cuerpo. Además, tres reglas `.nfo:focus-visible` iguales viven en tres archivos.",
+        "propuesta": "Borrar creadores.css:29 (`#vBusca .sbtn`), 178 (`.cmpchip`), 232 (`.fcerrar`), 319 (`.pchip2`), 651 (`.celegir`), bandeja.css:119 (`.md-avisos-btn`), clientes.css:22 (`.cl-volver`) y recordatorios.css:88 (`.md-chip`). Juntar analitica.css:310, admin.css:143 y home.css:208 en `:root[data-diseno=\"b\"] :is(#vEst,#vDesp,#vAudit,#vHome) .nfo:focus-visible{…}`, que conserva la especificidad con id.",
+        "lineas_menos": 10,
+        "riesgo": "bajo",
+        "evidencia": "En el markup todas son `<button>`: sbtn, cmpchip, celegir, md-avisos-btn (vistas/bandeja.js:105), cl-volver (clientes.js:144) y md-chip (midia.js:165). fcerrar tiene 2 `<button`; pchip2 tiene 3 `<button` y 1 `<span>` no enfocable (alta-editor.js:115). Ninguna otra regla les cambia el outline (grep `\"$c[^{]*{[^}]*outline\"` sin coincidencias), y las reglas de foco con `button` de base/clientes/home/historial están en otros contenedores. La global (0,4,0) ya pinta lo mismo.",
+        "veredicto": {
+          "id": "H07",
+          "real": true,
+          "lineas_menos": 10,
+          "motivo": "Confirmado. Las 8 son `<button>`, incluidos sbtn, cmpchip, fcerrar, pchip2 (más un span no enfocable), celegir, md-avisos-btn, cl-volver y md-chip. La regla global de base.css:243 tiene especificidad (0,4,0) y el mismo cuerpo. Revisé todas las reglas de outline y focus de B y de radar.css: ninguna con un contenedor (`… button:focus-visible` con offset -2px, `.carta:focus-visible{outline:none}`, etc.) cae sobre estos botones. cl-volver no está dentro de .cl-per. Ningún test ni E2E revisa el focus-visible. Juntar las tres .nfo (que son span con role=button) en un :is() con ids conserva la especificidad. Son 8 líneas más 2."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H08",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/b/base.css",
+          "src/estilos/b/creadores.css",
+          "src/estilos/b/reporte-final.css"
+        ],
+        "que": "Hay reglas `X[hidden]{display:none!important}` que repiten la regla global de radar.css:9 (`[hidden]:not([hidden=until-found i]){display:none!important}`). Ninguna regla con `!important` y menor especificidad las muestra.",
+        "propuesta": "Borrar base.css:352 (`.bplegar[hidden]`, ya que la de ≥1100 px en la 354 viene después y la muestra igual), y en creadores.css las líneas 654 (`#vBusca .armarbar[hidden]`, a la que `.armarbar.on`, con la misma especificidad y después, le gana igual), 820 (`th.lsel[hidden]`), 835 (`.lotebar[hidden]`, mismo caso que armarbar), 849 (`.lotepanel[hidden]`) y 913 (`#vBusca .focultar[hidden]`), más reporte-final.css:28 (`#rfCompartir[hidden]`). Se quedan `.bayuda[hidden]` (572, deshace el `display:flex!important` de la 555) y `.lotebar [hidden]` (907, la de los descendientes).",
+        "lineas_menos": 7,
+        "riesgo": "bajo",
+        "evidencia": "`grep -n \"display:[a-z-]*!important\" src/estilos/b/*.css | grep -v none` muestra que, para esas clases, solo existen `.bplegar[hidden]{display:grid!important}` (354), `.armarbar.on` (655) y `.lotebar.on` (836). Ninguna depende de la regla [hidden] propia. CLAUDE.md confirma que radar.css pone [hidden] en display:none!important para todo.",
+        "veredicto": {
+          "id": "H08",
+          "real": true,
+          "lineas_menos": 7,
+          "motivo": "Confirmado. radar.css:9 ya pone `[hidden]` en display:none!important con especificidad (0,2,0). Para bplegar, armarbar, lotebar, lotepanel, th.lsel, focultar y #rfCompartir, las únicas reglas display !important que los muestran son .bplegar[hidden] (≥1100), .armarbar.on y .lotebar.on. Estas le ganan a la regla global igual que a la propia, porque tienen más especificidad, o la misma pero van después. Revisé las clases de esos elementos en index.html, lote.js y reporte-final.js, y ninguno lleva otra clase con un `[hidden]{display:…!important}`. Son 7 líneas."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H09",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/b/creadores.css",
+          "src/estilos/b/campanas.css"
+        ],
+        "que": "Hay reglas partidas: el mismo selector, en el mismo archivo y el mismo contexto, se define dos veces, y la segunda pisa parte de la primera.",
+        "propuesta": "En creadores.css:\n- `#vBusca .sbtn` (25-27) y `:hover` (28) los pisan 631-632, que dejan Buscar sin amarillo: llevar los valores finales a 25-28 y borrar 631-632. En la 25 queda `border:1px solid var(--b-control)`; background y color pasan a surface y text.\n- `.carta .cstats li{gap:6px}` (133) lo pisa la 597 (`gap:4px`): poner `gap:4px` en la 133 y borrar la 597.\n- La 598 y la 599 pasan a la 590 y la 591 (`flex:none;overflow:visible`, y en ::after `font-size:12px`).\n\nEn campanas.css:\n- Juntar 453 y 455 (`#vCamp .fbola.ok`), dejando el comentario de la 454.\n- Juntar 1001 y 1005 (`#vCampana .cv-pzt td`).\n- Juntar 1065 y 1067 (`.cv-fresca.vieja`).",
+        "lineas_menos": 7,
+        "riesgo": "bajo",
+        "evidencia": "El script de pisadas da `b/creadores.css:25 -> :631 #vBusca .sbtn { background: var(--b-am) => var(--b-surface) }`, `:28 -> :632 .sbtn:hover`, `:133 -> :597 .cstats li { gap: 6px => 4px }` y `:591 -> :599 span[data-b]::after { font-size: 12.5px => 12px }`. Para campanas.css, el script de selectores repetidos da `#vCamp .fbola.ok` (453,455), `#vCampana .cv-pzt td` (1001,1005) y `#vCampana .cv-fresca.vieja` (1065,1067), todas fuera de media.",
+        "veredicto": {
+          "id": "H09",
+          "real": true,
+          "lineas_menos": 7,
+          "motivo": "Confirmado. #vBusca .sbtn solo tiene, además, la 528 (en media, cambia min-height y padding, no colores), así que llevar los valores de 631 y 632 a 25-28 da lo mismo. En .cstats li no hay otro gap entre 133 y 597, y entre 591 y 598-599 no hay reglas que compitan. En campanas.css, 453/455, 1001/1005 y 1065/1067 no están dentro de ningún media, y lo que hay en medio son selectores distintos que no tocan esas propiedades. Son entre 7 y 8 líneas."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H10",
+        "tipo": "verboso",
+        "archivos": [
+          "src/ui/kal.js"
+        ],
+        "que": "El mapa `KAL` escribe 12 veces, una por pose, `pose: new URL('./kal/pose.webp', import.meta.url).href`.",
+        "propuesta": "`const POSES = ['saluda','senala','idea','pulgar','piensa','explica','pantalla','celebra','dato','sorpresa','alerta','lupa']; export const KAL = { cara: KAL_CARA, ...Object.fromEntries(POSES.map(p => [p, new URL(`./kal/${p}.webp`, import.meta.url).href])) };`. Vite acepta un template literal dentro de `new URL(…, import.meta.url)`: lo convierte en un glob de ./kal/*.webp. Antes de mergear, revisar con `npx vite build` que los .webp sigan saliendo aparte y no en main, como pide s46-cargar-por-vista.",
+        "lineas_menos": 10,
+        "riesgo": "medio",
+        "evidencia": "kal.js:9-21 son 12 líneas casi iguales. `ls src/ui/kal/` tiene exactamente esas 12 poses. El riesgo es de build (cómo Vite y Rolldown resuelven el glob y su caché), no de lógica.",
+        "veredicto": {
+          "id": "H10",
+          "real": true,
+          "lineas_menos": 9,
+          "motivo": "Las 12 poses son exactamente las de src/ui/kal/. En vitest, `new URL(`./kal/${p}.webp`, import.meta.url)` se resuelve nativo, y humo.test.js:17 sigue pasando con su regex `/ui/kal/${pose}.webp$`. En el build, Vite lo convierte en un glob, y el límite de inline es el mismo que con la URL fija. El orden de las claves se mantiene (cara primero). El riesgo medio de build (Vite 8 con Rolldown) es real, y hay que confirmarlo con `vite build`, como dice el auditor. Pasan unas 12 líneas a 2 o 3."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H11",
+        "tipo": "verboso",
+        "archivos": [
+          "src/ui/capa.js"
+        ],
+        "que": "En `tecla()`, la vuelta del foco con Tab (`e.preventDefault(); tabs[e.shiftKey ? tabs.length - 1 : 0].focus();`) está escrita dos veces, en dos ramas que terminan igual.",
+        "propuesta": "Reemplazar las líneas 117-127 por: `const i = a ? todos.indexOf(a) : -1; if (i < 0 && a && !perdido(a) && c.capa.contains(a)) return; if (i >= 0 && (e.shiftKey ? todos.slice(0, i) : todos.slice(i + 1)).some(tabulable)) return; e.preventDefault(); tabs[e.shiftKey ? tabs.length - 1 : 0].focus();`. Hace lo mismo en todos los casos (Consolidate Conditional).",
+        "lineas_menos": 5,
+        "riesgo": "bajo",
+        "evidencia": "En capa.js:117-127, las líneas 121-122 y 126-127 son idénticas. capa.test.js (280 líneas) prueba Tab y Shift+Tab, dentro y fuera de los controles.",
+        "veredicto": {
+          "id": "H11",
+          "real": true,
+          "lineas_menos": 5,
+          "motivo": "Confirmado. Las ramas `i<0` (cuando no está en algo de adentro que no es un control) y `i>=0` (cuando no queda nada tabulable) terminan las dos en preventDefault + focus. La versión consolidada da el mismo resultado en los 4 casos: un control adentro, algo adentro que no es control, algo perdido y algo afuera. Pasan unas 11 líneas a 5 o 6, y el comentario de la rama se conserva."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H12",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/ui/avisos.js",
+          "src/ui/guardado.js",
+          "src/ui/exportar-google.js"
+        ],
+        "que": "Hay exports que nadie importa: `estadoDeshacer` (avisos.js:82-83, con su JSDoc), `olvidarErrorDeGuardado` y `hayGuardadosPendientes` (guardado.js:223 y 225, alias de métodos del indicador que el módulo usa por dentro) y el reexport `export { descargar };` de exportar-google.js:14, porque todos importan descargar de ui/descargar.js. Además, `PREF_UNA_TECLA` (atajos.js), `CONT_B` (contacto.js) y `LIBRES` (capa.js) solo se usan en su propio archivo: se les puede quitar el `export`, pero eso no ahorra líneas.",
+        "propuesta": "Borrar esas 5 líneas. Las funciones internas (`deshacedor.estado`, `indicador.olvidarError`, `indicador.hayPendientes`) se siguen usando por dentro, así que no cambia nada.",
+        "lineas_menos": 5,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rn -E 'estadoDeshacer|olvidarErrorDeGuardado|hayGuardadosPendientes' --include=*.js --include=*.mjs --include=*.html .` solo encuentra las definiciones y menciones en docs/. No están en main.js, en el `void […]` ni en pruebas/ ni en scripts/puente-libres.mjs. Para descargar, `grep -rn \"descargar\" src | grep import`: lote.js, clientes.js y exportar-google.test.js la importan de './descargar.js', nadie de exportar-google.js.",
+        "veredicto": {
+          "id": "H12",
+          "real": true,
+          "lineas_menos": 5,
+          "motivo": "Confirmado. estadoDeshacer, olvidarErrorDeGuardado y hayGuardadosPendientes solo aparecen donde se definen. No los usan pruebas/ ni scripts/, y tampoco hay un import() dinámico de esos módulos. El puente de pruebas evalúa nombres de main.js, no exports de otros módulos. Nadie importa `descargar` de exportar-google.js: el test lo importa y lo mockea desde ./descargar.js. Son 2 líneas (con el JSDoc) más 2 más 1."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H13",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/estilos/radar.css"
+        ],
+        "que": "`.leyenda`, `.leyenda span` y `.leyenda i` (radar.css:792-794) no se usan ni en A ni en B: el gráfico dibuja su leyenda dentro del SVG con `.getiq`.",
+        "propuesta": "Borrar las 3 líneas. No es tocar A: ninguna pantalla de A pinta esa clase.",
+        "lineas_menos": 3,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rn \"leyenda\" src pruebas --include=*.js --include=*.mjs index.html` solo encuentra comentarios (graficos.js:81 y 106). El script que cruza las clases CSS contra el código sin comentarios marca `.leyenda` como la única clase muerta del repo; los demás casos eran clases armadas en JS (`t-${p.tier}`, `al-${a.tipo}`, `md-g-${clave}`).",
+        "veredicto": {
+          "id": "H13",
+          "real": true,
+          "lineas_menos": 3,
+          "motivo": "Confirmado. `leyenda` aparece solo en comentarios (graficos.js y analitica.css). No está en index.html, publico.html, manual.html, crear-clave.html, el importador, scripts ni el manual. Tampoco hay un `ley`+`enda` armado en JS. Son 3 líneas de radar.css sin ningún uso."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H14",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/ui/fechas.js"
+        ],
+        "que": "`hoyISO` e `isoMas` repiten la misma conversión a fecha local, `new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10)`, y el comentario de las líneas 21-22 repite el del encabezado.",
+        "propuesta": "`const isoLocal = d => new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);`, con `hoyISO = () => isoLocal(new Date())` e `isoMas = n => isoLocal(diaMas(n))`. Borrar el comentario repetido.",
+        "lineas_menos": 4,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rn getTimezoneOffset src` encuentra solo fechas.js:9 y fechas.js:27, con la expresión idéntica. fechas.test.js cubre hoyISO, diaMas e isoMas.",
+        "veredicto": {
+          "id": "H14",
+          "real": true,
+          "lineas_menos": 3,
+          "motivo": "Confirmado: la expresión es idéntica en fechas.js:9 y 27, y el comentario de 20-21 repite el del encabezado. Neto: isoLocal suma 1, hoyISO e isoMas restan 1 cada uno y el comentario resta 2, así que salen 3 líneas, no 4."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H16",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/mas.js",
+          "src/ui/descargar.js"
+        ],
+        "que": "\"Exportar\" en Más vuelve a escribir a mano lo que ya hace `descargar` de ui/descargar.js: crea el blob URL, el `<a download>`, el append, el click y el revoke.",
+        "propuesta": "En mas.js:706-711, dentro del mismo try/catch: `descargar(new Blob([expTexto()], {type: 'application/json'}), expArchivo());`. El texto del botón y el sonido no cambian.",
+        "lineas_menos": 4,
+        "riesgo": "bajo",
+        "evidencia": "mas.js:707-711 hace `URL.createObjectURL` → `createElement('a')` → `a.download = expArchivo()` → `appendChild`/`click`/`remove` → `setTimeout(revokeObjectURL, 10000)`. descargar.js:4-12 hace lo mismo, con `hidden` y un revoke a 60 s. No es código de Ajustes de captura (S102).",
+        "veredicto": {
+          "id": "H16",
+          "real": true,
+          "lineas_menos": 4,
+          "motivo": "Confirmado. mas.js:707-712 repite descargar(): blob URL, <a download>, append, click, remove y revoke. Las diferencias (hidden y revocar a los 60 s en vez de 10) no cambian lo que se ve, y el try/catch con el texto del botón queda igual. Se van 6 líneas, entran 1 de llamada y 1 de import: 4."
+        }
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H18",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/ui/ayuda.js",
+          "src/calculo/atajos.js"
+        ],
+        "que": "`teclasHTML` de ayuda.js copia la lógica de `textoAtajo` de calculo/atajos.js: separa por '+', cambia Mod por ⌘ o Ctrl, junta con ' + ' si es un clic y une los pasos con ' luego '. La única diferencia es que envuelve cada tecla en `<kbd>`.",
+        "propuesta": "Darle a `textoAtajo` un tercer parámetro opcional `tecla = x => x` y usarlo en ayuda.js como `textoAtajo({teclas}, mac, x => x === 'clic' ? 'clic' : `<kbd>${esc(x)}</kbd>`)`. Así queda un solo criterio de cómo se escribe un atajo.",
+        "lineas_menos": 3,
+        "riesgo": "bajo",
+        "evidencia": "ayuda.js:27-31 hace `p.map(x => x === 'clic' ? 'clic' : `<kbd>${esc(x === 'Mod' ? (mac ? '⌘' : 'Ctrl') : x)}</kbd>`).join(raton ? ' + ' : ' ')` y `.join(' luego ')`. calculo/atajos.js:82-85 hace lo mismo sin `<kbd>`. ayuda.test.js y calculo/atajos.test.js cubren las dos.",
+        "veredicto": {
+          "id": "H18",
+          "real": true,
+          "lineas_menos": 3,
+          "motivo": "Confirmado: tienen la misma lógica (split '+', Mod→⌘/Ctrl, ' + ' si es un clic, ' luego '). textoAtajo detecta el clic con partes(paso).raton, que es lo mismo que mirar el último token. El parámetro `tecla` se tiene que aplicar DESPUÉS de cambiar Mod. El typecheck de calculo/ no exige noImplicitAny, y atajos.test.js y ayuda.test.js lo cubren. Pasan las 6 líneas de teclasHTML a 1 o 2, y textoAtajo casi no crece."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "P1",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/*.spec.mjs (51 specs con enB, 16 con abrirEnB, 28 con addInitScript en línea)"
+        ],
+        "que": "El paso a B antes de abrir el Radar está copiado en casi todos los specs: 51 definiciones locales de `enB` (42 de una línea, 7 de tres líneas y 2 de una línea, todas condicionales), 16 de `abrirEnB` (de 4 a 5 líneas cada una), 145 pares `await enB(page);` + `abrirRadar(...)` y 28 `page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'))` en línea, seguidos de abrirRadar.",
+        "propuesta": "Darle a `abrirRadar(page, { rol, diseno })` una opción `diseno: 'b'` que registre, ANTES de su init script, el mismo `addInitScript` incondicional que hoy pone `enB` (así queda igual: '0' siempre). Para los 9 specs con la variante condicional (`if (getItem(...) === null)`), una opción `{ diseno: 'b', siFalta: true }`, o que se queden con su `enB` local. Después se borran todas las `enB` y `abrirEnB` locales y cada par queda en una línea: `const errores = await abrirRadar(page, { rol: 'admin', diseno: 'b' })`. No se toca A: los specs de A siguen sin la opción.",
+        "lineas_menos": 260,
+        "riesgo": "bajo",
+        "evidencia": "`grep -h '^const enB' pruebas/*.spec.mjs | sort | uniq -c` da 42 incondicionales, 7 de 3 líneas y 2 de 1 línea, todas condicionales. `grep -h 'enB(page)' … | uniq -c` da 160 `await enB(page);`, y 145 van justo antes de abrirRadar (`grep -A1 'await enB(page);' | grep -c abrirRadar`). Hay 28 addInitScript en línea antes de abrirRadar. `grep -c '^const abrirEnB'` sale en 16 specs (revision-numeros-links, s32, s36, s37, s38, s41, s56, s57, s58, s59, s61, s67, s79, s99, s100, s101), con el cuerpo `addInitScript(...'0'); return abrirRadar(page, opciones);`. Los 12 specs que pasan a A con cambiarDiseno y además recargan (diseno-ab, s32, s35, s36, s38, s39, s53, s54, s57, s82, s87, s92) hay que mirarlos uno por uno: con la opción incondicional el comportamiento no cambia.",
+        "veredicto": {
+          "id": "P1",
+          "real": true,
+          "lineas_menos": 245,
+          "motivo": "Confirmado: hay 51 enB (42 de una línea, 7 de tres y 2 de una, condicionales), 16 abrirEnB de 4 líneas (s79 es condicional) y 145 pares enB+abrirRadar. El conteo de 28 addInitScript en línea cuenta dos veces los 15 que están dentro de las abrirEnB: sueltos y seguidos de abrirRadar solo hay 13. Algunos specs llaman a enB antes de un page.goto sin abrirRadar (s39:163, s45:116, uso-textos-y-filtros:163) y se quedan con su enB, o con un enB exportado. Lo que el test registra entre enB y abrirRadar (radar_menu, radar_campana_vista, setViewportSize) usa otras claves, así que cambiar el orden no afecta. Cuentas: 65 + 64 + 145 + 13, menos unas 6 líneas nuevas en radar.mjs y las enB que quedan."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "P2",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/cerrar-campana.spec.mjs",
+          "pruebas/no-acepto-y-quitar.spec.mjs",
+          "pruebas/s100-captura-historias.spec.mjs",
+          "pruebas/s32-alertas-calendario.spec.mjs",
+          "pruebas/s56-captura-publicaciones.spec.mjs",
+          "pruebas/s57-reporte-final.spec.mjs",
+          "pruebas/s55-formulario-creadores.spec.mjs",
+          "pruebas/s61-importador-respeta-equipo.spec.mjs",
+          "(y otros 5 specs con la misma secuencia)"
+        ],
+        "que": "Crear una campaña por la pantalla de B son las mismas 10 a 12 líneas copiadas en 13 specs: '#navCamps' → '#bNueva' → esperar '#vCamp:not(.oculto) #sug [data-add]' → fill '#cHasta' → agregar N creadores libres → '#cNom' → '#cCli' → '#bCrear' → esperar '#vCampana:not(.oculto) #cvCod' → guardadosPendientes → leer '#cvCod'.",
+        "propuesta": "Un `crearCampanaEnB(page, { nombre, cliente, creadores = 1, desde, hasta = '2026-12-20', formato })` en radar.mjs que devuelva `{ cod, pids }`. Cada spec deja su `crearCampana` en una o dos líneas, o llama directo al helper. Hay que respetar el orden de cada variante: s31 y s68 (hasta calculado desde '#cDesde', clic sin ':not([aria-disabled])') se dejan como están.",
+        "lineas_menos": 80,
+        "riesgo": "bajo",
+        "evidencia": "`grep -h -A4 '^const crearCampana = ' pruebas/*.spec.mjs | sort | uniq -c` da 13 `await page.click('#navCamps');`, 13 `#bNueva` y 11 `waitForSelector('#vCamp:not(.oculto) #sug [data-add]')`. Las variantes de s55, s57, s61 y s100 son idénticas salvo el texto de '#cCli' y la cantidad de creadores (líneas 46-58, 27-39, 18-30 y 51-62 de cada spec).",
+        "veredicto": {
+          "id": "P2",
+          "real": true,
+          "lineas_menos": 70,
+          "motivo": "Confirmado: son 13 crearCampana por la pantalla. Las variantes cambian el orden de las fechas, el chip Reel, cMarca, el gancho `antes` y lo que devuelven (cod, {cod,pids} o {cod,pid}). En src, cDesde y cHasta no tocan #sug (campanas.js:814 solo fija cHasta.min), así que el helper puede llenar las fechas siempre en el mismo orden. Las otras 7 crearCampana (s77, s81, s84, s88, s92, s93) van por la Data API y no entran. s87 y s94 pueden llamar al helper y seguir con sus PATCH. Dejando fuera s31 y s68, quedan unos 11 specs que ahorran 8 o 9 líneas cada uno, menos un helper de unas 16."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "P3",
+        "tipo": "duplicado",
+        "archivos": [
+          "pruebas/sesiones.mjs",
+          "pruebas/correcciones-publico.spec.mjs",
+          "pruebas/er-imposible-a-revisar.spec.mjs",
+          "pruebas/s54-listas-cliente.spec.mjs",
+          "pruebas/s64-base-mas-cerrada.spec.mjs",
+          "pruebas/s68-campanas-editables.spec.mjs",
+          "pruebas/s77-paginas-publicas-acotadas.spec.mjs",
+          "pruebas/s92-avisos.spec.mjs",
+          "pruebas/s53-base-publica.spec.mjs",
+          "pruebas/s75-remates.spec.mjs",
+          "pruebas/publico-sin-supabase-js.spec.mjs"
+        ],
+        "que": "Hay 7 copias de `rpc(nombre, cuerpo, rol|conSesion)` que hacen el mismo fetch a `/rest/v1/rpc/<nombre>` con apikey y, si hay rol, su Bearer. En s53, s75 y publico-sin-supabase-js, el fetch a `crear_enlace_publico` va escrito a mano otras 3 veces (de 7 a 8 líneas cada una), casi siempre para crear un enlace 'lista' y devolver `.token`.",
+        "propuesta": "Exportar de sesiones.mjs `rpc(nombre, cuerpo, { rol } = {})` (el mismo fetch: `Authorization` solo si viene un rol) y `crearEnlaceLista(propuestaId, rol = 'equipo')`, que hace expect 200 y devuelve el json. Los specs las importan. `conSesion = true` pasa a `{ rol: 'equipo' }`.",
+        "lineas_menos": 55,
+        "riesgo": "nulo",
+        "evidencia": "`grep -n -A8 '^const rpc = ' pruebas/*.spec.mjs` da 7 cuerpos iguales: `const { url, clave } = supabaseLocal(); return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST', headers: { apikey: clave, 'Content-Type': 'application/json', ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) }, body: JSON.stringify(cuerpo) })`. El fetch a crear_enlace_publico escrito a mano está en s53-base-publica:28-35, s75-remates:186-191 y publico-sin-supabase-js:25-30.",
+        "veredicto": {
+          "id": "P3",
+          "real": true,
+          "lineas_menos": 50,
+          "motivo": "Confirmado: hay 7 rpc con el mismo fetch y tres firmas distintas: conSesion booleano (2), rol posicional (4) y {rol} (1). Unificarlas cambia las llamadas, pero no agrega líneas. Además, crear_enlace_publico está en 5 lugares: s53 y s77 devuelven el json con cualquier cuerpo, y s75, correcciones-publico y publico-sin-supabase-js devuelven solo el .token de 'lista'. Un crearEnlace(cuerpo, rol) que devuelva el json los cubre a todos, con `.token` en la llamada. sesiones.mjs tendría que importar expect, o lanzar el error él mismo."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "P4",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/codigo.mjs",
+          "pruebas/*.spec.mjs (21 specs con bloquearRedExterna propio)"
+        ],
+        "que": "Juntar los errores de una página son 3 o 4 líneas que se repiten: `const errores = []; await bloquearRedExterna(page, errores); page.on('pageerror', …); page.on('console', m => { if (m.type()==='error') … })`. Se repiten en abrirRadar, en abrirConSesion y entrarPorPantalla de codigo.mjs, y unas 33 veces más en specs que abren páginas públicas o entran sin abrirRadar.",
+        "propuesta": "Un `vigilarErrores(page, { consola = true } = {})` en radar.mjs que haga esas 3 o 4 cosas y devuelva el arreglo `errores`. Lo usan abrirRadar, abrirConSesion y entrarPorPantalla (estas dos con `consola: false`, como hoy) y los specs.",
+        "lineas_menos": 60,
+        "riesgo": "nulo",
+        "evidencia": "`grep -c 'bloquearRedExterna(page, errores)' pruebas/*.spec.mjs` suma 33. `grep -h -A3 'const errores = \\[\\];' | uniq -c` da 36 `const errores = [];`, 29 `await bloquearRedExterna(page, errores);`, 21 `page.on('pageerror', …)` en tres formas y 8 `page.on('console', …)`. Hay 14 tríos exactos (errores, bloquear y pageerror en líneas seguidas).",
+        "veredicto": {
+          "id": "P4",
+          "real": true,
+          "lineas_menos": 60,
+          "motivo": "Confirmado: hay 36 `const errores = []`, 33 bloquearRedExterna y unos 40 page.on. Las únicas diferencias son el nombre del parámetro, así que hacen lo mismo. Hay que mantener una cosa: el helper se llama en el mismo lugar donde hoy está bloquearRedExterna, porque Playwright le da prioridad a la ruta más nueva (por ejemplo, simularTurnstile se registra después). Hay casos que comparten el arreglo entre dos páginas (anon y cli con el mismo `errores`), así que haría falta un parámetro para pasar el arreglo."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "P5",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/sesiones.mjs",
+          "pruebas/correcciones-publico.spec.mjs",
+          "pruebas/publico-sin-supabase-js.spec.mjs",
+          "pruebas/s53-base-publica.spec.mjs",
+          "pruebas/s54-listas-cliente.spec.mjs",
+          "pruebas/s64-base-mas-cerrada.spec.mjs",
+          "pruebas/s75-remates.spec.mjs",
+          "pruebas/s77-paginas-publicas-acotadas.spec.mjs",
+          "pruebas/s81-responsables.spec.mjs",
+          "(11 specs con borrarCampana)"
+        ],
+        "que": "Crear y borrar datos por la Data API se repite: 8 `crearPropuesta` (escribirBase('propuestas') + expect 201 + filas[0].id, de 4 a 7 líneas), 6 `borrarPropuesta` y 11 `borrarCampana` (5 con rol admin y 5 sin rol).",
+        "propuesta": "Exportar de sesiones.mjs `crearPropuesta(cuerpo, { rol } = {})` (hace el expect 201 y devuelve la fila), `borrarPropuesta(id, rol)` y `borrarCampana(cod, rol)`. Cada spec arma solo su cuerpo (nombre, seleccion, brief) en una línea.",
+        "lineas_menos": 40,
+        "riesgo": "nulo",
+        "evidencia": "`grep -h -A4 '^const crearPropuesta' pruebas/*.spec.mjs` da 8 copias con `const { status, filas } = await escribirBase('propuestas', { cuerpo: {…} }); expect(status).toBe(201); return filas[0].id;`. `grep -h '^const borrarCampana' | uniq -c` da 5 `escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' })` y 5 sin rol. `borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' })` aparece igual en 5 specs.",
+        "veredicto": {
+          "id": "P5",
+          "real": true,
+          "lineas_menos": 30,
+          "motivo": "Confirmado, pero el ahorro es menor de lo que dice el auditor. Cada crearPropuesta sigue armando su propio cuerpo (nombre, seleccion, brief), así que solo se ahorran unas 3 líneas por spec (status, expect y return). s64 devuelve filas[0] y no el id. borrarCampana existe con rol admin (5 specs) y con equipo (5 más 1): el helper tiene que recibir el rol, porque la RLS depende de quién borra. Las 17 definiciones de borrar ocupan una línea cada una. Cuentas: unas 24 + 17, menos unas 8 de helpers."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "P6",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/*.spec.mjs"
+        ],
+        "que": "Hay alias y localizadores de una línea definidos una y otra vez: `const q = encodeURIComponent` en 39 specs (con 3 formas de escribirlo), `const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto })` idéntico en 8, `irACreadores` (5 líneas, idéntico) en 5 y `RAIZ` en 11.",
+        "propuesta": "Exportar `q`, `aviso`, `irACreadores` y `RAIZ` de radar.mjs y sumarlos al `import` que cada spec ya tiene: no se agrega ninguna línea.",
+        "lineas_menos": 80,
+        "riesgo": "nulo",
+        "evidencia": "`grep -h '^const q = ' pruebas/*.spec.mjs | sort | uniq -c` da 22 `encodeURIComponent;`, 14 `s => encodeURIComponent(s);` y 3 `v => …`. El `aviso` aparece 8 veces con el mismo texto. `grep -h -A5 '^const irACreadores'` da 5 cuerpos idénticos (click '#navBusca', esperar '#vBusca:not(.oculto)' y '#grid .carta'). RAIZ aparece 9 veces como `path.resolve(import.meta.dirname, '..')` y 2 como `path.join(path.dirname(fileURLToPath(…)), '..')`.",
+        "veredicto": {
+          "id": "P6",
+          "real": true,
+          "lineas_menos": 75,
+          "motivo": "Confirmado: q aparece 39 veces en tres formas, y como encodeURIComponent toma un solo argumento, las tres hacen lo mismo. aviso está igual en 8 specs, irACreadores tiene el mismo cuerpo (mismo md5) en 5, y RAIZ está en 11 (desde radar.mjs, import.meta.dirname también es pruebas/). Todos los specs con q ya importan radar.mjs y el lint no tiene max-len. Cuentas: 39 + 8 + 25 + 11, menos unas 10 líneas nuevas. Donde RAIZ era el único uso, también se pueden quitar los imports de path y fileURLToPath."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "P7",
+        "tipo": "duplicado",
+        "archivos": [
+          "pruebas/codigo.mjs",
+          "pruebas/sesiones.mjs",
+          "pruebas/s59-usuarios-admin.spec.mjs",
+          "pruebas/s65-claves-y-sesiones.spec.mjs",
+          "pruebas/s80-correo-de-bienvenida.spec.mjs"
+        ],
+        "que": "Hay tres copias de `funcion(rol, cuerpo)`, que llama a /functions/v1/admin-usuarios, en s59, s65 y s80, aunque `codigo.mjs` ya exporta `funcion(rolOToken, cuerpo)` con el mismo cuerpo. Además, `api()` de codigo.mjs repite `escribirBase` de sesiones.mjs, con un token en vez de un rol. Y el fetch al Supabase local con `apikey` + Bearer + JSON está escrito 7 veces entre los dos helpers (entrarPorApi, leerBase, escribirBase, funcion, api, refrescar y activarPorApi.pedir), igual que el respaldo `expires_at ??= now + expires_in` (2 veces).",
+        "propuesta": "Que s59, s65 y s80 importen `funcion` de codigo.mjs. Que `escribirBase` sea `(ruta, { rol, metodo, cuerpo }) => api(ruta, sesionDe(rol).access_token, { metodo, cuerpo })`, con `api` movido a sesiones.mjs. Un `pedirLocal(ruta, { token, metodo, cuerpo })` interno para el resto y un `conVencimiento(s)` para el expires_at.",
+        "lineas_menos": 35,
+        "riesgo": "bajo",
+        "evidencia": "s59-usuarios-admin:24-31, s65-claves-y-sesiones:17-24 y s80-correo-de-bienvenida:21-28 son el mismo bloque de 7 líneas que codigo.mjs `funcion` (líneas 26-35). El cuerpo de `api` (codigo.mjs:38-47) y el de `escribirBase` (sesiones.mjs:88-98) difieren solo en `Authorization: Bearer ${token}` y `Bearer ${sesionDe(rol).access_token}`. `if (!s.expires_at) s.expires_at = …` está en sesiones.mjs:52 y en codigo.mjs:73.",
+        "veredicto": {
+          "id": "P7",
+          "real": true,
+          "lineas_menos": 30,
+          "motivo": "Confirmado: la funcion de s59, s65 y s80 es textualmente igual a la de codigo.mjs. Esa versión decide entre rol y token con includes('.'), y como los roles no llevan punto, el resultado es el mismo. s59 y s80 ya importan codigo.mjs, y s65 sumaría una línea. puedeEntrar también se repite en los 3. Unir api y escribirBase sirve, pero sus métodos por defecto son distintos (GET y POST) y hay que mantenerlos. Un pedirLocal para leerBase (HEAD y count), refrescar (sin Authorization) y activarPorApi ahorra poco."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "F1",
+        "tipo": "test-repetido",
+        "archivos": [
+          "supabase/functions/captura/manejador.test.js",
+          "supabase/functions/captura/manejador-perfiles.test.js",
+          "supabase/functions/captura/historias-corrida.test.js"
+        ],
+        "que": "Los tres tests de `captura` traen su propio `apifyFalso` (de 20 a 25 líneas casi iguales: iniciarCorrida, leerCorrida, leerItems, probar), la misma parte de capturas del `repoFalso` (crearCaptura, actualizarCaptura, guardarReparto, repartoDe, capturaPorRun, reclamar, soltar, gastoMes y gastoCampana: unas 25 líneas) y las mismas constantes `fixture`, `CRON`, `WEBHOOK` y `URL_WEBHOOK`.",
+        "propuesta": "Un `captura/fixtures/falsos.js` con `apifyFalso({ datasetDe, items, limites })`, `capturasEnMemoria({ capturas, reparto })` (los métodos que se repiten, para mezclar con `...` en cada repoFalso) y las constantes. Cada test se queda solo con sus campañas, piezas y cuentas.",
+        "lineas_menos": 85,
+        "riesgo": "bajo",
+        "evidencia": "`grep -nE '^\\s+(crearCaptura|actualizarCaptura|reclamar|soltar|guardarReparto|repartoDe|capturaPorRun|gastoMes|gastoCampana|config):'` encuentra los 10 métodos en los 3 archivos. soltar, repartoDe y actualizarCaptura son textualmente idénticos (manejador.test.js:79-97, historias-corrida.test.js:82-97, manejador-perfiles.test.js:64-82). Los 3 `apifyFalso` (manejador.test.js:111-134, historias-corrida.test.js:103-123, manejador-perfiles.test.js:86-104) solo cambian en cómo eligen el dataset y en `falla`. Las líneas 7-12 de los 3 archivos repiten `fixture`, CRON, WEBHOOK y URL_WEBHOOK.",
+        "veredicto": {
+          "id": "F1",
+          "real": true,
+          "lineas_menos": 60,
+          "motivo": "Confirmado a medias. Entre los tres archivos son iguales actualizarCaptura, guardarReparto, repartoDe, reclamar y soltar. crearCaptura y capturaPorRun cambian en manejador-perfiles, que usa structuredClone en vez de spread, y el helper tendría que clonar siempre en profundidad. gastoMes y gastoCampana NO son iguales: manejador.test filtra el reparto por campana de la captura, historias no lo hace, y perfiles suma gastoExtra y devuelve 0. Los apifyFalso cambian en el dataset, en `falla` (con y sin leer) y en probar.limites. Las constantes CRON, WEBHOOK y URL_WEBHOOK sí se repiten. El ahorro real es menor que 85."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "F2",
+        "tipo": "duplicado",
+        "archivos": [
+          "supabase/functions/captura/repo.js",
+          "supabase/functions/captura/repo-historias.js"
+        ],
+        "que": "`PAGINA`, `leer`, `todas` y `trozos` están copiados igual en los dos repos de captura. Además, repo.js arma a mano, en 3 métodos, lo que repo-historias.js ya tiene como `porTrozos`: piezasPorIds, cuentasParaPerfiles y cuentasPerfilPorIds, de 4 a 5 líneas cada uno.",
+        "propuesta": "Un `captura/consultas.js` con `leer`, `todas`, `trozos` y `porTrozos`, importado por los dos repos. Los tres métodos quedan en una línea: `porTrozos(t => admin.from('piezas').select(COLUMNAS_PIEZA).in('id', t), ids, 'piezas')`. Para no chocar, hacerlo después de que S102 entre a v5 (puede tocar repo.js por el gasto).",
+        "lineas_menos": 25,
+        "riesgo": "bajo",
+        "evidencia": "repo.js:20-41 y repo-historias.js:4-24 tienen `const PAGINA = 1000`, `leer` (repo.js lo escribe con `fallo(que)`, que es el mismo `new Error(`lectura de ${que}`)`), `todas` y `trozos` con el mismo texto. La herramienta de líneas repetidas marca `const filas = (await leer(consulta(desde, desde + PAGINA - 1), que)) || [];` y `const trozos = l => Array.from(…)` en los dos. repo.js:80-84, 138-142 y 145-149 repiten `const out = []; for (const t of trozos(ids)) out.push(...((await leer(…)) || [])); return out;`.",
+        "veredicto": {
+          "id": "F2",
+          "real": true,
+          "lineas_menos": 22,
+          "motivo": "Confirmado: PAGINA, leer, todas y trozos son iguales en los dos repos, y fallo(que) arma el mismo Error y no se usa en ningún otro lugar. cuentasParaPerfiles, cuentasPerfilPorIds y piezasPorIds repiten porTrozos a mano. captura ya importa por ruta relativa (../admin-usuarios/reglas.js), así que un módulo nuevo se despliega sin problema. Hay que esperar a S102 y redesplegar captura."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "F3",
+        "tipo": "duplicado",
+        "archivos": [
+          "supabase/functions/captura/manejador.js",
+          "supabase/functions/captura/historias-corrida.js",
+          "supabase/functions/captura/historias.js",
+          "supabase/functions/captura/mapeo.js"
+        ],
+        "que": "Lanzar una corrida en Apify está copiado 3 veces, con el mismo cierre: `try { run = await apify.iniciarCorrida(…, { maxTotalChargeUsd, maxItems, timeout, webhook: { url: webhookUrl, secreto: secretos.webhook } }); actualizarCaptura(id, { run_id, estado: 'corriendo' }); ids.push(id) } catch { fallidas++; actualizarCaptura(id, { estado: 'fallida', error: 'Apify no aceptó la corrida.', terminada, costo_usd: 0, costo_final: true }) }`, seguido de los dos `if (!ids.length && fallidas|sinPresupuesto)`. Además, `esItem` está escrito igual en historias.js:72 y en mapeo.js:139.",
+        "propuesta": "Un `lanzar({ id, actor, input, maxItems })` compartido (por ejemplo en historias-corrida.js o en un módulo nuevo) que devuelva true o false y escriba la captura. Los tres lugares quedan en 2 o 3 líneas. Exportar `esItem` de mapeo.js e importarlo en historias.js. **Esperar a que S102 se mergee**: puede tocar manejador.js.",
+        "lineas_menos": 25,
+        "riesgo": "medio",
+        "evidencia": "Las líneas iguales salen en manejador.js:256-266, manejador.js:435-446 y historias-corrida.js:137-146: `await repo.actualizarCaptura(id, { run_id: run.id, estado: 'corriendo' });` y `await repo.actualizarCaptura(id, { estado: 'fallida', error: 'Apify no aceptó la corrida.', terminada: ahora().toISOString(),` aparecen 3 veces cada una, y `webhook: { url: webhookUrl, secreto: secretos.webhook } }` también 3. `const esItem = item => !!item && typeof item === 'object' && …` está en historias.js:72 y mapeo.js:139.",
+        "veredicto": {
+          "id": "F3",
+          "real": true,
+          "lineas_menos": 10,
+          "motivo": "Los tres bloques try/catch de iniciarCorrida son iguales, pero el ahorro neto es chico. El helper ocuparía unas 12 líneas y necesita repo, apify, ahora, secretos y webhookUrl, así que haría falta una fábrica en cada lugar. En perfiles el try además suma deBase o cuentas, así que la llamada no baja a 1 línea. Los dos `if (!ids.length…)` no se pueden juntar, porque uno devuelve ok(…, 502) y el otro un objeto plano. esItem es igual, pero historias.js no importa mapeo.js: la línea que se ahorra se va en el import nuevo. Es una función de producción que gasta en Apify, por poco más de 10 líneas."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "I1",
+        "tipo": "test-repetido",
+        "archivos": [
+          "importador/cargar.test.js"
+        ],
+        "que": "Hay 25 tests que empiezan con el mismo par de líneas: `const base = crearBaseMemoria();` y `await importar({ datos: crearFixture(), base });`.",
+        "propuesta": "Un helper `const baseCargada = async () => { const base = crearBaseMemoria(); await importar({ datos: crearFixture(), base }); return base; };` arriba del archivo, con `const base = await baseCargada();` en cada test.",
+        "lineas_menos": 24,
+        "riesgo": "nulo",
+        "evidencia": "Un awk sobre cargar.test.js que busca `const base = crearBaseMemoria();` seguida de `await importar({ datos: crearFixture(), base });` da 25 pares. `grep -c 'await importar({ datos: crearFixture(), base });'` da 48, y `const base = crearBaseMemoria();` aparece 41 veces.",
+        "veredicto": {
+          "id": "I1",
+          "real": true,
+          "lineas_menos": 19,
+          "motivo": "Confirmado, pero hay menos pares de lo que dice el auditor. Su awk también contaba `const r = await importar(...)`, que devuelve el resultado. Con la línea exacta sin asignar quedan 22 pares; restando el helper, se ahorran unas 19 líneas."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "I2",
+        "tipo": "duplicado",
+        "archivos": [
+          "importador/prueba-ci.mjs",
+          "importador/prueba-ci-fotos.mjs",
+          "scripts/supabase-acceso-api.mjs"
+        ],
+        "que": "La salida tipo TAP (`n`, `fallas`, `ok(cond, desc, detalle)` y el cierre `1..n` / 'Las n comprobaciones pasaron') está copiada en 3 scripts de la CI. Las dos pruebas del importador repiten también la barrera de entorno: SUPABASE_URL/SECRET_KEY, `esLocal`, `IMPORTAR` y `process.exit(2)`.",
+        "propuesta": "Un `importador/tap.mjs` (o `scripts/tap.mjs`) con `crearTap()` → `{ ok, terminar }`, y en las dos pruebas del importador un `entornoLocal()` que devuelva `{ url, clave }` o salga con 2. prueba-ci-fotos ya repite el `terminar` a mano en sus últimas 3 líneas.",
+        "lineas_menos": 20,
+        "riesgo": "bajo",
+        "evidencia": "`ok` está idéntico en prueba-ci.mjs:34-39, prueba-ci-fotos.mjs:26-31 y supabase-acceso-api.mjs:25-30. El cierre (prueba-ci.mjs:41-45 y prueba-ci-fotos.mjs:134-136) y las líneas `const IMPORTAR = fileURLToPath(new URL('./importar.js', import.meta.url));` y `const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: clave } = process.env;`, con sus dos `if … process.exit(2)`, son textualmente iguales en los dos .mjs del importador.",
+        "veredicto": {
+          "id": "I2",
+          "real": true,
+          "lineas_menos": 16,
+          "motivo": "Confirmado: ok() es igual en los 3 archivos, y el cierre es igual en los dos del importador. supabase-acceso-api.mjs usa otro texto ('pruebas de acceso'), así que terminar tendría que recibir una etiqueta. Fuera del TAP, n y fallas solo aparecen como variables locales con otro sentido (prueba-ci.mjs:89). Para no hacer que scripts/ importe desde importador/, conviene un scripts/tap.mjs. El módulo nuevo y sus imports se comen parte del ahorro."
+        }
+      }
+    ],
+    "total_lineas_menos": 1156,
+    "descartados": [
+      {
+        "zona": "calculo-datos",
+        "id": "D2",
+        "que": "Hay helpers chicos re-definidos y idénticos en calculo/: `arroba` (plan.js:173 y tablero.js:30; tablero ya importa plan.js), `miles` con regex (lote.js:150 y seleccion.js:65), `MESES` abreviados con 'sept' (cruce.js:237, historias-capturadas.js:11 y recordatorios.js:139), `plural` (historial.js:107, trabajo.js:189 y el interno de seguidores.js `lapso`) y `mismoDia` (historial.js:336 y usuarios.js:23). Además, `dias(a, b)` de seguidores.js:53 calcula lo mismo que `diasEntre` de alertas.js para AAAA-MM-DD.",
+        "motivo": "Las copias son reales, pero el ahorro casi desaparece. En cada archivo, sacar la definición se compensa con una línea de import nueva: lote solo importa engagement; historias-capturadas no importa nada; recordatorios, usuarios y trabajo importan de otros módulos. Además, CLAUDE.md pide que cada función pública de calculo/ lleve JSDoc y test al lado, así que exportar arroba, miles, plural o mismoDia suma tests. La idea de usar `diaCorto` en recordatorios choca con el `diaCorto` que recordatorios.js ya exporta (otro significado), y obligaría a un `as`. Tampoco vio el auditor `MESES_CAPTURA`, idéntico, en captura.js. Lo único que ahorra algo es seguidores→diasEntre y arroba en tablero, 1-2 líneas. Sirve por coherencia ('sept'), no para comprimir."
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "M5",
+        "que": "`cargarDatos` (filas → adaptar) no la llama nadie, ni las pruebas. arranque.js llama a `cargarFilas` y a `adaptar` por separado. El `import { adaptar }` de cargar.js existe solo para ella.",
+        "motivo": "sin verificar"
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "D3",
+        "que": "`mandar`/`vaciar` de `crearCola` (actividad.js) y de `crearRegistro` (errores.js) son el mismo envío en lote: sacar la cola, enviar, devolver el lote si falla salvo `descartar`, y encadenar los vaciados en `enCurso`.",
+        "motivo": "Solo `mandar` es igual. La `cola` la tocan cosas propias de cada fábrica: `meter` con su recorte a maxPendientes, `sacarTiempo` y `cuenta` en actividad, y `anotar` con crearTope en errores. Además difieren en lo que devuelven con la cola vacía (true o false) y en el gate `activo`. Un `crearEnvio` tendría que ser dueño de la cola y exponerla, con flags para esas diferencias, y eso se come el ahorro (unas 3-5 líneas). A cambio quedan acopladas una cola de la entrada (errores.js, que importa arranque.js) y otra de main, y vaciarErrores la usan Salir y los E2E. No vale el riesgo."
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H15",
+        "que": "El mapa de nombres de red `{INSTA:'Instagram', TIK_TOK:'TikTok', YOUTUBE:'YouTube', TWEET:'X'}` está escrito 5 veces: `RED` en ui/redes.js, `RED_LBL` exportado en calculo/reporte-final.js, `RED_LBL` en calculo/historial.js, y `RED` en publico/lista.js y publico/formulario.js.",
+        "motivo": "La duplicación existe, pero no ahorra líneas. Cada copia es un `const` de una línea que pasa a ser un import de una línea. En ui/redes.js pasa de 1 línea a 2 (import + `export const RED = RED_LBL`). El neto es 0 o -1. Además, ui/redes.js, que carga con el Home, y publico/lista.js, la página pública, quedarían importando calculo/reporte-final.js, que arrastra seguimiento.js, piezas.js y personas.js. Depende del tree-shaking, justo lo que s46 cuida. Y RED pasaría a estar congelado con Object.freeze. No sirve para el objetivo de comprimir."
+      },
+      {
+        "zona": "ui-estilos",
+        "id": "H17",
+        "que": "Los dos `<dialog>` de B repiten el mismo cableado: guardan `volver = document.activeElement` al abrir, devuelven el foco al cerrar, cierran con un clic en el fondo (`if (e.target === dlg) cerrar()`) y cierran con `radar:diseno` al pasar a A. bandeja.js:408 y recordatorios.js:388 repiten parte de lo mismo.",
+        "motivo": "Lo único que se repite de verdad son 2 líneas por archivo: el clic en el fondo y radar:diseno. Lo demás es distinto. Paleta devuelve el foco en cerrar(devolver) y, si no puede, hace blur del campo, y su abrir arma el índice y enfoca el input. Ayuda devuelve el foco en el evento 'close'. Un helper `dialogoB` con abrir y cerrar más el foco cuesta entre 6 y 8 líneas más 2 imports, para quitar unas 4. El neto es cero o negativo, con riesgo medio en el foco."
+      },
+      {
+        "zona": "herramientas",
+        "id": "I3",
+        "que": "El importador repite helpers de una línea: `llave(red, norm)` (alias.js y seguidores.js, con el mismo `porClave = new Map(existentes.map(…llave…))`), `esObjeto` (plan.js y seguidores.js), la extracción del código de error `/código ([A-Za-z0-9]+)/` (bitacora.js y cargar.js), `dormir` (base.js y fotos-lefty.js) y `esLoopback` en fuentes/lefty.js, que es `esLocal` de entorno.js con otro nombre.",
+        "motivo": "Son 6 o 7 líneas de una sola línea repetidas. Un util.js nuevo, con su encabezado, más una línea de import nueva en cada archivo (seguidores, plan, bitacora, base y fotos-lefty no importan nada en común), suma tantas líneas como las que quita. Lo único que de verdad ahorra es que fuentes/lefty.js use esLocal de entorno.js: borra 2 líneas y suma 1 import, y el resultado es el mismo, porque new URL devuelve '[::1]'. El ahorro neto es de 1 a 2 líneas."
+      },
+      {
+        "zona": "herramientas",
+        "id": "F4",
+        "que": "`exigirCodigo` (lee config_equipo.exigir_codigo_admins y, si falla, exige el código) y `usuarioDeToken` (`auth.getUser` + `aalDelToken`) están escritos dos veces, uno en cada Edge Function. Los dos index.ts repiten también la lectura de la clave secreta (`secretaNueva` / `deJson`) y las opciones `{ persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }`.",
+        "motivo": "La duplicación existe, pero el ahorro neto es casi cero. usuarioDeToken devuelve cosas distintas: {...user, aal} en admin-usuarios y {id, aal} en captura, así que cada repo necesita su envoltorio. Mover deJson y sinSesion a un _compartido/*.ts suma un archivo y dos imports. Cuesta redesplegar dos Edge Functions en producción por 3 o 4 líneas, y el mismo auditor propone dejarlo para después."
+      },
+      {
+        "zona": "herramientas",
+        "id": "S1",
+        "que": "`PG_BIN` + `pg()`, la revisión de `RESPALDO_CLAVE` (4 líneas) y `descifrar()` con gpg (4 líneas) están copiados en los dos scripts del respaldo.",
+        "motivo": "Quita unas 22 líneas, pero suma respaldo-comun.sh (unas 14, con encabezado), dos líneas de source y `aqui` en respaldo.sh. descifrar tampoco es igual: una versión usa \"$1\" y la otra la global $archivo. El auditor además no vio que supabase.yml filtra por paths (líneas 31 y 32, respaldo.sh y restaurar-respaldo.sh): si no se agrega respaldo-comun.sh a esa lista, un cambio en él no dispara la prueba de respaldo y restauración. workflows.test.js solo busca los --schema, así que esa parte no cambia. Ahorra unas 3 líneas y toca el respaldo, que el usuario todavía tiene pendiente."
+      }
+    ],
+    "resumenes": [
+      {
+        "zona": "calculo-datos",
+        "resumen": "Revisé src/calculo/ y src/datos/ en el worktree de origin/v5, solo lectura. El código de producción ya está bastante compacto: el detector de bloques de 4 líneas repetidas casi no encuentra copias entre archivos. Lo que más se puede ahorrar está en tres lugares, unas 265 líneas en total:\n\n- **Pruebas con el arranque copiado (unas 100 líneas):** el supabase-js de mentira se repite en 7 tests de datos/, y el almacenamiento y el entorno del cliente en otros 7.\n- **Código muerto que solo usan sus pruebas (unas 120 líneas):** `textoResultado` y `claveFiltros` de lote.js, que son restos de S43; `frescuraDatos`; `cargarDatos` con su import; y cuatro constantes o getters que solo existen para un `toEqual`.\n- **Duplicados reales (unas 35 líneas):**\n  - `paginar` está reescrito a mano en actividad, errores y trabajo.\n  - Hay helpers chicos re-definidos en calculo/: arroba, miles, MESES, plural, mismoDia y el `dias` de seguidores, que es `diasEntre`.\n  - `solo` y la detección de permiso se repiten en datos/.\n  - `anotarFilas` no devuelve sus filas, y eso obliga a escribir 3 líneas en cada guardado.\n\nPara confirmar cada caso de código muerto busqué el nombre en src, importador, scripts, pruebas, supabase, index.html y vite.config (lo que incluye el puente y los usos por string). Ninguno aparece fuera de su definición y sus tests.\n\nLo único que el usuario tiene que decidir es `ordenarFavoritos` (riesgo medio): S91 lo dejó a propósito para reordenar favoritos más adelante. Hay un cuidado para el helper de pruebas: src/almacenamiento.test.js falla si un .js de src que no sea test nombra localStorage, así que ese helper va en .mjs o fuera de src/.\n\nDejé fuera lo que la v5 está cambiando ahora: calculo/formulario.js y comunas-cl.js (S95), aprobacion.js (S96), lo de publico/ (S97) y calculo/captura.js con datos/captura.js (S102, por ejemplo `olvidarEstadoCaptura`). También `TIPOS_ENLACE`, porque S97 puede sumar un tipo. Descarté unificar cosas que parecen iguales y no lo son: el MESES de historial con 'sep', el `miles` con toLocaleString, el `arroba` de seguimiento, `conTope` y el `masNueva` de vistas/cruce, que usan otro día para los instantes.\n\nNo pude correr vitest en el worktree porque no tiene node_modules. El patrón de mock compartido lo probé con el vitest 5.0.5 de /Users/balu/von-radar en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/exp y pasa."
+      },
+      {
+        "zona": "vistas",
+        "resumen": "Revisé solo lectura src/vistas/ y los .js sueltos de src/ en el worktree de origin/v5 (7250be3), con clean-code y refactoring-patterns. Las herramientas, en el scratchpad: un script de exports que cruza cada nombre exportado con grep en src, pruebas, importador, scripts, supabase/functions, *.html y vite.config; un parser de cada acciones({...}) contra los data-accion, las strings y el puente; un detector de ventanas de 3 a 5 líneas repetidas; y otro de funciones flecha idénticas.\n\nConclusión: casi no hay código muerto. ESLint ya está en 0 sin-usar dentro de cada archivo, todos los nombres registrados en acciones() aparecen en algún data-accion, y de los exports sin uso externo el único que nadie usa es `equipoLeido` (responsables.js:26, 2 líneas). Los demás exports sin uso externo se usan dentro de su archivo; quitarles `export` no ahorra líneas.\n\nLo que sí se puede comprimir son duplicados medianos:\n- el cargador del CAPTCHA, copiado en arranque.js y mi-clave.js (~15 líneas);\n- 'abrir propuesta por id', escrito 5 veces (~12);\n- los tres guardados de seguridad.js (~11);\n- completar/prepararPersona y el bloque fundirPorId repetidos en estado.js (~10);\n- el setter de mensaje copiado en 4 vistas (~9);\n- en los tests, el setup copiado de mas-auditoria y mas-despacho (~24, uniéndolos) y helpers en plan, kalai-preguntas y los tests de estado (~12).\n\nEl resto son ahorros de 2 a 6 líneas: descargar en mas.js, totales de scouting, verClave, opciones con conteo, cmpX en abrirModal, el helper kpi, detalleInvitado, elegidasDe, eficiencia ordenada, barra de género, HISTORIAL y diseno/tema.\n\nTotal estimado honesto: ~150 líneas sobre ~19 mil. El código ya está bastante factorizado y el grueso de su largo son comentarios de porqué, que no conviene tocar.\n\nNo toqué: A (las ramas !esB(): statsA/cifrasA, TUT, la validación A de alta-editor), las zonas de S95, S96, S97 y S102, ni el CSS de src/estilos, que está fuera de esta zona. Ojo con los conflictos: D2 y V3 tocan main.js (S97) y D6 toca mas.js (S102 puede montar ahí Ajustes de captura), así que conviene aplicarlos después de esa tanda. Para cada cambio: vitest, lint y un build sin VITE_TURNSTILE_SITE_KEY en el de captcha, para confirmar que captcha.js sigue fuera."
+      },
+      {
+        "zona": "ui-estilos",
+        "resumen": "Auditoría de solo lectura de src/ui/, src/estilos/ e index.html en /Users/balu/von-radar-auditoria-codigo (origin/v5, 7250be3), hecha con las skills clean-code y refactoring-patterns. Para encontrar lo muerto y lo repetido usé scripts de node que cruzan cada export, clase e id contra src, pruebas, scripts e importador, sin contar los comentarios. Los scripts quedaron en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/.\n\nConclusión general: el código ya está bastante limpio.\n- No hay ids muertos en el CSS.\n- Clases CSS muertas encontré una sola: `.leyenda` de radar.css.\n- `esMac` ya está definido en un solo lugar.\n- Casi todos los exports de ui/ se usan; los que no salen solo en su test existen para probarlos.\n\nLo que más se puede comprimir:\n- Setup copiado en tests: unas 25 líneas en guardado.test.js y unas 12 en los dos tests de contraste.\n- Bloques de CSS de B duplicados o pisados más abajo: la casilla de la tabla repite la de `input.selcas`; la grilla de la barra lateral se redefine 3 veces; hay 8 copias del \"solo para lector de pantalla\"; reglas de foco y de `[hidden]` repiten una regla global.\n- Algunos helpers de JS repetidos: `RED` copiado 5 veces y `descargar` reescrito en mas.js.\n\nTotal estimado, si se aplica todo: unas 150 líneas menos (solo los hallazgos 1 a 3 suman unas 47). Ninguno cambia comportamiento.\n\nQuedó fuera a propósito, por la regla de no tocar A ni lo que la v5 está cambiando:\n- Las redundancias de radar.css (A), salvo `.leyenda`, que nadie usa.\n- enlace-publico.js y b/enlaces.css (enlace del cliente, S97).\n- b/formulario.css y publico/formulario.js (S95).\n- Lo de Ajustes de captura (S102).\n\nNo corrí vitest. Para cada propuesta, los números de línea son los de hoy y el riesgo indicado supone correr las pruebas de su archivo después del cambio."
+      },
+      {
+        "zona": "herramientas",
+        "resumen": "Revisé importador/, scripts/, supabase/functions/ y los helpers de pruebas/ en el worktree de origin/v5, solo leyendo y sin editar, con las skills clean-code y refactoring-patterns.\n\n**Código muerto: prácticamente nada.** Revisé con grep cada export de la zona contra todo el repo (src, pruebas, importador, scripts, supabase/functions, index.html, .github y package.json). Los únicos que no usa ningún otro archivo se usan dentro del suyo o en su test (resumenDeCruce, CONTEOS_CRUCE, igualSeguro, DIAS_PIEZA, NOMBRE_MAXIMO, PUERTOS, etc.), así que borrarlos no saca líneas. `nombresDelVoid` (puente-libres.mjs) lo usa un test que revisa la línea `void [...]` de main.js. La fuente `lefty` del importador, que lanza \"todavía no implementada\", es a propósito: es el lugar donde está documentado el contrato de las fuentes.\n\n**Lo que más rinde está en los E2E: pruebas/ suma unas 610 de las cerca de 820 líneas.** Todos los specs copian el mismo arranque:\n- **P1, unas 260 líneas:** 51 `enB` locales, 16 `abrirEnB` y 173 pares \"poner B + abrirRadar\". Se van con una opción `diseno: 'b'` en `abrirRadar` que haga lo mismo que hoy `enB`. Antes de mover cada uno, hay que mirar los 12 specs que pasan a A y recargan.\n- **P2, unas 80 líneas:** 13 copias de crear una campaña por la pantalla de B.\n- **P3, P5 y P7, unas 130 líneas:** helpers de la base copiados (rpc, crear enlace público, crear y borrar propuesta o campaña, `funcion` de admin-usuarios), que pueden salir de sesiones.mjs y codigo.mjs.\n- **P4, unas 60 líneas:** juntar los errores de la página.\n- **P6, unas 80 líneas:** alias como `q` y `aviso`, sin agregar líneas.\n\n**En Supabase Functions:**\n- **F1, unas 85 líneas:** los tres tests de `captura` repiten el Apify falso y la mitad del repo falso.\n- **F2 y F3, unas 50 líneas:** los dos repos de captura repiten leer, todas y trozos, y lanzar una corrida en Apify está copiado 3 veces.\n- **F4, unas 10 líneas:** `exigirCodigo` y `usuarioDeToken` están en las dos funciones. Rinde poco para lo que cuesta redesplegarlas.\n\n**Importador y scripts:**\n- **I1, unas 24 líneas:** el arranque repetido de cargar.test.js.\n- **I2, unas 20 líneas:** la salida tipo TAP, copiada en 3 scripts de la CI.\n- **I3, unas 9 líneas:** helpers de una línea repetidos.\n- **S1, unas 10 líneas:** respaldo.sh y restaurar-respaldo.sh comparten pg, la revisión de la clave y descifrar.\n\n**Qué hacer y en qué orden.** En total se pueden sacar unas 870 líneas, la gran mayoría de tests y con riesgo nulo o bajo. Conviene empezar por P1, P6, F1, P3 y P4. Dejar para después:\n- F2, F3 y F4, hasta que S102 entre a v5, porque puede tocar captura/manejador.js, repo.js y topes.js.\n- S1, hasta que el usuario corra el comando del respaldo que tiene pendiente.\n\nNo propuse nada en las migraciones, ni en las zonas de S95, S96 y S97, ni en A."
+      }
+    ]
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Buscar"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Verificar"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "buscar:calculo-datos",
+      "phaseIndex": 1,
+      "phaseTitle": "Buscar",
+      "agentId": "a4e09a560ca630c42",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795096499585,
+      "queuedAt": 1795096499560,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Revisé src/calculo/ y src/datos/ en el worktree de origin/v…",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-codigo (worktree de origin/v5). No edites, no hagas commits, no instales nada, no corras servidores. Puedes correr grep, git, node para análisis y npx vitest de un archivo si te ayuda a confirmar algo.\nCLAUDE.md es el m…",
+      "promptFramed": true,
+      "lastProgressAt": 1795096966736,
+      "tokens": 227260,
+      "toolCalls": 77,
+      "durationMs": 467150,
+      "resultPreview": "{\"hallazgos\":[{\"id\":\"T1\",\"tipo\":\"test-repetido\",\"archivos\":[\"src/datos/avisos.test.js\",\"src/datos/favoritos.test.js\",\"src/datos/plan.test.js\",\"src/datos/recordatorios.test.js\",\"src/datos/responsables.test.js\",\"src/datos/trabajo.test.js\",\"src/datos/historial.test.js\",\"src/datos/seguidores.test.js\",\"src/datos/historias-capturadas.test.js\"],\"que\":\"El supabase-js de mentira (la cola `red` con `respues…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "buscar:vistas",
+      "phaseIndex": 1,
+      "phaseTitle": "Buscar",
+      "agentId": "a907837b3f2bd866a",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795096499585,
+      "queuedAt": 1795096499560,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Revisé solo lectura src/vistas/ y los .js sueltos de src/ e…",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-codigo (worktree de origin/v5). No edites, no hagas commits, no instales nada, no corras servidores. Puedes correr grep, git, node para análisis y npx vitest de un archivo si te ayuda a confirmar algo.\nCLAUDE.md es el m…",
+      "promptFramed": true,
+      "lastProgressAt": 1795097020980,
+      "tokens": 247450,
+      "toolCalls": 80,
+      "durationMs": 520659,
+      "resultPreview": "{\"hallazgos\":[{\"id\":\"T1\",\"tipo\":\"test-repetido\",\"archivos\":[\"src/vistas/mas-auditoria.test.js\",\"src/vistas/mas-despacho.test.js\"],\"que\":\"Los dos archivos prueban src/vistas/mas.js y copian el mismo setup: el DOM falso `el(id)` y unos 18 vi.mock idénticos (store, sonido, guardado, acciones, estado.js con la misma lista de funciones, formulas, trabajo, actividad, audiencia, creadores, duelo, home, a…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "buscar:ui-estilos",
+      "phaseIndex": 1,
+      "phaseTitle": "Buscar",
+      "agentId": "a055fdc50eab06c46",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795096499586,
+      "queuedAt": 1795096499560,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Auditoría de solo lectura de src/ui/, src/estilos/ e index.…",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-codigo (worktree de origin/v5). No edites, no hagas commits, no instales nada, no corras servidores. Puedes correr grep, git, node para análisis y npx vitest de un archivo si te ayuda a confirmar algo.\nCLAUDE.md es el m…",
+      "promptFramed": true,
+      "lastProgressAt": 1795097146421,
+      "tokens": 306422,
+      "toolCalls": 85,
+      "durationMs": 646096,
+      "resultPreview": "{\"resumen\":\"Auditoría de solo lectura de src/ui/, src/estilos/ e index.html en /Users/balu/von-radar-auditoria-codigo (origin/v5, 7250be3), hecha con las skills clean-code y refactoring-patterns. Para encontrar lo muerto y lo repetido usé scripts de node que cruzan cada export, clase e id contra src, pruebas, scripts e importador, sin contar los comentarios. Los scripts quedaron en /private/tmp/cl…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "buscar:herramientas",
+      "phaseIndex": 1,
+      "phaseTitle": "Buscar",
+      "agentId": "a8ffb507acd120598",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795096499586,
+      "queuedAt": 1795096499560,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Revisé importador/, scripts/, supabase/functions/ y los hel…",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-codigo (worktree de origin/v5). No edites, no hagas commits, no instales nada, no corras servidores. Puedes correr grep, git, node para análisis y npx vitest de un archivo si te ayuda a confirmar algo.\nCLAUDE.md es el m…",
+      "promptFramed": true,
+      "lastProgressAt": 1795096868594,
+      "tokens": 251265,
+      "toolCalls": 61,
+      "durationMs": 368267,
+      "resultPreview": "{\"hallazgos\":[{\"id\":\"P1\",\"tipo\":\"test-repetido\",\"archivos\":[\"pruebas/radar.mjs\",\"pruebas/*.spec.mjs (51 specs con enB, 16 con abrirEnB, 28 con addInitScript en línea)\"],\"que\":\"El paso a B antes de abrir el Radar está copiado en casi todos los specs: 51 definiciones locales de `enB` (42 de una línea, 7 de tres líneas y 2 de una línea, todas condicionales), 16 de `abrirEnB` (de 4 a 5 líneas cada una…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "verificar:herramientas",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "a7d23d3187ee6a8b0",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795096868615,
+      "queuedAt": 1795096868603,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-codigo (worktree de origin/v5). No edites, no hagas commits, no instales nada, no corras servidores. Puedes correr grep, git, node para análisis y npx vitest de un archivo si te ayuda a confirmar algo.\nCLAUDE.md es el m…",
+      "promptFramed": true,
+      "lastProgressAt": 1795097094466,
+      "tokens": 157465,
+      "toolCalls": 36,
+      "durationMs": 225851,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"P1\",\"real\":true,\"lineas_menos\":245,\"motivo\":\"Confirmado: hay 51 enB (42 de una línea, 7 de tres y 2 de una, condicionales), 16 abrirEnB de 4 líneas (s79 es condicional) y 145 pares enB+abrirRadar. El conteo de 28 addInitScript en línea cuenta dos veces los 15 que están dentro de las abrirEnB: sueltos y seguidos de abrirRadar solo hay 13. Algunos specs llaman a enB antes de un…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "verificar:calculo-datos",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "a3e55a1911b5b65b9",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795096966749,
+      "queuedAt": 1795096966745,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-codigo (worktree de origin/v5). No edites, no hagas commits, no instales nada, no corras servidores. Puedes correr grep, git, node para análisis y npx vitest de un archivo si te ayuda a confirmar algo.\nCLAUDE.md es el m…",
+      "promptFramed": true,
+      "lastProgressAt": 1795097242078,
+      "tokens": 161743,
+      "toolCalls": 44,
+      "durationMs": 275328,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"T1\",\"real\":true,\"lineas_menos\":70,\"motivo\":\"Lo confirmé: el bloque `red` tiene el mismo md5 (1d58f0b1…) en avisos, favoritos, plan, recordatorios y responsables. trabajo.test.js trae el mismo núcleo más 2 comentarios y la rpc con `args`. Ninguno de los 9 tests usa vi.resetModules, así que el test y el mock comparten la misma `red`. Un `consulta-falsa.js` en src/datos/ no romp…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "verificar:vistas",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "a0a07ab185e66a91c",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795097020991,
+      "queuedAt": 1795097020985,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-codigo (worktree de origin/v5). No edites, no hagas commits, no instales nada, no corras servidores. Puedes correr grep, git, node para análisis y npx vitest de un archivo si te ayuda a confirmar algo.\nCLAUDE.md es el m…",
+      "promptFramed": true,
+      "lastProgressAt": 1795097288604,
+      "tokens": 155194,
+      "toolCalls": 47,
+      "durationMs": 267613,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"T1\",\"real\":true,\"lineas_menos\":24,\"motivo\":\"Confirmado: el DOM falso `el` y unos 17 vi.mock son iguales en los dos archivos. Solo cambian el mock de estado.js (despacho usa `M: h.M` sin getter, `P: []` y `YO: {}`) y que despacho no mockea version.js ni contactos.js, y todo eso se resuelve con la unión. El cuidado con h.b no hace falta: el entorno de Vitest es node, pintarDesp…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 8,
+      "label": "verificar:ui-estilos",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "a891bae2be642fc7c",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795097146432,
+      "queuedAt": 1795097146429,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-codigo (worktree de origin/v5). No edites, no hagas commits, no instales nada, no corras servidores. Puedes correr grep, git, node para análisis y npx vitest de un archivo si te ayuda a confirmar algo.\nCLAUDE.md es el m…",
+      "promptFramed": true,
+      "lastProgressAt": 1795098149146,
+      "tokens": 161528,
+      "toolCalls": 44,
+      "durationMs": 1002713,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"H01\",\"real\":true,\"lineas_menos\":25,\"motivo\":\"Confirmado. En guardado.test.js hay 28 pares `const p = pantalla();` + `const ind = crearIndicador(p…)` (líneas 13/14 … 460/461). crearIndicador solo desestructura `pintar` y `ofrecerReintento` (guardado.js:51), así que `{...p, ...o}` no cambia nada. Cada par pasa a una línea y el helper suma una, así que se ahorran unas 25-27.\"},{…"
+    }
+  ],
+  "totalTokens": 1668327,
+  "totalToolCalls": 474
+}

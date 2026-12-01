@@ -23,6 +23,8 @@ const leer = (r) => readFileSync(r, 'utf8');
 
 // La historia puede contar que el archivo existió; este test lo nombra para buscarlo.
 const PUEDEN_NOMBRARLO = new Set(['docs/historia/historia-por-slice.md', 'scripts/docs-enlaces.test.js']);
+// Los resultados en bruto de auditorías y revisiones son registro: citan las rutas que había ese día.
+const EN_BRUTO = (r) => rel(r).startsWith('docs/historia/revisiones/');
 const VIEJO = /(?<![\w/.-])(?:docs\/)?arquitectura\.md\b/;
 
 describe('docs/arquitectura/', () => {
@@ -32,7 +34,7 @@ describe('docs/arquitectura/', () => {
   });
 
   test('nadie apunta a docs/arquitectura.md', () => {
-    const malos = TODOS.filter((r) => !PUEDEN_NOMBRARLO.has(rel(r)) && VIEJO.test(leer(r))).map(rel);
+    const malos = TODOS.filter((r) => !PUEDEN_NOMBRARLO.has(rel(r)) && !EN_BRUTO(r) && VIEJO.test(leer(r))).map(rel);
     expect(malos).toEqual([]);
   });
 
@@ -82,7 +84,7 @@ describe('docs/historia/', () => {
   test('nadie apunta a la carpeta vieja de slices ni a historia-por-slice fuera de docs/historia/', () => {
     const viejo = /docs\/(slices\/|historia-por-slice\.md)/;
     // Las migraciones ya aplicadas en producción no se tocan: no nombran ninguna de las dos.
-    const malos = TODOS.filter((r) => viejo.test(leer(r))).map(rel);
+    const malos = TODOS.filter((r) => !EN_BRUTO(r) && viejo.test(leer(r))).map(rel);
     expect(malos).toEqual([]);
   });
 

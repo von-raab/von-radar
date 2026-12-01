@@ -1,7 +1,7 @@
 # Estado del Radar
 
 Una página: qué está en producción, qué falta subir y en qué orden, qué no se ha probado, qué está apagado y qué
-espera una decisión del dueño. **Al 2026-11-30.** Quien cambie algo de esto, actualiza esta página.
+espera una decisión del dueño. **Al 2026-12-01.** Quien cambie algo de esto, actualiza esta página.
 
 ## En producción hoy
 
@@ -84,6 +84,6 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
 
 - **Uso:** [manual-del-radar.md](manual-del-radar.md) (`/manual.html`). **Si algo falla, usuarios, respaldos, costos:**
   [runbook.md](runbook.md); workflows y Auth: [operacion.md](operacion.md). **Vercel:** [despliegue.md](despliegue.md).
-- **La base y el importador:** [supabase.md](supabase.md). **El código:** [CLAUDE.md](../CLAUDE.md) y
-  [arquitectura/](arquitectura/README.md). **Planes:** [v4](PRD-v4-entrega.md), [v5](PRD-v5-trabajo-diario.md) y
-  [v5.1](PRD-v5-1-arreglos.md). **Cómo se llegó aquí:** [historia/](historia/README.md) (no hace falta para trabajar).
+- **Base e importador:** [supabase.md](supabase.md). **Código:** [CLAUDE.md](../CLAUDE.md), [arquitectura/](arquitectura/README.md)
+  y lo pendiente, [auditoría del 2026-12-01](auditoria-2026-12-01.md). **Planes:** [v4](PRD-v4-entrega.md),
+  [v5](PRD-v5-trabajo-diario.md), [v5.1](PRD-v5-1-arreglos.md). **Historia:** [historia/](historia/README.md) (no hace falta).
