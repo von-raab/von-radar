@@ -85,9 +85,75 @@ nueva) y `src/datos/tipos-de-la-base.js` en el commit. Anota aquí las funciones
 (`borrador_cambio`); el manual, capítulo de piezas, si cambia lo que dice el aviso.
 
 ## Criterios de aceptación
-- [ ] Deshacer "Armar" o "Agregar pieza" no quita piezas aprobadas, en revisión, comentadas ni publicadas, y lo dice.
-- [ ] Aprobar o pedir cambios sobre un borrador que cambió no hace nada y pone la página al día.
-- [ ] Restaurar una pieza de un creador que salió de la campaña responde VR015 y no la devuelve.
-- [ ] La evidencia de HECHO es `supabase/tests/database/*borrador_visto*.test.sql` en `origin/v5`.
+- [x] Deshacer "Armar" o "Agregar pieza" no quita piezas aprobadas, en revisión, comentadas ni publicadas, y lo dice.
+- [x] Aprobar o pedir cambios sobre un borrador que cambió no hace nada y pone la página al día.
+- [x] Restaurar una pieza de un creador que salió de la campaña responde VR015 y no la devuelve.
+- [x] La evidencia de HECHO es `supabase/tests/database/*borrador_visto*.test.sql` en `origin/v5`.
 
 ## Notas de ejecución
+
+2026-12-01, agente `s111` (worktree desde `origin/v5`, empujado directo a `v5` sin PR: la CI sigue en pausa). Un
+commit por bug (BUG-1, BUG-2, BUG-4), cada uno con su test primero en rojo.
+
+- **Base, migración `20261201144331_piezas_deshacer_y_revision.sql`** (pgTAP `43_borrador_visto`, 33 aserciones,
+  primero en rojo: la firma nueva no existía). `36_revision_publica` y `19_privilegios_por_defecto` cambian solo la
+  firma de `revisar_pieza` (el 36 suma `pruebas.link`, el link que ve el cliente). Decisiones:
+  - **BUG-1:** `quitar_piezas_creadas(ids)` (public definer → private definer, `search_path` vacío, EXECUTE solo
+    `authenticated`, VR010 sobre 2000). Definer para revisar todos los comentarios con candado (`for update` de las
+    piezas: `revisar_pieza` toma la misma fila y un comentario nuevo espera por la llave foránea); el permiso es el de
+    la RLS de borrar de `piezas_plan` (miembro, y admin o que vea la campaña), revisado adentro; sin sesión o sin ser
+    miembro, 42501. Motivos en este orden: `publicada`, `revision` (por revisar, cambios pedidos o aprobada),
+    `comentarios` (internos también), `borrador` (pendiente con link) y `no_esta` (ya no está **o quien llama no ve la
+    campaña**: así no se filtra qué ids existen; la prueba "otro usuario no quita nada" lo cubre). Lo quitado pasa
+    igual por la papelera de S103 (el trigger), aunque no se ofrece Deshacer del Deshacer.
+  - **Una pieza que nace vinculada** (al armar en una campaña con la publicación ya registrada) cuenta como
+    `publicada` y se queda: el slice pide "sin publicación vinculada" al pie de la letra. El Deshacer lo dice ("Queda
+    1 pieza publicada.") y se puede quitar a mano.
+  - **BUG-2:** `revisar_pieza(p_token, p_pieza, p_decision, p_borrador, p_comentario default null)`; `p_borrador` es
+    obligatorio (sin default: un cliente con el JS de antes recibe un error en vez de aprobar a ciegas). Se compara
+    con `is distinct from` después de `pieza_no_por_revisar`; el error deshace también el +1 del tope por minuto. La de
+    cuatro argumentos se borra (`drop function`), con grants solo a la nueva (`anon`, `authenticated`).
+  - **BUG-4:** `private.restaurar_piezas_plan` exige una fila de `campana_creadores` con cualquiera de los ids de
+    `private.familia` del creador; si no, VR015 `sin_creador` (sin código nuevo). Va después de `no_es_tuya`, antes
+    de tocar nada: todo o nada como antes.
+  - Prevuelo de solo lectura en producción (2026-12-01): 27 migraciones, la última `20261110140035`; ni la migración
+    ni ninguna de las cuatro funciones existe (llegan con la v5).
+- **App.** `datos/plan.js` `quitarCreadas` (la RPC nueva; saca de memoria las quitadas y las `no_esta`);
+  `calculo/plan.js` `deshacerCreadas` (puro, con su test) arma el aviso con el conteo por motivo, como
+  `textoQuedanEnCampana` de "Agregar a campaña…": "Deshecho: armar 5 piezas comprometidas. Se quitaron 2. Quedan 3
+  piezas: 1 publicada, 1 aprobada o en revisión y 1 con comentarios." Si no salió ninguna, `{ok: false, motivo}`:
+  "No se pudo deshacer: agregar un Reel a @…. Queda la pieza aprobada o en revisión." (el texto del slice, "M se
+  quedan porque ya tienen aprobación, comentarios o publicación", quedó más preciso con `design:ux-copy`: dice cuál
+  motivo tiene cada una). `borrarPlan` sigue para "Quitar". `publico/revision.js` `decidir` manda
+  `p_borrador: p.borrador_link` (el que pintó; el reintento manda el de ese momento) y `borrador_cambio` va por
+  `ponerAlDia` con "El borrador cambió mientras lo mirabas. Revisa el nuevo antes de decidir." (`ERRORES` de
+  `calculo/revision.js`). `datos/trabajo.js` `NO_SE_DEVUELVE.sin_creador`: "Esa pieza no volvió: el creador ya no
+  está en la campaña." `scripts/revision-visual/base-falsa.mjs` suma `quitar_piezas_creadas` (lo pide su test).
+- **Tests.** Vitest: `calculo/plan.test.js` (`deshacerCreadas`), `datos/plan.test.js`, `vistas/plan.test.js` (el
+  aviso con quitadas y quedan, y sin ninguna), `calculo/revision.test.js`, `publico/revision.test.js`
+  (`borrador_cambio`: trae el link nuevo y el segundo Aprobar lo manda), `datos/trabajo.test.js` (`sin_creador`).
+  E2E nuevo `pruebas/s111-piezas-deshacer-y-revision.spec.mjs` (111.1 en la página del cliente, 111.2 por la Data
+  API) y `s97-revision-cliente.spec.mjs` 97.3 manda `p_borrador`. `s87` (Deshacer "armar" con piezas sin trabajo)
+  sigue igual. **Sin E2E corrido**: no hay Docker ni CI; `npx playwright test --list` sin errores.
+- **Revisión visual:** `npm run revision-visual -- origin/v5 --detalle` y, con los tres commits, `origin/v5 HEAD
+  --detalle` (20 vistas × 1280 y 390 px × claro y oscuro, más el ancho a 320 y 768): **80 pares, 80 iguales** las
+  dos veces, sin desbordes; la consola, 6 avisos antes y 6 después (los mismos). Nada visible cambia fuera de los textos de los avisos. Sin `npx playwright install` (no se instala
+  nada): el Chromium que pide esta versión no está en la caché, así que se corrió con `PLAYWRIGHT_BROWSERS_PATH` a una
+  carpeta temporal con enlaces al headless shell 1254 que ya estaba.
+- **Docs:** `salida-v5.md` (25 migraciones, 66 en producción; sección "Piezas: Deshacer sin borrar trabajo y aprobar
+  lo que se vio (S111)", punto 28 de la prueba de humo, la vuelta atrás en orden), `ESTADO.md`,
+  `arquitectura/campanas.md`, `paginas-publicas-y-formulario.md`, `permisos-y-roles.md` (VR015), el manual (Armar,
+  Agregar pieza, Quitar y la revisión del cliente) y `auditoria-2026-12-01.md` (BUG-1, BUG-2 y BUG-4 resueltos).
+
+### Para orden-archivos
+
+- **Base:** migración nueva `20261201144331_piezas_deshacer_y_revision.sql`. Al juntar, `node
+  scripts/tipos-de-la-base.mjs` y `src/datos/tipos-de-la-base.js` en el commit: `revisar_pieza` cambia de firma (suma
+  `p_borrador`, sin la de cuatro), `quitar_piezas_creadas` es nueva y `private.restaurar_piezas_plan` cambia el cuerpo.
+- `src/vistas/plan.js`: `quitarVarias` (usa `quitarCreadas` y `deshacerCreadas`) y su import de `calculo/plan.js`.
+- `src/datos/plan.js`: `quitarCreadas` nueva (allá el typecheck la revisa: `{id, motivo}[]`).
+- `src/calculo/plan.js`: `deshacerCreadas` y `SE_QUEDA`, nuevas, después de `queAgregarPieza`.
+- `src/publico/revision.js`: `decidir` (el `p_borrador` y `borrador_cambio` junto a `pieza_no_por_revisar`).
+- `src/calculo/revision.js`: `ERRORES.borrador_cambio`.
+- `src/datos/trabajo.js` (`NO_SE_DEVUELVE.sin_creador`): allá vive en `pedir.js`, donde está `traducir`.
+- `scripts/revision-visual/base-falsa.mjs`: `quitar_piezas_creadas: escribe` en las RPC.

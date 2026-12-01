@@ -663,7 +663,7 @@ las respuestas del formulario ni sus enlaces.
 3. **Agregar pieza** (por creador) suma una más: elige formato, red y fecha y aprieta **Agregar la pieza**.
    **Quitar** la saca. Las dos traen **Deshacer**: el de **Agregar pieza** no la quita si ya tiene trabajo (lo
    dice), y el de **Quitar** la devuelve tal como estaba (su estado, el link del borrador, quién la revisó y todos sus
-   comentarios, también los del cliente), si deshaces dentro de 24 horas.
+   comentarios, también los del cliente), si deshaces dentro de 24 horas y su creador sigue en la campaña.
 4. Para correr varias fechas a la vez, marca la casilla de cada pieza (con **Shift** marcas todas las que están entre
    dos), escribe cuántos días en **Mover las fechas** (un número negativo las adelanta) y aprieta **Mover fechas**.
    Sale "Fechas movidas: N piezas" con un solo **Deshacer**. **Quitar la selección** (o Esc) la limpia.

@@ -13,7 +13,7 @@ import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
   restaurarCreadores, leerEdiciones, desmarcarPaso, guardarEstadoCreadores, asignarCreadores, borrarPaso, leerEsperando,
-  quitarAgregados, solo } from './trabajo.js';
+  quitarAgregados, restaurarPiezasPlan, solo } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -219,6 +219,12 @@ describe('S106: guardados que no llegaron a la base', () => {
     falla({ message: `SesionSinRenovar: ${MSJ_SESION_SIN_RENOVAR}`, details: '', hint: '', code: '' });
     const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nom', valor: 'x' }]).catch(x => x);
     expect(e).toMatchObject({ tipo: 'red', message: MSJ_SESION_SIN_RENOVAR });
+  });
+  it('S111 (BUG-4): Deshacer de una pieza cuyo creador salió de la campaña lo dice (VR015 sin_creador)', async () => {
+    falla({ message: 'sin_creador', code: 'VR015' }, 400);
+    const e = await restaurarPiezasPlan([901]).catch(x => x);
+    expect(e).toMatchObject({ tipo: 'conflicto', motivo: 'sin_creador',
+      message: 'Esa pieza no volvió: el creador ya no está en la campaña.' });
   });
   it('un permiso de la base sigue siendo permiso', async () => {
     falla({ message: 'new row violates row-level security policy', code: '42501' }, 403);

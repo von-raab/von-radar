@@ -17,6 +17,12 @@
 --     página le mostró. Si la pieza tiene otro, 'borrador_cambio' (P0001, como pieza_no_por_revisar) y nada cambia.
 --     revisar_pieza llegó con la v5 y no está en producción: la firma de cuatro argumentos se borra (no queda vieja).
 --
+-- BUG-4. Deshacer devolvía una pieza a una campaña de la que su creador ya había salido (invisible en el Radar, pero
+--   contaba en cruzar_publicaciones y la veía el cliente).
+--   * private.restaurar_piezas_plan: antes de devolver una pieza exige que su creador (cualquiera de sus ids,
+--     private.familia) siga en la campaña; si no, VR015 'sin_creador' (el mismo código de sus otros motivos). Todo o
+--     nada, como siempre. Misma firma y mismos permisos.
+--
 -- Compatibilidad en la ventana: las tres llegan con la v5 (ninguna está en producción). Nada más cambia de permisos.
 
 -- =====================================================================================
@@ -191,3 +197,108 @@ grant execute on function public.revisar_pieza(text, bigint, text, text, text) t
 comment on function public.revisar_pieza(text, bigint, text, text, text) is
   'S97 y S111 (pública): el cliente aprueba o pide cambios (con comentario, hasta 1.000) en una pieza por revisar de la campaña de su enlace, sobre el borrador que vio (p_borrador; si cambió, borrador_cambio). 60 por minuto. Errores P0001 con el código como mensaje. La ejecuta anon.';
 
+-- =====================================================================================
+-- BUG-4. restaurar_piezas_plan: el creador tiene que seguir en la campaña
+-- =====================================================================================
+create or replace function private.restaurar_piezas_plan(p_papelera bigint[])
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_quien uuid := (select auth.uid());
+  v_admin boolean;
+  q record;
+  v_p jsonb;
+  v_pieza_id bigint;
+  v_nueva record;
+  v_ids bigint[] := '{}';
+begin
+  if p_papelera is null or pg_catalog.cardinality(p_papelera) = 0 then
+    raise exception 'no_existe' using errcode = 'VR015';
+  end if;
+  if v_quien is null or not (select private.es_miembro()) then
+    raise exception 'no_es_tuya' using errcode = 'VR015';
+  end if;
+  v_admin := (select private.rol_actual()) = 'admin';
+  if exists (select 1 from unnest(p_papelera) x (id)
+              where not exists (select 1 from private.piezas_quitadas pq where pq.id = x.id)) then
+    raise exception 'no_existe' using errcode = 'VR015';
+  end if;
+
+  perform pg_catalog.set_config('radar.estado_pieza', 'restaurar', true);
+  for q in select * from private.piezas_quitadas pq where pq.id = any (p_papelera) order by pq.id for update loop
+    if q.quien is distinct from v_quien then
+      raise exception 'no_es_tuya' using errcode = 'VR015';
+    end if;
+    if q.cuando < now() - interval '24 hours' then
+      raise exception 'vencida' using errcode = 'VR015';
+    end if;
+    v_p := q.pieza;
+    if not exists (select 1 from public.campanas c where c.id = q.campana_id)
+       or not exists (select 1 from public.personas x where x.id = v_p ->> 'persona_id')
+       or exists (select 1 from public.piezas_plan pp where pp.id = q.plan_id) then
+      raise exception 'no_existe' using errcode = 'VR015';
+    end if;
+    -- lo que pide la RLS de piezas_plan para agregar: quien llama sigue viendo la campaña
+    if not (v_admin or q.campana_id in (select private.campanas_visibles())) then
+      raise exception 'no_es_tuya' using errcode = 'VR015';
+    end if;
+    -- S111 (BUG-4): su creador (cualquiera de sus ids) sigue en la campaña; si salió, la pieza quedaría invisible en el
+    -- Radar pero contaría en el cruce y la vería el cliente
+    if not exists (select 1 from public.campana_creadores cc
+                    where cc.campana_id = q.campana_id
+                      and cc.persona_id = any (private.familia(v_p ->> 'persona_id'))) then
+      raise exception 'sin_creador' using errcode = 'VR015';
+    end if;
+    -- su publicación: si ya no está, cambió de campaña o la tomó otra pieza, vuelve a como estaba antes de publicarse
+    v_pieza_id := (v_p ->> 'pieza_id')::bigint;
+    if v_pieza_id is not null and (
+         not exists (select 1 from public.piezas x where x.id = v_pieza_id and x.campana_id = q.campana_id)
+         or exists (select 1 from public.piezas_plan pp where pp.pieza_id = v_pieza_id)) then
+      v_p := v_p || pg_catalog.jsonb_build_object('pieza_id', null,
+               'estado', coalesce(v_p ->> 'estado_previo', 'pendiente'), 'estado_previo', null,
+               'extra', coalesce(v_p -> 'extra', '{}'::jsonb) - 'sin_aprobar');
+    end if;
+    insert into public.piezas_plan (id, campana_id, persona_id, red, formato, fecha, estado, pieza_id, orden,
+                                    created_at, borrador_link, revisado_por, revisado_en, estado_previo, extra)
+    overriding system value
+    select r.id, r.campana_id, r.persona_id, r.red, r.formato, r.fecha, r.estado, r.pieza_id, r.orden,
+           coalesce(r.created_at, now()), r.borrador_link,
+           case when exists (select 1 from auth.users u where u.id = r.revisado_por) then r.revisado_por end,
+           r.revisado_en, r.estado_previo, coalesce(r.extra, '{}'::jsonb)
+      from pg_catalog.jsonb_populate_record(null::public.piezas_plan, v_p) r
+    returning id, campana_id, persona_id, formato, red, pieza_id, extra into v_nueva;
+    -- Revisión v5.1: si al volver se vinculó con una publicación que llegó mientras estaba en la papelera, eso es nuevo
+    -- y va al Historial como en cualquier pieza que se vincula (con sin_aprobar si corresponde). La que vuelve con su
+    -- misma publicación no anota nada: ya está en el Historial.
+    if v_nueva.pieza_id is not null and v_nueva.pieza_id is distinct from (v_p ->> 'pieza_id')::bigint then
+      perform private.anotar('pieza',
+        pg_catalog.jsonb_build_object('plan_id', v_nueva.id, 'formato', v_nueva.formato, 'red', v_nueva.red,
+                                      'cambio', 'publicada', 'pieza_id', v_nueva.pieza_id)
+          || case when v_nueva.extra -> 'sin_aprobar' = 'true'::jsonb then '{"sin_aprobar": true}'::jsonb
+                  else '{}'::jsonb end,
+        v_nueva.persona_id, v_nueva.campana_id, null);
+    end if;
+    insert into public.pieza_comentarios (id, pieza_plan_id, campana_id, autor, origen, interno, texto, accion, creado)
+    overriding system value
+    select c.id, q.plan_id, q.campana_id,
+           case when exists (select 1 from auth.users u where u.id = c.autor) then c.autor end,
+           c.origen, c.interno, c.texto, c.accion, c.creado
+      from pg_catalog.jsonb_populate_recordset(null::public.pieza_comentarios, q.comentarios) c
+     where not exists (select 1 from public.pieza_comentarios x where x.id = c.id)
+     order by c.id;
+    delete from private.piezas_quitadas pq where pq.id = q.id;
+    v_ids := v_ids || q.plan_id;
+  end loop;
+  perform pg_catalog.set_config('radar.estado_pieza', '', true);
+
+  return coalesce((select pg_catalog.jsonb_agg(private.pieza_aprobacion_json(x.id, null) -> 'pieza' order by x.id)
+                     from unnest(v_ids) x (id)), '[]'::jsonb);
+end;
+$$;
+revoke execute on function private.restaurar_piezas_plan(bigint[]) from public, anon, authenticated, service_role;
+comment on function private.restaurar_piezas_plan(bigint[]) is
+  'S103, revisión v5.1 y S111: devuelve piezas de la papelera con su mismo id y sus comentarios (todo o nada), solo si su creador sigue en la campaña; si al volver se vincula con una publicación nueva, lo anota en el Historial. VR015 no_es_tuya | vencida | no_existe | sin_creador.';

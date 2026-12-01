@@ -289,8 +289,9 @@ restaura".
   acción y los dos historiales no anotan (Deshacer deja el Historial como estaba). Si su publicación ya no está libre,
   vuelve a como estaba antes de publicarse; si al volver se vincula con una publicación que llegó mientras estaba en la
   papelera, eso sí se anota ("publicada", con `sin_aprobar` si corresponde; revisión v5.1, `borrador_y_papelera`).
-  Solo quien la quitó, dentro de 24 h y viendo la campaña: si no, VR015
-  `no_es_tuya`, `vencida` o `no_existe` (`datos/trabajo.js` lo dice en palabras). `created_by` queda como quien la
+  Solo quien la quitó, dentro de 24 h, viendo la campaña y con su creador todavía en ella (S111, BUG-4: cualquiera de
+  sus ids, `private.familia`): si no, VR015 `no_es_tuya`, `vencida`, `no_existe` o `sin_creador` (`datos/trabajo.js`
+  lo dice en palabras). `created_by` queda como quien la
   devuelve (lo firma la base). Devuelve las piezas con las columnas de la carga.
 - pg_cron `limpiar-piezas-quitadas` (cada día 04:20 UTC) borra lo de más de 7 días.
 - **Qué quita el Deshacer de "Armar las piezas comprometidas" y "Agregar pieza" (S111, BUG-1).** No usa

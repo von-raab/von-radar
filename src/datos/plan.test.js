@@ -110,6 +110,11 @@ describe('restaurarPlan (S103, C1: el Deshacer de quitar)', () => {
     expect(r.map(f => [f.id, f.estado])).toEqual([[1, 'aprobada']]);
     expect(filasActuales()?.piezas_plan.map(f => f.id)).toEqual([2, 1]);
   });
+  it('S111 (BUG-4): si el creador ya salió de la campaña, dice por qué', async () => {
+    red.respuestas.push({ data: null, error: { code: 'VR015', message: 'sin_creador' } });
+    await expect(restaurarPlan([501])).rejects.toMatchObject({ tipo: 'conflicto', motivo: 'sin_creador',
+      message: 'Esa pieza no volvió: el creador ya no está en la campaña.' });
+  });
   it('si ya no se puede (pasaron 24 h), dice por qué', async () => {
     red.respuestas.push({ data: null, error: { code: 'VR015', message: 'vencida' } });
     await expect(restaurarPlan([501])).rejects.toMatchObject({ tipo: 'conflicto', motivo: 'vencida',

@@ -56,12 +56,14 @@ const RAZONES = {
   VR013: ['tope-favoritos', 'Tienes 50 favoritos: quita alguno antes de agregar otro.'],
 };
 
-// S103: por qué Deshacer ya no devuelve una pieza quitada (VR015 de restaurar_piezas_plan).
+// S103 y S111: por qué Deshacer ya no devuelve una pieza quitada (VR015 de restaurar_piezas_plan).
 /** @type {Record<string, string>} */
 const NO_SE_DEVUELVE = {
   vencida: 'Pasaron más de 24 horas: ya no se puede deshacer.',
   no_existe: 'Ya no se puede devolver: ya se deshizo o se borró la campaña.',
   no_es_tuya: 'Ya no puedes devolverla: no la quitaste tú o ya no ves la campaña.',
+  // S111 (BUG-4): volvería a una campaña de la que su creador ya salió
+  sin_creador: 'Esa pieza no volvió: el creador ya no está en la campaña.',
 };
 
 // El error de supabase-js → lo que se le dice a la persona. Nunca el mensaje técnico ni datos de filas.

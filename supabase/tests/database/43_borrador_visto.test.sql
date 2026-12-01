@@ -183,5 +183,25 @@ select is(public.revisar_pieza(pruebas.v('token'), pruebas.id('p5'), 'aprobada',
 reset role;
 select is((select estado from public.piezas_plan where id = pruebas.id('p5')), 'aprobada', 'y queda aprobada');
 
+-- =======================================================================================
+-- 5. BUG-4: Deshacer no devuelve una pieza si su creador salió de la campaña
+-- =======================================================================================
+select ok((select p.prosecdef and 'search_path=""' = any(p.proconfig) from pg_proc p
+            where p.oid = 'private.restaurar_piezas_plan(bigint[])'::regprocedure),
+  'restaurar_piezas_plan sigue security definer con search_path vacío');
+set local role authenticated;
+select pruebas.como('C');
+insert into pruebas.fichas select 'papelera_story4', array_agg(q.papelera)::text
+  from public.quitar_piezas_plan(array[pruebas.id('story4')]) q;
+select public.quitar_de_campana('p111:camp', array['p111:p4']);
+select throws_ok($$select public.restaurar_piezas_plan(pruebas.ids('papelera_story4'))$$,
+  'VR015', 'sin_creador', 'BUG-4: el creador ya no está en la campaña: VR015 sin_creador');
+select is((select count(*)::int from public.piezas_plan where id = pruebas.id('story4')), 0, 'y la pieza no vuelve');
+-- Si vuelve a la campaña, aunque sea con otra de sus filas (la misma persona en otra red), la pieza sí vuelve
+insert into public.campana_creadores (campana_id, persona_id) values ('p111:camp', 'p111:p4b');
+select is((select count(*)::int from jsonb_array_elements(public.restaurar_piezas_plan(pruebas.ids('papelera_story4')))), 1,
+  'con el creador de vuelta (cualquiera de sus ids), Deshacer la devuelve');
+reset role;
+
 select * from finish();
 rollback;

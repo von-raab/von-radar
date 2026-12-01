@@ -167,5 +167,5 @@ baja la app: lo que ninguna pantalla hace queda cerrado en la base.
   ([historial-avisos-mi-dia.md](historial-avisos-mi-dia.md)).
 - Códigos de error propios (`VRnnn`): VR001 (tiene que quedar al menos un admin), VR002 y VR003 (quitar), VR004
   (responsable), VR010 (tope de lote), VR011 (no está en la campaña), VR012 (recordatorios), VR013 (favoritos), VR014
-  (aprobación), VR015 (Deshacer de piezas quitadas: `no_es_tuya`, `vencida`, `no_existe`; S103, en
-  [campanas.md](campanas.md)). Cada uno se explica en su área.
+  (aprobación), VR015 (Deshacer de piezas quitadas: `no_es_tuya`, `vencida`, `no_existe` y, desde S111,
+  `sin_creador`; S103, en [campanas.md](campanas.md)). Cada uno se explica en su área.
