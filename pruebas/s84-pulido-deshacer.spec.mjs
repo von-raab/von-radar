@@ -82,7 +82,8 @@ test('PB.2 · Quitar de la campaña se lleva sus piezas comprometidas y Deshacer
     expect(await planEnBase(cod, gente[2])).toEqual([]);
 
     await page.click('#bDeshacer');
-    await expect(aviso(page, /^Deshecho: /)).toBeVisible();
+    // el texto del aviso va en su .aviso-txt, con espacios antes: un /^Deshecho/ sobre el aviso entero no calza nunca
+    await expect(aviso(page, 'Deshecho: 1 quitado de la campaña')).toBeVisible();
     await expect(filas(page)).toHaveCount(3);
     await esperarGuardados(page);
     expect((await planEnBase(cod, gente[2])).map(f => [f.formato, f.fecha]))
