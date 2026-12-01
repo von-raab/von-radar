@@ -3,7 +3,7 @@
 // que se escribe lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, q, abrirNuevaCampana, armarPropuesta, SUF } from './radar.mjs';
-import { leerBase } from './sesiones.mjs';
+import { leerBase, escribirBase } from './sesiones.mjs';
 
 const VENUS = 'camp-sintetica-uno';   // la campaña base del fixture (ver reportes-campanas.spec.mjs)
 const enDias = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
@@ -91,38 +91,60 @@ test('#5 · en B, "A quién invitamos" entiende el perfil de "_usuario" y no ofr
 
 /* ---------- #3: creador fundido ---------- */
 
-// par_007 y par_001 son dos plantillas del fixture que se funden: la medida de Instagram (sint-fu-00N-a, la base) y la
-// ficha de scouting de TikTok (sint-fu-00N-b). Ningún otro test las edita (y la segunda, acá, tampoco se guarda).
+// Un creador fundido con una fila de `personas` por red (como lo deja una campaña importada o un alta a mano con el
+// mismo usuario): la de Instagram, con más seguidores, es la base; la de TikTok, otra fila con su propia cuenta. Los
+// pares del fixture (par_00N) no sirven para esto: el importador ya los junta en UNA fila de personas (mapeo.js,
+// agruparPersonas) con las dos cuentas, así que ahí la cuenta de TikTok sí es de la base.
+const crearFundido = async (suf) => {
+  const ig = `manual-rev3-${suf}-ig`, tt = `manual-rev3-${suf}-tt`, usuario = `rev3_${suf}`;
+  expect((await escribirBase('personas', { cuerpo: [
+    { id: ig, usuario, usuario_norm: usuario, seg: 8000, origen: 'manual' },
+    { id: tt, usuario, usuario_norm: usuario, seg: 2000, origen: 'manual' },
+  ] })).status).toBe(201);
+  expect((await escribirBase('cuentas', { cuerpo: [
+    { persona_id: ig, red: 'INSTA', usuario, usuario_norm: usuario, seg: 8000 },
+    { persona_id: tt, red: 'TIK_TOK', usuario, usuario_norm: usuario, seg: 2000 },
+  ] })).status).toBe(201);
+  return { ig, tt, usuario };
+};
+const borrarFundido = ({ ig, tt }) => escribirBase(`personas?id=in.(${q(ig)},${q(tt)})`, { metodo: 'DELETE' });
+
 test('#3 · en un creador fundido, la audiencia de la red que no es de la base se guarda en la fila de esa cuenta', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  const valor = `S-${SUF}`;
-  const r = await enRadar(page, (u) => {
-    const p = P.find(x => x.u === u);
-    const i = p.cuentas.findIndex(c => c.red === 'TIK_TOK');
-    A_ID = p.id; aRellenarRedes(p); $('aRed').value = String(i); aInforme();
-    return { base: p.id, fundida: p.fundida, clave: A_ACT.clave };
-  }, 'par_007');
-  expect(r).toEqual({ base: 'sint-fu-007-a', fundida: 2, clave: 'sint-fu-007-b|TIK_TOK' });
-  const g = await enRadar(page, (k, v) => aGuardar(k, { edad_1: v }), r.clave, valor);
-  expect(g.ok).toBe(true);
-  const [c] = await leerBase(`cuentas?select=audiencia_manual&persona_id=eq.${q('sint-fu-007-b')}&red=eq.TIK_TOK`);
-  expect(c.audiencia_manual).toEqual({ edad_1: valor });
-  expect(errores).toEqual([]);
+  const f = await crearFundido(`a${SUF}`);
+  try {
+    const errores = await abrirRadar(page);
+    const valor = `S-${SUF}`;
+    const r = await enRadar(page, (u) => {
+      const p = P.find(x => x.u === u);
+      const i = p.cuentas.findIndex(c => c.red === 'TIK_TOK');
+      A_ID = p.id; aRellenarRedes(p); $('aRed').value = String(i); aInforme();
+      return { base: p.id, fundida: p.fundida, clave: A_ACT.clave };
+    }, f.usuario);
+    expect(r).toEqual({ base: f.ig, fundida: 2, clave: `${f.tt}|TIK_TOK` });
+    const g = await enRadar(page, (k, v) => aGuardar(k, { edad_1: v }), r.clave, valor);
+    expect(g.ok).toBe(true);
+    const [c] = await leerBase(`cuentas?select=audiencia_manual&persona_id=eq.${q(f.tt)}&red=eq.TIK_TOK`);
+    expect(c.audiencia_manual).toEqual({ edad_1: valor });
+    expect(errores).toEqual([]);
+  } finally { await borrarFundido(f); }
 });
 
 test('#3 · en B, el admin que corrige el usuario de la red que no es de la base la busca en su fila', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });
-  // sin guardar: lo que el editor mandaría a guardarCuentas
-  const cambio = await enRadar(page, (u) => {
-    const p = P.find(x => x.u === u);
-    const lista = document.createElement('div');
-    lista.innerHTML = p.cuentas.map(filaRed).join('');
-    lista.querySelector('.edred[data-red="TIK_TOK"] .edredu').value = u + '_nuevo';
-    const r = redesDelEditor(p, lista);
-    return { base: p.id, cambios: r.cambios.map(c => [c.red, c.persona_id]) };
-  }, 'par_001');
-  expect(cambio).toEqual({ base: 'sint-fu-001-a', cambios: [['TIK_TOK', 'sint-fu-001-b']] });
-  expect(errores).toEqual([]);
+  const f = await crearFundido(`b${SUF}`);
+  try {
+    const errores = await abrirRadar(page, { rol: 'admin' });
+    // sin guardar: lo que el editor mandaría a guardarCuentas
+    const cambio = await enRadar(page, (u) => {
+      const p = P.find(x => x.u === u);
+      const lista = document.createElement('div');
+      lista.innerHTML = p.cuentas.map(filaRed).join('');
+      lista.querySelector('.edred[data-red="TIK_TOK"] .edredu').value = u + '_nuevo';
+      const r = redesDelEditor(p, lista);
+      return { base: p.id, cambios: r.cambios.map(c => [c.red, c.persona_id]) };
+    }, f.usuario);
+    expect(cambio).toEqual({ base: f.ig, cambios: [['TIK_TOK', f.tt]] });
+    expect(errores).toEqual([]);
+  } finally { await borrarFundido(f); }
 });
 
 /* ---------- #13: el reporte de campaña ---------- */

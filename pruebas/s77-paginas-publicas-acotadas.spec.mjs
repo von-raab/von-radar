@@ -50,13 +50,23 @@ test('77.2 · lista: el selector trae 7, 14, 30 y 90 días con 14 marcado, y el 
     expect(await sel.locator('option').evaluateAll(os => os.map(o => o.value))).toEqual(['7', '14', '30', '90']);
     await expect(comp.locator('.ep-nota')).toContainText('Vence a los 14 días');
 
-    // sin tocar nada: 14 días
+    // antes de crear, cambiar los días cambia la nota y el selector no pierde el foco (con teclado, la flecha sigue
+    // cambiando los días); se vuelve a 14
+    await sel.selectOption('30');
+    await expect(comp.locator('.ep-nota')).toContainText('Vence a los 30 días');
+    await expect(sel).toBeFocused();
+    await sel.selectOption('14');
+    await expect(comp.locator('.ep-nota')).toContainText('Vence a los 14 días');
+
+    // 14 días, el que viene marcado
     await comp.locator('[data-accion="enlace-crear"]').click();
     await expect(comp.locator('[data-enlace-nuevo]')).toContainText('Vence en 14 días');
 
-    // eligiendo 7: la nota cambia y el selector no pierde el foco (con teclado, la flecha sigue cambiando los días)
+    // eligiendo 7 con el link recién creado a la vista: el componente no se repinta (el link se muestra una sola vez),
+    // así que la nota sigue diciendo cuándo vence ESE link, y el selector conserva el foco. "Crear otro" usa los 7.
+    await sel.focus();
     await sel.selectOption('7');
-    await expect(comp.locator('.ep-nota')).toContainText('Vence a los 7 días');
+    await expect(comp.locator('[data-enlace-nuevo] .ep-nota')).toContainText('Vence en 14 días');
     await expect(sel).toBeFocused();
     await comp.locator('[data-accion="enlace-crear"]').click();
     await expect(comp.locator('[data-enlace-nuevo]')).toContainText('Vence en 7 días');
@@ -268,11 +278,12 @@ test.describe('77.1 · la lista frena más de 60 respuestas por minuto (390 px)'
       await expect(t1.locator('[data-decision="si"]')).toHaveAttribute('aria-pressed', 'true');
       await expect(t1.locator('[data-decision="no"]')).toHaveAttribute('aria-pressed', 'false');
 
-      // confirmar no pasa mientras haya una respuesta sin guardar
-      await page.locator('[data-pl="confirmar"]').click();
-      await page.locator('[data-pl="confirmar-si"]').click();
-      await expect(page.locator('#plPie .pl-aviso')).toContainText('Hay respuestas sin guardar');
+      // confirmar no pasa mientras haya una respuesta sin guardar: el botón queda desactivado y el pie dice por qué
+      // (que "Sí, confirmar" tampoco llame a confirmar_lista si la pregunta ya estaba abierta lo prueba
+      // src/publico/lista.test.js)
       await expect(page.locator('[data-pl="confirmar"]')).toBeVisible();
+      await expect(page.locator('[data-pl="confirmar"]')).toBeDisabled();
+      await expect(page.locator('#plPie .pl-nota')).toContainText('Hay respuestas sin guardar');
       await expect(page.locator('.pl-confirmada')).toHaveCount(0);
       await expect(t1.locator('.pl-estado')).toHaveAttribute('data-estado', 'rapido');
       expect(await leerBase(`confirmaciones_cliente?select=enlace_id&propuesta_id=eq.${pid}`)).toEqual([]);

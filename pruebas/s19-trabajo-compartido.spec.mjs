@@ -140,9 +140,11 @@ test('"Importar mis datos" sube el JSON de S11 completo y una segunda vez no dup
   expect(await leerBase(`cuentas?select=id&persona_id=eq.${q('man:' + u)}`, { contar: true })).toBe(1);
   const [ed] = await leerBase(`ediciones?select=valor,autor&persona_id=eq.${q(x.id)}&campo=eq.nota&order=id.desc&limit=1`);
   expect(ed).toEqual({ valor: nota, autor: idDe('admin') });
-  const [c] = await leerBase(`campanas?select=origen,created_by&id=eq.${q(camp)}`);
+  // S81: una campaña o propuesta armada en el Radar la ve quien la creó (acá, el admin) o quien está a cargo: el
+  // equipo ya no. Se leen con la sesión del admin.
+  const [c] = await leerBase(`campanas?select=origen,created_by&id=eq.${q(camp)}`, { rol: 'admin' });
   expect(c).toEqual({ origen: 'radar', created_by: idDe('admin') });
-  const [pr] = await leerBase(`propuestas?select=seleccion,owner&nombre=eq.${q(cli)}`);
+  const [pr] = await leerBase(`propuestas?select=seleccion,owner&nombre=eq.${q(cli)}`, { rol: 'admin' });
   expect(pr).toEqual({ seleccion: [x.id], owner: idDe('admin') });
   const [py] = await leerBase(`personas?select=personalidad&id=eq.${q(y.id)}`);
   expect(py.personalidad).toContain('Cercano');
@@ -152,9 +154,9 @@ test('"Importar mis datos" sube el JSON de S11 completo y una segunda vez no dup
   // la segunda vez, después de recargar, todo está repetido: no entra nada y la base queda igual
   const contar = async () => Promise.all([
     leerBase(`ediciones?select=id&persona_id=eq.${q(x.id)}&campo=eq.nota`, { contar: true }),
-    leerBase(`propuestas?select=id&nombre=eq.${q(cli)}`, { contar: true }),
+    leerBase(`propuestas?select=id&nombre=eq.${q(cli)}`, { contar: true, rol: 'admin' }),
     leerBase(`personas?select=id&id=eq.${q('man:' + u)}`, { contar: true }),
-    leerBase(`campanas?select=id&id=eq.${q(camp)}`, { contar: true }),
+    leerBase(`campanas?select=id&id=eq.${q(camp)}`, { contar: true, rol: 'admin' }),
   ]);
   const antes = await contar();
   await recargarAlDia(page);
