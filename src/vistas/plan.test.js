@@ -237,6 +237,11 @@ describe('Lo que se ve', () => {
     expect(html).toContain('aria-label="Fecha del Reel de @ana_sint"');
     expect(html).toContain('4 piezas · 1 publicada · 1 vencida');
   });
+  // la casilla va dentro de su etiqueta .pl-selbox: el CSS le da 44×44 al tacto (estilos/celular-desborde.test.js)
+  it('cada pieza trae su casilla de elegir dentro de la etiqueta .pl-selbox, con su nombre', () => {
+    h.plan.push({ id: 31, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha: '2027-03-07', estado: 'pendiente' });
+    expect(V.planHTML()).toMatch(/<label class="pl-selbox"><input type="checkbox" class="pl-sel" data-plan-sel="31" aria-label="Elegir el Reel de @ana_sint"/);
+  });
   it('S100: la Story que cumplió una historia capturada dice "Publicada · capturada automáticamente"', () => {
     h.piezas = [{ id: 7, link: 'https://www.instagram.com/stories/ana_sint/3500000000000000001/',
       extra: { captura: { historia: true, captura_id: 1 } } }, { id: 8, link: 'https://www.instagram.com/p/SINT02foto/', extra: {} }];

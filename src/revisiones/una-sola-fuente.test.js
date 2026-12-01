@@ -37,7 +37,7 @@ describe('una sola fuente entre src/calculo/ y supabase/functions/', () => {
   });
 
   test('el login y Ajustes usan la misma emailDeUsuario', async () => {
-    const login = await import('./usuario.js');
+    const login = await import('../calculo/usuario.js');
     const reglas = await import('../../supabase/functions/admin-usuarios/reglas.js');
     expect(login.emailDeUsuario).toBe(reglas.emailDeUsuario);
     expect(login.DOMINIO).toBe(reglas.DOMINIO);

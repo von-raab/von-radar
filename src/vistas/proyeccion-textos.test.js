@@ -1,8 +1,6 @@
 // Los textos de Crear campaña que explican la proyección (la nota "Cómo se calcula", los mensajes del cargador y el
 // pie) tienen que citar los valores con que se calcula (CFG, Ajustes), no el benchmark medido (B). Datos sintéticos.
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { valorUsado, notaComoSeCalcula, msgsProyectar, pieProyeccion, lineaReferencia } from './proyeccion-textos.js';
 
 const B = { campana_base: 'Campaña Ficticia', n_posts: 40,
@@ -153,19 +151,4 @@ describe('lineaReferencia', () => {
   });
 });
 
-// Crear campaña arma estos textos con CFG (lo que usa proyectar), nunca con los valores del benchmark B.
-// Crear campaña es vistas/campanas.js y su carpeta vistas/campanas/ (orden-archivos): se lee todo junto.
-const codigoDeCampanas = () => [join(import.meta.dirname, 'campanas.js'), ...(existsSync(join(import.meta.dirname, 'campanas'))
-  ? readdirSync(join(import.meta.dirname, 'campanas')).filter(f => f.endsWith('.js') && !f.endsWith('.test.js'))
-    .map(f => join(import.meta.dirname, 'campanas', f)) : [])].map(f => readFileSync(f, 'utf8')).join('\n');
-describe('Crear campaña (src/vistas/campanas.js y src/vistas/campanas/)', () => {
-  const js = codigoDeCampanas();
-  it('no cita B.emv_imp, B.imp_seg_* ni B.activacion', () => {
-    expect(js.match(/\bB\.(emv_imp|imp_seg_\w+|activacion)\b/g) || []).toEqual([]);
-  });
-  it('arma la nota, los mensajes y el pie con CFG y CFG_DEF', () => {
-    expect(js).toMatch(/notaComoSeCalcula\(B, CFG, CFG_DEF/);
-    expect(js).toMatch(/msgsProyectar\(\{[^}]*cfg: CFG, def: CFG_DEF/);
-    expect(js).toMatch(/pieProyeccion\(B, CFG, CFG_DEF\)/);
-  });
-});
+// Que Crear campaña arme estos textos con CFG y no con B: src/revisiones/proyeccion-y-referencia.test.js.

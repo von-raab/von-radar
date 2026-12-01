@@ -147,30 +147,4 @@ describe('index.html y la regla', async () => {
   });
 });
 
-// main.js, Kal.AI y la ficha le preguntan a este módulo: que nadie vuelva a decidir por su cuenta.
-describe('quién usa la regla', async () => {
-  const { readFileSync } = await import('node:fs');
-  const leer = ruta => readFileSync(new URL(ruta, import.meta.url), 'utf8');
-  test('irA pasa por vistaQueAbre, ⌘K por vistasQueVe y la precarga por modulosQueVe', () => {
-    const main = leer('../app/main.js');
-    expect(main).toMatch(/v = vistaQueAbre\(v\);/);
-    // S81: quién abre Equipo lo decide la regla, no una condición propia con esAdmin()
-    expect(main).not.toMatch(/VISTA_EQUIPO\.vista && !?\(?esAdmin\(\)/);
-    expect(main).toMatch(/const vistasPaleta = \(\) => vistasQueVe\(\[/);
-    expect(main).toMatch(/precargarEnReposo\(modulosQueVe\(\['est', 'aud', 'mas'\]\)\)/);
-    expect(main).toMatch(/marcarPermisos\(\);/);
-    expect(main).toMatch(/rotularMenu\(\);/);
-  });
-  test('Kal.AI filtra el recorrido y las preguntas, y no ofrece llevar adonde no se puede', () => {
-    const kal = leer('../vistas/kalai.js');
-    expect(kal).toMatch(/pasosQueVe\(TUT_B\)/);
-    expect(kal).toMatch(/\.filter\(preguntaQueVe\)/);
-    expect(kal).toMatch(/el\.ir && ve\(el\.ir\)/);
-  });
-  test('la ficha ofrece "Analizar audiencia" a quien tiene Audiencia (desde el 2026-11-16, también el equipo)', () => {
-    expect(leer('../vistas/ficha.js')).toMatch(/id="fanal"\$\{ve\('aud'\) \? '' : ' hidden'\}/);
-  });
-  test('la barra se marca con enLaBarra: Audiencia, que el equipo abre, no va en la suya', () => {
-    expect(leer('./permisos.js')).toMatch(/sinPermiso\(document\.getElementById\(id\), !enLaBarra\(vista, r\)\)/);
-  });
-});
+// Que main.js, Kal.AI y la ficha le pregunten a este módulo: src/revisiones/permisos-en-uso.test.js.

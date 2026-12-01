@@ -190,8 +190,7 @@ describe('S107 · P11: las casillas chicas tienen 44 px al tacto, sin cambiar su
     // los márgenes negativos devuelven los 28 px de más: la fila no cambia de alto ni de ancho
     expect(px(c, 'margin')).toBe(-14);
     expect(cuerpoDe(reglas(sinMedia(css('pantallas/plan'))), ':root[data-diseno="b"] #vCampana .pl-sel')).toMatch(/width:16px;height:16px/);
-    const plan = readFileSync(join(DIR, '..', 'vistas', 'plan.js'), 'utf8');
-    expect(plan).toMatch(/<label class="pl-selbox"><input type="checkbox" class="pl-sel"/);
+    // que la casilla vaya dentro de .pl-selbox lo prueba vistas/plan.test.js con la pieza pintada
   });
 });
 

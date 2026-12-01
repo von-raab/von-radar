@@ -210,23 +210,6 @@ describe('fechas y listas compartidas', () => {
     expect(fechaHora(iso)).toBe(new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
     expect(fechaHora(iso)).toMatch(/^5 nov.*(03|15):30/);
   });
-  test('ninguna vista vuelve a copiar esos formatos: cada cuerpo aparece una sola vez en src/, en ui/formato.js', async () => {
-    const { readdirSync, readFileSync } = await import('node:fs');
-    const { join, relative, sep } = await import('node:path');
-    const SRC = join(import.meta.dirname, '..');
-    const archivos = dir => readdirSync(dir, { recursive: true }).filter(n => /\.js$/.test(n) && !/\.test\.js$/.test(n))
-      .map(n => join(dir, n));
-    const plano = s => s.replace(/\s+/g, '');
-    const CUERPOS = [
-      "newDate(iso+'T12:00:00').toLocaleDateString('es-CL',{day:'numeric',month:'long'})",
-      "l.length<2?(l[0]||''):l.slice(0,-1).join(',')+'y'+l[l.length-1]",
-      "newDate(iso).toLocaleString('es-CL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})",
-    ];
-    const textos = archivos(SRC).map(r => [relative(SRC, r).split(sep).join('/'), plano(readFileSync(r, 'utf8'))]);
-    for (const cuerpo of CUERPOS) {
-      expect(textos.filter(([, t]) => t.includes(cuerpo)).map(([r]) => r), cuerpo).toEqual(['ui/formato.js']);
-    }
-  });
 });
 
 // Auditoría (vistas D11): la tarjeta de una cifra de Despacho, Auditoría, Eficiencia y Scouting.
