@@ -1,0 +1,89 @@
+// La fecha y la hora de Chile, en un solo lugar (PT-1, S116). Todo el Radar piensa en la hora de America/Santiago,
+// cualquiera sea la zona del aparato: toISOString() a secas da la fecha UTC (en Chile, después de las 21:00 o las 20:00
+// ya es mañana) y la fecha del aparato cambia de día a otra hora en un computador de viaje o en UTC (S108, C6).
+// Chile cambia la hora dos veces al año: el primer sábado de abril a las 24:00 vuelve a las 23:00 (UTC−3 → UTC−4) y
+// el primer sábado de septiembre a las 24:00 salta a la 01:00 (UTC−4 → UTC−3). Intl sabe cuándo; aquí solo se le
+// pregunta. Lo que se guarda no cambia: fechas AAAA-MM-DD e instantes ISO.
+//
+// Antes había 7 copias de "sumar días" con 4 nombres, 3 formateadores y 2 desfases con signo opuesto, y cada arreglo
+// de fechas dejaba otros lugares mal (BUG-11, BUG-12). src/revisiones/una-sola-hora-de-chile.test.js falla si vuelve
+// a aparecer otra. Las Edge Functions (Deno) no importan src/: la captura tiene la suya en supabase/functions/.
+
+/** La zona de Chile. */
+export const ZONA_CHILE = 'America/Santiago';
+
+const PARTES = new Intl.DateTimeFormat('en-US', { timeZone: ZONA_CHILE, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+  day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short' });
+const FECHA = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_CHILE, year: 'numeric', month: '2-digit', day: '2-digit' });
+const DIAS_SEMANA = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+/** @param {Date | number} t */
+const leer = t => {
+  /** @type {Record<string, string>} */
+  const p = {};
+  PARTES.formatToParts(t).forEach(x => { p[x.type] = x.value; });
+  return p;
+};
+/** Los minutos que Chile va adelante de UTC en ese instante (−180 en verano, −240 en invierno). @param {number} t */
+const desfase = t => {
+  const p = leer(t);
+  return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(t / 1000) * 1000) / 60000;
+};
+
+/**
+ * La fecha (AAAA-MM-DD), la hora, los minutos y el día de la semana (0 = domingo) de un instante, en Chile.
+ * @param {Date | number} t
+ * @returns {{fecha: string, h: number, mi: number, dia: number}}
+ */
+export const partesChile = t => {
+  const p = leer(t);
+  return { fecha: `${p.year}-${p.month}-${p.day}`, h: +p.hour % 24, mi: +p.minute,
+    dia: DIAS_SEMANA[/** @type {keyof typeof DIAS_SEMANA} */ (p.weekday)] ?? 0 };
+};
+
+/**
+ * La fecha de hoy en Chile (o la de `ahora`), cualquiera sea la zona del aparato.
+ * @param {Date | number} [ahora]
+ * @returns {string} AAAA-MM-DD
+ */
+export const hoyChile = (ahora = new Date()) => FECHA.format(ahora);
+
+/**
+ * La fecha de Chile (AAAA-MM-DD) de un instante (un timestamptz de la base o un Date). Sin instante, o con uno que no
+ * se lee, null.
+ * @param {string | Date | null | undefined} iso
+ * @returns {string | null}
+ */
+export const diaDeChile = iso => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : FECHA.format(d);
+};
+
+/**
+ * AAAA-MM-DD + n días de calendario (con n negativo, hacia atrás). Es aritmética de fechas: no hay horas ni cambios
+ * de hora de por medio.
+ * @param {string} iso AAAA-MM-DD
+ * @param {number} n
+ * @returns {string} AAAA-MM-DD
+ */
+export const sumarDias = (iso, n) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+};
+
+/**
+ * El instante de una hora de Chile: "2026-11-19 a las 9:00 de Chile" → el Date de ese momento. La noche de abril,
+ * una hora que pasa dos veces (23:00 a 23:59) es la primera.
+ * @param {string} fecha AAAA-MM-DD
+ * @param {number} h
+ * @param {number} [mi]
+ * @returns {Date}
+ */
+export const instanteChile = (fecha, h, mi = 0) => {
+  const [y, m, d] = fecha.split('-').map(Number);
+  const reloj = Date.UTC(y, m - 1, d, h, mi);
+  // dos vueltas: el desfase de la hora pedida puede no ser el de la hora UTC con los mismos números (el día del cambio)
+  const t1 = reloj - desfase(reloj) * 60000;
+  return new Date(reloj - desfase(t1) * 60000);
+};
