@@ -137,8 +137,11 @@ const procesarLote = async () => {
   const ed = edicion();
   // Lo propio de otra pestaña (sin texto) no pide "Actualizar", salvo la propuesta abierta si esta pestaña no la tiene:
   // el rearmado no la toca y el autoguardado chocaría. Una campaña con un campo en foco se repinta al salir del campo.
+  // La propuesta abierta, de quien sea, pide "Actualizar" solo si trae una versión que esta pestaña no tiene: el alta
+  // de otra persona que llega por el canal después de abrirla (la releída al asignarla ya la trajo) no es una pisada,
+  // y si lo fuera, "Actualizar" no traería nada y el cambio de verdad que llegue después se confundiría con ella.
   const pisadas = cambios.filter(({ cambio, texto }) => pisaEdicion(cambio, ed)
-    && (texto || (cambio.tabla === 'propuestas' && !yaLaTiene(scActual(), cambio))));
+    && (cambio.tabla === 'propuestas' ? !yaLaTiene(scActual(), cambio) : !!texto));
   // Lo que otra persona borró sale de las listas (salvo la propuesta abierta: se avisa y se decide al actualizar).
   cambios.forEach(({ cambio: c }) => {
     if (c.tipo !== 'DELETE' || (c.tabla !== 'campanas' && c.tabla !== 'propuestas')) return;

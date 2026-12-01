@@ -314,7 +314,8 @@ comentario de sección**, nunca solo por número de línea.
     propuesta abierta ya la tiene. Lo ajeno muestra un aviso de S44
     (`avisar` con clave `'vivo'`: `#avisos [data-aviso-clave="vivo"]`; "Ana cambió la campaña «X»", con el nombre de `miembros`: un `equipo` solo ve el suyo, así que dice "Alguien
     del equipo"). Con un campo en foco no se repinta hasta salir de él; si el cambio toca la propuesta abierta en
-    Scouting o la campaña con un campo en foco: "Hay cambios nuevos de otra persona", fijo, con el botón `.aviso-accion` "Actualizar". Lo puro en
+    Scouting o la campaña con un campo en foco: "Hay cambios nuevos de otra persona", fijo, con el botón `.aviso-accion` "Actualizar"
+    (la propuesta abierta, solo si el cambio trae una versión que no tiene: su alta que llega tarde no lo pide). Lo puro en
     `calculo/vivo.js`. `campana_creadores` y `campana_pasos` suman `updated_by` (firmado por la base). **Bug #17:**
     `alVolver({primera})` corre cada vez que el canal queda suscrito, también la primera (lo cambiado entre la lectura de
     la carga y la suscripción no llega por el canal): `releerVivo` relee las tablas en vivo con `releerComoCarga` de
