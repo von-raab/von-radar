@@ -96,7 +96,9 @@ test('el admin crea un usuario por correo; la persona crea su contraseña con el
 
   // abrir la página no gasta el enlace: nada va a Auth hasta apretar el botón
   const uno = await abrirEnlace(browser, invitacion.enlace);
-  await expect(uno.page.locator('h1')).toHaveText('Crea tu contraseña');
+  // la página trae un h1 por paso (crear, código, final) y muestra uno: el del primer paso
+  await expect(uno.page.locator('#ccTit')).toHaveText('Crea tu contraseña');
+  await expect(uno.page.locator('#ccTit')).toBeVisible();
   await expect(uno.page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   expect(uno.verificaciones).toEqual([]);
   // la validación de la página: 6 o más, y las dos iguales. Tampoco gasta el enlace.
