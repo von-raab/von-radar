@@ -26,9 +26,11 @@ const elegirDestino = async (page, panel, nombre) => {
   await page.fill('#loteDestino', nombre);
   await page.locator('#loteDestino-lista [role="option"]', { hasText: nombre }).click();
 };
-const deshacerConBoton = async page => {
+// `que`: el aviso de la acción que se deshace. El "Deshecho: …" se busca con ese texto: un "Deshecho" anterior puede
+// seguir a la vista (los avisos duran 5 s, caben 3 y se quedan con el mouse encima) y con 'Deshecho:' solo serían dos.
+const deshacerConBoton = async (page, que) => {
   await page.click('#bDeshacer');
-  await expect(aviso(page, 'Deshecho:')).toBeVisible();
+  await expect(aviso(page, `Deshecho: ${que}`)).toBeVisible();
   await esperarGuardados(page);
 };
 const personalidadDe = async ids => (await leerBase(`personas?select=id,personalidad&id=in.(${ids.map(x => `"${x}"`).join(',')})`));
@@ -121,7 +123,7 @@ test('83.2 · 20 a una propuesta y a una campaña y una etiqueta a 20, cada una 
       await expect(aviso(page, `20 agregados a «${propNom}»`)).toBeVisible();
       const prop = async () => (await leerBase(`propuestas?select=seleccion,version&nombre=eq.${q(propNom)}`))[0];
       expect([...(await prop()).seleccion].sort()).toEqual([...ids].sort());
-      await deshacerConBoton(page);
+      await deshacerConBoton(page, `20 agregados a «${propNom}»`);
       await expect.poll(async () => (await prop()).seleccion).toEqual([]);
 
       // a la campaña, con "Ocultar los que ya están": Deshacer con ⌘Z quita solo las filas que creó
@@ -153,7 +155,7 @@ test('83.2 · 20 a una propuesta y a una campaña y una etiqueta a 20, cada una 
       await page.click('#loteBarra [data-accion="lote-etiquetar"][data-poner="1"]');
       await expect(aviso(page, `«${etq}» puesta a 20`)).toBeVisible();
       await expect.poll(async () => (await personalidadDe(ids)).filter(f => f.personalidad.includes(etq)).length).toBe(20);
-      await deshacerConBoton(page);
+      await deshacerConBoton(page, `«${etq}» puesta a 20`);
       await expect.poll(async () => (await personalidadDe(ids)).filter(f => f.personalidad.includes(etq)).length).toBe(0);
 
       // Excel con los 20
@@ -214,7 +216,7 @@ test('83.3 · Scouting: quitar 5 de la propuesta con Deshacer y agregar desde la
       await expect(aviso(page, `2 agregados a «${propNom}»`)).toBeVisible();
       await esperarGuardados(page);
       await expect.poll(sel).toEqual([...ids, ...nuevos]);
-      await deshacerConBoton(page);
+      await deshacerConBoton(page, `2 agregados a «${propNom}»`);
       await expect.poll(sel).toEqual(ids);
     }
     expect(errores).toEqual([]);
