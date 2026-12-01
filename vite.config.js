@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { cabecerasDePreview, leerVercel } from './scripts/cabeceras-vercel.js';
 import { conManual } from './scripts/manual.js';
 import { cssSinComentarios } from './scripts/css-sin-comentarios.js';
+import { archivosDelRadar } from './scripts/archivos-del-radar.js';
 
 // npm run build       → dist/: lo que publica Vercel (index.html + assets/).
 // npm run build:test  → dist-test/: igual, con el puente de pruebas (ver main.js).
@@ -70,7 +71,8 @@ export const PRUEBAS_DE_SHELL = ['scripts/base-local.test.js', 'scripts/cabecera
 
 export default defineConfig(({ mode }) => ({
   // S115 (CAR-1): el CSS sale sin comentarios (scripts/css-sin-comentarios.js); fuera de eso, sin minificar.
-  plugins: [rutasPublicas(), manualDelRadar(), cssSinComentarios()],
+  // S115 (CAR-2): la lista de archivos de main.js que arranque.js pide antes (scripts/archivos-del-radar.js).
+  plugins: [rutasPublicas(), manualDelRadar(), cssSinComentarios(), archivosDelRadar()],
   // S46: en producción las vistas que no necesita el Home (vistas/cargadores.js) van cada una en su archivo y se
   // piden con import() al abrirlas. En el build de test, cargadores-test.js las importa de forma estática: quedan en
   // el archivo de main.js y el eval del puente de pruebas sigue viendo sus nombres. La CSP no cambia.

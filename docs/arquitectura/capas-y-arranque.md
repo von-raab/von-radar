@@ -66,7 +66,9 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
 
 ## El arranque
 
-1. `src/app/arranque.js` es **la entrada (S18)**. Lo primero: `capturarErrores` de `datos/errores.js`.
+1. `src/app/arranque.js` es **la entrada (S18)**. Lo primero: `capturarErrores` de `datos/errores.js`. Con sesión,
+   `precargarRadar()` (`app/precarga-radar.js`, S115/CAR-2) baja `main.js` y sus trozos con `modulepreload`, sin
+   ejecutarlos, mientras pasan los pasos 2 a 4.
 2. Revisa la sesión y la membresía; quien no es miembro no pide nada más (ver [acceso-y-sesion.md](acceso-y-sesion.md)).
 3. Con la membresía, lee `leerSeguridad()` y `estadoCodigo()` en paralelo, arranca el vigía de inactividad y decide si
    pedir el código (`pasoDeCodigo`).
@@ -233,7 +235,9 @@ exportar/importar), Eficiencia, Clientes (S58), Equipo (S81) y Mi día.
 - `vite preview` del build de producción sirve las cabeceras de producción de `vercel.json` (el de test no: su puente es
   un eval).
 - Plugins: `manualDelRadar` (el manual), `rutasPublicas` (las rutas `/p/…` en `npm run dev` y `vite preview`, y arma las
-  entradas) y `RUTA_CREAR_CLAVE`.
+  entradas) y `RUTA_CREAR_CLAVE`, `cssSinComentarios` (CAR-1) y `archivosDelRadar` (CAR-2,
+  `scripts/archivos-del-radar.js`): escribe en `precarga-radar.js` la lista de `main` y los trozos que importa, sin
+  los que ya trae la entrada (los mismos que nombra el `import('./main.js')`, así que el hash no queda viejo).
 
 ### `vercel.json`
 

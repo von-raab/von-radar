@@ -4,7 +4,8 @@ La app del equipo (`index.html`): el arranque, el montaje de las vistas y el est
 
 ## Qué hay aquí
 
-- **La entrada:** `arranque.js` (login, código, carga y copia local); con datos, importa `main.js`.
+- **La entrada:** `arranque.js` (login, código, carga y copia local); con datos, importa `main.js`, que
+  `precarga-radar.js` ya bajó mientras tanto.
 - **El montaje:** `main.js` monta las vistas y la navegación; su última línea es el puente de pruebas.
 - **El estado compartido:** `estado.js` (`D`, `P`, `CFG`, `F`…) y las funciones que lo cambian.
 - **El tema y la barra:** todo el tema, también su botón, y la barra lateral (`tema-y-barra.js`); la entrada
