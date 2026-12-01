@@ -573,6 +573,12 @@ token de acceso a la cuenta en GitHub: más riesgo que el que cubre.
 Recuerda: el enlace se muestra una sola vez (sigue a la vista mientras no se recargue la página del Radar). Si nadie
 lo copió, no se puede recuperar: se crea otro.
 
+**Lo que deja el creador en el formulario** (S110, decisión del dueño del 2026-12-01): queda solo en las respuestas de
+esa campaña (`respuestas_formulario`), de donde salen **Descargar envíos** y el diálogo **Formulario**. No pasa a la
+ficha del creador (`contactos`): para despachar a otra campaña, se le manda otro formulario. **Las respuestas no se
+borran nunca**: no hay botón, política ni job que las borre (solo caen si se borra la campaña o la persona). Lo que el
+formulario copió a la ficha antes de S110 se quedó como estaba.
+
 ## 9. Desplegar, volver atrás y el merge automático
 
 > **La salida de la v4 (`integracion-v4` → `main`) tiene su propio paso a paso: `docs/salida-v4.md`.** Ahí está, en

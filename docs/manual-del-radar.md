@@ -551,6 +551,10 @@ los 30 días; nunca más de 90).
 **Ver lo que respondió:** **Ver respuesta** muestra la dirección completa (con comuna y región), el celular, la
 referencia, la variante que eligió y, si la campaña lo pedía, "Aceptó no publicar sin aprobación de la marca".
 
+**Lo que deja el creador es para esa campaña:** la dirección y el celular del formulario quedan en sus respuestas de
+esa campaña (**Ver respuesta** y **Descargar envíos**) y no pasan a su ficha, porque el creador acepta usarlos "solo
+para enviarme el producto de esta campaña". Para otra campaña, mándale otro formulario. Las respuestas no se borran.
+
 **Descargar envíos:** en la vista de la campaña, **Descargar envíos** baja un Excel con una fila por creador que
 aceptó (su última respuesta): creador, nombre, dirección, comuna, región, celular, variante y referencia. Nunca el RUT
 ni el correo. **Trae direcciones y teléfonos: compártelo solo con el courier** y bórralo cuando ya no sirva. Si nadie

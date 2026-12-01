@@ -20,7 +20,7 @@ mergea. Las ramas están apiladas: `main` → `integracion-v4` → `mejoras` →
 |---|---|---|---|---|---|
 | 1 | v4: S76–S82, PR #92–#95 y arreglos | PR #107 (`integracion-v4`) | 11 | [salida-v4.md](salida-v4.md) | 38, última `20261117130347` |
 | 2 | Mejoras de la auditoría | `mejoras` | 3 | [salida-mejoras.md](salida-mejoras.md) | 41, última `20261118133549` |
-| 3 | v5: S83–S102, pulidos, revisión y v5.1 | `v5` | 23 | [salida-v5.md](salida-v5.md) | 64, última `20261130142846` |
+| 3 | v5: S83–S102, pulidos, revisión, v5.1 y v5.2 (S110–S113) | `v5` | 24 | [salida-v5.md](salida-v5.md) | 65, última `20261201144308` |
 
 La v4 además despliega `admin-usuarios` y el correo de Auth; la v5, `captura` (apagada) y otra vez `admin-usuarios`.
 La v5.1 (S103–S109, [PRD](PRD-v5-1-arreglos.md) §12) va entera en `v5`. La cuenta al día: "Datos fijos" de cada salida.
@@ -37,7 +37,7 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
    `integracion-v4`, con PR hacia ella, hasta que todo esté en verde. Los E2E nunca corrieron: algo va a fallar.
 3. **Los tres despliegues**, cada uno con su doc entero (CI, respaldo, migraciones con `--dry-run`, funciones, merge a
    mano con merge commit, prueba de humo): [v4](salida-v4.md) (27 → 38 migraciones), [mejoras](salida-mejoras.md)
-   (→ 41) y [v5](salida-v5.md) (→ 64). El paso 1 de mejoras y de v5 trae lo que haya entrado a `main` desde la rama
+   (→ 41) y [v5](salida-v5.md) (→ 65). El paso 1 de mejoras y de v5 trae lo que haya entrado a `main` desde la rama
    anterior. Los "Documentos al día" de los tres cierres se anotan y van juntos en un PR de docs al final (paso 7).
    **Antes de la v5:** S110–S113 de la [v5.2](PRD-v5-2.md) en `v5` (SB-06 y lo urgente de la auditoría).
 4. **`orden-archivos` → `main`** (archivos partidos, typecheck y S114–S117; sin base ni funciones), desde el repo:
@@ -73,8 +73,8 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
 ## Decisiones pendientes del dueño
 
 1. **Respaldo de producción** (SB-02): paso 1 de arriba. Ninguna salida toca la base sin uno.
-2. **Consentimiento del formulario (SB-06): decidido el 2026-12-01.** Opción A (el formulario no copia a `contactos`)
-   y las respuestas no se borran nunca. Lo hace S110 ([PRD v5.2](PRD-v5-2.md)), antes de la salida de la v5.
+2. **Consentimiento del formulario (SB-06): resuelto.** Decidido el 2026-12-01: opción A y las respuestas no se borran
+   nunca. Hecho en `v5` por S110 (migración `formulario_sin_contactos`; sale con la v5).
 3. **La pausa de Supabase (SB-03):** plan Pro o un ping externo. Mientras tanto, entrar al Radar una vez por semana.
 4. **`contactos` legible por la API para todo el equipo (SB-07):** ¿se deja así? Cerrarlo cambia el producto.
 5. **Borrar ramas** (pasos 6 y 7), **encender Apify** (topes: US$20 al mes, US$6 por campaña, US$2 por corrida), **el

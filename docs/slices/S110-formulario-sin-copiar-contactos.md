@@ -87,3 +87,59 @@ el equipo (la ficha ya no recibe lo del formulario) y `docs/ESTADO.md` (SB-06 re
 - [ ] La evidencia de HECHO es `supabase/tests/database/*formulario_sin_contactos*.test.sql` en `origin/v5`.
 
 ## Notas de ejecución
+
+**2026-12-01 (agente, rama `s110` desde `origin/v5`, empujado directo a `v5`).**
+
+- **Paso 0:** "rama al día" y "doc en v5"; sin "YA HECHO".
+- **SB-06, la base.** Migración `20261201144308_formulario_sin_contactos.sql`: `enviar_formulario` con el cuerpo de
+  `20261119161348_formulario_v2.sql` sin el bloque "contactos: completa solo lo vacío"; misma firma, `revoke`/`grant`
+  iguales, `comment on function` y `comment on table respuestas_formulario` ("no se borran: decisión del dueño del
+  2026-12-01"). Sin política de borrar ni job nuevos. `tipos-de-la-base.js` no cambia (misma firma).
+- **Test primero.** `42_formulario_sin_contactos.test.sql` falló 5 de 22 con la base de antes (contactos con 1 fila
+  más, la dirección vacía completada, los dos comentarios) y pasó con la migración. `09_formulario_creadores` y
+  `37_formulario_v2` probaban la copia: ahora prueban que no copia (`is_empty` y la dirección vacía sigue vacía).
+- **Dónde lee el despacho.** `grep -rn "telefono\|direccion" src/`: lo que despacha a una campaña ya leía
+  `respuestas_formulario` ("Descargar envíos", `vistas/envios.js` → `filasEnvios`; "Ver respuesta",
+  `vistas/formulario-creador.js` → `datosEnvio`). No hubo que mover ninguna lectura. Lo que lee `contactos`
+  (`fichaContacto` y la "Ficha de envío", `ficha_envio`, "Con teléfono" de Más, `CAMPOS_DESPACHO` de Kal.AI, el
+  editor) es la ficha, no el envío de una campaña: se queda. El Vitest nuevo de `envios.test.js` lo fija con
+  `contactos` vacío en una persona y con otros valores en la otra; pasó de entrada (confirma lo que ya había, como pide
+  el slice).
+- **Consentimiento:** el texto no cambia y `formulario.test.js` fija `CONSENTIMIENTO` y `PRIVACIDAD`. Nada lo
+  contradice: "Los ve solo el equipo de Von Raab que coordina el envío" calza con la RLS de `respuestas_formulario`
+  (quien ve la campaña). Anotado, sin cambio: la cascada al borrar una campaña o una persona (solo admin) sí se lleva
+  las respuestas; "no se borran nunca" se lee como "nadie las borra por la API ni hay job".
+- **E2E:** `s55-formulario-creadores.spec.mjs` (55.1) comprueba que el "Sí" deja el contacto igual (`fotoContacto`).
+  `restaurarContacto` se queda en las tres specs como red de seguridad; sus comentarios, al día. No corrieron (sin
+  Docker ni CI); `npx playwright test --list` sin errores.
+- **BUG-3.** `filaContacto` manda `rut`, `telefono`, `direccion`, `email` y `tarifa` solo si la fuente los trae (texto
+  vacío o solo espacios = no los trae). `TABLAS.contactos.siLasTrae` lista esas cinco: `planear` no compara la que la
+  fila no trae y `escribir` ya agrupaba el upsert por columnas, así que la base se queda con la suya y la verificación
+  cuadra. Elegí "no mandar" en vez de "copiar la de la base" para no escribir lo que no cambió. Costo (anotado en
+  `importador.md`): borrar un dato en la planilla ya no lo borra en la base. Tests: `mapeo.test.js`, `plan.test.js` y
+  una carga completa en `cargar.test.js` (la 2.ª corrida no escribe); fallaron antes del arreglo.
+- **BUG-8.** `fechaRara` se exporta de `revision.js` y la usan `fecha` de `mapeo.js` (campañas y piezas) y
+  `fechaDeDatos` de `seguidores.js` (`meta.generado` iba a `extra.seg_fecha`: el `Date` de JS aceptaba `2026-02-30` como
+  2 de marzo). La revisión ya contaba esas fechas en `fechas_raras`; ahora además se cargan vacías, como decía el doc.
+- **Producción (solo lectura, 2026-12-01):** `contactos` 6.504 filas, `enviar_formulario(text, boolean, jsonb)` existe,
+  0 jobs con `respuestas_formulario`, 27 migraciones. Sección en `docs/salida-v5.md`; la cuenta pasa a 24 migraciones
+  de la v5 y 65 en producción después (también en `ESTADO.md`).
+- **Revisión visual:** `npm run revision-visual -- origin/v5 HEAD --detalle`: 80 pares, 80 iguales; la consola, 6
+  errores o avisos antes y 6 después (los mismos, de la base de mentira). Nada visible cambia: el manual solo suma el
+  párrafo de para qué sirve lo que deja el creador. Para correrla sin instalar el navegador que pide Playwright 1.64.1
+  (1248), `PLAYWRIGHT_BROWSERS_PATH` apuntó a una carpeta temporal con enlaces al 1254 que ya estaba en el Mac.
+- **Docs:** `paginas-publicas-y-formulario.md`, `importador.md`, `formato-json.md`, el runbook (§8, las respuestas no
+  se borran), el manual (lo del formulario es para esa campaña), `ESTADO.md` (SB-06 resuelto), SB-06 en el PRD v5.1 y
+  BUG-3/BUG-8 en la auditoría.
+
+### Para orden-archivos
+
+Nada de esto vive en `vistas/campana.js`. Lo que cambió, con la misma ruta allá:
+
+- `importador/mapeo.js`: `fecha`, `lleno` (nueva) y `filaContacto`.
+- `importador/plan.js`: `planear` (la condición de `igual`, con `siLasTrae`).
+- `importador/tablas.js`: `TABLAS.contactos.siLasTrae` y el typedef.
+- `importador/revision.js`: `fechaRara` pasa a `export`.
+- `importador/seguidores.js`: `fechaDeDatos`.
+- Tests: `importador/{mapeo,plan,cargar,seguidores}.test.js`, `src/vistas/envios.test.js`,
+  `src/publico/formulario.test.js` y `pruebas/s55-formulario-creadores.spec.mjs` (más comentarios en s95 y s105).

@@ -156,8 +156,18 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
     (`private.variantes_campana`).
   - `enviar_formulario(token, acepta, datos)`: valida largo y forma, consentimiento si acepta, `usar_enlace` (máx. 3
     envíos); devuelve `{ok}` o `{ok:false, motivo: enlace\|datos\|consentimiento, campos}`, nunca lo enviado.
-- Las respuestas van a `respuestas_formulario` (una fila por envío; RLS: leen y borran los miembros, como `contactos`;
-  solo entran por la RPC). `contactos` se completa solo donde está vacío, con la dirección entera.
+- Las respuestas van a `respuestas_formulario` (una fila por envío; solo entran por la RPC; RLS: la lee quien ve la
+  campaña, S81). **Nadie la borra por la API** (S104 quitó la política y el `delete`) **y no hay job que la limpie**:
+  las respuestas no se borran nunca, decisión del dueño del 2026-12-01. Solo caen en cascada si se borra la campaña o
+  la persona.
+- **Lo que guarda y lo que no (S110, SB-06, migración `formulario_sin_contactos`):** el formulario guarda solo en
+  `respuestas_formulario`; **no copia nada a `contactos`** (hasta S110 completaba ahí el teléfono y la dirección vacíos,
+  y lo que copió así se quedó). Lo que el equipo usa para despachar a una campaña lee la última respuesta del creador
+  en esa campaña: "Descargar envíos" (`vistas/envios.js`, `filasEnvios`) y el diálogo "Formulario"
+  (`vistas/formulario-creador.js`, `datosEnvio`). La ficha ("Ficha de envío", "Con teléfono" de Más,
+  `CAMPOS_DESPACHO` de Kal.AI) sigue con `contactos`: es lo que cargó el equipo, no el envío de una campaña. El texto
+  del consentimiento ("solo para enviarme el producto de esta campaña") no cambia: con esto dice la verdad
+  (`formulario.test.js` lo fija).
 - `campana_creadores.extra` recibe `formulario: {respuesta, en}` y el estado (sin datos personales). La última palabra
   del creador manda, en todas las filas de la persona fundida (migración `no_acepto_y_quitar`): "sí" → `acepto`, "no" →
   `rechazo`, salvo que alguna fila ya esté en `publico` (o, sin estado, `activado`): ahí no cambia ninguna.
@@ -170,7 +180,8 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
   - `enviar_formulario` (misma firma) valida con `private.campos_formulario_v2` la comuna de esa región, el número
     (dígitos o S/N), el celular chileno, una opción de cada variante y la casilla si la campaña la pide (campos
     `variantes`, `aprobacion`).
-- pgTAP `09_formulario_creadores.test.sql` y `37_formulario_v2.test.sql`.
+- pgTAP `09_formulario_creadores.test.sql`, `37_formulario_v2.test.sql` y `42_formulario_sin_contactos.test.sql`
+  (S110: `contactos` igual antes y después de un "Sí", sin `delete` ni job sobre las respuestas).
 
 ### La página `src/publico/formulario.js`
 

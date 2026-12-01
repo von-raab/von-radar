@@ -10,8 +10,9 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  veintitrés migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan null,
-  o cierran permisos que la app no usa (S104); ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
+  veinticuatro migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan
+  null, o cierran permisos que la app no usa (S104) o lo que el formulario copia (S110); ninguna cambia ni borra filas
+  existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene), `reporte_publico` (igual sin
   piezas comprometidas) y `crear_enlace_publico` (S97: acepta también el tipo `revision`; los dos checks de
   `enlaces_publicos` se reemplazan y las filas que hay siguen valiendo) y `enviar_formulario` (S95: pide la dirección
@@ -26,7 +27,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final; y los arreglos de la v5.1, S103 a S109, con su revisión del 2026-11-30) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **23**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1), `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1) y `20261130142846_borrador_y_papelera.sql` (revisión v5.1 de S103) |
+| Migraciones nuevas | **24**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1), `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1), `20261130142846_borrador_y_papelera.sql` (revisión v5.1 de S103) y `20261201144308_formulario_sin_contactos.sql` (S110, v5.2) |
 | pg_cron | diez jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-piezas-quitadas` (cada día 04:20 UTC, S103), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
@@ -34,7 +35,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **64**, la última `20261130142846` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **65**, la última `20261201144308` |
 
 ## Resumen
 
@@ -45,7 +46,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 23 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 24 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99), y `admin-usuarios` (S104) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -84,7 +85,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las veintitrés de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las veinticuatro de
    "Datos fijos" con la columna Remote vacía.
 
 4. **La aprobación de contenido depende de S95.** S96 y S97 solo se ven en las campañas que piden aprobación, y eso se
@@ -114,7 +115,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
   campaña, cruce con el export, formulario del creador más completo, aprobación de contenido con el equipo y con el
   cliente, y la captura automática con Apify construida y APAGADA (S83 a S102, solo en B), más los arreglos de la
   v5.1 (S103 a S109).
-  Trae 23 migraciones que se aplican a producción ANTES del merge.
+  Trae 24 migraciones que se aplican a producción ANTES del merge.
   Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada), y admin-usuarios
   cambia (S104: con código activo, la contraseña sola no basta aunque la exigencia esté apagada).
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
@@ -201,7 +202,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente veintitrés, en este orden** (y ninguna otra):
+**Tiene que listar exactamente veinticuatro, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -227,6 +228,7 @@ npx supabase db push --linked --dry-run
 20261130135542_deshacer_que_restaura.sql
 20261130140840_captura_gasto_en_vuelo.sql
 20261130142846_borrador_y_papelera.sql
+20261201144308_formulario_sin_contactos.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -238,8 +240,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las veintitrés con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `64`.
+1. `npx supabase migration list --linked`: las veinticuatro con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `65`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -255,8 +257,9 @@ npx supabase db push --linked
    completo](#el-formulario-del-creador-más-completo-s95), [El Historial de un creador
    fundido](#el-historial-de-un-creador-fundido-s108), [La base cierra lo que la app no
    usa](#la-base-cierra-lo-que-la-app-no-usa-s104), [Deshacer que restaura](#deshacer-que-restaura-s103), [Captura: topes
-   y corridas que no se escapan](#captura-topes-y-corridas-que-no-se-escapan-s109) y [El borrador no se vacía y lo
-   restaurado anota su publicación](#el-borrador-no-se-vacía-y-lo-restaurado-anota-su-publicación-revisión-v51-de-s103): solo las
+   y corridas que no se escapan](#captura-topes-y-corridas-que-no-se-escapan-s109), [El borrador no se vacía y lo
+   restaurado anota su publicación](#el-borrador-no-se-vacía-y-lo-restaurado-anota-su-publicación-revisión-v51-de-s103) y
+   [El formulario no copia a contactos](#el-formulario-no-copia-a-contactos-s110): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -418,6 +421,8 @@ sección, en el orden en que entró cada slice:
     barra dice **Sin conexión** y, al volver, **Guardado**. En **Campañas**, las flechas cambian entre **Lista** y
     **Calendario** y el foco no se pierde al pasar de mes; en **Creadores** con **Vista lista**, Enter abre la ficha. Un
     guardado que falla muestra el botón **Reintentar** al lado del indicador.
+27. **El formulario no copia a contactos (S110):** la de [El formulario no copia a
+    contactos](#el-formulario-no-copia-a-contactos-s110).
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
   slice se corrige con un PR, sin volver atrás todo.
@@ -480,7 +485,7 @@ está apagada.
 
 **La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
 `grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
-inverso al de "Datos fijos"**: `borrador_y_papelera` (revisión v5.1 de S103), `captura_gasto_en_vuelo` (S109), `deshacer_que_restaura` (S103), `solo_admin_borra_y_lee` (S104), `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
+inverso al de "Datos fijos"**: `formulario_sin_contactos` (S110), `borrador_y_papelera` (revisión v5.1 de S103), `captura_gasto_en_vuelo` (S109), `deshacer_que_restaura` (S103), `solo_admin_borra_y_lee` (S104), `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
 `captura_perfiles` (S101), `cruzar_publicaciones` (S94), `avisos` (S92), `pulido_base_v5`, `captura_base` (S98),
 `linea_de_tiempo_cursor`, `favoritos` (S91), `recordatorios` (S89), `esperando_cliente` (S88), `lote_en_campana` (S84),
 `linea_de_tiempo_fichas` (S86), `piezas_plan` (S87), `personalidad_lote` (S83) y, al final, `historial` (S85); siempre
@@ -2570,6 +2575,65 @@ En el SQL Editor: volver a pegar `private.estado_plan` y `private.restaurar_piez
 `20261130135542_deshacer_que_restaura.sql` (secciones 4 y 3, con su `revoke` y su `comment`) como
 `create or replace function`; después `delete from supabase_migrations.schema_migrations where version =
 '20261130142846';`. No se pierde nada. La app de la v5 sigue andando (el panel no manda un link vacío en esos estados).
+
+## El formulario no copia a contactos (S110)
+
+**Migración:** `supabase/migrations/20261201144308_formulario_sin_contactos.sql` (SB-06, PRD v5.2 §2.1; decisión del
+dueño del 2026-12-01, opción A). `create or replace` de `public.enviar_formulario(text, boolean, jsonb)` con la misma
+firma, los mismos permisos y la misma respuesta, sin el bloque que completaba `contactos`; comentarios al día en la
+función y en `respuestas_formulario`. **No toca datos:** lo que el formulario ya copió a `contactos` se queda. Va
+después de `formulario_v2` (S95), de la que parte el cuerpo. pgTAP: `supabase/tests/database/42_formulario_sin_contactos.test.sql`
+(y `09_formulario_creadores` y `37_formulario_v2`, al día). `tipos-de-la-base.js` no cambia.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `public.enviar_formulario(text, boolean, jsonb)` | con "Sí", completaba en `contactos` el teléfono y la dirección vacíos del creador (la ficha, que lee todo el equipo) | guarda solo en `respuestas_formulario`; `contactos` queda igual. "Descargar envíos" y "Ver respuesta" ya leían la respuesta |
+| `respuestas_formulario` | comentario de S55 | comentario: lo único que guarda el formulario; no se borran (decisión del 2026-12-01). Sin política de borrar (S104) ni job |
+
+### Prevuelo (solo lectura)
+
+```sql
+select (select count(*) from public.contactos) contactos,                                                  -- un conteo
+       (select count(*) from pg_proc
+         where oid = to_regprocedure('public.enviar_formulario(text, boolean, jsonb)')) firma,             -- 1
+       (select count(*) from supabase_migrations.schema_migrations where version = '20261201144308') ya_aplicada, -- 0
+       (select count(*) from cron.job where command ilike '%respuestas_formulario%') jobs;                 -- 0
+```
+
+Lo que se vio el **2026-12-01** (producción con `main`, antes de la v4): `contactos` 6.504 filas, `enviar_formulario`
+existe con esa firma (la de S55), 0 aplicada, 0 jobs; 27 migraciones, la última `20261110140035`. Solo conteos.
+
+### Riesgo en la ventana
+
+**Ninguno para lo ya copiado:** la migración no lee ni escribe filas. Llega en el mismo `db push` que `formulario_v2`
+(S95), así que en producción el formulario nuevo nunca copia. Si se aplicara sola más tarde, una página del formulario
+abierta sigue andando igual (misma firma y misma respuesta).
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select pg_get_functiondef('public.enviar_formulario(text, boolean, jsonb)'::regprocedure) like '%insert into public.contactos%' copia, -- false
+       has_function_privilege('anon', 'public.enviar_formulario(text, boolean, jsonb)', 'EXECUTE') anon,                         -- true
+       has_table_privilege('authenticated', 'public.respuestas_formulario', 'DELETE') borra,                                     -- false
+       (select count(*) from cron.job where command ilike '%respuestas_formulario%') jobs;                                       -- 0
+```
+
+**Prueba de humo** (paso 8, con la campaña de prueba): antes, anota `select count(*) from public.contactos;`. Manda el
+formulario a un creador de prueba y responde **Sí** con datos inventados desde el celular. En la campaña, **Ver
+respuesta** y **Descargar envíos** traen ese celular y esa dirección; `select count(*) from public.contactos;` da lo
+mismo que antes, y la ficha del creador no muestra el celular del formulario.
+
+### Vuelta atrás
+
+En el SQL Editor: volver a pegar `public.enviar_formulario` de `20261119161348_formulario_v2.sql` (sección 5, con su
+`revoke`, `grant` y `comment`) como `create or replace function`; después `delete from
+supabase_migrations.schema_migrations where version = '20261201144308';`. No se pierde nada: las respuestas siguen en
+`respuestas_formulario`. **Ojo:** con eso el formulario vuelve a copiar a `contactos`, contra lo que decidió el dueño
+(SB-06); hazlo solo si él lo pide.
 
 ## El diseño clásico se retira (2026-11-19)
 
