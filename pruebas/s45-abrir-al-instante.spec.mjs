@@ -39,6 +39,12 @@ const hayBase = page => page.evaluate(async () => (await indexedDB.databases()).
 const conContacto = page => enRadar(page, () =>
   P.filter(p => p.contacto && (p.contacto.tarifa || p.contacto.telefono || p.contacto.email || p.contacto.rut
     || p.contacto.direccion)).length);
+// Lo mismo, sin contar lo que viene de una edición del equipo (EDITS, que sí va en la copia): con la suite en paralelo
+// (desde mejoras), otro test edita la tarifa de un creador y esa tarifa llega con la copia, como debe.
+const conContactoDeLaBase = page => enRadar(page, () => P.filter(p => {
+  const c = p.contacto || {}, e = EDITS[p.id] || {};
+  return ['tarifa', 'telefono', 'email', 'rut', 'direccion'].some(k => c[k] && e[k] == null);
+}).length);
 // Los datos personales (teléfono, correo, RUT, dirección) no llegan con ninguna carga de B.
 const conDatosPersonales = page => enRadar(page, () =>
   P.filter(p => p.contacto && (p.contacto.telefono || p.contacto.email || p.contacto.rut || p.contacto.direccion)).length);
@@ -70,7 +76,7 @@ test('en B, la segunda entrada abre con la copia (sin contactos) y después se a
   await expect(page.locator('#copiaAviso')).toBeVisible();
   await expect(page.locator('#copiaAvisoTxt')).toHaveText(/^Datos de hace .+ · actualizando…$/);
   expect(await enRadar(page, () => P.length)).toBe(personas);
-  expect(await conContacto(page)).toBe(0);                 // los contactos no vienen de la copia
+  expect(await conContactoDeLaBase(page)).toBe(0);         // los contactos no vienen de la copia
 
   // se cambia de vista mientras tanto: al llegar la carga, la vista se repinta ahí mismo
   await page.click('#navCamps');
