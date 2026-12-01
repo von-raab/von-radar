@@ -43,6 +43,9 @@ export const leerCampoNum = el => {
   return el.value.trim() === '' ? NaN : +el.value;
 };
 
+/** ¿Tiene debajo el aviso que puso este módulo? @param {HTMLInputElement} el */
+const conAvisoPropio = el => !!el.nextElementSibling?.classList.contains('numaviso');
+
 /** Pone o saca el aviso de un campo. @param {HTMLInputElement} el @param {string | null} texto */
 const marcarAviso = (el, texto) => {
   const id = el.id ? `${el.id}-aviso` : '';
@@ -90,7 +93,12 @@ export const montarCamposNum = () => {
   const soltar = () => {
     if (!apretando) return;
     apretando = false;
-    setTimeout(() => { despues.forEach(el => revisarCampoNum(el)); despues.clear(); }, 0);
+    // Lo que hizo ese clic manda: si guardó y el formulario marcó el campo (un monto bien escrito pero fuera de rango,
+    // avisarCampo), la revisión que llega después no le saca la marca que no puso (E2E s102, "600" en el tope del mes).
+    setTimeout(() => {
+      despues.forEach(el => { if (avisoNumero(el.value, el.dataset.num) || conAvisoPropio(el)) revisarCampoNum(el); });
+      despues.clear();
+    }, 0);
   };
   document.addEventListener('pointerup', soltar, true);
   document.addEventListener('pointercancel', soltar, true);

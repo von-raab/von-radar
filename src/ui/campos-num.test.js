@@ -55,4 +55,29 @@ describe('montarCamposNum', () => {
     expect(campo.getAttribute('aria-invalid')).toBe('true');
     expect(campo.nextElementSibling?.textContent).toBe('¿Son miles? Escríbelos con punto: 150.000.');
   });
+  it('si el clic guarda y el formulario marca el campo (un monto fuera de rango), revisarlo después no le saca la marca',
+    async () => {
+    // E2E s102: "600" en el tope del mes es un número bien escrito, pero fuera de rango. El clic en "Guardar topes"
+    // dispara el change (que espera al clic), el formulario lo marca con avisarCampo y después llegaba la revisión de
+    // lo escrito, que lo daba por bueno y le sacaba el aria-invalid.
+    const { montarCamposNum } = await import('./campos-num.js');
+    montarCamposNum();
+    campo.value = '600';
+    disparar('pointerdown', {});
+    disparar('change');
+    disparar('pointerup', {});
+    campo.setAttribute('aria-invalid', 'true');   // el submit, en el mismo evento que el pointerup
+    await tic();
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    expect(campo.nextElementSibling).toBeNull();
+  });
+  it('el aviso propio sí se va (con su marca) cuando lo escrito pasa a servir', async () => {
+    const { montarCamposNum } = await import('./campos-num.js');
+    montarCamposNum();
+    disparar('change');
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    campo.value = '150.000';
+    disparar('input', Object.assign(campo, { closest: () => campo }));
+    expect(campo.getAttribute('aria-invalid')).toBeNull();
+  });
 });
