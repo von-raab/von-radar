@@ -100,7 +100,6 @@ export const panelHTML = (f, comentarios) => {
   const nCli = comentariosDe(comentarios, 'cliente').length, nInt = comentariosDe(comentarios, 'internos').length;
   const posibles = accionesPosibles(f.estado || 'pendiente', { tieneBorrador: !!f.borrador_link });
   const copiar = paraElCreador(f, comentarios);
-  const link = f.borrador_link ? esc(urlSegura(f.borrador_link)) : '';
   const rev = revisadoTxt(f);
   const vacio = estadoCom === 'leyendo' ? 'Leyendo los comentarios…'
     : estadoCom === 'error' ? '' : PESTANA === 'internos' ? 'Sin comentarios internos. Lo que escribas acá lo ve solo el equipo.'
@@ -126,7 +125,7 @@ export const panelHTML = (f, comentarios) => {
           ${f.estado === 'aprobada' ? '<p class="pz-nota" id="pzBorNota">Cambiar el link la vuelve a Por revisar.</p>' : ''}
           <p class="pz-err" id="pzBorErr"></p>
         </form>
-        ${link ? `<a class="pz-abrir" href="${link}" target="_blank" rel="noopener noreferrer">Abrir el borrador<span aria-hidden="true"> ↗</span></a>` : ''}
+        ${f.borrador_link ? `<a class="pz-abrir" href="${esc(urlSegura(f.borrador_link))}" target="_blank" rel="noopener noreferrer">Abrir el borrador<span aria-hidden="true"> ↗</span></a>` : ''}
       </section>
       <section class="pz-sec" aria-labelledby="pzComTit">
         <h3 id="pzComTit">Comentarios</h3>
