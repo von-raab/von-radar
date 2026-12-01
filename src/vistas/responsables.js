@@ -108,11 +108,19 @@ const respAgregar = async (clave, userId) => {
   repintarResponsables();
   return r;
 };
+/**
+ * Los ids de responsables que se están quitando. BUG-6 (S117): con doble clic, el segundo llegaba con la fila todavía
+ * en memoria, pedía borrarla de nuevo y la base (que ya no la tenía) contestaba como una falta de permiso: la barra
+ * quedaba en un error falso. Mientras uno va, el otro no hace nada (como QUITANDO de la campaña).
+ */
+const QUITANDO_RESP = new Set();
 const respQuitar = async (id, { conAviso = true } = {}) => {
   const fila = T.responsables.find(f => String(f.id) === String(id));
-  if (!fila) return false;
+  if (!fila || QUITANDO_RESP.has(String(fila.id))) return false;
   const clave = claveDeFila(fila);
-  const r = await guardando(quitarResponsable(fila.id), 'los responsables', { id: registro(clave, fila.user_id) });
+  QUITANDO_RESP.add(String(fila.id));
+  const r = await guardando(quitarResponsable(fila.id), 'los responsables', { id: registro(clave, fila.user_id) })
+    .finally(() => QUITANDO_RESP.delete(String(fila.id)));
   if (r.ok) { const i = T.responsables.indexOf(fila); if (i >= 0) T.responsables.splice(i, 1); }
   repintarResponsables();
   if (!r.ok || !conAviso) return r.ok;
