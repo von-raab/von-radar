@@ -12,12 +12,15 @@
 // - El progreso es real: filas recibidas sobre el total que informa la base.
 // - Todo o nada: si algo falla (la red, la base, el tiempo) se cancela lo que queda y se lanza un error.
 //   Nada queda a medias en memoria: quien llama recién usa los datos cuando todo llegó.
-// - Tope de 15 s para la carga entera.
+// - Tope de 15 s sin avanzar (S113, CAR-4a; antes, 15 s para la carga entera): el reloj se reinicia cada vez que
+//   termina un pedido de la carga. Con mala señal, una carga que viene llegando ya no se rinde casi lista. No hay tope
+//   total: cada pedido trae el suyo (20 s, datos/cliente.js).
 import { supabase, sondearBase } from './cliente.js';
 import { errorDeCarga, faltaLaTabla, desdesDePaginas, desdeDePagina, claveDeOrden, juntarPaginas, pideSonda, trasSonda }
   from '../calculo/carga.js';
 import { CAMPOS_PERSONALES } from '../calculo/cache.js';
 
+/** S113: cuánto puede pasar sin que termine ningún pedido de la carga antes de rendirse (ms). */
 export const CARGA_TIMEOUT_MS = 15000;
 const POR_PAGINA = 1000;
 // Páginas de una misma tabla en vuelo a la vez, además de la primera: con hasta ~7.000 filas sale todo en la segunda
@@ -158,6 +161,7 @@ const leerVarias = (defs, control, alAvanzar = () => {}) => Promise.all(defs.map
  * Trae todas las tablas y devuelve sus filas tal como llegan, por tabla (S45: la copia local de B guarda estas,
  * sin los datos de contacto; ver calculo/cache.js). Sin `despachos: true` no pide esa tabla y la deja vacía. De
  * `contactos` trae solo persona_id y tarifa de las filas con tarifa.
+ * `timeoutMs` es el tope sin avanzar (S113): se reinicia cada vez que termina un pedido.
  * @param {{alProgreso?: (hecho: number, total: number, tabla: string) => void, timeoutMs?: number,
  *   despachos?: boolean}} [opciones]
  * @returns {Promise<import('./adaptador.js').Filas>}
@@ -165,11 +169,18 @@ const leerVarias = (defs, control, alAvanzar = () => {}) => Promise.all(defs.map
 export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIMEOUT_MS, despachos = false } = {}) => {
   const control = new AbortController();
   let porTiempo = false;
-  const reloj = setTimeout(() => { porTiempo = true; control.abort(); }, timeoutMs);
+  let reloj = null;
+  // S113: 15 s sin avanzar. Se arma al empezar y de nuevo cada vez que termina un pedido (avisar).
+  const armar = () => {
+    clearTimeout(reloj);
+    reloj = setTimeout(() => { porTiempo = true; control.abort(); }, timeoutMs);
+  };
+  armar();
   const tablas = despachos ? TABLAS : TABLAS.filter(([t]) => t !== 'despachos');
   const totales = new Map(tablas.map(([t]) => [t, 0]));
   const recibidas = new Map(tablas.map(([t]) => [t, 0]));
   const avisar = (tabla, total, hechas) => {
+    armar();
     // Si entraron filas después del conteo, el total de esa tabla sube: el progreso nunca pasa del 100 %.
     totales.set(tabla, Math.max(total, hechas));
     recibidas.set(tabla, hechas);

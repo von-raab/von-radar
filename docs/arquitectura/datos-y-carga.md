@@ -34,7 +34,7 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
   (`config.js`): status 0 sin código de Postgres, un `TypeError` o `AbortError`, y los textos "Failed to fetch",
   "NetworkError", "Load failed" (Safari) y "network connection was lost".
 
-- La señal del pedido (la carga de 15 s) aborta la propia con un listener, sin `AbortSignal.any`.
+- La señal del pedido (la carga, con sus 15 s sin avanzar) aborta la propia con un listener, sin `AbortSignal.any`.
 - **Ojo en los E2E con `page.clock`:** es un setTimeout de la página; adelantar más de 20 s con un pedido en vuelo lo
   corta.
 - Tests: `datos/cliente.test.js` y, con el supabase-js real, `datos/topes.test.js`.
@@ -53,7 +53,11 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
 
 ## La carga (`datos/cargar.js`)
 
-- Todas las tablas paginadas, todo o nada, con un tope de 15 s.
+- Todas las tablas paginadas, todo o nada, con un tope de **15 s sin avanzar** (S113, CAR-4a; `CARGA_TIMEOUT_MS`): el
+  reloj se reinicia cada vez que termina un pedido de la carga (el mismo momento en que avisa `alProgreso`). Antes eran
+  15 s para la carga entera y, con mala señal, se rendía casi lista. Sin tope total: cada pedido trae el suyo de 20 s
+  (`TOPE_CORTO_MS`). El mensaje no cambió ("La base tardó más de 15 segundos en responder."). Test con reloj falso en
+  `datos/cargar.test.js`.
 - **Las páginas de cada tabla van en paralelo:** la primera trae el total (count=exact) y las demás salen juntas, de a 6
   por tabla (`PAGINAS_A_LA_VEZ`). Con 6.504 filas son 2 idas y vueltas a Supabase en vez de 7.
 - Cada página después de la primera empieza en la última fila de la anterior y tiene que empezar justo con ella
