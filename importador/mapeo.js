@@ -15,7 +15,7 @@
 import { agruparPersonas, normU0 } from '../src/calculo/personas.js';
 import { textoDe } from '../src/calculo/cruce.js';
 import { ErrorImportador } from './errores.js';
-import { revisar, textoBloqueos } from './revision.js';
+import { revisar, textoBloqueos, fechaRara } from './revision.js';
 
 // La función vive en calculo/personas.js (la misma que arma `P` en el Radar); se reexporta acá
 // porque los tests del importador la piden por este módulo.
@@ -25,7 +25,10 @@ export { agruparPersonas };
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const entero = v => (num(v) === null ? null : Math.round(v));
 const texto = v => (v === undefined || v === null ? null : String(v));
-const fecha = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
+/** AAAA-MM-DD o null. BUG-8: una fecha que no existe (2026-02-30) también es null; la revisión la cuenta. */
+const fecha = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) && !fechaRara(v) ? v.slice(0, 10) : null);
+/** BUG-3: un texto vacío o solo espacios es "la fuente no lo trae". */
+const lleno = v => { const t = texto(v); return t !== null && t.trim() !== '' ? t : null; };
 
 /**
  * Deja un valor listo para una columna jsonb: sin `undefined` ni números que JSON no puede escribir.
@@ -86,17 +89,19 @@ export const filasCuentas = p => (p.cuentas || []).map(c => ({
 }));
 
 const COLUMNAS_CONTACTO = new Set(['rut', 'telefono', 'direccion', 'email', 'tarifa']);
-/** Una fila por persona con `contacto`. Son datos personales: tabla aparte, solo para miembros (RLS). */
+/**
+ * Una fila por persona con `contacto`. Son datos personales: tabla aparte, solo para miembros (RLS).
+ * BUG-3: rut, teléfono, dirección, email y tarifa van solo si la fuente los trae. Lo que viene vacío no se manda, así
+ * que reimportar no deja en null lo que ya está en la base (tablas.js, `siLasTrae`; plan.js no lo compara).
+ */
 export const filaContacto = p => {
   const c = p.contacto;
   if (!c || typeof c !== 'object' || !Object.keys(c).length) return null;
+  const valores = { rut: lleno(c.rut), telefono: lleno(c.telefono), direccion: lleno(c.direccion), email: lleno(c.email),
+    tarifa: num(c.tarifa) };
   return {
     persona_id: String(p.id),
-    rut: texto(c.rut),
-    telefono: texto(c.telefono),
-    direccion: texto(c.direccion),
-    email: texto(c.email),
-    tarifa: num(c.tarifa),
+    ...Object.fromEntries(Object.entries(valores).filter(([, v]) => v !== null)),
     extra: resto(c, COLUMNAS_CONTACTO),
   };
 };

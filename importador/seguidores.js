@@ -12,6 +12,7 @@
 // Como alias.js, va como paso previo y no por `extraDelEquipo`: con esas llaves "del equipo" la base dejaría siempre su
 // `seg_fuente`, y una cuenta que el export sí actualizó seguiría diciendo "Apify". Función pura: no cambia lo que recibe.
 import { tramoDe } from '../src/calculo/personas.js';
+import { fechaRara } from './revision.js';
 
 const llave = (red, norm) => `${red}\u001f${norm}`;
 const DIA = /^\d{4}-\d{2}-\d{2}/;
@@ -25,7 +26,8 @@ const esObjeto = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
  */
 export const fechaDeDatos = (meta, cuando) => {
   const g = typeof meta?.generado === 'string' ? meta.generado.trim() : '';
-  if (DIA.test(g) && !Number.isNaN(new Date(`${g.slice(0, 10)}T12:00:00Z`).getTime())) return g.slice(0, 10);
+  // BUG-8: una fecha que no existe (2026-02-30) no sirve: iría a extra.seg_fecha
+  if (DIA.test(g) && !fechaRara(g)) return g.slice(0, 10);
   return CHILE.format(cuando);
 };
 

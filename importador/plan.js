@@ -53,7 +53,9 @@ export const planear = (spec, deseadas, existentes) => {
     if (existente && spec.extraDelEquipo) fila = { ...fila, extra: mezclarExtra(spec, fila.extra, existente.extra) };
     if (!existente) plan.crear.push(fila);
     else if (spec.choque?.(fila, existente)) plan.choques += 1;
-    else if (spec.columnas.every(c => igualColumna(spec, c, fila[c], existente[c]))) plan.igual += 1;
+    // BUG-3: una columna de `siLasTrae` que la fila no trae no se compara (y no se escribe: queda la de la base).
+    else if (spec.columnas.every(c => (spec.siLasTrae?.includes(c) && !(c in fila))
+      || igualColumna(spec, c, fila[c], existente[c]))) plan.igual += 1;
     else plan.actualizar.push({ fila, existente });
   }
   return plan;

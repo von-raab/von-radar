@@ -41,6 +41,16 @@ describe('planear', () => {
     expect(planear(TABLAS.personas, [quiere], [persona({ extra: { a: 1, b: { x: [2, 1], y: null } } })]).actualizar).toHaveLength(1);
   });
 
+  test('BUG-3: una columna de contacto que la fila del JSON no trae no se compara: lo de la base se queda', () => {
+    const enBase = { persona_id: 'p1', rut: null, telefono: '+00 0 0000 0001', direccion: 'Calle Ficticia 1', email: null,
+      tarifa: null, extra: {} };
+    const plan = planear(TABLAS.contactos, [{ persona_id: 'p1', extra: {} }], [enBase]);
+    expect(plan).toMatchObject({ crear: [], actualizar: [], igual: 1 });
+    // lo que sí trae se sigue comparando
+    const cambia = planear(TABLAS.contactos, [{ persona_id: 'p1', rut: 'FICTICIO-1', extra: {} }], [enBase]);
+    expect(cambia.actualizar).toEqual([{ fila: { persona_id: 'p1', rut: 'FICTICIO-1', extra: {} }, existente: enBase }]);
+  });
+
   test('una persona dada de alta a mano con el mismo id es un choque: no se pisa', () => {
     const plan = planear(TABLAS.personas, [persona()], [persona({ origen: 'manual' })]);
     expect(plan).toMatchObject({ crear: [], actualizar: [], igual: 0, choques: 1 });
