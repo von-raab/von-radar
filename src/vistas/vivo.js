@@ -65,9 +65,13 @@ const mostrarAviso = (texto, conActualizar) => {
 
 /* ---------- lo que se está editando ---------- */
 // La campaña de la vista, solo si hay un campo de esa vista en foco (por ejemplo, el estado de un creador).
+// Un campo de solo lectura o desactivado (el link de "Compartir revisión con el cliente", que queda elegido al crearlo)
+// no se está editando: un cambio en vivo se repinta al tiro (falla 42 de la CI de v5).
+/** @param {any} a */
+const editable = a => !!a?.matches?.('input, textarea, select, [contenteditable="true"]') && !a.readOnly && !a.disabled;
 const campanaEnEdicion = () => {
   const a = document.activeElement;
-  return a && a.closest?.('#vCampana') && a.matches?.('select, input, textarea') ? campanaVista() : null;
+  return a && a.closest?.('#vCampana') && editable(a) ? campanaVista() : null;
 };
 const edicion = () => ({ propuesta: scActual()?.id ?? null, campana: campanaEnEdicion() });
 
@@ -99,7 +103,7 @@ const quien = cambio => quienCambio(cambio, equipo);
 // está haciendo. Los datos quedan al día igual y la vista se repinta al salir del campo.
 const escribiendo = () => {
   const a = document.activeElement;
-  return !!a && a !== document.body && !!a.matches?.('input, textarea, select, [contenteditable="true"]');
+  return !!a && a !== document.body && editable(a);
 };
 /** @typedef {{tablas: string[], ids: Set<string>}} Alcance lo que cambió: las tablas y las personas tocadas */
 /** Lo que queda por repintar al salir del campo: nada (null), todo ('todo') o lo de estas tablas y personas.
