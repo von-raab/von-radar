@@ -57,6 +57,8 @@ const crearCampana = async (page, nombre, n = 0) => {
   await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
   await enRadar(page, () => guardadosPendientes());
   const cod = (await page.textContent('#cvCod')).trim();
+  // las filas de los creadores se pintan después del código (y se repintan con los cambios en vivo de otros tests)
+  await expect(page.locator('#vCampana .cvt tbody tr[data-pid]').first()).toBeAttached();
   const [pid] = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
   return { cod, pid };
 };
