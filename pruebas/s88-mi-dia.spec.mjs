@@ -158,8 +158,8 @@ test('88.4 · A 390 px: Mi día está en la barra de abajo con su número y se u
     await expect(page.locator('#navMiDia')).toHaveAttribute('aria-current', 'page');
     const hecho = item(page, `paso:${c.paso.id}`).locator('[data-accion="md-hecho"]');
     await expect(hecho).toBeVisible();
-    const caja = await hecho.boundingBox();
-    expect(caja.height).toBeGreaterThanOrEqual(30);
+    // se mide cuando hay caja: un repintado en vivo de otro test puede reemplazar el nodo justo al medir (null)
+    await expect.poll(async () => (await hecho.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(30);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     expect(errores).toEqual([]);
   } finally { await borrarCampana(c.cod, 'admin'); }
