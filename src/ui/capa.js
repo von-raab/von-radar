@@ -4,8 +4,9 @@
 // - En B, al abrir, todo lo demás del body queda `inert` (salvo los <dialog>, los avisos y lo que se anuncia, Kal.AI y
 //   el fondo de la ficha), el diálogo lleva aria-modal y el foco entra: al campo que diga quien abre o al título.
 //   Tab y Shift+Tab dan la vuelta adentro.
-// - Escape cierra solo la de más arriba (no si un <dialog> nativo está encima: él maneja su Escape) y al
-//   cerrar el foco vuelve a lo que lo tenía al abrir (si el foco estaba adentro). Cerrada, la capa queda `inert`.
+// - Escape cierra solo la de más arriba y al cerrar el foco vuelve a lo que lo tenía al abrir (si el foco estaba
+//   adentro). Cerrada, la capa queda `inert`.
+// - Con un <dialog> nativo abierto encima, sus teclas son de él: Escape, Tab y Enter (S113).
 // Quien abre sigue poniendo y sacando su clase `.on`: acá solo se maneja el foco y el resto de la página.
 
 /** Lo que nunca queda inert detrás de una capa. */
@@ -106,8 +107,11 @@ export const crearCapas = ({
   /** @param {KeyboardEvent} e el keydown del documento */
   const tecla = e => {
     const c = pila[pila.length - 1]; if (!c) return;
+    // Un <dialog> nativo abierto encima (Recordarme sobre la ficha, Posponer…) maneja sus teclas: Escape, Tab y Enter.
+    // S113 (UX-2): antes Tab se iba a la capa de abajo, inert detrás del diálogo, y no avanzaba.
+    if (doc.querySelector('dialog[open]')) return;
     if (e.key === 'Escape') {
-      if (e.defaultPrevented || doc.querySelector('dialog[open]')) return;
+      if (e.defaultPrevented) return;
       c.cerrar?.();
       return;
     }

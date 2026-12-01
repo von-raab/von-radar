@@ -137,7 +137,9 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
 
 ### Capas, menús y formularios accesibles
 
-- `capa.js`: `abrirCapa`/`cerrarCapa`/`montarCapas`, las capas modales que no son `<dialog>`.
+- `capa.js`: `abrirCapa`/`cerrarCapa`/`montarCapas`, las capas modales que no son `<dialog>`. Con un `<dialog>` nativo
+  abierto encima (Recordarme, Posponer…), `tecla` no toca nada: Escape, Tab y Enter son del diálogo (S113, UX-2: antes
+  Tab se iba a la capa de abajo, `inert` detrás del diálogo, y no avanzaba).
 - `menu.js`: `crearMenu`, el menú «Más» con el teclado.
 - `aviso-campo.js`: `avisarCampo`, el error de un formulario anunciado y en su campo.
 - `combobox.js` (S36): `combobox(cont, {id, opciones, libre…})`, el desplegable buscable y accesible, con
