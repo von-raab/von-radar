@@ -1,7 +1,7 @@
 // Formato y escape: lo que se pinta en pantalla. Los números van a la chilena (punto de miles,
 // coma decimal), igual que en el navegador.
 import { describe, test, expect } from 'vitest';
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero, fechaTxt, listaY, fechaHora,
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, avisoNumero, fechaTxt, listaY, fechaHora,
   erHtml, erCopia, erEnLinea, kpi } from './formato.js';
 
 describe('esc', () => {
@@ -133,7 +133,6 @@ describe('numCL en un campo de fracción o porcentaje (S67 · H-bug 16)', () => 
 // como decimal y el canje quedaba en 50, el presupuesto "3.000.000" en 3. Cada campo dice su tipo (data-num) y se lee
 // con él: un monto o una cantidad lleva punto de miles; una fracción o un porcentaje, punto decimal (S67).
 describe('leerNumero: cada campo se lee según su tipo', () => {
-  test('los tipos', () => { expect(TIPOS_NUM).toEqual(['monto', 'cantidad', 'fraccion']); });
   test('un monto o una cantidad: el punto es de miles', () => {
     for (const tipo of ['monto', 'cantidad']) {
       expect([leerNumero('50.000', tipo), leerNumero('3.000.000', tipo), leerNumero('1.500.000', tipo),

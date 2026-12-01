@@ -119,15 +119,12 @@ export const numCL = (s, { decimal = false } = {}) => {
   return parseFloat(t);
 };
 
-/**
- * Los tipos de campo numérico (revisión 2026-11-16, #6). Cada campo dice el suyo en `data-num`:
- * `monto` (pesos) y `cantidad` (seguidores) llevan punto de miles, "50.000" es cincuenta mil; `fraccion` (un
- * porcentaje o una fracción, S67) lleva punto decimal, "0.230" es 0,23.
- */
-export const TIPOS_NUM = /** @type {const} */ (['monto', 'cantidad', 'fraccion']);
+// Los tipos de campo numérico (revisión 2026-11-16, #6). Cada campo dice el suyo en `data-num`:
+// `monto` (pesos) y `cantidad` (seguidores) llevan punto de miles, "50.000" es cincuenta mil; `fraccion` (un
+// porcentaje o una fracción, S67) lleva punto decimal, "0.230" es 0,23.
 const MILES_COMA = /^-?\d{1,3}(,\d{3}){2,}$/, MILES_COMA_DUDA = /^-?\d{1,3},\d{3}$/;
 /**
- * Lo escrito en un campo numérico, leído según su tipo (TIPOS_NUM). Un monto puede traer "$" adelante y una fracción
+ * Lo escrito en un campo numérico, leído según su tipo (`monto`, `cantidad` o `fraccion`). Un monto puede traer "$" adelante y una fracción
  * "%" al final; fuera de eso, solo dígitos, puntos, comas, espacios y el signo. NaN si está vacío o no se entiende
  * ("50.000abc" no es 50: el campo avisa en vez de adivinar).
  * @param {unknown} texto

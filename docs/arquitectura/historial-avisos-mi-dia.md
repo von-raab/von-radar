@@ -196,8 +196,7 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   - pgTAP `27_favoritos.test.sql`.
 - Carga: `favoritos` (opcional) → `T.favoritos` (sin id: `reemplazarDatos` la reemplaza entera; no cambia en vivo); va a
   la copia local.
-- `datos/favoritos.js`: `marcarFavorito`, `quitarFavorito`, `ordenarFavoritos` (con `anotarFilas`/`quitarFilas` por la
-  clave).
+- `datos/favoritos.js`: `marcarFavorito` y `quitarFavorito` (con `anotarFilas`/`quitarFilas` por la clave).
 - Lo puro:
   - `calculo/favoritos.js`: `esFavorito`, `ordenNuevo`, `fichasDeBarra` (hasta `TOPE_BARRA` = 7, sin las fichas que no
     se ven), `estrella`, `queFavorito`;

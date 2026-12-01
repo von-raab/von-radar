@@ -140,7 +140,7 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
   - `kf` y `clpk` redondean antes de elegir la unidad y comparten criterio; NaN da "—";
   - `numCL(s, {decimal: true})` lee un único punto como coma decimal (los campos de porcentaje de Ajustes, que avisan
     "Fuera de rango" en vez de descartar);
-  - `TIPOS_NUM`, `leerNumero(texto, tipo)` y `avisoNumero`: un campo `monto` o `cantidad` lleva punto de miles, uno
+  - `leerNumero(texto, tipo)` y `avisoNumero`: un campo `monto` o `cantidad` lleva punto de miles, uno
     `fraccion` punto decimal. Un `monto` o `cantidad` acepta la coma de miles a la inglesa con dos grupos o más
     ("3,000,000"); con uno solo ("150,000") da NaN y el aviso "¿Son miles? Escríbelos con punto: 150.000.".
 - `campos-num.js`: cada `input[data-num]` dice su tipo; `prepararCamposNum` lo deja de texto con teclado numérico,
