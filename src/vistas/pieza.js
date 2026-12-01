@@ -28,6 +28,7 @@ import { accionesPosibles, textoEstado, sinAprobar, comentariosDe, dondeQuedo, p
   borradorValido, COMENTARIO_MAX, BORRADOR_MAX, hayQueReleer } from '../calculo/aprobacion.js';
 import { cambiarEstadoPieza, volverEstadoPieza, ponerBorrador, leerComentarios, comentar, borrarComentario } from '../datos/aprobacion.js';
 import { leerEquipo, equipoYaLeido } from '../datos/responsables.js';
+import { recordarFoco, volverFoco } from '../ui/foco.js';
 
 /** @typedef {import('../calculo/aprobacion.js').ComentarioPieza} ComentarioPieza */
 
@@ -41,7 +42,7 @@ let BORRADOR = { internos: '', cliente: '' };
 let PINTADA = null;
 let OCUPADO = false;
 /** S97: cómo estaba la pieza abierta la última vez que se leyeron sus comentarios. @type {any} */ let VISTA = null;
-/** @type {Element | null} */ let volver = null;
+/** @type {ReturnType<typeof recordarFoco>} */ let volver = null;
 
 const NO_COMENTARIO = { cambios: 'Escribe qué hay que cambiar para pedir cambios.', reabrir: 'Escribe por qué la reabres.' };
 /** El aviso de cada transición. */
@@ -218,7 +219,7 @@ export const abrirPieza = id => {
   if (!dlg || !filaDe(id)) return;
   if (ABIERTA !== id) { COMENTARIOS = []; PESTANA = 'internos'; BORRADOR = { internos: '', cliente: '' }; PINTADA = null; }
   ABIERTA = id;
-  if (!dlg.open) { volver = document.activeElement; dlg.showModal(); }
+  if (!dlg.open) { volver = recordarFoco(document.activeElement); dlg.showModal(); }
   sfx('click');
   pintar('#piezaTit');
   if (!equipoYaLeido()) leerEquipo().then(() => { if (abierto()) pintar(); }, () => {});
@@ -424,7 +425,8 @@ export const montarPieza = () => {
   if (!dlg) return;
   dlg.addEventListener('close', () => {
     ABIERTA = null; COMENTARIOS = []; OCUPADO = false; VISTA = null; BORRADOR = { internos: '', cliente: '' }; PINTADA = null;
-    if (volver instanceof HTMLElement && volver.isConnected) volver.focus();
+    // el chip que lo abrió, o el que lo reemplazó si la campaña se repintó mientras tanto (ui/foco.js)
+    volverFoco(volver);
     volver = null;
   });
   dlg.addEventListener('click', e => { if (e.target === dlg) cerrarPieza(); });

@@ -39,3 +39,23 @@ export const conservarFoco = async (repintar, doc = document) => {
   if (sel && !antes.isConnected && (!ahora || ahora === doc.body)) doc.querySelector(sel)?.focus({ preventScroll: true });
   return r;
 };
+
+/**
+ * Lo que hace falta para devolver el foco más tarde (al cerrar un diálogo): el elemento y su selector, por si para
+ * entonces un repintado lo reemplazó.
+ * @param {any} el @returns {{el: any, sel: string | null} | null}
+ */
+export const recordarFoco = el => (el?.tagName ? { el, sel: selectorDeFoco(el) } : null);
+
+/**
+ * Devuelve el foco a lo recordado con recordarFoco: al mismo elemento si sigue en la página; si no, al que lo
+ * reemplazó (el mismo selector), sin mover la pantalla. El panel de una pieza se abre desde su chip y, mientras está
+ * abierto, la campaña se repinta; al cerrarlo el chip de antes ya no estaba y el foco caía al <body> (falla 3 de la
+ * tercera corrida de la CI de v5).
+ * @param {{el: any, sel: string | null} | null} r @param {any} [doc]
+ */
+export const volverFoco = (r, doc = document) => {
+  if (!r) return;
+  if (r.el?.isConnected) { r.el.focus(); return; }
+  if (r.sel) doc.querySelector(r.sel)?.focus({ preventScroll: true });
+};
