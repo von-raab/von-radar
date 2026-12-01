@@ -8,7 +8,8 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
 - El Radar tiene un solo diseño: el que fue la versión B de la prueba A/B de S30. No hay `esB()` ni ramas de otro diseño
   (`src/revisiones/un-solo-diseno.test.js` lo vigila: que no vuelva `esB`, `radar:diseno`, el puente `elegirDiseno` ni
   un helper `enB` en los E2E, ni el interruptor «Diseño clásico»).
-- `src/app/tema-y-barra.js`: el tema antes del login (`temaGuardado`/`aplicarTema`), `montarAtajosDeLaBarra`
+- `src/app/tema-y-barra.js`: todo el tema: el de antes del login (`temaGuardado`/`aplicarTema`) y el botón
+  (`montarBotonTema`, Automático → Claro → Oscuro; devuelve `fijarTema`, que usan los E2E), `montarAtajosDeLaBarra`
   (Despacho, Auditoría y Ajustes a la vista en la barra lateral), `montarBarraPlegable({atajoMenu})`, que devuelve
   `alternar`, y `limpiarDisenoViejo`, que borra `radar_diseno_clasico` y `radar_diseno` (las elecciones de diseño de
   antes; se queda mientras producción tenga el selector A | B). No importa nada: `arranque.js` lo usa antes del login.

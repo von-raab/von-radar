@@ -1,7 +1,7 @@
 // El tema (claro u oscuro) y la barra lateral de la app, más la limpieza de la preferencia de diseño de antes.
 //
 // - temaGuardado / aplicarTema: el tema guardado en el aparato se pone antes del login (arranque.js), así la pantalla
-//   de acceso ya sale con él; después lo maneja pintarTema de main.js.
+//   de acceso ya sale con él; después lo maneja montarBotonTema (lo llama main.js).
 // - montarAtajosDeLaBarra / montarBarraPlegable: los atajos a Despacho, Auditoría y Ajustes de la barra lateral y el
 //   botón que la pliega (los llama main.js).
 // - limpiarDisenoViejo: ver su comentario.
@@ -15,10 +15,47 @@ export const temaGuardado = () => {
   catch { return null; }
 };
 
-/** Pone el tema `t` en la página (null = seguir al sistema): antes del login y en pintarTema de main.js. */
+/** Pone el tema `t` en la página (null = seguir al sistema): antes del login y en el botón del tema. */
 export const aplicarTema = t => {
   const r = document.documentElement;
   if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
+};
+
+// El botón del tema (#bTema, en el menú de la barra) tiene tres estados: sigue al sistema, o se fija claro u oscuro.
+// Se recuerda en radar_tema ('auto', 'light' o 'dark'); #temaVal dice el que va.
+const TEMAS = ['auto', 'light', 'dark'];
+const TEMA_LBL = /** @type {Record<string, string>} */ ({ auto: 'Automático', light: 'Claro', dark: 'Oscuro' });
+
+let tema = 'auto';
+
+/**
+ * Pone el tema `t` ('auto', 'light' o 'dark'; otro cuenta como 'auto') y su rótulo, sin guardarlo. Devuelve el que
+ * quedó.
+ * @param {string} t
+ */
+const fijarTema = t => {
+  tema = TEMAS.includes(t) ? t : 'auto';
+  aplicarTema(tema === 'auto' ? null : tema);
+  const e = document.getElementById('temaVal'); if (e) e.textContent = TEMA_LBL[tema];
+  return tema;
+};
+
+/**
+ * Monta el botón del tema y pinta el guardado. `alCambiar` corre en cada clic (main.js le pasa el sonido).
+ * Devuelve fijarTema: los E2E (tema-oscuro.spec.mjs) lo usan por el puente de pruebas para poner un tema sin el clic.
+ * @param {{alCambiar?: () => void}} [o]
+ * @returns {(t: string) => string}
+ */
+export const montarBotonTema = ({ alCambiar = () => {} } = {}) => {
+  const boton = document.getElementById('bTema');
+  if (boton) boton.onclick = e => {
+    e.stopPropagation();
+    fijarTema(TEMAS[(TEMAS.indexOf(tema) + 1) % TEMAS.length]);
+    try { localStorage.setItem('radar_tema', tema); } catch { /* dura hasta recargar */ }
+    alCambiar();
+  };
+  fijarTema(temaGuardado() || 'auto');
+  return fijarTema;
 };
 
 /**

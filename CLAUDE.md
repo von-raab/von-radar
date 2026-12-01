@@ -147,9 +147,9 @@ Vite + JS vanilla en módulos ES. El mapa de módulos por área: `docs/arquitect
 |---|---|
 | `index.html` | El esqueleto: `<head>`, la pantalla de acceso `#acceso` y el HTML de las vistas |
 | `src/app/arranque.js` | La entrada: login, 2FA, sesión, carga y copia local; con datos, importa `main.js` |
-| `src/app/main.js` | Monta las vistas, la navegación (`irA`, el menú Más) y el tema; al final, el puente de pruebas |
+| `src/app/main.js` | Monta las vistas y la navegación (`irA`, el menú Más); al final, el puente de pruebas |
 | `src/app/estado.js` | El estado compartido (`D`, `M`, `P`, `PID`, `T`, `YO`, `CFG`, `CONF`, `F`) y lo que lo cambia |
-| `src/app/tema-y-barra.js` | El tema antes del login, la barra lateral y la limpieza de la elección de diseño vieja |
+| `src/app/tema-y-barra.js` | El tema (antes del login y su botón), la barra lateral y la limpieza del diseño viejo |
 | `src/app/entrada.js` | La entrada animada al abrir el Radar y su preferencia (siempre, una vez al día, nunca) |
 | `src/sesion/` | Lo que `arranque.js` usa antes del login: inactividad, Salir y el CAPTCHA (no importan `ui/`) |
 | `src/vistas/` | Una vista por módulo, con su `montar…()`; las que el Home no usa cargan aparte (`perezosas.js`) |

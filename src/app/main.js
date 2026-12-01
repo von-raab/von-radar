@@ -1,15 +1,14 @@
 // Radar Von-Raab. Desde S18 este módulo lo importa arranque.js después del login y de la carga de datos
-// (los datos ya están en memoria cuando corre). Acá están el arranque de las vistas, la navegación (irA, el menú Más) y
-// la preferencia de tema, en un módulo ES; la entrada animada y su preferencia, en app/entrada.js. La lógica pura
-// está en calculo/, los helpers compartidos en ui/, el estado compartido (P, CFG, F…) en estado.js y cada pantalla en
-// vistas/. Ver "Estructura" en CLAUDE.md.
+// (los datos ya están en memoria cuando corre). Acá están el arranque de las vistas y la navegación (irA, el menú
+// Más), en un módulo ES; el tema, en app/tema-y-barra.js; la entrada animada y su preferencia, en app/entrada.js. La
+// lógica pura está en calculo/, los helpers compartidos en ui/, el estado compartido (P, CFG, F…) en estado.js y cada
+// pantalla en vistas/. Ver "Estructura" en CLAUDE.md.
 // Lo que los E2E usan por el puente de pruebas (al final) se importa con su mismo nombre: un
 // import con `as` no llega al eval con el nombre nuevo.
 
 import { esc, urlSegura, sinAc, nf, pf, p0 } from '../ui/formato.js';
 import { hoyISO } from '../ui/fechas.js';
-import { store } from '../ui/store.js';
-import { montarAtajosDeLaBarra, montarBarraPlegable, aplicarTema } from './tema-y-barra.js';
+import { montarAtajosDeLaBarra, montarBarraPlegable, montarBotonTema } from './tema-y-barra.js';
 import { montarEntrada, mostrarEntrada, INTRO_MODO } from './entrada.js';
 import { $ } from '../ui/dom.js';
 import { sfx, montarSonido } from '../ui/sonido.js';
@@ -436,21 +435,8 @@ $('menuMas').addEventListener('click', e => {
 // Los de Creadores (buscador, orden, comuna, contenido, paginador, lista) están en
 // vistas/creadores.js.
 montarCreadores();
-// Tema con tres estados: sigue al sistema, o se fija claro/oscuro. Se recuerda.
-const TEMAS = ['auto','light','dark'];
-const TEMA_LBL = {auto:'Automático', light:'Claro', dark:'Oscuro'};
-let TEMA = store.getTexto('radar_tema') || 'auto';
-const pintarTema = () => {
-  aplicarTema(TEMA === 'auto' ? null : TEMA);
-  const e = $('temaVal'); if (e) e.textContent = TEMA_LBL[TEMA];
-};
-$('bTema').onclick = e => {
-  e.stopPropagation();
-  TEMA = TEMAS[(TEMAS.indexOf(TEMA) + 1) % 3];
-  store.setTexto('radar_tema', TEMA);
-  pintarTema(); sfx('tick');
-};
-pintarTema();
+// el tema (Automático, Claro u Oscuro): app/tema-y-barra.js. fijarTema lo usan los E2E por el puente.
+const fijarTema = montarBotonTema({ alCambiar: () => sfx('tick') });
 
 /* ================= KAL.AI ================= */
 // S46: Kal.AI (vistas/kalai.js y sus poses) llega recién al abrirlo. Acá quedan el botón de la barra y su carita.
@@ -510,5 +496,5 @@ if (import.meta.env.MODE === 'test') void [D, vaciarActividad, vaciarErrores, ac
   scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, tramoDe, ER_BINS, erBin,
   percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
   cargar, abrirCampanaVista, avisar, duracionAvisos, entradasDeshacer, suscripcionVivo, vivoPendiente,
-  avisosRecientes, montarEnlacePublico, avisosDeBandeja, scAbrirPropuesta, INTRO_MODO, hoyISO];
+  avisosRecientes, montarEnlacePublico, avisosDeBandeja, scAbrirPropuesta, INTRO_MODO, hoyISO, fijarTema];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);
