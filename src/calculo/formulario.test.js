@@ -124,6 +124,25 @@ describe('origenEscritura (P1)', () => {
     expect(origenEscritura('deleteContentBackward', true)).toBe('mano');
     expect(origenEscritura(undefined, true)).toBe('mano');
   });
+  // BUG-7 (S116): el corrector del navegador cambia una palabra con el mismo insertReplacementText que el
+  // autocompletar ("Psaje 7" → "Pasaje 7") y la calle se partía en "Pasaje" y "7". Si alguien ya tecleó en el campo,
+  // un reemplazo es el corrector: se queda como escrito a mano.
+  it('BUG-7: escribir y después aceptar la corrección no lo vuelve autocompletar', () => {
+    let escribio = false;
+    const entra = (/** @type {string | undefined} */ tipo, /** @type {boolean} */ tecla) => {
+      const o = origenEscritura(tipo, tecla, escribio);
+      if (o === 'mano') escribio = true;
+      return o;
+    };
+    expect(entra('insertText', true)).toBe('mano');                  // "Psaje 7", tecla por tecla
+    expect(entra('insertReplacementText', false)).toBe('mano');      // el corrector: "Pasaje 7"
+    expect(origenEscritura('insertReplacementText', false, true)).toBe('mano');
+    expect(origenEscritura(undefined, false, true)).toBe('mano');
+  });
+  it('BUG-7: sin nada escrito antes en el campo, el reemplazo sigue siendo el autocompletar', () => {
+    expect(origenEscritura('insertReplacementText', false, false)).toBe('autocompletar');
+    expect(origenEscritura(undefined, false, false)).toBe('autocompletar');
+  });
 });
 
 describe('validarEnvio', () => {

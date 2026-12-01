@@ -271,6 +271,16 @@ describe('P1: la calle escrita a mano no se parte', () => {
       expect(p.$('#fc_numero').value).toBe('1234');
       expect(p.$('#fc_calle_sug').hidden).toBe(true);
     });
+  // BUG-7 (S116): el corrector del navegador cambia la palabra con el mismo inputType que el autocompletar
+  test('BUG-7: escribir "Psaje 7" y aceptar la corrección a "Pasaje 7" no parte la calle', async () => {
+    const p = await abrirFormulario();
+    await p.elegir('si');
+    await p.escribir('calle', 'Psaje 7');
+    await p.escribir('calle', 'Pasaje 7', { tipo: 'insertReplacementText', tecla: false });
+    await p.salir('calle');
+    expect(p.$('#fc_calle').value).toBe('Pasaje 7');
+    expect(p.$('#fc_numero').value).toBe('');
+  });
   test('el autocompletar no pisa un Número ya escrito', async () => {
     const p = await abrirFormulario();
     await p.elegir('si');

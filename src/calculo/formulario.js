@@ -87,14 +87,17 @@ export const separarNumero = (calle, { aMano = false } = {}) => {
 
 /**
  * P1 (S105): de dónde salió lo último que entró a un campo. 'autocompletar' si el navegador lo reemplazó entero
- * (`insertReplacementText`) o si llegó un `input` sin tipo y sin una tecla antes (así lo dejan algunos autocompletar);
- * 'mano' en todo lo demás: teclas, el teclado del celular, dictado, pegar o borrar.
+ * (`insertReplacementText`) o si llegó un `input` sin tipo y sin una tecla antes (así lo dejan algunos autocompletar),
+ * siempre que nadie haya escrito antes en el campo; 'mano' en todo lo demás: teclas, el teclado del celular, dictado,
+ * pegar o borrar. BUG-7 (S116): el corrector del navegador ("Psaje 7" → "Pasaje 7") también llega como
+ * `insertReplacementText`, pero sobre algo ya escrito: por eso, con `escribioAntes`, es 'mano'.
  * @param {string | undefined} inputType el `inputType` del evento `input` (vacío si no es un InputEvent)
  * @param {boolean} huboTecla si hubo un `keydown` en el campo desde el `input` anterior
+ * @param {boolean} [escribioAntes] si algo ya entró a mano en el campo (una tecla o un `input` que dio 'mano')
  * @returns {'autocompletar' | 'mano'}
  */
-export const origenEscritura = (inputType, huboTecla) =>
-  inputType === 'insertReplacementText' || (!inputType && !huboTecla) ? 'autocompletar' : 'mano';
+export const origenEscritura = (inputType, huboTecla, escribioAntes = false) =>
+  !escribioAntes && (inputType === 'insertReplacementText' || (!inputType && !huboTecla)) ? 'autocompletar' : 'mano';
 
 /**
  * El error de un campo, o '' si está bien.
