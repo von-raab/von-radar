@@ -26,7 +26,6 @@ const hayExtension = (ext) => {
     return existsSync(join(share, 'extension', `${ext}.control`));
   } catch { return false; }
 };
-const hayPgtap = hayExtension('pgtap');
 const hayShellcheck = (() => { try { execFileSync('shellcheck', ['--version']); return true; } catch { return false; } })();
 const conCron = hayExtension('pg_cron');
 const sql = (carpeta) => readdirSync(join(raiz, 'supabase', ...carpeta)).filter((n) => n.endsWith('.sql'));
@@ -269,7 +268,10 @@ describe('las dos aserciones de pg_cron', () => {
   }
 });
 
-describe.skipIf(!hayPgtap)(`todo, con el Postgres de ${PG_BIN}`, () => {
+// COD-2 (S116): levanta Postgres de verdad (~10 s, mucho más con el Mac cargado): solo con BASE_LOCAL=1. Si se pide y
+// falta el Postgres con pgTAP, falla diciéndolo (no se salta callado).
+const conBaseLocal = process.env.BASE_LOCAL === '1';
+describe.skipIf(!conBaseLocal)(`todo, con el Postgres de ${PG_BIN}`, () => {
   test('migraciones + seed + todos los pgTAP en verde, y no deja ni procesos ni carpetas', () => {
     const r = correr(['todo'], { PG_BIN }, { timeout: TOPE_TODO_MS, killSignal: 'SIGTERM' });
     const salida = r.stdout + r.stderr;

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
+import { configDefaults } from 'vitest/config';
 import { readFileSync } from 'node:fs';
 import { cabecerasDePreview, leerVercel } from './scripts/cabeceras-vercel.js';
 import { conManual } from './scripts/manual.js';
@@ -60,6 +61,12 @@ const callarEvalDelPuente = (nivel, log, seguir) => {
 /** @param {string} version la de Node, como process.versions.node @returns {string[]} */
 export const argsDeNode = (version) => (Number(String(version).split('.')[0]) >= 25 ? ['--no-experimental-webstorage'] : []);
 
+const PRUEBAS = ['src/**/*.test.js', 'importador/**/*.test.js', 'scripts/**/*.test.js', 'supabase/functions/**/*.test.js'];
+/** COD-2 (S116): los tests que corren procesos (bash, git, Postgres): van al proyecto "shell" de Vitest, con 30 s. */
+export const PRUEBAS_DE_SHELL = ['scripts/base-local.test.js', 'scripts/cabeceras-vercel.test.js',
+  'scripts/correo-produccion.test.js', 'scripts/limpiar-ramas.test.js', 'scripts/puente-libres.test.js',
+  'scripts/tipos-de-la-base.test.js'];
+
 export default defineConfig(({ mode }) => ({
   plugins: [rutasPublicas(), manualDelRadar()],
   // S46: en producción las vistas que no necesita el Home (vistas/cargadores.js) van cada una en su archivo y se
@@ -115,8 +122,14 @@ export default defineConfig(({ mode }) => ({
   preview: mode === 'test' ? {} : { headers: ((env) => cabecerasDePreview(leerVercel(), env.VITE_SUPABASE_URL,
     env.VITE_TURNSTILE_SITE_KEY))(loadEnv(mode, process.cwd(), 'VITE_')) },
   // Vitest: los tests unitarios de src/, los del importador (S17), los de scripts/ (S22) y los de las Edge Functions (S59). Los E2E de pruebas/ son de Playwright.
+  // COD-2 (S116): dos proyectos. "unidad", con el testTimeout por defecto (5 s), y "shell": los que corren bash, git o
+  // Postgres (PRUEBAS_DE_SHELL), con 30 s por test. Los que levantan Postgres corren solo con BASE_LOCAL=1.
+  // Test: scripts/proyectos-vitest.test.js. Cómo correr todo: docs/arquitectura/pruebas.md.
   test: {
-    include: ['src/**/*.test.js', 'importador/**/*.test.js', 'scripts/**/*.test.js', 'supabase/functions/**/*.test.js'],
     execArgv: argsDeNode(process.versions.node),
+    projects: [
+      { extends: true, test: { name: 'unidad', include: PRUEBAS, exclude: [...configDefaults.exclude, ...PRUEBAS_DE_SHELL] } },
+      { extends: true, test: { name: 'shell', include: PRUEBAS_DE_SHELL, testTimeout: 30_000 } },
+    ],
   },
 }));

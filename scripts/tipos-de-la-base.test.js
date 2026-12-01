@@ -1,16 +1,14 @@
 // Los tipos de la base (src/datos/tipos-de-la-base.js) salen de las migraciones: scripts/tipos-de-la-base.mjs las
 // aplica en la base local (scripts/base-local.sh), lee la forma de cada tabla y función y escribe el archivo. Acá se
-// revisa cómo arma el texto y, si este aparato tiene el Postgres de Homebrew, que el archivo esté al día con las
-// migraciones (si no, avisa con qué comando rehacerlo).
+// revisa cómo arma el texto y, con BASE_LOCAL=1 (el Postgres de Homebrew), que el archivo esté al día con las
+// migraciones (si no, avisa con qué comando rehacerlo). La CI lo revisa con --url contra `supabase start` (PT-2).
 import { describe, test, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { armarTipos, tipoTs, generarDesdeBaseLocal, generarDesdeUrl, opciones, diferencias, CONSULTA, ARCHIVO_TIPOS }
   from './tipos-de-la-base.mjs';
 
 const raiz = join(import.meta.dirname, '..');
-const PG_BIN = process.env.PG_BIN || '/opt/homebrew/opt/postgresql@17/bin';
-const hayPostgres = existsSync(join(PG_BIN, 'initdb'));
 
 const columna = (nombre, tipo, o = {}) => ({ nombre, tipo, nula: false, conDefecto: false, generada: false, ...o });
 const PERSONAS = {
@@ -215,7 +213,8 @@ describe('diferencias: qué líneas cambian (para que la CI diga qué falta, no 
 });
 
 describe('el archivo del repo, al día con las migraciones', () => {
-  test.skipIf(!hayPostgres)('coincide con lo que sale de aplicar supabase/migrations/ en la base local', () => {
+  // COD-2 (S116): levanta Postgres de verdad: solo con BASE_LOCAL=1 (la CI lo revisa con --url, ver ci.yml)
+  test.skipIf(process.env.BASE_LOCAL !== '1')('coincide con lo que sale de aplicar supabase/migrations/ en la base local', () => {
     const actual = readFileSync(join(raiz, ARCHIVO_TIPOS), 'utf8');
     expect(actual, 'src/datos/tipos-de-la-base.js no está al día: node scripts/tipos-de-la-base.mjs')
       .toBe(generarDesdeBaseLocal());
