@@ -275,7 +275,9 @@ export const todasCampanas = () => [
 // lo de arriba se reemplaza por dentro: los imports de las vistas siguen apuntando a los mismos objetos (D, M, B,
 // T, CONF, P, PID), así que nadie tiene que volver a importarlos. Las ediciones las aplica después quien llama
 // (main.js, con aplicarEdit), igual que al arrancar.
-const vaciarEn = (o, nuevo) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, nuevo || {}); };
+// `nuevo` puede ser el mismo objeto que `o`: el rearmado desde las filas en memoria (adaptar(filasActuales())) trae
+// el mismo bench que B. Se copia antes de vaciar, o se borraba entero (EMV por impresión en nada; E2E s56).
+const vaciarEn = (o, nuevo) => { const copia = { ...(nuevo || {}) }; Object.keys(o).forEach(k => delete o[k]); Object.assign(o, copia); };
 // Las campañas armadas acá y las propuestas, con una carga completa: lo de la base pisa lo que había con el mismo
 // id, entra lo nuevo y sale lo que la base ya no trae (S62: otra persona lo borró). Se conserva lo que todavía no
 // tiene id (se está creando en esta sesión) y lo de `conservar`, que además no se pisa: la propuesta abierta, que
