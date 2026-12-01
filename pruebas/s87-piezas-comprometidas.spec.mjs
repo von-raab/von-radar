@@ -5,7 +5,7 @@
 // deja Publicada la pieza comprometida que corresponde; al borrarlo, vuelve a Pendiente.
 // Todo sintético, con un sufijo por corrida; la campaña se borra al final (sus piezas se van con ella).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaPorPantalla, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 // fechas de Chile (el Radar compara AAAA-MM-DD en el día de America/Santiago, hoyISO; isoEnDias, igual)
@@ -17,7 +17,7 @@ const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: pag
  * 1 reel y otro con 1 post), como lo deja el paso de Crear campaña. Devuelve el código y los ids, con la vista abierta.
  */
 const crearCampana = async page => {
-  const { cod, pids } = await crearCampanaEnB(page, { nombre: `Piezas ${SUF}`, cliente: 'Cliente S87', creadores: 3,
+  const { cod, pids } = await crearCampanaPorPantalla(page, { nombre: `Piezas ${SUF}`, cliente: 'Cliente S87', creadores: 3,
     desde: iso(-10), hasta: iso(20) });
   const pedidos = [{ Reel: 2, Story: 1 }, { Reel: 1 }, { Post: 1 }];
   const filas = await leerBase(`campana_creadores?select=persona_id,extra&campana_id=eq.${q(cod)}`);

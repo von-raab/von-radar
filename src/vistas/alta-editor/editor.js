@@ -53,7 +53,7 @@ const ED_NUM = /** @type {Record<string, string>} */ ({ seg: 'cantidad', tarifa:
 // el importador. Una edición vieja de estos campos sigue valiendo (aplicarEdit) y se conserva al guardar.
 const ED_NO_EDITA = new Set(['u','seg','erpct']);
 // S86: lo que el editor no muestra y conserva al guardar: lo de arriba y la nota (las notas van al Historial)
-const ED_FUERA_B = new Set([...ED_NO_EDITA, 'nota']);
+const ED_NO_MUESTRA = new Set([...ED_NO_EDITA, 'nota']);
 const REDES_OPC = ['INSTA','TIK_TOK','YOUTUBE','TWEET'];
 // Una fila de la lista de redes del editor: la red que ya tiene (fija; su usuario lo corrige solo un admin,
 // porque es la llave con que el importador reconoce la cuenta) o una nueva (se elige la red; la ✕ la saca antes
@@ -160,7 +160,7 @@ export const abrirEditor = id => {
   const buscando = estadoContacto(p) !== 'listo';
   const enLaBase = (x, k) => { const v = edOrig(x, k); return v != null && v !== '' ? 'en la base: ' + esc(String(v)) : 'la base no lo tiene'; };
   const yo = ++ED_ABIERTO;
-  const campos = ED_CAMPOS.filter(([k]) => !ED_FUERA_B.has(k));
+  const campos = ED_CAMPOS.filter(([k]) => !ED_NO_MUESTRA.has(k));
   $('cmpbox').innerHTML = `
     ${cabeceraModal(`Editar la plantilla de ${esc(p.u)}`, `Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
         dato del equipo. Vacío significa "no lo toques": se sigue usando el valor cargado.`)}
@@ -278,10 +278,10 @@ export const abrirEditor = id => {
   const actual = () => PID.get(id) || p;
   $('edGuardar').onclick = async () => {
     const nuevo = {};
-    ED_CAMPOS.forEach(([k]) => { if (ED_FUERA_B.has(k)) return; const el = $('ed_'+k);
+    ED_CAMPOS.forEach(([k]) => { if (ED_NO_MUESTRA.has(k)) return; const el = $('ed_'+k);
       if (el && el.value.trim()) nuevo[k] = el.value.trim(); });
     // esos campos no están en pantalla: lo editado antes se conserva tal cual
-    ED_FUERA_B.forEach(k => { if (e[k] != null && e[k] !== '') nuevo[k] = e[k]; });
+    ED_NO_MUESTRA.forEach(k => { if (e[k] != null && e[k] !== '') nuevo[k] = e[k]; });
     // 2026-11-17: el error se anuncia (role="alert"), queda en el campo que falla (aria-invalid) y el foco va ahí
     const errorEd = (html, campo) => avisarCampo({ aviso: $('edAviso'), html, campo, en: $('cmpbox') });
     const redes = redesDelEditor(p, $('edRedLista'));

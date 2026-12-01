@@ -9,7 +9,7 @@ import { ve, preguntaQueVe, pasosQueVe, nombreMenu } from '../ui/permisos.js';
 import { KAL, poseLista, precargarPoses } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
-import { M, B, P, CFG, F, T, fitER, erEsperado } from '../app/estado.js';
+import { M, BENCH, P, CFG, F, T, fitER, erEsperado } from '../app/estado.js';
 import { contarConDato } from '../datos/contactos.js';
 import { editadosCon } from '../calculo/contacto.js';
 import { universo, Z } from './estadistica.js';
@@ -220,7 +220,7 @@ export const PREG = [
   {q:'¿Qué es exactamente el EMV?', t:'uso', pose:'explica', ir:'cfg',
    r: () => `<b>Earned Media Value</b>: cuánto habría costado comprar en publicidad el alcance que
      un creador consiguió gratis. Se calcula <code>impresiones × ${clp(CFG.emv_imp)}</code>.
-     <br><br>Ese valor por impresión no lo inventé: salió <b>constante</b> en las ${B.n_posts}
+     <br><br>Ese valor por impresión no lo inventé: salió <b>constante</b> en las ${BENCH.n_posts}
      piezas que tenemos medidas${ve('cfg') ? ', y se puede cambiar en Ajustes si la agencia decide otra tarifa'
        : '. Si la agencia decide otra tarifa, pídele a un admin que la cambie'}.
      <br><br><b>Cuidado con una cosa:</b> el EMV no es plata que entra a la caja. Sirve para
@@ -262,7 +262,7 @@ export const PREG = [
    r: () => `De <b>${(M.fuentes||[]).length} archivos</b> cargados a la base, ninguno escrito a
      mano:<br><br>${(M.fuentes||[]).map(f => `· ${esc(f.archivo)}`).join('<br>')}
      <br><br>Los benchmarks con los que proyecto —alcance por pieza, EMV por impresión, tasa de
-     activación— salen de <b>${B.n_posts} publicaciones medidas</b> en ${esc(B.campana_base)}.
+     activación— salen de <b>${BENCH.n_posts} publicaciones medidas</b> en ${esc(BENCH.campana_base)}.
      Es poco, y lo digo en pantalla: con más campañas cargadas se afinan solos.
      <br><br>Cada gráfico tiene un <b>?</b> que muestra la fórmula y las filas exactas que hay
      detrás.`},
@@ -319,7 +319,7 @@ export let PREG_I = -1;
 // S66 (U13): el recorrido. Muestra el camino de trabajo de hoy:
 // Home → buscar → propuesta y compartir → campaña e invitados → formulario → publicaciones → reporte final → Clientes.
 // Los pasos de una campaña señalan la lista (no se abre ninguna: puede no haber) y lo cuentan.
-export const TUT_B = [
+export const TUTORIAL = [
   {pose:'saluda', ir:'home', sel:'#hMas', tit:'Hola, soy Kal.AI: este es tu Home',
    txt:`Acá ves <b>tus campañas</b> y las alertas de lo que vence. Con <b>Nuevo</b> armas una campaña,
         una propuesta o agregas un creador sin moverte de acá.`},
@@ -352,7 +352,7 @@ export const TUT_B = [
         abrirme con mi carita de arriba cuando quieras. ¡A trabajar!`},
 ];
 // S79: sin los pasos de vistas que quien entró no tiene.
-const pasos = () => pasosQueVe(TUT_B);
+const pasos = () => pasosQueVe(TUTORIAL);
 // "Ctrl K" o "⌘ K", lo mismo que muestra el botón Buscar… (ui/paleta.js lo escribe al montar).
 const atajoBuscar = () => document.querySelector('[data-atajo-paleta]')?.textContent?.trim() || 'Ctrl K';
 // Auditoría 2026-11-17 (hueco-rol-equipo-y-celular-6): una pantalla táctil sin mouse (el celular) no tiene teclado

@@ -1,5 +1,5 @@
 /* ============================================================================================
-   S57 · El reporte final de una campaña (ui/reporte-final.js): el mismo documento en el Radar (B) y en la página
+   S57 · El reporte final de una campaña (ui/reporte-final.js): el mismo documento en el Radar y en la página
    pública /p/reporte/<token>. Todo va bajo .rf y con tokens --rf-*: cada lado los llena con los suyos
    (pantallas/reporte-final.css con los --app-* del Radar; publico-reporte.css con los --p-* de las páginas públicas).
    Estética de B: superficie blanca con bordes finos, sin sombras ni degradados, Barlow Condensed solo en el

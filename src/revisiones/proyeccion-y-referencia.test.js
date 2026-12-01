@@ -11,16 +11,16 @@ const codigoDeCampanas = () => [join(VISTAS, 'campanas.js'), ...(existsSync(join
   ? readdirSync(join(VISTAS, 'campanas')).filter(f => f.endsWith('.js') && !f.endsWith('.test.js'))
     .map(f => join(VISTAS, 'campanas', f)) : [])].map(f => readFileSync(f, 'utf8')).join('\n');
 
-// Crear campaña arma estos textos con CFG (lo que usa proyectar), nunca con los valores del benchmark B.
+// Crear campaña arma estos textos con CFG (lo que usa proyectar), nunca con los valores del benchmark BENCH.
 describe('Crear campaña (src/vistas/campanas.js y src/vistas/campanas/)', () => {
   const js = codigoDeCampanas();
-  test('no cita B.emv_imp, B.imp_seg_* ni B.activacion', () => {
-    expect(js.match(/\bB\.(emv_imp|imp_seg_\w+|activacion)\b/g) || []).toEqual([]);
+  test('no cita BENCH.emv_imp, BENCH.imp_seg_* ni BENCH.activacion', () => {
+    expect(js.match(/\bBENCH\.(emv_imp|imp_seg_\w+|activacion)\b/g) || []).toEqual([]);
   });
   test('arma la nota, los mensajes y el pie con CFG y CFG_DEF', () => {
-    expect(js).toMatch(/notaComoSeCalcula\(B, CFG, CFG_DEF/);
+    expect(js).toMatch(/notaComoSeCalcula\(BENCH, CFG, CFG_DEF/);
     expect(js).toMatch(/msgsProyectar\(\{[^}]*cfg: CFG, def: CFG_DEF/);
-    expect(js).toMatch(/pieProyeccion\(B, CFG, CFG_DEF\)/);
+    expect(js).toMatch(/pieProyeccion\(BENCH, CFG, CFG_DEF\)/);
   });
 });
 

@@ -18,7 +18,7 @@ test('una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords queda guar
   await abrirNuevaCampana(page);
 
   // el brief trae plataformas, formatos, fechas y keywords
-  await expect(page.locator('#briefB')).toBeVisible();
+  await expect(page.locator('#briefCampana')).toBeVisible();
   await expect(page.locator('#cDesde')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);   // parte en hoy
   expect(await chips(page, '#cPlat')).toEqual(['INSTA', 'TIK_TOK']);          // las de siempre, hasta tocarlas
 

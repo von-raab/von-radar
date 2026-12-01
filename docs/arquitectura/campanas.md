@@ -38,7 +38,7 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
     (`SEL`, `INV`, `agregarInvitado`, `pintarSel`) y el pie (`pintarPieCamp`).
   - `pegar-lista.js`: pegar una lista de cuentas (`pegarHandles`, `clicEnPegaRes`).
   - `crear.js`: `proyectar`, "Calcular proyección" (`armarProyeccion`), "Crear campaña" (`crearCampana`, que pone en
-    marcha con `ponerEnMarchaB`) y el brief copiable (`briefDeCampana`).
+    marcha con `crearYPonerEnMarcha`) y el brief copiable (`briefDeCampana`).
 - El código de una campaña nueva: `slugCamp(cliente) + '-' + slugCamp(nombre)` (`calculo/brief.js`). La personalidad
   del paso 2 ofrece las etiquetas en uso, `personalidadesEnUso(T.pers)` (`calculo/invitados.js`).
 - `calculo/brief.js` (S36): `PLATAFORMAS`, `FORMATOS`, `validarFechas`, `normKeyword`, `agregarKeyword`,

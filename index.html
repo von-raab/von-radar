@@ -377,9 +377,9 @@
   <div class="masw" id="masw"></div>
   <div class="nores oculto" id="nores"><b>Sin resultados</b>
     Prueba con otro nombre o quita un filtro.</div>
-  <!-- la barra del modo "armar campaña" (S34, B): cuántos van y el botón para crearla -->
+  <!-- la barra del modo "armar campaña" (S34): cuántos van y el botón para crearla -->
   <div class="armarbar" id="armarBarra" hidden role="region" aria-label="Armar campaña"></div>
-  <!-- la barra de los elegidos (S43 → S83, B): la arma vistas/lote.js -->
+  <!-- la barra de los elegidos (S43 → S83): la arma vistas/lote.js -->
   <div class="lotebar" id="loteBarra" hidden role="region" aria-label="Acciones con los elegidos"></div>
 
   <div class="pie">
@@ -473,7 +473,7 @@
     <!-- S36: plataformas, formatos, fechas y keywords.
          Las chips y el campo de keywords los pinta pintarBrief() (vistas/campanas.js).
          Todo se guarda en campanas.desde/hasta y campanas.extra (plataformas, formatos, keywords). -->
-    <div class="campos brief-b" id="briefB">
+    <div class="campos" id="briefCampana">
       <div class="campo ancho"><span class="lbl" id="cPlatLbl">Plataformas</span>
         <div class="chips" id="cPlat" role="group" aria-labelledby="cPlatLbl"></div></div>
       <div class="campo ancho"><span class="lbl" id="cFmtLbl">Formato de publicaciones</span>
@@ -523,7 +523,7 @@
     <!-- S37: pegar una lista de cuentas. Los encontrados
          entran a la campaña al tiro, los ambiguos se preguntan y los que no están quedan con "Agregar a mano"
          (el alta de vistas/alta-editor.js). Lo pinta pegarHandles() (vistas/campanas.js, calculo/handles.js). -->
-    <div class="pegar" id="pegarB">
+    <div class="pegar" id="pegarLista">
       <label for="pegaIn">Pega una lista de cuentas</label>
       <div class="pegafila">
         <textarea id="pegaIn" rows="2" spellcheck="false"
@@ -538,10 +538,10 @@
         <input id="fBusca" type="search" placeholder="Nombre o usuario" autocomplete="off"></div>
       <div class="campo"><label for="fTramo">Categoría</label>
         <select id="fTramo"><option value="">Todas</option></select></div>
-      <!-- S36: la ciudad se elige en un desplegable buscable (#fCiudadB, ui/combobox.js). Desde S37 son varias
+      <!-- S36: la ciudad se elige en un desplegable buscable (#fCiudad, ui/combobox.js). Desde S37 son varias
            ciudades (chips + el desplegable) y los filtros nuevos van debajo con class="s37" -->
       <div class="campo"><label for="fCiudadIn" id="fCiudadLbl">Ciudad principal</label>
-        <div id="fCiudadB"></div></div>
+        <div id="fCiudad"></div></div>
       <div class="campo"><label for="fEr">Engagement mínimo</label>
         <select id="fEr"><option value="0">Sin mínimo</option><option value="2">2%</option>
           <option value="4">4%</option><option value="6">6%</option>
@@ -566,7 +566,7 @@
       <div class="campo s37"><label for="fEdadMax">Edad máxima de la audiencia</label>
         <input id="fEdadMax" type="number" min="13" max="99" placeholder="Sin máximo"></div>
       <div class="campo s37"><label for="fPersIn">Personalidad</label>
-        <div id="fPersB"></div></div>
+        <div id="fPers"></div></div>
     </div>
     <div class="sug" id="sug"></div>
   </section>
@@ -1036,7 +1036,7 @@
   </div>
   <button class="isaltar" id="iSaltar">Entrar ahora</button>
 </div>
-<!-- S38 (B): "Armando tu campaña…" mientras se guarda una campaña nueva (ponerEnMarcha, vistas/campana.js) -->
+<!-- S38: "Armando tu campaña…" mientras se guarda una campaña nueva (ponerEnMarcha, vistas/campana.js) -->
 <div class="armando" id="armando" role="status" aria-live="polite" hidden></div>
 
 <div class="loader" id="loader" role="status" aria-live="polite">

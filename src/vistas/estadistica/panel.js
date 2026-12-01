@@ -11,7 +11,7 @@ import { sfx } from '../../ui/sonido.js';
 import { percentilEmp } from '../../calculo/engagement.js';
 import { TRAMO_LBL } from '../../calculo/personas.js';
 import { mediana } from '../../calculo/estadistica.js';
-import { B, M, P, CFG } from '../../app/estado.js';
+import { BENCH, M, P, CFG } from '../../app/estado.js';
 import { abrirCapa, cerrarCapa } from '../../ui/capa.js';
 
 export const teoriaHTML = (S, fmt) => `    <div class="teoria">
@@ -154,7 +154,7 @@ export const NFO = {
         ${clp(CFG.emv_imp)}, que es la tarifa que usamos. Ese valor se puede cambiar en
         <b>Ajustes y fórmulas</b> y todo se recalcula.</p></div>
       <div class="paso2"><span class="n">4</span><p><b>Cuidado:</b> con
-        ${B.n_posts} piezas medidas esto es una señal fuerte pero temprana. Cada campaña que entre
+        ${BENCH.n_posts} piezas medidas esto es una señal fuerte pero temprana. Cada campaña que entre
         lo afina.</p></div>`
   }),
   noticias: () => ({

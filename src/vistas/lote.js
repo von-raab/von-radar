@@ -48,7 +48,7 @@ import { persDeFila, persTodas, persFijar } from './alta-editor.js';
  * @property {string} pre el prefijo de los ids de la barra (`${pre}Panel`, `${pre}Destino`) y su nombre en data-barra
  * @property {{n: () => number, sel: () => ReadonlySet<string>, todo: () => void, limpiar: () => void,
  *   marcar: (ids: Iterable<string>, on: boolean) => void}} sel la selección (ui/seleccion.js)
- * @property {() => boolean} visible si la barra se puede mostrar (B, la vista a la vista, sin otro modo)
+ * @property {() => boolean} visible si la barra se puede mostrar (la vista a la vista, sin otro modo)
  * @property {() => readonly string[]} visibles todo lo filtrado (para "no se ven con este filtro")
  * @property {(() => readonly string[]) | null} [pagina] los de la página, para ofrecer "Elegir los N del filtro"
  * @property {('propuesta' | 'campana' | 'etiqueta' | 'excel' | string)[]} acciones en orden; las propias, por su

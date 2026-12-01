@@ -23,7 +23,7 @@ import { abrirCampanaVista } from '../campana.js';
    S37 (a quién invitamos: pegar handles, filtros nuevos, piezas por formato) y S38 (el flujo tipo
    Lefty) vienen después sobre este mismo archivo: S37 lee BRIEF.formatos para las piezas por formato
    y puede reusar combobox() para sus filtros; S38: bCrear no pinta un flujo en $('flujo'):
-   pone en marcha la campaña (ponerEnMarchaB) y abre su vista tipo Lefty (vistas/campana.js). */
+   pone en marcha la campaña (crearYPonerEnMarcha) y abre su vista tipo Lefty (vistas/campana.js). */
 export const BRIEF = { plataformas: new Set(PLATAFORMAS_DEF), formatos: new Set(), keywords: [] };
 /** Lo que comparten el paso 1, los invitados y la edición de una campaña. */
 export const CREAR = {
@@ -42,7 +42,7 @@ export const redesTxt = redes => redes.length ? listaY(redes.map(r => RED[r] || 
 export const avisarBrief = (texto, campo) => {
   const a = $('briefAviso');
   a.hidden = !texto; a.textContent = texto || '';
-  $('briefB').querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+  $('briefCampana').querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
   if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
 };
 // S95: lo que va a campanas.extra desde el brief de B, con las variantes ya validadas y "Requiere aprobación".

@@ -136,7 +136,7 @@ test('cuando el admin le cambia la clave a alguien, su sesión abierta en otra p
   const p2 = await otro.newPage();
   const errores2 = await abrirConSesion(p2, vieja, 'a');
 
-  // el admin le cambia la clave en Ajustes → Usuarios (B)
+  // el admin le cambia la clave en Ajustes → Usuarios
   const errores = await abrirRadar(page, { rol: 'admin' });
   await page.locator('#atajosBarra [data-ir-atajo="cfg"]').click();
   const fila = page.locator(`#cfgUsuarios tr[data-usuario="${usuario}"]`);

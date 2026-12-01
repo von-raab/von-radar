@@ -165,7 +165,7 @@ const fgBorrar = async id => {
   pintarGuardados();
   const r = await guardando(borrarFiltro(id), 'el borrado del filtro', { id });
   if (!r.ok) { FG.lista = ordenarGuardados([...(FG.lista || []), f]); pintarGuardados(); return; }
-  // S44 (B): "Deshacer" lo vuelve a guardar con su nombre y sus filtros (con otro id: la fila borrada ya no está)
+  // S44: "Deshacer" lo vuelve a guardar con su nombre y sus filtros (con otro id: la fila borrada ya no está)
   avisar(textoAviso('borrar-filtro', f.nombre), { deshacer: async () => {
     const g = await guardando(guardarFiltro(f.nombre, f.filtros), 'el filtro');
     if (!g.ok) return false;

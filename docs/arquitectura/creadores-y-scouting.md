@@ -67,11 +67,11 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
 
 - Personalidad al comienzo con el "+", cifras de la plantilla v2 y Contacto con cinco datos (S35).
 - Contacto, para todos, con `ui/contacto.js`: la ficha de envío con RUT, dirección, comuna y ciudad, y "Más datos".
-  - `contactoBHTML(p, {estado})`: 'listo', 'cargando' con "Cargando el celular, el mail, el RUT y la dirección…" o
-    'error' con "Reintentar" (`data-accion="contacto-reintentar"`); sin la fila no ofrece copiar. `contactoBTexto`, el
+  - `contactoHTML(p, {estado})`: 'listo', 'cargando' con "Cargando el celular, el mail, el RUT y la dirección…" o
+    'error' con "Reintentar" (`data-accion="contacto-reintentar"`); sin la fila no ofrece copiar. `contactoTexto`, el
     texto copiable.
   - Lo puro en `calculo/contacto.js`: `CONT_CAMPOS`, `CONT_ENVIO`, `fichaContacto` (qué va en "Ficha de envío" y en "Más
-    datos" y qué falta para enviar), `estadoRut`, `faltaTexto`, `editadosCon`, `ROTULO_B`.
+    datos" y qué falta para enviar), `estadoRut`, `faltaTexto`, `editadosCon`.
   - Cómo llega la fila de contacto: [datos-y-carga.md](datos-y-carga.md), "Contactos a pedido".
 - El Historial va debajo de Contacto (`#fhistsec` / `#fhist`; `abrirEnHistorial(id)`), ver
   [historial-avisos-mi-dia.md](historial-avisos-mi-dia.md).
@@ -96,8 +96,9 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
 - Los seguidores y la tarifa del alta (`MAN_CAMPOS`) y la tarifa del editor (`ED_NUM`) llevan `data-num` y se leen con
   `leerCampoNum`: "150.000" es ciento cincuenta mil; lo que no se entiende (o unos seguidores en cero) no se guarda y el
   error queda en su campo; la tarifa editada se guarda ya leída ("150000").
-- El editor no tiene "Nota del equipo" (`ED_FUERA_B`): la nota vieja se conserva al guardar y no pisa `nota_equipo`, que
-  se llama "Nota de la planilla" (`ROTULO_B` de `calculo/contacto.js`). Las notas van al Historial (S86).
+- El editor no tiene "Nota del equipo" (`ED_NO_MUESTRA`): la nota vieja se conserva al guardar y no pisa
+  `nota_equipo`, que se llama "Nota de la planilla" (`CONT_CAMPOS` de `calculo/contacto.js`). Las notas van al
+  Historial (S86).
 - Los contactos a pedido (`pedirContacto`, `estadoContacto`): [datos-y-carga.md](datos-y-carga.md).
 - **RUT, teléfono, correo y dirección van a `contactos`, no a `ediciones`** (S112, SEG-1). Al guardar (`editor.js`),
   `separarContacto` (`calculo/ediciones.js`) parte lo escrito: lo de contacto que cambió contra lo que trae la base va a

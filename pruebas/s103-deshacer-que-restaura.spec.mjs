@@ -3,7 +3,7 @@
 // comentario), no "Pendiente" y vacía como antes. Todo sintético, con un sufijo por corrida; la campaña se borra al
 // final (sus piezas y comentarios se van con ella).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaPorPantalla, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 const piezaEnBase = id => leerBase(`piezas_plan?select=id,estado,borrador_link&id=eq.${id}`).then(l => l[0]);
@@ -13,7 +13,7 @@ test('quitar una pieza por revisar con comentario y deshacer la devuelve igual',
   await page.setViewportSize({ width: 1280, height: 900 });
   const errores = await abrirRadar(page);
   // S95: "Requiere aprobación antes de publicar" del brief; un creador con un Reel
-  const { cod, pids } = await crearCampanaEnB(page, { nombre: `Deshacer ${SUF}`, cliente: 'Cliente S103', creadores: 1,
+  const { cod, pids } = await crearCampanaPorPantalla(page, { nombre: `Deshacer ${SUF}`, cliente: 'Cliente S103', creadores: 1,
     desde: iso(-5), hasta: iso(25), antes: p => p.check('#cAprob') });
   try {
     const [fila] = await leerBase(`campana_creadores?select=extra&campana_id=eq.${q(cod)}&persona_id=eq.${q(pids[0])}`);

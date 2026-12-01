@@ -256,7 +256,7 @@ const irA = async (v, quien) => {
 // Las vistas de vistas/ no importan main.js: cambian de vista con el irA de ui/navegacion.js,
 // que llama a este.
 fijarIrA(irA);
-// 2026-11-17 (B): "Saltar al contenido", el primer Tab de la página, deja el foco en el título de la vista que se ve
+// 2026-11-17: "Saltar al contenido", el primer Tab de la página, deja el foco en el título de la vista que se ve
 // (o en su <main>): sin pasar por la barra lateral. Las vistas no se envuelven en nada (los E2E las buscan en el body).
 const saltarAlContenido = () => {
   const vista = $(VISTAS.find(x => x[0] === vistaActual)?.[2] || 'vHome');

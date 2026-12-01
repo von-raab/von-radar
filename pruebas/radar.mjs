@@ -147,7 +147,7 @@ export const abrirNuevaCampana = async page => {
  * guarde y devuelve su código y los ids de sus creadores. Las fechas van antes de elegir (no cambian los sugeridos) y
  * `antes(page)` corre justo antes de "Crear".
  */
-export const crearCampanaEnB = async (page, { nombre, cliente, creadores = 1, desde = null, hasta = '2026-12-20', antes = null }) => {
+export const crearCampanaPorPantalla = async (page, { nombre, cliente, creadores = 1, desde = null, hasta = '2026-12-20', antes = null }) => {
   await abrirNuevaCampana(page);
   if (desde) await page.fill('#cDesde', desde);
   await page.fill('#cHasta', hasta);

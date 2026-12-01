@@ -20,7 +20,7 @@ import { pintarCampana, repintarCifras } from './pintar.js';
 // lleva su número por fila: si falla uno que ya no es el último, no se vuelve atrás (pisaría el más nuevo).
 const casillaDe = pid => /** @type {HTMLSelectElement | null} */ (
   $('vCampana').querySelector(`select[data-estado="${CSS.escape(pid)}"]`));
-// S44 (B): si se guardó, el aviso "Estado cambiado" con "Deshacer", que vuelve al estado de antes con el mismo
+// S44: si se guardó, el aviso "Estado cambiado" con "Deshacer", que vuelve al estado de antes con el mismo
 // guardado. Deshacer no deja otro "Deshacer". Desde el 2026-11-17, si después alguien (otra persona, en vivo, o el
 // creador desde el formulario) le cambió el estado, Deshacer no lo pisa: devuelve false.
 export const cambiarEstado = async (sel) => {

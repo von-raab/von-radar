@@ -3,7 +3,7 @@
 // prestado de otros tamaños o ajustado por un admin— para Crear campaña, la comparación y la propuesta de scouting.
 // El texto lo arma lineaReferencia (vistas/proyeccion-textos.js); el cálculo, calculo/referencia.js.
 import { esc } from '../ui/formato.js';
-import { B, M, CFG, CFG_DEF } from '../app/estado.js';
+import { BENCH, M, CFG, CFG_DEF } from '../app/estado.js';
 import { tramoDePersona, tramosMedidos } from '../calculo/referencia.js';
 import { lineaReferencia } from './proyeccion-textos.js';
 
@@ -13,7 +13,7 @@ import { lineaReferencia } from './proyeccion-textos.js';
  * @returns {string}
  */
 export const referenciaDe = (gente, { paraCliente = false } = {}) => lineaReferencia({
-  tramos: [...new Set(gente.map(tramoDePersona))], b: B, cfg: CFG, def: CFG_DEF,
+  tramos: [...new Set(gente.map(tramoDePersona))], b: BENCH, cfg: CFG, def: CFG_DEF,
   medidos: tramosMedidos(M.eficiencia), paraCliente });
 
 /** La misma línea como nota (HTML). @param {{tramo?: unknown, seg?: number|null}[]} gente */

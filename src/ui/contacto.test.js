@@ -2,7 +2,7 @@
 // A (RUT, dirección y el resto de `contactos`), para todos los que ven la ficha, como en A. Mientras llega la fila de
 // la persona (se pide al abrir la ficha) lo dice en vez de mostrar rayas. Sin DOM: es HTML armado. Datos sintéticos.
 import { describe, test, expect } from 'vitest';
-import { contactoBHTML, contactoBTexto } from './contacto.js';
+import { contactoHTML, contactoTexto } from './contacto.js';
 
 const persona = (contacto = {}, extra = {}) => ({
   id: 'p-sint-1', u: 'sintetica_01', nom: 'Persona Sintética', comuna: null,
@@ -21,9 +21,9 @@ const filas = (html, clase) => {
   return [...(fin < 0 ? resto : resto.slice(0, fin)).matchAll(/<span class="k">([^<]*)<\/span>/g)].map(x => x[1]);
 };
 
-describe('contactoBHTML', () => {
+describe('contactoHTML', () => {
   test('los cinco de siempre siguen arriba (.contb), y debajo la ficha de envío con el RUT y la dirección', () => {
-    const h = contactoBHTML(persona(COMPLETO));
+    const h = contactoHTML(persona(COMPLETO));
     expect(filas(h, 'contb')).toEqual(['Nombre', 'Celular', 'Mail', 'Instagram', 'TikTok']);
     expect(filas(h, 'contenvio')).toEqual(['RUT', 'Dirección', 'Comuna', 'Ciudad']);
     expect(texto(h)).toContain('11.111.111-1');
@@ -33,29 +33,29 @@ describe('contactoBHTML', () => {
   });
   test('ningún texto manda a la versión A', () => {
     for (const c of [{}, COMPLETO]) {
-      const t = texto(contactoBHTML(persona(c)));
+      const t = texto(contactoHTML(persona(c)));
       expect(t).not.toMatch(/versi[oó]n A|cl[aá]sico/i);
     }
   });
   test('lo que falta es una raya, y la nota dice qué falta para enviar y dónde se completa', () => {
-    const h = contactoBHTML(persona({ telefono: '+00 0 0000 0001' }));
+    const h = contactoHTML(persona({ telefono: '+00 0 0000 0001' }));
     expect(filas(h, 'contenvio')).toEqual(['RUT', 'Dirección', 'Comuna', 'Ciudad']);
     expect((h.match(/class="svacio"/g) || []).length).toBeGreaterThanOrEqual(4);
     expect(texto(h)).toContain('Para enviar producto falta: RUT, dirección, comuna y ciudad.');
     expect(texto(h)).toContain('Editar plantilla');
   });
   test('un RUT con el dígito verificador malo se marca', () => {
-    expect(texto(contactoBHTML(persona({ ...COMPLETO, rut: '12.345.678-4' })))).toContain('dígito verificador inválido');
+    expect(texto(contactoHTML(persona({ ...COMPLETO, rut: '12.345.678-4' })))).toContain('dígito verificador inválido');
   });
   test('"Más datos" trae lo demás que haya (la tarifa en pesos), y no aparece si no hay nada', () => {
-    const h = contactoBHTML(persona({ ...COMPLETO, tarifa: 150000, agente: 'Agencia Ficticia', quiere_regalo: true }));
+    const h = contactoHTML(persona({ ...COMPLETO, tarifa: 150000, agente: 'Agencia Ficticia', quiere_regalo: true }));
     expect(filas(h, 'contmas')).toEqual(['Tarifa base declarada', 'Agente', 'Quiere regalo']);
     expect(texto(h)).toContain('$150.000');
     expect(texto(h)).toMatch(/Quiere regalo Sí/);
-    expect(filas(contactoBHTML(persona(COMPLETO)), 'contmas')).toBeNull();
+    expect(filas(contactoHTML(persona(COMPLETO)), 'contmas')).toBeNull();
   });
   test('todo va escapado', () => {
-    const h = contactoBHTML(persona({ direccion: '<img src=x onerror=alert(1)>', agente: '<b>x</b>' }));
+    const h = contactoHTML(persona({ direccion: '<img src=x onerror=alert(1)>', agente: '<b>x</b>' }));
     expect(h).not.toContain('<img src=x');
     expect(h).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(h).not.toContain('<b>x</b>');
@@ -64,7 +64,7 @@ describe('contactoBHTML', () => {
   // pide la fila de la persona al abrirse. Mientras llega lo dice (sin rayas que parezcan "no tiene"), y si falla,
   // lo dice con "Reintentar".
   test('mientras llega la fila (estado "cargando") lo dice, sin ficha de envío, sin "falta" y sin copiar', () => {
-    const h = contactoBHTML(persona({}), { estado: 'cargando' });
+    const h = contactoHTML(persona({}), { estado: 'cargando' });
     expect(filas(h, 'contb')).toHaveLength(5);
     expect(filas(h, 'contenvio')).toBeNull();
     expect(texto(h)).not.toContain('Para enviar producto falta');
@@ -77,7 +77,7 @@ describe('contactoBHTML', () => {
     expect(celular).not.toContain('—');
   });
   test('si no se pudo leer (estado "error") lo dice y ofrece reintentar', () => {
-    const h = contactoBHTML(persona({}), { estado: 'error' });
+    const h = contactoHTML(persona({}), { estado: 'error' });
     expect(filas(h, 'contenvio')).toBeNull();
     expect(texto(h)).toContain('No se pudieron cargar el celular, el mail, el RUT y la dirección');
     expect(h).toContain('data-accion="contacto-reintentar"');
@@ -85,20 +85,20 @@ describe('contactoBHTML', () => {
     expect(h).not.toContain('copiar-contacto');
   });
   test('con la fila leída (estado "listo", el de siempre) no hay aviso de carga', () => {
-    const h = contactoBHTML(persona(COMPLETO), { estado: 'listo' });
+    const h = contactoHTML(persona(COMPLETO), { estado: 'listo' });
     expect(h).not.toContain('contpend');
     expect(filas(h, 'contenvio')).toEqual(['RUT', 'Dirección', 'Comuna', 'Ciudad']);
   });
   test('siempre recuerda que son datos personales', () => {
-    expect(texto(contactoBHTML(persona(COMPLETO)))).toContain('Son datos personales');
-    expect(texto(contactoBHTML(persona({}), { estado: 'cargando' }))).toContain('Son datos personales');
-    expect(texto(contactoBHTML(persona({}), { estado: 'error' }))).toContain('Son datos personales');
+    expect(texto(contactoHTML(persona(COMPLETO)))).toContain('Son datos personales');
+    expect(texto(contactoHTML(persona({}), { estado: 'cargando' }))).toContain('Son datos personales');
+    expect(texto(contactoHTML(persona({}), { estado: 'error' }))).toContain('Son datos personales');
   });
 });
 
-describe('contactoBTexto: "Copiar los datos de contacto"', () => {
+describe('contactoTexto: "Copiar los datos de contacto"', () => {
   test('copia los cinco y además la ficha de envío y los demás datos que haya, como copiaba A', () => {
-    const t = contactoBTexto(persona({ ...COMPLETO, tarifa: 150000 }));
+    const t = contactoTexto(persona({ ...COMPLETO, tarifa: 150000 }));
     const lineas = t.split('\n');
     expect(lineas[0]).toBe('sintetica_01 (Persona Sintética)');
     expect(lineas).toContain('Celular: +00 0 0000 0001');
@@ -108,7 +108,7 @@ describe('contactoBTexto: "Copiar los datos de contacto"', () => {
     expect(lineas).toContain('Tarifa base declarada: $150.000');
   });
   test('sin datos, solo lo que hay (sin rayas)', () => {
-    const t = contactoBTexto(persona({}));
+    const t = contactoTexto(persona({}));
     expect(t).not.toContain('—');
     expect(t).not.toContain('RUT');
   });

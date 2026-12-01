@@ -27,7 +27,7 @@
   :root[data-diseno="b"][data-menu="plegado"] .bayuda{width:40px;height:40px;padding:0}
   :root[data-diseno="b"][data-menu="plegado"] .bayuda .lbl{display:none}
 }
-/* El diálogo de "Atajos y ayuda" (dialog#ayuda). Solo el dialog: el brief de Crear campaña (#briefB) y la barra de
+/* El diálogo de "Atajos y ayuda" (dialog#ayuda). Solo el dialog: el brief de Crear campaña (#briefCampana) y la barra de
    "Crear campaña" en Creadores (.armarbar) tienen textos con la clase .ayuda que con esta regla quedaban fijos,
    flotando sobre la pantalla (2026-11-18). */
 :root[data-diseno="b"] dialog.ayuda{position:fixed;inset:12vh 0 auto;margin:0 auto;width:min(520px,calc(100% - 32px));

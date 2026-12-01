@@ -112,7 +112,7 @@ test('un admin sin código ve "Activa tu código" al entrar y no pasa sin confir
   expect(lista.status).toBe(200);
   expect(lista.cuerpo.usuarios.find(u => u.usuario === admin.usuario)).toMatchObject({ con_codigo: true, yo: true });
 
-  // Ajustes (B): Seguridad con la exigencia encendida y Usuarios con "Con código"
+  // Ajustes: Seguridad con la exigencia encendida y Usuarios con "Con código"
   await enRadar(page, () => irA('cfg'));
   await expect(page.locator('#cfgSeguridad')).toBeVisible();
   await expect(page.locator('#cfgExigirCodigo')).toHaveAttribute('aria-checked', 'true');

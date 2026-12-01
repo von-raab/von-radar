@@ -15,7 +15,7 @@ import { pasaFiltrosSugerencias, canjeDe, canjePromedio, redesSeguirDe, piezasPo
   from '../../calculo/invitados.js';
 import { pieProyeccion } from '../proyeccion-textos.js';
 import { referenciaDe } from '../referencia.js';
-import { B, P, PID, CFG, CFG_DEF, T, erRank, todasCampanas } from '../../app/estado.js';
+import { BENCH, P, PID, CFG, CFG_DEF, T, erRank, todasCampanas } from '../../app/estado.js';
 import { ciudadesTop } from '../creadores.js';
 import { abrirEditor, persDe } from '../alta-editor.js';
 import { BRIEF, CREAR, redesBrief, avisarBrief } from './brief.js';
@@ -105,10 +105,10 @@ export const pintarBrief = () => {
     placeholder: 'Escribe una keyword', nada: 'Ninguna campaña usó keywords todavía',
     alElegir: agregarKw, alBorrarAtras: () => quitarKw(BRIEF.keywords[BRIEF.keywords.length - 1]) });
   pintarKws();
-  pintarFiltrosB();   // la ciudad (varias, buscable) y la personalidad: S37
+  pintarCiudadYPers();   // la ciudad (varias, buscable) y la personalidad: S37
 };
 
-/* ---------- los filtros de B (S37) ---------- */
+/* ---------- los filtros de Crear campaña (S37) ---------- */
 // Las ciudades elegidas, como chips, y el desplegable buscable para sumar otra (todas las ciudades). Se arma una
 // vez, desde pintarBrief.
 const opcionesCiudad = () => ciudadesTop.filter(c => !FIL.ciudades.has(c)).map(c => ({ v: c, l: c }));
@@ -127,15 +127,15 @@ const quitarCiudad = c => {
   FIL.ciudades.delete(c); sfx('menos'); pintarCiudades(); pintarSug();
   ciudadCombo?.input.focus();
 };
-const pintarFiltrosB = () => {
-  $('fCiudadB').innerHTML = '<div class="kws"><div class="chips" id="fCiudadChips"></div><div id="fCiudadCombo"></div></div>';
+const pintarCiudadYPers = () => {
+  $('fCiudad').innerHTML = '<div class="kws"><div class="chips" id="fCiudadChips"></div><div id="fCiudadCombo"></div></div>';
   ciudadCombo = combobox($('fCiudadCombo'), { id: 'fCiudadIn', opciones: opcionesCiudad(), libre: true, soloLista: true,
     placeholder: 'Todas', nada: 'Ninguna ciudad se llama así', alElegir: agregarCiudad,
     alBorrarAtras: () => quitarCiudad([...FIL.ciudades].pop()) });
   // su nombre accesible es la etiqueta "Ciudad principal"
   ciudadCombo.input.setAttribute('aria-labelledby', 'fCiudadLbl');
   pintarCiudades();
-  persCombo = combobox($('fPersB'), { id: 'fPersIn', valor: FIL.pers, placeholder: 'Cualquiera',
+  persCombo = combobox($('fPers'), { id: 'fPersIn', valor: FIL.pers, placeholder: 'Cualquiera',
     opciones: [{ v: '', l: 'Cualquiera' }, ...personalidadesEnUso(T.pers).map(v => ({ v, l: v }))],
     nada: 'Nadie tiene esa personalidad', alElegir: v => { FIL.pers = v; pintarSug(); } });
 };
@@ -143,14 +143,14 @@ const pintarFiltrosB = () => {
 const numOpc = id => { const v = $(id).value.trim(); return v === '' ? null : +v; };
 // Los canjes son montos: "50.000" son cincuenta mil (leerCampoNum, revisión 2026-11-16 #6).
 const montoOpc = id => { const v = leerCampoNum($(id)); return Number.isFinite(v) ? v : null; };
-const filtrosB = () => ({ canjeMin: montoOpc('fCanjeMin'), canjeMax: montoOpc('fCanjeMax'), genero: $('fGenero').value,
+const filtrosInvitados = () => ({ canjeMin: montoOpc('fCanjeMin'), canjeMax: montoOpc('fCanjeMax'), genero: $('fGenero').value,
   edadMin: numOpc('fEdadMin'), edadMax: numOpc('fEdadMax'), pers: FIL.pers, busca: $('fBusca').value });
 
 const candidatos = () => {
   const redes = redesBrief(), tr = $('fTramo').value, ci = ciudadesFiltro();
-  // el género de la audiencia (S37) va en los filtros de filtrosB
+  // el género de la audiencia (S37) va en los filtros de filtrosInvitados
   const er = +$('fEr').value/100, est = $('fEstado').value;
-  const fb = filtrosB();
+  const fb = filtrosInvitados();
   return P.filter(p => {
     if (redes.length && !redes.some(r => p.redes.includes(r))) return false;
     if (tr && p.tramo !== tr) return false;
@@ -229,7 +229,7 @@ export const pintarSel = () => {
     $('selBody').innerHTML = '<div class="vacia">Agrega creadores desde el paso 2 con el botón <b>+</b>.</div>';
     return;
   }
-  pintarSelB(ids);     // S37: redes a seguir, piezas por formato, canje y lápiz
+  pintarElegidos(ids);     // S37: redes a seguir, piezas por formato, canje y lápiz
 };
 // Sacar a alguien de la campaña que se está armando. S44: el aviso trae "Deshacer", que lo vuelve a poner en su
 // lugar con sus piezas y su invitación (redes, piezas por formato, canje) tal como estaban.
@@ -257,7 +257,7 @@ const LAPIZ = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" strok
 // La tabla de invitados (S37): por persona, qué cuentas se siguen (se scrapean), cuántas piezas
 // por cada formato del brief (o el número de siempre si el brief no tiene formatos), el canje, el
 // lápiz que abre el editor de la plantilla y el quitar. El nombre abre la ficha.
-const pintarSelB = ids => {
+const pintarElegidos = ids => {
   const fmts = [...BRIEF.formatos], porDefecto = +$('cPiezas').value || 1;
   ids.forEach(id => {
     // quien no tiene INV todavía lo arma acá; las piezas por formato siguen a los formatos del brief
@@ -309,7 +309,7 @@ const pintarSelB = ids => {
 // el cálculo, con el medido al lado si un admin cambió alguno (vistas/proyeccion-textos.js), y de dónde sale la
 // referencia de alcance de cada tamaño (vistas/referencia.js).
 export const pintarPieCamp = () => {
-  $('pieCamp').innerHTML = `Los creadores que sugiere salen de la base. ${pieProyeccion(B, CFG, CFG_DEF)}
+  $('pieCamp').innerHTML = `Los creadores que sugiere salen de la base. ${pieProyeccion(BENCH, CFG, CFG_DEF)}
     <br><span data-ref-alcance>${esc(referenciaDe([]))}</span>
     <br>Con más campañas cargadas, estos números se afinan solos: cada medición que entra a la base
     recalcula las medianas.`;

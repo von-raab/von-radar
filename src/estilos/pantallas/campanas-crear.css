@@ -51,28 +51,28 @@
 /* ---------- El brief de la v2 (S36) ----------
    En B el paso 1 cambia "Red" por las plataformas (chips, varias a la vez), suma los formatos de
    publicación, las fechas de inicio y término (obligatorias) y las keywords (chips que se escriben;
-   se sugieren las de otras campañas). Todo ese HTML va hidden en index.html (#briefB): acá se muestra.
+   se sugieren las de otras campañas). Todo ese HTML va hidden en index.html (#briefCampana): acá se muestra.
    Una fila en escritorio (plataformas · formatos · inicio · término) y las keywords a todo el ancho
    debajo; en el celular, de a dos. */
-:root[data-diseno="b"] #vCamp #briefB{display:grid!important;margin-top:16px;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-:root[data-diseno="b"] #vCamp #briefB .campo.ancho{grid-column:span 2}
-:root[data-diseno="b"] #vCamp #briefB .campo.entero{grid-column:1 / -1}
+:root[data-diseno="b"] #vCamp #briefCampana{display:grid!important;margin-top:16px;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+:root[data-diseno="b"] #vCamp #briefCampana .campo.ancho{grid-column:span 2}
+:root[data-diseno="b"] #vCamp #briefCampana .campo.entero{grid-column:1 / -1}
 @container paso (min-width:560px){
-  :root[data-diseno="b"] #vCamp #briefB{grid-template-columns:repeat(4,minmax(0,1fr))}
+  :root[data-diseno="b"] #vCamp #briefCampana{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @container paso (min-width:960px){
   /* plataformas (4 chips), formatos (7 chips) y las dos fechas en una fila: el ancho de cada uno según sus chips */
-  :root[data-diseno="b"] #vCamp #briefB{grid-template-columns:minmax(0,2fr) minmax(0,3.4fr) minmax(0,1.1fr) minmax(0,1.1fr)}
-  :root[data-diseno="b"] #vCamp #briefB .campo.ancho{grid-column:span 1}
+  :root[data-diseno="b"] #vCamp #briefCampana{grid-template-columns:minmax(0,2fr) minmax(0,3.4fr) minmax(0,1.1fr) minmax(0,1.1fr)}
+  :root[data-diseno="b"] #vCamp #briefCampana .campo.ancho{grid-column:span 1}
 }
 /* el título de un grupo de chips se ve igual que la etiqueta de un campo */
-:root[data-diseno="b"] #vCamp #briefB .lbl{font-family:var(--app-letra);font-size:13px;font-weight:500;color:var(--app-muted)}
-:root[data-diseno="b"] #vCamp #briefB .ayuda{font-size:12.5px;line-height:1.45;color:var(--app-faint)}
+:root[data-diseno="b"] #vCamp #briefCampana .lbl{font-family:var(--app-letra);font-size:13px;font-weight:500;color:var(--app-muted)}
+:root[data-diseno="b"] #vCamp #briefCampana .ayuda{font-size:12.5px;line-height:1.45;color:var(--app-faint)}
 :root[data-diseno="b"] #vCamp .chips{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}
 :root[data-diseno="b"] #vCamp .chips .tag{flex:none;white-space:nowrap}
 /* las fechas: un campo nativo, del alto de los demás; el que falta queda marcado */
-:root[data-diseno="b"] #vCamp #briefB input[type=date]{min-height:36px;padding:0 10px;font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] #vCamp #briefB [aria-invalid="true"]{border-color:var(--app-neg);outline-color:var(--app-neg)}
+:root[data-diseno="b"] #vCamp #briefCampana input[type=date]{min-height:36px;padding:0 10px;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vCamp #briefCampana [aria-invalid="true"]{border-color:var(--app-neg);outline-color:var(--app-neg)}
 /* las keywords elegidas, cada una con su ✕, y el campo para escribir la siguiente al final */
 :root[data-diseno="b"] #vCamp .kws{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 :root[data-diseno="b"] #vCamp .kws #cKwChips{display:contents}
@@ -93,16 +93,16 @@
    Las dos listas del brief van lado a lado desde tablet (una debajo de la otra en el celular), con la ayuda común
    debajo. Al editar (#vCamp[data-editando]) queda solo el brief: sin piezas ni costo por creador, sin "A quién
    invitamos", la proyección ni "Poner en marcha", y abajo Guardar cambios / Cancelar. */
-:root[data-diseno="b"] #vCamp #briefB .campo.que{grid-column:1 / -1}
-:root[data-diseno="b"] #vCamp #briefB .ayuda.entero{grid-column:1 / -1;margin-top:-8px}
-:root[data-diseno="b"] #vCamp #briefB textarea{min-height:104px;resize:vertical;line-height:1.5}
+:root[data-diseno="b"] #vCamp #briefCampana .campo.que{grid-column:1 / -1}
+:root[data-diseno="b"] #vCamp #briefCampana .ayuda.entero{grid-column:1 / -1;margin-top:-8px}
+:root[data-diseno="b"] #vCamp #briefCampana textarea{min-height:104px;resize:vertical;line-height:1.5}
 /* S95: las variantes del producto y "Requiere aprobación antes de publicar", en una fila bajo las cuentas de la marca */
-:root[data-diseno="b"] #vCamp #briefB .campo.var,:root[data-diseno="b"] #vCamp #briefB .campo.aprob{grid-column:1 / -1}
-:root[data-diseno="b"] #vCamp #briefB #cVar{min-height:76px}
-:root[data-diseno="b"] #vCamp #briefB .campo.aprob{align-content:start;gap:4px}
+:root[data-diseno="b"] #vCamp #briefCampana .campo.var,:root[data-diseno="b"] #vCamp #briefCampana .campo.aprob{grid-column:1 / -1}
+:root[data-diseno="b"] #vCamp #briefCampana #cVar{min-height:76px}
+:root[data-diseno="b"] #vCamp #briefCampana .campo.aprob{align-content:start;gap:4px}
 @container paso (min-width:560px){
-  :root[data-diseno="b"] #vCamp #briefB .campo.que{grid-column:span 2}
-  :root[data-diseno="b"] #vCamp #briefB .campo.var,:root[data-diseno="b"] #vCamp #briefB .campo.aprob{grid-column:span 2}
+  :root[data-diseno="b"] #vCamp #briefCampana .campo.que{grid-column:span 2}
+  :root[data-diseno="b"] #vCamp #briefCampana .campo.var,:root[data-diseno="b"] #vCamp #briefCampana .campo.aprob{grid-column:span 2}
 }
 :root[data-diseno="b"] #vCamp[data-editando] .paso ~ .paso,
 :root[data-diseno="b"] #vCamp[data-editando] #pieCamp,
@@ -254,9 +254,9 @@
    que pasó con cada una (entraron, hay que confirmar, no están). Los filtros nuevos van en la misma
    grilla que los de siempre, el buscador primero y
    "Audiencia mujeres mínima" fuera. */
-:root[data-diseno="b"] #vCamp #pegarB{margin:0 0 20px;padding:16px;
+:root[data-diseno="b"] #vCamp #pegarLista{margin:0 0 20px;padding:16px;
   background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card)}
-:root[data-diseno="b"] #vCamp #pegarB > label{display:block;margin-bottom:6px;font-family:var(--app-letra);font-size:13px;
+:root[data-diseno="b"] #vCamp #pegarLista > label{display:block;margin-bottom:6px;font-family:var(--app-letra);font-size:13px;
   font-weight:500;color:var(--app-muted)}
 :root[data-diseno="b"] #vCamp .pegafila{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px}
 :root[data-diseno="b"] #vCamp #pegaIn{flex:1 1 320px;min-height:36px;padding:8px 10px;resize:vertical;font-family:var(--app-letra);
@@ -281,9 +281,9 @@
 :root[data-diseno="b"] #vCamp #fBusca{min-height:36px}
 :root[data-diseno="b"] #vCamp #fBusca::-webkit-search-cancel-button{cursor:pointer}
 /* las ciudades elegidas, como las keywords del brief: chips con ✕ y el campo para sumar otra */
-:root[data-diseno="b"] #vCamp #fCiudadB .kws{align-items:stretch}
-:root[data-diseno="b"] #vCamp #fCiudadB #fCiudadChips{display:contents}
-:root[data-diseno="b"] #vCamp #fCiudadB #fCiudadCombo{flex:1 1 120px;min-width:0}
+:root[data-diseno="b"] #vCamp #fCiudad .kws{align-items:stretch}
+:root[data-diseno="b"] #vCamp #fCiudad #fCiudadChips{display:contents}
+:root[data-diseno="b"] #vCamp #fCiudad #fCiudadCombo{flex:1 1 120px;min-width:0}
 
 /* "Agregado": el botón queda en el tinte positivo, con su texto, y no responde al puntero */
 :root[data-diseno="b"] #vCamp .addb.ok{width:auto;padding:0 10px;background:var(--app-pos-bg);border-color:var(--app-pos-bg);

@@ -388,12 +388,12 @@ export const montarHome = () => {
   });
   montarAlertas();   // S32: los clics del banner y del calendario, y la lectura de los pasos manuales
   acciones({
-    // el "+" de la cabecera (B): Nueva campaña, Nueva propuesta y Agregar creador
+    // el "+" de la cabecera: Nueva campaña, Nueva propuesta y Agregar creador
     'mas-abrir': () => { sfx('click'); masMostrar(!masAbierto()); },
     'mas-campana': () => masIr('camp'),
     'mas-propuesta': () => masIr('scout'),
     'mas-creador': () => masIr('busca', () => abrirAlta()),
-    // una de "Tus campañas" (B): su vista (S40); si no la tiene, la lista de Campañas con esa campaña a la vista
+    // una de "Tus campañas": su vista (S40); si no la tiene, la lista de Campañas con esa campaña a la vista
     'mias-abrir': async el => {
       sfx('nav');
       if (await abrirSiTieneVista(el.dataset.id)) return;

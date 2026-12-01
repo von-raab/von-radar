@@ -48,7 +48,7 @@ export const montarCreadores = () => {
     // Los íconos de las redes en la plantilla abren la red en otra pestaña y nada más: ni la ficha
     // ni, por ejemplo, el cierre del menú "Más". Lo hacía un onclick en línea.
     red: (el, e) => e.stopPropagation(),
-    // armar una campaña desde la búsqueda (S34, B)
+    // armar una campaña desde la búsqueda (S34)
     elegir: (el, e) => { e.stopPropagation(); elegir(el.dataset.id); },
     armarCancelar: () => { sfx('menos'); const id = armarSalir(); if (id) abrirCampanaVista(id); },
     armarCrear,

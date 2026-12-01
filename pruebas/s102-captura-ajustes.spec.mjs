@@ -6,7 +6,7 @@
 // `captura_config` es una sola fila: los tests que la cambian corren en serie dentro de este archivo y la dejan como
 // estaba (apagada, con los topes por defecto). Ningún otro spec la lee de la base (los demás simulan `estado`).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, aviso, crearCampanaEnB, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, aviso, crearCampanaPorPantalla, SUF } from './radar.mjs';
 import { escribirBase, leerBase } from './sesiones.mjs';
 import { CORS, responderJson, simularCaptura } from './captura-falsa.mjs';
 
@@ -149,7 +149,7 @@ test('`equipo` no ve la sección ni la línea de captura de la campaña', async 
 });
 
 /** Crea una campaña con un creador y deja abierta su vista. */
-const crearCampana = async (page, nombre) => (await crearCampanaEnB(page, { nombre, cliente: 'Cliente S102' })).cod;
+const crearCampana = async (page, nombre) => (await crearCampanaPorPantalla(page, { nombre, cliente: 'Cliente S102' })).cod;
 
 test('la campaña (admin): "Captura: … este mes" y su tope propio, con Deshacer; el equipo no lo ve', async ({ page, browser }) => {
   await simular(page);

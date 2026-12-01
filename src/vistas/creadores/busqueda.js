@@ -99,7 +99,7 @@ export const filtrar = () => {
     if (F.comunaSel && p.comuna !== F.comunaSel) return false;
     if (F.nichoSel && (p.contacto?.nicho || '') !== F.nichoSel) return false;
     if (F.flag.has('ficha') && !p.ficha_envio) return false;
-    // el rango de seguidores (S34, B): los dos topes van incluidos
+    // el rango de seguidores (S34): los dos topes van incluidos
     if (F.segDesde != null && (p.seg || 0) < F.segDesde) return false;
     if (F.segHasta != null && (p.seg || 0) > F.segHasta) return false;
     return true;

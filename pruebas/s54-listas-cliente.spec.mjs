@@ -1,6 +1,6 @@
 // S54 · Listas para el cliente (docs/historia/slices/S54-listas-cliente.md, PRD v3 §2 fila 2 y §3).
 //
-//   * Desde la propuesta abierta en Scouting (B), "Compartir con el cliente" crea el enlace /p/lista/<token>.
+//   * Desde la propuesta abierta en Scouting, "Compartir con el cliente" crea el enlace /p/lista/<token>.
 //   * Sin sesión, a 390 px, el cliente ve los creadores de la selección (sin contacto ni tarifas), marca Sí / No /
 //     Duda con comentario (se guarda al instante y lo dice) y confirma la selección.
 //   * En el Radar aparecen las respuestas (en vivo) y la propuesta queda 'aprobada'.
@@ -26,7 +26,7 @@ const crearPropuesta = async () => {
 
 const crearEnlaceApi = propuestaId => crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId });
 
-// Abre la propuesta en Scouting (B) como lo hace "Propuestas guardadas".
+// Abre la propuesta en Scouting como lo hace "Propuestas guardadas".
 const abrirPropuesta = (page, id) => enRadar(page, async (pid) => {
   await irA('scout');
   scAbrirPropuesta(scPropuestas().find(x => x.id === pid));
@@ -44,7 +44,7 @@ const abrirPublica = async (page, ruta) => {
 };
 const tarjeta = (page, id) => page.locator(`.pl-tarjeta[data-creador="${id}"]`);
 
-test('54.1 · se comparte desde la propuesta (B); el cliente responde a 390 px y confirma; el Radar ve las respuestas y la propuesta aprobada', async ({ page, browser }) => {
+test('54.1 · se comparte desde la propuesta; el cliente responde a 390 px y confirma; el Radar ve las respuestas y la propuesta aprobada', async ({ page, browser }) => {
   const pid = await crearPropuesta();
   try {
     const errores = await abrirRadar(page);

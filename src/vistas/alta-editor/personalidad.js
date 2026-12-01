@@ -62,7 +62,7 @@ const persCambiar = (id, v, poner, vueltas = persIds(id).length) => {
   });
 };
 export const persToggle = (id, v) => persCambiar(id, v, !persDe(id).includes(v));
-// S44 (B): "Deshacer" de quitar una etiqueta la vuelve a poner (solo esa: lo que cambió mientras tanto se queda); desde
+// S44: "Deshacer" de quitar una etiqueta la vuelve a poner (solo esa: lo que cambió mientras tanto se queda); desde
 // el 2026-11-17 también al revés, el de ponerla la saca.
 const persVolver = (id, v, poner) => {
   const r = persCambiar(id, v, poner);
@@ -97,7 +97,7 @@ export const persAgregar = (id, texto) => {
   if (!v || antes.some(x => x.toLowerCase() === v.toLowerCase())) return Promise.resolve({ ok: true, valor: antes, igual: true });
   return persCambiar(id, v, true).then(r => { if (r.ok) persAvisar(id, v, true); return r; });
 };
-// Las etiquetas de una persona. Editables: las de la lista fija y, con `propias` (B, S35), también las que el
+// Las etiquetas de una persona. Editables: las de la lista fija y, con `propias` (S35), también las que el
 // equipo le puso a mano, más el "+" que abre el campo para otra. No editables: solo las que tiene.
 export const persChips = (p, editable, { propias = false } = {}) => {
   const mias = persDe(p.id);

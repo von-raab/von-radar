@@ -26,7 +26,7 @@ import { pintarGuardados } from './guardados.js';
 export const d1 = n => n == null ? '—' : n.toLocaleString('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
 // Las medidas de la plantilla (S34, PRD v2 §5): el engagement por cada 100 y por cada 1.000 seguidores, y los likes y
 // comentarios promedio de sus últimas 5 piezas con nosotros (las de la tabla `piezas`; sin piezas, la raya).
-const statsB = (p, s) => {
+const medidasCarta = (p, s) => {
   const u = promedioUltimas(p.top_posts, 5);
   const con = u.n ? `sus últimas ${u.n === 1 ? 'pieza' : u.n + ' piezas'} con nosotros` : 'sin piezas con nosotros todavía';
   const decl = p.er_decl ? ' (declarado)' : '';
@@ -78,7 +78,7 @@ export const carta = (p, {accion = 'ficha'} = {}) => {
         <div class="h">${esc(p.u || '—')}</div>
       </div>
       <div class="cstats">
-        ${statsB(p, s)}
+        ${medidasCarta(p, s)}
       </div>
       <div class="cpie"><div class="txt">${
         ci && ci[0] ? esc(ci[0]) + (ci[1] != null ? ' ' + p0(ci[1]) : '')

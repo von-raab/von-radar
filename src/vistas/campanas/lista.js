@@ -12,10 +12,10 @@ import { abrirCampanaVista } from '../campana.js';
 /* ---------- la lista de campañas ---------- */
 const EST_LBL = {activa:'Activa', fin:'Finalizada', pool:'Pool de scouting'};
 let cpsFiltro = '';
-// S40 (B): las cifras de cada campaña salen de lo mismo que su vista tipo Lefty (calculo/seguimiento.js,
+// S40: las cifras de cada campaña salen de lo mismo que su vista tipo Lefty (calculo/seguimiento.js,
 // cifrasDeCampana): sus creadores en campana_creadores con el estado que les puso el equipo. El resumen del
 // export (influencers, activos) contaba perfiles que no están en la base y no veía los estados a mano.
-const cifrasB = (c, num) => {
+const cifrasTarjeta = (c, num) => {
   const k = cifrasDeCampana(P, c, T.plan);
   return `${num(nf(k.invitados), k.invitados === 1 ? 'invitado' : 'invitados')}
         ${num(nf(k.publicaron), 'publicaron')}
@@ -48,7 +48,7 @@ export const pintarCamps = () => {
           c.desde ? esc(c.desde)+' al '+esc(c.hasta||'—') : 'sin periodo declarado'}${
           c.redes ? ' · '+esc(c.redes) : ''}</div>
       </div>
-      <div class="cpnums">${c.tipo === 'campana' ? cifrasB(c, num) : `
+      <div class="cpnums">${c.tipo === 'campana' ? cifrasTarjeta(c, num) : `
         ${num(nf(c.influencers), 'creadores')}
         ${num(c.activos != null ? nf(c.activos) : '—', 'publicaron')}
         ${num(c.piezas ? nf(c.piezas) : '—', 'piezas')}

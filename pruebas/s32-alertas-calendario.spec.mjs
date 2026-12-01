@@ -4,13 +4,13 @@
 // campana_pasos (RLS para miembros). Todo lo que se escribe es sintético, con sufijo de esta
 // corrida, y la base es compartida: se cuenta lo de la campaña propia, no el total.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaPorPantalla, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 // fechas de Chile (el Radar compara AAAA-MM-DD en el día de America/Santiago, hoyISO; isoEnDias, igual)
 
 // Crea una campaña con las fechas dadas y devuelve su código.
-const crearCampana = async (page, nom, desde, hasta) => (await crearCampanaEnB(page, { nombre: nom, cliente: 'Cliente S32', desde, hasta })).cod;
+const crearCampana = async (page, nom, desde, hasta) => (await crearCampanaPorPantalla(page, { nombre: nom, cliente: 'Cliente S32', desde, hasta })).cod;
 const volverAlHome = async page => {
   await page.click('#navHome');
   await page.waitForSelector('#vHome:not(.oculto)');

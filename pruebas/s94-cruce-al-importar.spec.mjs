@@ -6,7 +6,7 @@
 // publicidad. Lo que hace el importador al final de cada carga lo prueba `node importador/prueba-ci.mjs cruce` (CI).
 // Todo sintético, con un sufijo por corrida; la campaña y la publicación se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, abrirNuevaCampana, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaPorPantalla, isoEnDias as iso, abrirNuevaCampana, SUF } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 // fechas de Chile (el Radar compara AAAA-MM-DD en el día de America/Santiago, hoyISO; isoEnDias, igual)
@@ -17,7 +17,7 @@ const KW = `s94kw${SUF}`;
  * Data API, como queda al escribirla en el brief) y deja a los dos en "Aceptó". Devuelve el código y los ids.
  */
 const crearCampana = async page => {
-  const { cod, pids } = await crearCampanaEnB(page, { nombre: `Cruce ${SUF}`, cliente: 'Cliente S94', creadores: 2,
+  const { cod, pids } = await crearCampanaPorPantalla(page, { nombre: `Cruce ${SUF}`, cliente: 'Cliente S94', creadores: 2,
     desde: iso(-10), hasta: iso(10), antes: p => p.fill('#cMarca', '@Marca_S94, @otra_s94') });
   const [camp] = await leerBase(`campanas?select=extra&id=eq.${q(cod)}`);
   expect(camp.extra.cuentas_marca).toEqual(['marca_s94', 'otra_s94']);

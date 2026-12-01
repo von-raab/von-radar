@@ -5,7 +5,7 @@
 // cliente". Una pieza publicada sin aprobar dice "Publicada sin aprobación". Mi día muestra "Para revisar".
 // Todo sintético, con un sufijo por corrida; la campaña se borra al final (sus piezas y comentarios se van con ella).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaPorPantalla, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 const piezaEnBase = id => leerBase(`piezas_plan?select=id,estado,borrador_link,revisado_por,estado_previo,extra&id=eq.${id}`).then(l => l[0]);
@@ -18,7 +18,7 @@ const comentariosEnBase = id => leerBase(`pieza_comentarios?select=id,texto,inte
  */
 const campanaConAprobacion = async (page, { aprobacion = true } = {}) => {
   // S95: "Requiere aprobación antes de publicar" del brief (campanas.extra.aprobacion)
-  const { cod, pids } = await crearCampanaEnB(page, { nombre: `Aprobación ${SUF}`, cliente: 'Cliente S96', creadores: 2,
+  const { cod, pids } = await crearCampanaPorPantalla(page, { nombre: `Aprobación ${SUF}`, cliente: 'Cliente S96', creadores: 2,
     desde: iso(-5), hasta: iso(25), antes: p => aprobacion && p.check('#cAprob') });
   const filas = await leerBase(`campana_creadores?select=persona_id,extra&campana_id=eq.${q(cod)}`);
   for (const pid of pids) {

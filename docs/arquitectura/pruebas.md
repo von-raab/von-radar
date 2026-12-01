@@ -106,7 +106,7 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   - en vivo (S47): `suscrita(page)` y `tieneCampana(page, nombre)`;
   - Scouting: `armarPropuesta(page, cli)` (una propuesta nueva con todo lo que calce, sin guardar);
   - campañas: `abrirNuevaCampana(page)` (Campañas → Nueva, con los sugeridos) y
-    `crearCampanaEnB(page, {nombre, cliente, creadores, desde, hasta, antes})` → `{cod, pids}`;
+    `crearCampanaPorPantalla(page, {nombre, cliente, creadores, desde, hasta, antes})` → `{cod, pids}`;
   - la ficha y el reporte: `abrirFicha(page, id)` y `leerReporte(scope)` (cifras, mejores y creadores del reporte
     final);
   - `espiarGuardados(page)`: como `configSinGuardar`, pero devuelve la lista de lo que la app quiso guardar;

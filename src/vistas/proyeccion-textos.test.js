@@ -1,9 +1,9 @@
 // Los textos de Crear campaña que explican la proyección (la nota "Cómo se calcula", los mensajes del cargador y el
-// pie) tienen que citar los valores con que se calcula (CFG, Ajustes), no el benchmark medido (B). Datos sintéticos.
+// pie) tienen que citar los valores con que se calcula (CFG, Ajustes), no el benchmark medido (BENCH). Datos sintéticos.
 import { describe, it, expect } from 'vitest';
 import { valorUsado, notaComoSeCalcula, msgsProyectar, pieProyeccion, lineaReferencia } from './proyeccion-textos.js';
 
-const B = { campana_base: 'Campaña Ficticia', n_posts: 40,
+const BENCH = { campana_base: 'Campaña Ficticia', n_posts: 40,
   emv_imp: 30, imp_seg_INSTA: 0.12, imp_seg_TIK_TOK: 0.08, activacion: 0.6 };
 const DEF = { emv_imp: 30, imp_seg_INSTA: 0.12, imp_seg_TIK_TOK: 0.08, activacion: 0.6,
   costo_creador: 0, costo_producto: 0, er_tope: 0.25 };
@@ -33,7 +33,7 @@ describe('valorUsado', () => {
 
 describe('notaComoSeCalcula', () => {
   it('sin ajustes queda como siempre: lo medido, con sus medianas', () => {
-    const t = sinTags(notaComoSeCalcula(B, { ...DEF }, DEF, r));
+    const t = sinTags(notaComoSeCalcula(BENCH, { ...DEF }, DEF, r));
     expect(t).toContain('alcanzó el 12% de los seguidores');
     expect(t).toContain('(medianas de 40 publicaciones en Campaña Ficticia)');
     expect(t).toContain('$30 por impresión, la tarifa que aplica la industria');
@@ -41,18 +41,18 @@ describe('notaComoSeCalcula', () => {
     expect(t).not.toContain('ajustado');
   });
   it('con el EMV por impresión de Ajustes, cita ese y no el medido', () => {
-    const t = sinTags(notaComoSeCalcula(B, { ...DEF, emv_imp: 45 }, DEF, r));
+    const t = sinTags(notaComoSeCalcula(BENCH, { ...DEF, emv_imp: 45 }, DEF, r));
     expect(t).toContain('$45 por impresión (ajustado por el equipo; medido: $30)');
     expect(t).not.toContain('la tarifa que aplica la industria');
   });
   it('con la activación de Ajustes, el "de cada 10" sale de ella', () => {
-    const t = sinTags(notaComoSeCalcula(B, { ...DEF, activacion: 0.3 }, DEF, r));
+    const t = sinTags(notaComoSeCalcula(BENCH, { ...DEF, activacion: 0.3 }, DEF, r));
     expect(t).toContain('30% (ajustado por el equipo; medido: 60%)');
     expect(t).toContain('de cada 10 invitados, 3 publican');
     expect(t).not.toContain('activación real');
   });
   it('con el alcance ajustado, las medianas no quedan pegadas al valor ajustado', () => {
-    const t = sinTags(notaComoSeCalcula(B, { ...DEF, imp_seg_INSTA: 0.2 }, DEF, r));
+    const t = sinTags(notaComoSeCalcula(BENCH, { ...DEF, imp_seg_INSTA: 0.2 }, DEF, r));
     expect(t).toContain('20% de los seguidores (ajustado por el equipo; medido: 12%)');
     expect(t).not.toContain('alcanzó');
     expect(t).not.toMatch(/ajustado[^.]*medianas/);
@@ -64,16 +64,16 @@ describe('notaComoSeCalcula', () => {
     expect(t).not.toContain('medianas');
   });
   it('escapa el nombre de la campaña medida', () => {
-    expect(notaComoSeCalcula({ ...B, campana_base: '<i>x</i>' }, { ...DEF }, DEF, r)).toContain('&lt;i&gt;x&lt;/i&gt;');
+    expect(notaComoSeCalcula({ ...BENCH, campana_base: '<i>x</i>' }, { ...DEF }, DEF, r)).toContain('&lt;i&gt;x&lt;/i&gt;');
   });
 });
 
 describe('msgsProyectar', () => {
   it('lee los valores al llamarse, no al cargar el módulo', () => {
     const cfg = { ...DEF };
-    const antes = msgsProyectar({ n: 3, cuentas: 4, b: B, cfg, def: DEF });
+    const antes = msgsProyectar({ n: 3, cuentas: 4, b: BENCH, cfg, def: DEF });
     cfg.emv_imp = 45;
-    const despues = msgsProyectar({ n: 3, cuentas: 4, b: B, cfg, def: DEF });
+    const despues = msgsProyectar({ n: 3, cuentas: 4, b: BENCH, cfg, def: DEF });
     expect(antes.find(m => m[0] === 'Calculando EMV')[1]).toBe('$30 por impresión');
     expect(despues.find(m => m[0] === 'Calculando EMV')[1]).toBe('$45 por impresión (ajustado por el equipo)');
   });
@@ -84,12 +84,12 @@ describe('msgsProyectar', () => {
 
 describe('pieProyeccion', () => {
   it('sin ajustes cita lo medido, como antes', () => {
-    const t = sinTags(pieProyeccion(B, { ...DEF }, DEF));
+    const t = sinTags(pieProyeccion(BENCH, { ...DEF }, DEF));
     expect(t).toContain('La proyección usa lo medido en Campaña Ficticia: 40 publicaciones');
     expect(t).toContain('$30 de EMV por impresión');
   });
   it('con el EMV por impresión de Ajustes, cita ese, con el medido aparte', () => {
-    const t = sinTags(pieProyeccion(B, { ...DEF, emv_imp: 45 }, DEF));
+    const t = sinTags(pieProyeccion(BENCH, { ...DEF, emv_imp: 45 }, DEF));
     expect(t).toContain('$45 de EMV por impresión (ajustado por el equipo; medido: $30)');
     expect(t).not.toContain('usa lo medido en');
     expect(t).not.toMatch(/ajustado[^.]*publicaciones/);
@@ -105,7 +105,7 @@ describe('pieProyeccion', () => {
 // piezas y de qué tamaño, y si un admin la ajustó (en general o para un tamaño).
 describe('lineaReferencia', () => {
   const medidos = ['Nano', 'Micro'];
-  const l = (tramos, cfg = { ...DEF }, b = B) => lineaReferencia({ tramos, b, cfg, def: DEF, medidos });
+  const l = (tramos, cfg = { ...DEF }, b = BENCH) => lineaReferencia({ tramos, b, cfg, def: DEF, medidos });
   it('solo tamaños medidos, sin ajustes: medida, con cuántas piezas y de qué tamaño', () => {
     expect(l(['Nano', 'Micro']))
       .toBe('Referencia de alcance: medida con 40 piezas de creadores Nano y Micro en Campaña Ficticia.');
@@ -136,12 +136,12 @@ describe('lineaReferencia', () => {
     expect(t).toBe('Referencia de alcance: los valores de Ajustes, porque todavía no hay una campaña medida.');
   });
   it('sin saber los tamaños medidos, no inventa cuáles', () => {
-    expect(lineaReferencia({ tramos: ['Celebrity'], b: B, cfg: { ...DEF }, def: DEF, medidos: [] }))
+    expect(lineaReferencia({ tramos: ['Celebrity'], b: BENCH, cfg: { ...DEF }, def: DEF, medidos: [] }))
       .toBe('Referencia de alcance: medida con 40 piezas en Campaña Ficticia.');
   });
   it('para el cliente (la propuesta de scouting): "la agencia" en vez de "un admin", y sin mandar a Ajustes', () => {
     const cfg = { ...DEF, ref_tramo: { Celebrity: { imp_seg_INSTA: 0.03 } } };
-    const t = lineaReferencia({ tramos: ['Macro', 'Celebrity'], b: B, cfg, def: DEF, medidos, paraCliente: true });
+    const t = lineaReferencia({ tramos: ['Macro', 'Celebrity'], b: BENCH, cfg, def: DEF, medidos, paraCliente: true });
     expect(t).toBe('Referencia de alcance: medida con 40 piezas de creadores Nano y Micro en Campaña Ficticia. En '
       + 'Celebrity, ajustada por la agencia: Instagram 3% y TikTok 8% de los seguidores por pieza. Macro no tiene '
       + 'medición propia: usa la de Nano y Micro.');
@@ -151,4 +151,4 @@ describe('lineaReferencia', () => {
   });
 });
 
-// Que Crear campaña arme estos textos con CFG y no con B: src/revisiones/proyeccion-y-referencia.test.js.
+// Que Crear campaña arme estos textos con CFG y no con BENCH: src/revisiones/proyeccion-y-referencia.test.js.

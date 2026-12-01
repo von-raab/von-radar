@@ -4,7 +4,7 @@
 // miniaturas con creador, fecha y qué coincidió, y la nota de que pueden faltar. Nada llama a Apify ni a Instagram: todo
 // lo simulado queda en el navegador. Nombres e imágenes sintéticos, con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, crearCampanaEnB, SUF } from './radar.mjs';
+import { abrirRadar, crearCampanaPorPantalla, SUF } from './radar.mjs';
 import { CORS, ENCENDIDA, responderJson, simularCaptura } from './captura-falsa.mjs';
 
 const HISTORIAS = /\/rest\/v1\/historias_capturadas(\?|$)/;
@@ -31,7 +31,7 @@ const simular = async (page, { estado, historias = [] }) => {
 };
 
 /** Crea una campaña con un creador y deja abierta su vista. */
-const crearCampana = async (page, nombre) => (await crearCampanaEnB(page, { nombre, cliente: 'Cliente S100' })).cod;
+const crearCampana = async (page, nombre) => (await crearCampanaPorPantalla(page, { nombre, cliente: 'Cliente S100' })).cod;
 
 const historia = (o = {}) => ({ id: 1, persona_id: 'sintetica:nadie', cuenta_id: 1, publicada_en: '2026-11-17T20:06:40.000Z',
   creada: '2026-11-17T23:00:00Z', tipo: 'imagen', menciona_marca: true, hashtag_campana: false, enlace_campana: false, pagada: false,

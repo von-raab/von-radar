@@ -11,7 +11,7 @@
 // Todo sintético: campañas con nombre único por corrida que se borran al final (enlaces y respuestas caen en cascada) y
 // el contacto del creador vuelve a como estaba (desde S110 el formulario no lo toca: es la red de seguridad).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, q, vigilarErrores, crearCampanaEnB, SUF } from './radar.mjs';
+import { abrirRadar, q, vigilarErrores, crearCampanaPorPantalla, SUF } from './radar.mjs';
 import { leerBase, borrarCampana, fotoContacto, restaurarContacto } from './sesiones.mjs';
 
 // Datos de envío sintéticos (no son de nadie). Providencia (13123) es de la Metropolitana (13).
@@ -60,7 +60,7 @@ const contraste = (a, b) => {
 test('105.1 · a 390 px, "Pasaje 7" escrito a mano no se parte: se envía "Pasaje 7" y "1520"; lo que se anuncia y los bordes',
   async ({ page, browser }) => {
   await abrirRadar(page);
-  const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre: `Formulario S105 ${SUF}`, cliente: `Marca S105 ${SUF}` });
+  const { cod, pids: [pid] } = await crearCampanaPorPantalla(page, { nombre: `Formulario S105 ${SUF}`, cliente: `Marca S105 ${SUF}` });
   const contactoAntes = await fotoContacto(pid);
   try {
     const ruta = await crearEnlace(page, pid);
@@ -124,7 +124,7 @@ test('105.1 · a 390 px, "Pasaje 7" escrito a mano no se parte: se envía "Pasaj
 test('105.2 · "No, gracias" no agradece antes de enviar; al enviar, Recibido sí. El autocompletar se sigue separando',
   async ({ page, browser }) => {
   await abrirRadar(page);
-  const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre: `Formulario no S105 ${SUF}`, cliente: `Marca S105 ${SUF}` });
+  const { cod, pids: [pid] } = await crearCampanaPorPantalla(page, { nombre: `Formulario no S105 ${SUF}`, cliente: `Marca S105 ${SUF}` });
   const contactoAntes = await fotoContacto(pid);
   try {
     const ruta = await crearEnlace(page, pid);

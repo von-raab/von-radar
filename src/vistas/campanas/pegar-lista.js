@@ -9,7 +9,7 @@ import { P, PID } from '../../app/estado.js';
 import { abrirAlta } from '../alta-editor.js';
 import { SEL, agregarInvitado, pintarSug, pintarSel, olvidarDestacado } from './invitados.js';
 
-/* ---------- pegar una lista de cuentas (S37, B) ----------
+/* ---------- pegar una lista de cuentas (S37) ----------
    Lo pegado se resuelve contra la base (calculo/handles.js): los encontrados entran de una vez, los
    ambiguos se preguntan con sus candidatas y los que no están quedan con "Agregar a mano", que abre
    el alta de siempre con el usuario puesto; si se guarda, la persona nueva entra a la campaña. */

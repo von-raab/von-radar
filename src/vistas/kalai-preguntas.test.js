@@ -19,10 +19,10 @@ const entra = rol => {
   fijarDatos(DATOS, { email: 'sintetico@example.com', rol, nombre: null });
   vi.stubGlobal('document', { documentElement: { dataset: {} } });
 };
-let PREG, TUT_B, textoPaso;
+let PREG, TUTORIAL, textoPaso;
 beforeAll(async () => {
   entra('equipo');
-  ({ PREG, TUT_B, textoPaso } = await import('./kalai.js'));
+  ({ PREG, TUTORIAL, textoPaso } = await import('./kalai.js'));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -146,7 +146,7 @@ describe('Kal.AI describe la app como el manual', () => {
 // "Busca lo que sea con ⌘ K" (esMac() incluye el iPhone) y enseñaba / y ?; el último, "con ?". En táctil
 // ((hover:none) and (pointer:coarse)) habla de la lupa de arriba y no nombra teclas; en el computador, igual que antes.
 describe('el recorrido en el celular no enseña atajos de teclado', () => {
-  const buscar = () => TUT_B.find(p => p.sel === '#bPaleta');
+  const buscar = () => TUTORIAL.find(p => p.sel === '#bPaleta');
   test('en el computador, el paso del buscador sigue con el atajo, / y ?', () => {
     const { tit, txt } = textoPaso(buscar(), { tactil: false, atajo: '⌘ K', n: 10 });
     expect(tit).toBe('Busca lo que sea con ⌘ K');
@@ -159,13 +159,13 @@ describe('el recorrido en el celular no enseña atajos de teclado', () => {
     expect(texto(txt)).toMatch(/escribe y toca/);
   });
   test('ningún paso en táctil nombra teclas', () => {
-    for (const p of TUT_B) {
+    for (const p of TUTORIAL) {
       const { tit, txt } = textoPaso(p, { tactil: true, atajo: 'Ctrl K', n: 10 });
       expect(tit + ' ' + texto(txt)).not.toMatch(/⌘|Ctrl|\btecla|con \?|\bEnter\b/);
     }
   });
   test('el último paso, en el computador, sigue ofreciendo el ?', () => {
-    const { txt } = textoPaso(TUT_B[TUT_B.length - 1], { tactil: false, atajo: 'Ctrl K', n: 10 });
+    const { txt } = textoPaso(TUTORIAL[TUTORIAL.length - 1], { tactil: false, atajo: 'Ctrl K', n: 10 });
     expect(texto(txt)).toContain('con ?');
   });
   test('el {N} del buscador de A se sigue llenando', () => {

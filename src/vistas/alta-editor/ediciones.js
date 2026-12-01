@@ -119,7 +119,7 @@ export const pedirContacto = id => {
   return pedido;
 };
 
-/* ---------- deshacer lo editado (2026-11-17, B) ----------
+/* ---------- deshacer lo editado (2026-11-17) ----------
    Deshacer una edición de la plantilla o "Borrar todo lo editado" escribe de nuevo, en el historial de ediciones,
    cómo estaban los campos que tocó la acción. Antes mira la base (leerEdiciones): si alguien volvió a editar esos
    campos después, no se pisa y "No se pudo deshacer" dice por qué. La foto y las redes no van acá (Storage y

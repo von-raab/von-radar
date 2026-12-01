@@ -20,7 +20,7 @@ import { PID, todasCampanas } from '../app/estado.js';
 import { frescuraPerfil, fechaExport } from '../calculo/frescura.js';
 import { hoyISO } from '../ui/fechas.js';
 import { registrar } from '../datos/actividad.js';
-import { contactoBHTML, contactoBTexto } from '../ui/contacto.js';
+import { contactoHTML, contactoTexto } from '../ui/contacto.js';
 import { normU0 } from '../calculo/personas.js';
 import { origenSeguidores, tendenciaSeguidores, trazoLinea, fechaApify } from '../calculo/seguidores.js';
 import { estadoCaptura } from '../datos/captura.js';
@@ -37,9 +37,9 @@ import { persChips, persAgregar, PERS_LARGO, abrirEditor, pedirContacto, estadoC
 // El contacto (los cinco, la ficha de envío y los demás datos, y su texto para copiar): ui/contacto.js.
 // Las cifras (S35): el engagement como en la plantilla v2 (Eng/100 y Eng/1000, calculo/plantilla.js), y abajo cuatro
 // de contexto: sin tarifa declarada ni de dónde salió.
-const cifrasB = p => {
+const cifrasFicha = p => {
   const lupa = p.er != null && !p.erOk ? '*' : '';
-  // mejoras (er-imposible-a-revisar): un engagement de 100 % o más no es una cifra; el porqué va arriba (avisoErB)
+  // mejoras (er-imposible-a-revisar): un engagement de 100 % o más no es una cifra; el porqué va arriba (avisoEr)
   const eng = f => erImposible(p.er) ? erHtml(p.er) : `${d1(f(p))}${lupa}`;
   return `
       <div class="stgrid">
@@ -61,11 +61,11 @@ const cifrasB = p => {
 };
 // Mejoras (er-imposible-a-revisar): un engagement de 100 % o más se explica a la vista en la ficha (en la
 // plantilla y en las tablas el porqué va en el title, que en el celular no se ve).
-const avisoErB = p => erImposible(p.er)
+const avisoEr = p => erImposible(p.er)
   ? `<p class="aviso er-aviso" style="margin:0 0 14px"><b>Engagement a revisar.</b> ${esc(porQueErImposible(pf(p.er)))}</p>` : '';
 // La personalidad (S35): va al comienzo (el CSS la ordena), con el "+" y el campo para una etiqueta propia.
-const persB = p => `
-      <div class="perswrap persb">
+const persFicha = p => `
+      <div class="perswrap persficha">
         <span class="eyebrow">Personalidad</span>
         <p class="nota" style="margin:4px 0 8px">Lo pone el equipo, que es quien conoce al creador: marca las que
           apliquen o agrega una propia con el +.</p>
@@ -179,7 +179,7 @@ export const abrir = (id, { repintar = false } = {}) => {
         historial. Los seguidores y el engagement que se ven acá son los <b>declarados</b> en la
         planilla. Por eso no entra en
         la estadística interna, que solo usa datos medidos.</p>` : ''}
-      ${avisoErB(p)}
+      ${avisoEr(p)}
       <div class="etq">
         ${p.activado ? `<span class="e g">${p.n_camp > 1 ? p.n_camp+' campañas con nosotros' : 'ya trabajó con nosotros'}</span>`
           : p.invitada ? '<span class="e w">invitada, no publicó</span>'
@@ -194,8 +194,8 @@ export const abrir = (id, { repintar = false } = {}) => {
         ${p.editado?.length ? `<span class="e k" title="${esc(p.editado.filter(x=>x!=='foto').join(', '))}">
           ${p.editado.length} ${p.editado.length === 1 ? 'dato' : 'datos'} del equipo</span>` : ''}
       </div>
-      ${persB(p)}
-      ${cifrasB(p)}
+      ${persFicha(p)}
+      ${cifrasFicha(p)}
       <details class="sec" open><summary>Sus cuentas</summary><div class="secbody">
         <table class="htab"><thead><tr><th>Red</th><th>Usuario</th><th class="r">Seguidores</th>
           <th class="r">ER</th><th class="r">Likes</th><th></th></tr></thead><tbody>
@@ -269,7 +269,7 @@ export const abrir = (id, { repintar = false } = {}) => {
             </div></details>
 
       <details class="sec" open><summary>Contacto</summary><div class="secbody" id="fcontacto" tabindex="-1">
-        ${contactoBHTML(p, { estado: estadoContacto(p) })}
+        ${contactoHTML(p, { estado: estadoContacto(p) })}
       </div></details>
       <details class="sec" open id="fhistsec"><summary>Historial</summary>
         <div class="secbody" id="fhist"></div></details>
@@ -304,7 +304,7 @@ export const abrir = (id, { repintar = false } = {}) => {
 // La sección Contacto de la ficha abierta, sin repintar lo demás (el foco y el scroll quedan donde estaban).
 const pintarContacto = id => {
   const p = PID.get(id), s = ficha.querySelector('#fcontacto');
-  if (p && s && fichaAbierta() === id) s.innerHTML = contactoBHTML(p, { estado: estadoContacto(p) });
+  if (p && s && fichaAbierta() === id) s.innerHTML = contactoHTML(p, { estado: estadoContacto(p) });
 };
 // Mejoras después de la v4 (contactos a pedido): pide la fila de contactos de la persona y, al llegar, repinta su
 // sección Contacto si la ficha sigue en ella y algo cambió (lo que se pintó con lo que ya había no se toca).
@@ -348,7 +348,7 @@ export const montarFicha = () => {
       e.stopPropagation();
       const p = PID.get(el.dataset.copcont);
       if (p) {
-        const t = contactoBTexto(p);
+        const t = contactoTexto(p);
         await copiarBtn(el, t, {vuelta: 'Copiar los datos de contacto'});
         sfx('tick'); }
     },
@@ -362,7 +362,7 @@ export const montarFicha = () => {
       sfx('tick');
       return pedido;
     },
-    // S35 (B): el "+" de la personalidad abre el campo para una etiqueta propia; Cancelar lo cierra
+    // S35: el "+" de la personalidad abre el campo para una etiqueta propia; Cancelar lo cierra
     'personalidad-mas': (el, e) => {
       e.stopPropagation();
       const f = ficha.querySelector('.persnueva'); if (!f) return;
@@ -373,7 +373,7 @@ export const montarFicha = () => {
       const f = el.closest('.persnueva'); if (f) { f.hidden = true; f.reset(); }
     },
   });
-  // S35 (B): Enter o "Agregar" guardan la etiqueta propia; la ficha se vuelve a pintar con ella (y la plantilla).
+  // S35: Enter o "Agregar" guardan la etiqueta propia; la ficha se vuelve a pintar con ella (y la plantilla).
   // Si la base no la acepta, persAgregar la saca y acá se repinta sin ella.
   ficha.addEventListener('submit', e => {
     const f = e.target.closest && e.target.closest('.persnueva'); if (!f) return;

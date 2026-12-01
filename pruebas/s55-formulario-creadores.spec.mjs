@@ -1,6 +1,6 @@
 // S55 · Formulario para creadores (docs/historia/slices/S55-formulario-creadores.md, PRD v3 §2 fila 4 y §3).
 //
-//   * En la campaña (B), por creador, "Enviar formulario" crea un enlace /p/form/<token> (3 envíos, vence con la
+//   * En la campaña, por creador, "Enviar formulario" crea un enlace /p/form/<token> (3 envíos, vence con la
 //     campaña).
 //   * Sin sesión y a 390 px, el creador ve la marca, la campaña y el brief, acepta y deja sus datos de envío
 //     (validación en línea, consentimiento; desde S95, la dirección por partes: pruebas/s95-formulario-completo.spec.mjs)
@@ -11,7 +11,7 @@
 // Todo sintético: campaña con nombre único por corrida que se borra al final (enlaces y respuestas caen en cascada) y
 // el contacto del creador vuelve a como estaba (desde S110 el formulario no lo toca: es la red de seguridad).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaPorPantalla, SUF } from './radar.mjs';
 import { leerBase, supabaseLocal, borrarCampana, rpc, fotoContacto, restaurarContacto } from './sesiones.mjs';
 
 
@@ -43,7 +43,7 @@ const enviarApi = async (token, acepta, datos) => {
 
 /** Crea una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre) => {
-  const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre, cliente: `Marca S55 ${SUF}` });
+  const { cod, pids: [pid] } = await crearCampanaPorPantalla(page, { nombre, cliente: `Marca S55 ${SUF}` });
   return { cod, pid };
 };
 

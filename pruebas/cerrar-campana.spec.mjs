@@ -5,14 +5,14 @@
 // abrir. El permiso es el de editarla (S81): quien no la creó ni está a cargo no la ve ni la cierra. Todo sintético,
 // con un nombre único por corrida, y se borra al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaPorPantalla, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase, asignar, borrarCampana } from './sesiones.mjs';
 
 // fechas de Chile (el Radar compara AAAA-MM-DD en el día de America/Santiago, hoyISO; isoEnDias, igual)
 const cerradaEnBase = async cod => (await leerBase(`campanas?select=extra&id=eq.${q(cod)}`))[0]?.extra?.cerrada ?? null;
 
 // Crea una campaña con las fechas dadas (como s32) y devuelve su código, con su vista abierta.
-const crearCampana = async (page, nom, desde, hasta) => (await crearCampanaEnB(page, { nombre: nom, cliente: `Cliente cerrar ${SUF}`, desde, hasta })).cod;
+const crearCampana = async (page, nom, desde, hasta) => (await crearCampanaPorPantalla(page, { nombre: nom, cliente: `Cliente cerrar ${SUF}`, desde, hasta })).cod;
 
 test('cerrar desde la alerta "sigue sin cerrar" del Home: la alerta se va, el calendario la muestra cerrada y Deshacer la reabre',
   async ({ page }) => {

@@ -83,9 +83,17 @@ describe('no hay interruptor «Diseño clásico»', () => {
 // 2026-11-30 (orden de archivos): los nombres que venían de la prueba A/B (#bSecciones, data-ir-b, .aviso-b, los
 // tokens --b-*, pasaFiltrosB…) se cambiaron por nombres que dicen qué son. Quedan a propósito: el atributo
 // data-diseno="b" con su prefijo :root[data-diseno="b"] (estilos-y-ui.md), la versión '1.0-b' de los errores y
-// limpiarDisenoViejo.
+// limpiarDisenoViejo. S115 (COD-4): los que quedaban (crearCampanaEnB, #briefB, contactoBHTML, TUT_B…) y `B`, el
+// benchmark, que ahora es BENCH.
 describe('no quedan nombres de la prueba A/B', () => {
-  const VIEJOS = /\bbSecciones\b|\bbsecciones\b|\bbPlegar\b|\bbplegar\b|data-ir-b\b|dataset\.irB\b|\birB\b|\baviso-b\b|bAvisoEntra|--b-[\w…[*]|\bpasaFiltrosB\b|\bFiltrosB\b|\beditarCampanaB\b|\bCONT_B\b/;
+  const VIEJOS = new RegExp([
+    /\bbSecciones\b|\bbsecciones\b|\bbPlegar\b|\bbplegar\b|data-ir-b\b|dataset\.irB\b|\birB\b|\baviso-b\b|bAvisoEntra/,
+    /--b-[\w…[*]|\bpasaFiltrosB\b|\bFiltrosB\b|\beditarCampanaB\b|\bCONT_B\b/,
+    // S115 (COD-4)
+    /\bcrearCampanaEnB\b|\bbriefB\b|\bbrief-b\b|\bfCiudadB\b|\bpegarB\b|\bfPersB\b|\bcontactoB(?:HTML|Texto|Valores)\b/,
+    /\bTUT_B\b|\bponerEnMarchaB\b|\bcifrasB\b|\bED_FUERA_B\b|\bstatsB\b|\bpintarSelB\b|\bpintarFiltrosB\b/,
+    /\bfiltrosB\b|\bpersB\b|\bpersb\b|\bavisoErB\b|\bROTULO_B\b/,
+  ].map(r => r.source).join('|'));
   test('ni en src (JS y CSS) ni en index.html', () => {
     expect(con([...SRC, ...CSS, join(RAIZ, 'index.html')], VIEJOS)).toEqual([]);
   });
@@ -97,5 +105,16 @@ describe('no quedan nombres de la prueba A/B', () => {
   test('ningún comentario dice "en B": B es el único diseño', () => {
     const lista = [...SRC, ...CSS, ...PRUEBAS_LOCALES].filter(p => !DE_A_A_B.some(f => p.endsWith('/' + f)));
     expect(con(lista, /\ben B\b/)).toEqual([]);
+  });
+  // S115 (COD-4): ni "(B)", "(S34, B)" o "(B, admin)" en comentarios y nombres de tests; el de tema-y-barra habla del
+  // selector A | B que se borra, y por eso se queda
+  test('ningún comentario ni título de test marca algo como "(B)"', () => {
+    const lista = [...SRC, ...CSS, ...PRUEBAS_LOCALES, join(RAIZ, 'index.html')]
+      .filter(p => ![...DE_A_A_B, 'tema-y-barra.test.js'].some(f => p.endsWith('/' + f)));
+    expect(con(lista, /\((?:S\d+, )?B(?:, [^)]*)?\)/)).toEqual([]);
+  });
+  test('el benchmark medido se llama BENCH, no B', () => {
+    expect(leer('src/app/estado.js')).toMatch(/\bBENCH = M\.bench\b/);
+    expect(con(SRC, /import \{[^}]*\bB\b[^}]*\} from '[^']*estado\.js'/)).toEqual([]);
   });
 });

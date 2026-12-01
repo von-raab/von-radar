@@ -9,7 +9,7 @@ import { FORM_DEF, FORM, formDeLaBase, formEval } from '../formulas.js';
 import { TRAMO_ORDEN } from '../../calculo/personas.js';
 import { REF_REDES, ajusteDeTramo, origenReferencia, tramosMedidos, refDeCampos } from '../../calculo/referencia.js';
 import { referenciaDe } from '../referencia.js';
-import { M, B, CFG, CFG_DEF, esAdmin, configGuardar, cfgGuardar, cfgEnRango, cfgRestablecer, cfgVolverAGuardada,
+import { M, BENCH, CFG, CFG_DEF, esAdmin, configGuardar, cfgGuardar, cfgEnRango, cfgRestablecer, cfgVolverAGuardada,
   recalcER } from '../../app/estado.js';
 import { invalidarCachesER } from '../audiencia.js';
 import { DIVULGACION_DEF, validarDivulgacion } from '../../calculo/cruce.js';
@@ -21,9 +21,9 @@ import { pintarCapturaAjustes } from '../captura-ajustes.js';
 
 // Cómo se muestra cada valor en Configuración. CFG y sus valores medidos están en estado.js.
 const CFG_META = {
-  emv_imp:        ['EMV por impresión', 'CLP', `medido en ${B.campana_base}: constante en las ${B.n_posts} piezas. Es la tarifa estándar de la industria para EMV.`],
-  imp_seg_INSTA:  ['Alcance por pieza · Instagram', 'del total de seguidores', `mediana de las piezas de Instagram en ${B.campana_base}`],
-  imp_seg_TIK_TOK:['Alcance por pieza · TikTok', 'del total de seguidores', `mediana de las piezas de TikTok en ${B.campana_base}`],
+  emv_imp:        ['EMV por impresión', 'CLP', `medido en ${BENCH.campana_base}: constante en las ${BENCH.n_posts} piezas. Es la tarifa estándar de la industria para EMV.`],
+  imp_seg_INSTA:  ['Alcance por pieza · Instagram', 'del total de seguidores', `mediana de las piezas de Instagram en ${BENCH.campana_base}`],
+  imp_seg_TIK_TOK:['Alcance por pieza · TikTok', 'del total de seguidores', `mediana de las piezas de TikTok en ${BENCH.campana_base}`],
   activacion:     ['Tasa de activación', 'de los invitados publica', 'perfiles que publicaron sobre invitados, en las campañas cargadas'],
   costo_creador:  ['Costo por creador', 'CLP', 'lo que se paga en promedio por creador. En cero si es canje puro.'],
   costo_producto: ['Costo del producto enviado', 'CLP', 'lo que cuesta el producto + envío. Se usa para calcular lo que se pierde con quien no publica.'],
@@ -210,7 +210,7 @@ export const pintarCfg = () => {
   };
   $('cfgReset').onclick = () => { cfgRestablecer(); cfgAplicar(); cfgGuardarYa(); };
 };
-// El aviso de un campo de Ajustes que no se pudo guardar (S67, B); con texto vacío lo saca.
+// El aviso de un campo de Ajustes que no se pudo guardar (S67); con texto vacío lo saca.
 const avisoCfg = (el, txt) => {
   const item = el.closest('.cfitem, .cfref'); if (!item) return;
   item.classList.toggle('malo', !!txt);

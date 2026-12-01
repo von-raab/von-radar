@@ -5,7 +5,7 @@ import { hoyISO } from '../ui/fechas.js';
 import { store } from '../ui/store.js';
 import { $ } from '../ui/dom.js';
 import { SON, nota, sfx } from '../ui/sonido.js';
-import { M, B } from './estado.js';
+import { M, BENCH } from './estado.js';
 
 /* La preferencia de la entrada: siempre, una vez al día o nunca. Se recuerda en este aparato. */
 const INTRO_MODOS = ['siempre','dia','nunca'];
@@ -23,7 +23,7 @@ const introTexto = () => {
   const cif = [
     [nf(M.n_personas), 'creadores'],
     [nf(M.n_cuentas), 'cuentas'],
-    [nf(B.n_posts), 'piezas medidas'],
+    [nf(BENCH.n_posts), 'piezas medidas'],
     [(M.campanas || []).filter(c => c.tipo === 'campana').length, 'campañas'],
   ];
   $('iCif').innerHTML = cif.map(([v, l]) =>

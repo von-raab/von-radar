@@ -55,7 +55,7 @@ export const scNotaDe = B2 => {
     ${sinFicha ? `<br><b>${nf(sinFicha)}</b> de los que calzan no tienen
          ficha de envío: se pueden proponer, pero no despachar hoy.` : ''}`;
 };
-// S68 (B): "¿Por qué este creador?" bajo cada fila; lo ve el cliente en su lista (/p/lista/<token>).
+// S68: "¿Por qué este creador?" bajo cada fila; lo ve el cliente en su lista (/p/lista/<token>).
 const porqueFila = (p, i) => {
   const v = scPorqueDe(p.id);
   return `<tr class="scpq" style="--i:${Math.min(i,12)}"><td colspan="8"><div class="scpq-c">
@@ -184,7 +184,7 @@ export const scPintar = () => {
     if (SC_SEL.includes(p.id)) { aviso(`<b>${esc(p.u)}</b> ya estaba en la propuesta.`); return; }
     const x = SC_ACTUAL;
     SC_SEL.push(p.id); sfx('mas'); scPintar();
-    // 2026-11-17 (B): con "Deshacer", que lo saca de la propuesta donde se agregó (aunque ya se haya abierto otra)
+    // 2026-11-17: con "Deshacer", que lo saca de la propuesta donde se agregó (aunque ya se haya abierto otra)
     avisar(textoAviso('agregar-a-propuesta', p.u), { que: `@${p.u} agregado a la propuesta`, deshacer: () => {
       if (SC_ACTUAL !== x) return scCambiarEn(x, sel => sel.filter(y => y !== p.id));
       if (!SC_SEL.includes(p.id)) return { ok: false, motivo: 'Ya no estaba en la lista.' };

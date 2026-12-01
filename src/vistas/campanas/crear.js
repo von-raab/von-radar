@@ -14,7 +14,7 @@ import { validarCuentasMarca } from '../../calculo/cruce.js';
 import { extraInvitado } from '../../calculo/invitados.js';
 import { notaComoSeCalcula, msgsProyectar } from '../proyeccion-textos.js';
 import { referenciaDe, notaReferencia } from '../referencia.js';
-import { M, B, P, PID, CFG, CFG_DEF, cpsAgregar, todasCampanas } from '../../app/estado.js';
+import { M, BENCH, P, PID, CFG, CFG_DEF, cpsAgregar, todasCampanas } from '../../app/estado.js';
 import { registrar } from '../../datos/actividad.js';
 import { crearCampanaCreadores, crearPasos } from '../../datos/trabajo.js';
 import { pasosIniciales, creadoresDeCampana, piezasDe, noAcepto } from '../../calculo/seguimiento.js';
@@ -30,7 +30,7 @@ export const proyectar = () => proyectarCon(SEL, PID,
   {redes: redesBrief(), costo: leerCampoNum($('cCosto')) || 0}, CFG, formCalc);
 // Los mensajes del cargador al proyectar: se arman al mostrarse, con los valores de Ajustes de ese momento (CFG, lo
 // que usa proyectar), no con el benchmark medido (2026-11-18, vistas/proyeccion-textos.js).
-const msgs = () => msgsProyectar({ n: P.length, cuentas: M.n_cuentas, b: B, cfg: CFG, def: CFG_DEF });
+const msgs = () => msgsProyectar({ n: P.length, cuentas: M.n_cuentas, b: BENCH, cfg: CFG, def: CFG_DEF });
 // hoyISO y diaMas (la fecha de Chile, sin el salto de día de toISOString) viven en ui/fechas.js.
 export const fecha = n => diaMas(n).toLocaleDateString('es-CL', {day:'numeric', month:'long'});
 
@@ -119,7 +119,7 @@ export const briefDeCampana = c => {
    S32 alerta si vencen). Mientras se guarda, "Armando tu campaña…"; después, la vista de la campaña. Los
    invitados entran al historial de cada persona en memoria, como quedan al recargar (adaptador, histDe), y
    así la vista los encuentra. Si la campaña no se guardó, no se abre nada: el aviso queda en "Poner en marcha". */
-const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta, que, marca, variantes }) => {
+const crearYPonerEnMarcha = async ({ nom, cli, cod, desde, hasta, que, marca, variantes }) => {
   const r = proyectar();
   const gente = [...SEL.keys()].map(id => PID.get(id)).filter(Boolean);
   // S68: Qué sí / Qué no van a extra.dos / donts (el formulario público los lee); el brief copiable se arma después
@@ -181,7 +181,7 @@ export const armarProyeccion = async () => {
   // Con los valores que usó el cálculo (CFG); si alguno es de Ajustes, lo dice con el medido al lado. Debajo, de dónde
   // sale la referencia de alcance para estos creadores (hallazgo datos-y-calculos-4, 2026-11-18).
   const gente = [...SEL.keys()].map(id => PID.get(id)).filter(Boolean);
-  $('proyNota').innerHTML = notaComoSeCalcula(B, CFG, CFG_DEF, r, { kf, clpk }) + notaReferencia(gente);
+  $('proyNota').innerHTML = notaComoSeCalcula(BENCH, CFG, CFG_DEF, r, { kf, clpk }) + notaReferencia(gente);
 };
 
 /** "Crear campaña": con el brief completo y un código que no exista, la pone en marcha y abre su vista (S38). */
@@ -220,5 +220,5 @@ export const crearCampana = async () => {
     return;
   }
   // S38: "Armando tu campaña…" y la vista de la campaña
-  await ponerEnMarchaB({ nom, cli, cod, ...fechas, que, marca: marca.cuentas, variantes: vars.variantes });
+  await crearYPonerEnMarcha({ nom, cli, cod, ...fechas, que, marca: marca.cuentas, variantes: vars.variantes });
 };

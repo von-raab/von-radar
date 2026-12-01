@@ -9,7 +9,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import JSZip from 'jszip';
-import { abrirRadar, enRadar, q, vigilarErrores, crearCampanaEnB, leerReporte, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores, crearCampanaPorPantalla, leerReporte, SUF } from './radar.mjs';
 import { escribirBase, supabaseLocal } from './sesiones.mjs';
 
 const es = n => Math.round(n).toLocaleString('es-CL');
@@ -17,7 +17,7 @@ const es = n => Math.round(n).toLocaleString('es-CL');
 const cifraVista = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
 /** Crea una campaña con 2 creadores (como S56) y devuelve su código y los ids de sus creadores. */
-const crearCampana = (page, nombre) => crearCampanaEnB(page, { nombre, cliente: 'Cliente S57', creadores: 2 });
+const crearCampana = (page, nombre) => crearCampanaPorPantalla(page, { nombre, cliente: 'Cliente S57', creadores: 2 });
 
 // Las piezas, registradas en el Radar (origen radar), con cifras: la de más EMV es la segunda.
 const piezas = (cod, pids) => [

@@ -304,7 +304,7 @@
   :root[data-diseno="b"] #vCamp .addb{width:40px;height:40px}
   :root[data-diseno="b"] #vCamp .addb.quitar{width:40px;height:40px}
   :root[data-diseno="b"] #vCamp .addb.lapiz{width:40px;height:40px}
-  :root[data-diseno="b"] #vCamp #pegarB{padding:12px}
+  :root[data-diseno="b"] #vCamp #pegarLista{padding:12px}
   :root[data-diseno="b"] #vCamp #pegaIn{min-height:40px}
   :root[data-diseno="b"] #vCamps .titfila .pbtn.grande{margin-left:0}
   /* el calendario (S32): la columna de nombres más angosta y los días a 30 px; se desliza de lado dentro del marco */

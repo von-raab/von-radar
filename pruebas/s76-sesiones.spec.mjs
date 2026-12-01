@@ -177,7 +177,7 @@ test('cada acción de admin-usuarios deja su fila admin_* (sin la clave) y se ve
     cuerpo: { user_id: idDe('equipo'), tipo: 'admin_eliminar', detalle: { usuario: 'x' } } });
   expect(status).toBeGreaterThanOrEqual(400);
 
-  // Auditoría (B), la persona por defecto es quien mira: el admin
+  // Auditoría, la persona por defecto es quien mira: el admin
   const errores = await abrirRadar(page, { rol: 'admin' });
   await enRadar(page, () => irA('audit'));
   await expect(page.locator('#audAdmin')).toBeVisible({ timeout: 15_000 });

@@ -44,11 +44,11 @@ const scPintarActual = () => {
   const x = SC_ACTUAL;
   el.classList.toggle('oculto', !x);
   el.innerHTML = x ? `Abierta: <b>${esc(x.nombre || 'Sin cliente')}</b>. Los cambios se guardan solos en la
-    base del equipo; <b>Limpiar</b> para empezar otra.` : '';  // S54 (B): la lista para el cliente de la propuesta abierta (compartir y ver lo que respondió)
+    base del equipo; <b>Limpiar</b> para empezar otra.` : '';  // S54: la lista para el cliente de la propuesta abierta (compartir y ver lo que respondió)
   pintarListaCliente($('scCliente'), x);
-  // S81 (B): quién está a cargo de la propuesta abierta (recién cuando ya está guardada: tiene id)
+  // S81: quién está a cargo de la propuesta abierta (recién cuando ya está guardada: tiene id)
   pintarResponsables($('scResp'), x && x.id != null ? { tipo: 'propuesta', id: x.id } : null);
-  // S89 (B): "Recordarme" y mis recordatorios de la propuesta abierta (recién guardada: tiene id)
+  // S89: "Recordarme" y mis recordatorios de la propuesta abierta (recién guardada: tiene id)
   const rec = $('scRec');
   if (rec) {
     const f = x && x.id != null ? { tipo: /** @type {const} */ ('propuesta'), id: x.id } : null;
@@ -56,7 +56,7 @@ const scPintarActual = () => {
     // S91: y la estrella de favoritos, junto a "Recordarme"
     rec.innerHTML = f ? `${botonFavorito(f, 'pbtn sec chico')}${botonRecordar(f, 'pbtn sec chico')}${lineasRecordatorios(f)}` : '';
   }
-  // S86 (B): las notas y los cambios de la propuesta abierta (vistas/historial.js)
+  // S86: las notas y los cambios de la propuesta abierta (vistas/historial.js)
   montarHistorial($('scHist'), x && x.id != null ? { tipo: 'propuesta', id: x.id, titulo: 3 } : null);
 };
 // Carga una propuesta en la pantalla: el brief, la selección y la nota con sus propios conteos.
@@ -108,7 +108,7 @@ export const montarScouting = () => {
     document.querySelectorAll('[data-sctramo]').forEach(b => b.setAttribute('aria-pressed','false'));
     $('scNota').innerHTML = ''; scPintar(); sfx('menos'); };
   $('scVer').onclick = scVerPropuesta;
-  // S40 (B): "Ver la propuesta" se cierra con Escape, como los demás diálogos (desde el 2026-11-17, en ui/capa.js)
+  // S40: "Ver la propuesta" se cierra con Escape, como los demás diálogos (desde el 2026-11-17, en ui/capa.js)
   $('scCopiar').onclick = async e => {
     if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
     await copiarBtn(e.target, scTexto, {vuelta: 'Copiar para PPT', ms: 1800});
@@ -165,7 +165,7 @@ export const montarScouting = () => {
     const q = e.target.closest('[data-scq]');
     if (q) { const id = q.dataset.scq, pos = SC_SEL.indexOf(id), x = SC_ACTUAL;
       ponerSel(SC_SEL.filter(y => y !== id)); sfx('menos'); scPintar();
-      // S44 (B): "Deshacer" lo vuelve a poner en su lugar; el guardado automático guarda la propuesta igual que al sacarlo.
+      // S44: "Deshacer" lo vuelve a poner en su lugar; el guardado automático guarda la propuesta igual que al sacarlo.
       // Si mientras tanto se abrió otra propuesta, vuelve a la de origen (x), no a la que está a la vista.
       avisar(textoAviso('sacar-de-propuesta', PID.get(id)?.u || ''), { deshacer: () => {
         if (SC_ACTUAL !== x) return scCambiarEn(x, sel => reinsertar(sel, id, pos));

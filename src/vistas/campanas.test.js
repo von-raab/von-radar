@@ -27,7 +27,7 @@ vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: tru
   conPausa: f => ({ programar: f }) }));
 vi.mock('../ui/combobox.js', () => ({ combobox: () => ({ opciones() {}, input: { placeholder: '', setAttribute() {}, focus() {} } }) }));
 vi.mock('../app/estado.js', () => ({
-  get P() { return h.P; }, get PID() { return h.PID; }, M: { n_cuentas: 3 }, B: { n_posts: 10, campana_base: 'base' },
+  get P() { return h.P; }, get PID() { return h.PID; }, M: { n_cuentas: 3 }, BENCH: { n_posts: 10, campana_base: 'base' },
   CFG: { emv_imp: 2, imp_seg_INSTA: 0.1, imp_seg_TIK_TOK: 0.2, activacion: 0.5 },
   CFG_DEF: { emv_imp: 2, imp_seg_INSTA: 0.1, imp_seg_TIK_TOK: 0.2, activacion: 0.5 },
   T: { pers: { a: ['divertida'], b: ['divertida', 'seria'] }, plan: [] },

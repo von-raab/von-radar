@@ -20,7 +20,7 @@ describe('quién usa la regla', () => {
   });
   test('Kal.AI filtra el recorrido y las preguntas, y no ofrece llevar adonde no se puede', () => {
     const kal = leer('vistas/kalai.js');
-    expect(kal).toMatch(/pasosQueVe\(TUT_B\)/);
+    expect(kal).toMatch(/pasosQueVe\(TUTORIAL\)/);
     expect(kal).toMatch(/\.filter\(preguntaQueVe\)/);
     expect(kal).toMatch(/el\.ir && ve\(el\.ir\)/);
   });

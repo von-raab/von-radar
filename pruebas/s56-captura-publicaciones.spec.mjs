@@ -4,7 +4,7 @@
 // recalculan) o se importan de un CSV, y las cifras de la campaña las suman.
 // Todos los links son sintéticos y llevan un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, crearCampanaEnB, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, q, crearCampanaPorPantalla, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const DIGITOS = String(Date.now()) + String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
@@ -12,7 +12,7 @@ const DIGITOS = String(Date.now()) + String(Math.floor(Math.random() * 1e6)).pad
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
 /** Crea una campaña con `n` creadores y devuelve su código y los ids de sus creadores. */
-const crearCampana = (page, n, nombre) => crearCampanaEnB(page, { nombre, cliente: 'Cliente S56', creadores: n });
+const crearCampana = (page, n, nombre) => crearCampanaPorPantalla(page, { nombre, cliente: 'Cliente S56', creadores: n });
 
 test('pegar 2 links, asignar creador y guardar: quedan en la tabla y en la base, los creadores pasan a "Publicó" y editar una cifra recalcula el EMV',
   async ({ page }) => {
@@ -112,7 +112,7 @@ test('una campaña con piezas registradas muestra las mismas cifras en su vista,
   async ({ page }) => {
   const errores = await abrirRadar(page);
   const cliente = `Cliente S56 ${SUF}`;
-  const { cod } = await crearCampanaEnB(page, { nombre: `Mismas cifras ${SUF}`, cliente });
+  const { cod } = await crearCampanaPorPantalla(page, { nombre: `Mismas cifras ${SUF}`, cliente });
 
   // una pieza registrada con impresiones: sube piezas, alcance y EMV
   await page.fill('#cvLinks', `https://www.instagram.com/reel/S56m${SUF}/`);

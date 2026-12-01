@@ -81,7 +81,7 @@ export const contactoLeido = id => CONTACTOS.has(String(id));
 export const filasActuales = () => FILAS;
 // S62: lo propio que se guarda (datos/trabajo.js, la configuración) vuelve de la base como filas, con las columnas de
 // la carga, y se junta con las de memoria (anotarFilas): los cambios en vivo de otra persona y la vuelta tras un corte
-// rearman el estado desde acá, y así no deshacen lo recién guardado. El Radar (B) se anota con avisoFilas para dejar
+// rearman el estado desde acá, y así no deshacen lo recién guardado. El Radar se anota con avisoFilas para dejar
 // también la copia local al día; así datos/ no importa nada de las vistas.
 // Si mientras tanto corre una carga completa (la real después de la copia, la relectura al volver), lo que se guarde
 // se anota también en su diario y se vuelve a aplicar sobre las filas que traiga: pudo leer esa tabla antes.

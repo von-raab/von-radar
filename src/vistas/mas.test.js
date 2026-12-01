@@ -23,7 +23,7 @@ vi.mock('../ui/store.js', () => ({ store: { get: () => null, set() {}, claves: (
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/guardado.js', () => ({ guardando: p => p }));
 vi.mock('../ui/acciones.js', () => ({ acciones: () => {} }));
-vi.mock('../app/estado.js', () => ({ get M() { return h.M; }, B: {}, get P() { return h.P; }, get CFG() { return h.CFG; },
+vi.mock('../app/estado.js', () => ({ get M() { return h.M; }, BENCH: {}, get P() { return h.P; }, get CFG() { return h.CFG; },
   get CFG_DEF() { return h.CFG_DEF; }, get T() { return h.T; }, YO: { id: 'u-yo' }, CONF: { equipo: [] }, esAdmin: () => h.admin,
   configGuardar: async () => ({}), cfgGuardar: async () => ({}), cfgEnRango: () => true, cfgRestablecer: () => {},
   cfgVolverAGuardada: () => {}, recalcER: () => {}, todasCampanas: () => [] }));

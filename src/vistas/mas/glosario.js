@@ -2,7 +2,7 @@
 // cuidado tener, con los valores de la configuración de hoy y un buscador.
 import { esc, sinAc, pf, p0, clp } from '../../ui/formato.js';
 import { $ } from '../../ui/dom.js';
-import { B, CFG } from '../../app/estado.js';
+import { BENCH, CFG } from '../../app/estado.js';
 
 // Una entrada por número que la plataforma muestra: qué es, cómo se calcula, de dónde sale el
 // dato y qué cuidado hay que tener. Si alguien discute una cifra, se abre acá y se termina.
@@ -83,7 +83,7 @@ const GLOSARIO = [
 export const gloPintar = () => {
   const q = sinAc(($('gloQ')?.value || '').trim());
   const T = {tope: pf(CFG.er_tope,0), ig: p0(CFG.imp_seg_INSTA), tt: p0(CFG.imp_seg_TIK_TOK),
-    emvimp: clp(CFG.emv_imp), np: B.n_posts, act: p0(CFG.activacion)};
+    emvimp: clp(CFG.emv_imp), np: BENCH.n_posts, act: p0(CFG.activacion)};
   const rell = t => t.replace('{TOPE}', T.tope).replace('{IG}', T.ig).replace('{TT}', T.tt)
     .replace(/\{EMVIMP\}/g, T.emvimp).replace('{NP}', T.np).replace('{ACT}', T.act);
   const ver = GLOSARIO.filter(g => !q ||

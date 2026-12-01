@@ -1,4 +1,4 @@
-// S59: lo puro de la sección Usuarios de Ajustes (B): validar el alta antes de llamar a la función y decir el último acceso.
+// S59: lo puro de la sección Usuarios de Ajustes: validar el alta antes de llamar a la función y decir el último acceso.
 import { describe, test, expect } from 'vitest';
 import { validarAlta, ultimoAccesoTxt, CLAVE_MINIMA } from './usuarios.js';
 

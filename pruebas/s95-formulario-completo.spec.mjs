@@ -13,7 +13,7 @@
 // el contacto del creador vuelve a como estaba (desde S110 el formulario no lo toca: es la red de seguridad).
 import { test, expect } from '@playwright/test';
 import readXlsxFile from 'read-excel-file/node';
-import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaPorPantalla, SUF } from './radar.mjs';
 import { leerBase, borrarCampana, rpc, fotoContacto, restaurarContacto } from './sesiones.mjs';
 
 
@@ -33,7 +33,7 @@ const enviarApi = async (token, acepta, datos) => {
 
 /** Crea una campaña con un creador, con lo que pida el brief, y abre su vista. */
 const crearCampana = async (page, nombre, { variantes = '', aprobacion = false, antes = async () => {} } = {}) => {
-  const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre, cliente: `Marca S95 ${SUF}`, antes: async () => {
+  const { cod, pids: [pid] } = await crearCampanaPorPantalla(page, { nombre, cliente: `Marca S95 ${SUF}`, antes: async () => {
     await antes();
     await page.fill('#cVar', variantes);
     if (aprobacion) await page.check('#cAprob');

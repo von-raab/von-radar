@@ -1,8 +1,8 @@
-// S61 · Registrar en "Publicaciones" (B) un link que ya estaba en `piezas` (H-bug 9). El importador carga sin campaña
+// S61 · Registrar en "Publicaciones" un link que ya estaba en `piezas` (H-bug 9). El importador carga sin campaña
 // las piezas del export cuya campaña no es clara (campana_id null): registrar ese link en una campaña se la asigna, y suma. Si el link
 // ya es de otra campaña no se mueve, y el aviso dice en cuál. Links sintéticos, con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, crearCampanaEnB, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, q, crearCampanaPorPantalla, SUF } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 
@@ -10,7 +10,7 @@ const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: pag
 
 /** Crea una campaña con un creador y devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre) => {
-  const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre, cliente: 'Cliente S61' });
+  const { cod, pids: [pid] } = await crearCampanaPorPantalla(page, { nombre, cliente: 'Cliente S61' });
   return { cod, pid };
 };
 

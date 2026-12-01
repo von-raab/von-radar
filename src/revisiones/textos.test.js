@@ -85,7 +85,7 @@ describe('ningún texto viejo o de prototipo', () => {
   });
 });
 
-// 2026-11-17: una palabra por concepto en el acceso y las cuentas, en todo lo que ve la persona (B, las páginas de
+// 2026-11-17: una palabra por concepto en el acceso y las cuentas, en todo lo que ve la persona (el Radar, las páginas de
 // acceso, los mensajes de la función admin-usuarios que muestra Usuarios) y en el manual:
 //   - la que se escribe para entrar es la "contraseña", nunca la "clave" (quedan "palabras clave" y la "clave de
 //     configuración" de la app de códigos, que es otra cosa);

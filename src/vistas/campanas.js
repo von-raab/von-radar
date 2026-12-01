@@ -34,7 +34,7 @@ export const montarCampanas = () => {
     $(id).addEventListener('change', pintarSug));
   // S36: el término no puede quedar antes del inicio, y tocar cualquier campo del brief apaga el aviso
   $('cDesde').addEventListener('change', () => { $('cHasta').min = $('cDesde').value; });
-  $('briefB').addEventListener('input', () => avisarBrief(''));
+  $('briefCampana').addEventListener('input', () => avisarBrief(''));
   // S37: los filtros nuevos y el buscador repintan las sugerencias (el buscador, al dejar de escribir);
   // pegar una lista (el botón, o Ctrl/⌘ + Enter en el campo) y lo que se contesta debajo
   ['fCanjeMin','fCanjeMax','fGenero','fEdadMin','fEdadMax'].forEach(id => $(id).addEventListener('change', pintarSug));

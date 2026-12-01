@@ -3,7 +3,7 @@
 // la función simulada por page.route respondiendo `configurado: true` y encendida, aparece el botón. Nada llama a Apify:
 // la función simulada nunca sale del navegador. Nombres sintéticos con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, crearCampanaEnB, SUF } from './radar.mjs';
+import { abrirRadar, crearCampanaPorPantalla, SUF } from './radar.mjs';
 import { ENCENDIDA, simularCaptura } from './captura-falsa.mjs';
 
 
@@ -12,7 +12,7 @@ const simular = (page, { estado, actualizar = { ok: false, motivo: 'muy_seguido'
   simularCaptura(page, { estado, actualizar });
 
 /** Crea una campaña con un creador y deja abierta su vista. */
-const crearCampana = async (page, nombre) => (await crearCampanaEnB(page, { nombre, cliente: 'Cliente S99' })).cod;
+const crearCampana = async (page, nombre) => (await crearCampanaPorPantalla(page, { nombre, cliente: 'Cliente S99' })).cod;
 
 test('sin APIFY_TOKEN (la función del Supabase local) Publicaciones se ve como antes: no hay "Actualizar cifras"', async ({ page }) => {
   const errores = await abrirRadar(page);

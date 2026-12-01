@@ -17,7 +17,7 @@ test('pegar 5 cuentas (3 existen, 1 ambigua, 1 no) deja 3 invitados, pregunta 1 
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
-  await expect(page.locator('#pegarB')).toBeVisible();
+  await expect(page.locator('#pegarLista')).toBeVisible();
 
   // medida_0001 y medida_0002 existen (dos redes), par_003 también (dos plantillas fundidas en una persona);
   // par_01 es el comienzo de par_010…par_014 (cinco personas distintas: ambigua); zzz_nadie_9 no está

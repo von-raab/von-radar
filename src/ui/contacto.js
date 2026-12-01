@@ -11,7 +11,7 @@ export const CAMPOS_CONTACTO = [['nombre', 'Nombre'], ['telefono', 'Celular'], [
 /** Lo de la ficha de envío que se completa con "Editar plantilla" (vistas/alta-editor.js). */
 const EDITABLES = ['rut', 'telefono', 'direccion', 'comuna'];
 
-const contactoBValores = p => {
+const contactoValores = p => {
   const c = p.contacto || {};
   const cuenta = red => p.cuentas.find(x => x.red === red && x.u);
   return { nombre: p.nom || c.nombre_ficha || null, telefono: c.telefono || null, email: c.email || null,
@@ -48,9 +48,9 @@ const LOS_CUATRO = 'el celular, el mail, el RUT y la dirección';
  * @param {any} p la persona
  * @param {{estado?: 'listo' | 'cargando' | 'error'}} [o]
  */
-export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
+export const contactoHTML = (p, { estado = 'listo' } = {}) => {
   const c = p.contacto || {};
-  const v = contactoBValores(p);
+  const v = contactoValores(p);
   const listo = estado === 'listo';
   const pinta = (k, x) => {
     if (!x) return estado === 'cargando' && (k === 'telefono' || k === 'email') ? ESPERA : RAYA;
@@ -95,8 +95,8 @@ export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
  * Solo lo que hay.
  * @param {any} p
  */
-export const contactoBTexto = p => {
-  const v = contactoBValores(p);
+export const contactoTexto = p => {
+  const v = contactoValores(p);
   const { envio, otros } = ficha(p);
   return [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
     .concat(CAMPOS_CONTACTO.filter(([k]) => v[k]).map(([k,lbl]) =>

@@ -164,10 +164,10 @@
    ============================================================================================ */
 
 /* ---------- la personalidad primero: antes que las cifras (pisa el orden de arriba) ---------- */
-:root[data-diseno="b"] .ficha .fmeta > .perswrap.persb{order:0}
-:root[data-diseno="b"] .ficha .persb .pmas{min-width:30px;padding:0 9px;border-style:dashed;color:var(--app-muted);
+:root[data-diseno="b"] .ficha .fmeta > .perswrap.persficha{order:0}
+:root[data-diseno="b"] .ficha .persficha .pmas{min-width:30px;padding:0 9px;border-style:dashed;color:var(--app-muted);
   font-size:16px;line-height:1}
-:root[data-diseno="b"] .ficha .persb .pmas:hover{border-style:solid}
+:root[data-diseno="b"] .ficha .persficha .pmas:hover{border-style:solid}
 /* el campo para la etiqueta propia: aparece bajo las etiquetas, con Agregar y Cancelar al lado */
 :root[data-diseno="b"] .ficha .persnueva{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
 :root[data-diseno="b"] .ficha .persnueva[hidden]{display:none}
