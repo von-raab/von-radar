@@ -110,7 +110,8 @@ const tarjetaHTML = (t, estado, o) => `<li class="tb-tarj${estado === 'rechazo' 
  * Las columnas, sin el marco (lo que se repinta al mover).
  * @param {Columna[]} columnas
  * @param {{foco?: string | null, elegidos?: ReadonlySet<string>, ocupados?: ReadonlySet<string>, menu?: string | null,
- *   levantada?: Levantada | null, equipo?: {user_id: string, nombre: string}[]}} [o]
+ *   levantada?: Levantada | null, equipo?: {user_id: string, nombre: string}[],
+ *   arrastre?: {sobre: string | null, desde: string} | null, vivo?: string}} [o]
  */
 const columnasHTML = (columnas, o = {}) => {
   const lev = o.levantada || null;
@@ -121,7 +122,9 @@ const columnasHTML = (columnas, o = {}) => {
   return cols.map(c => {
     const conTab = c.tarjetas.some(t => t.pid === (lev?.pid ?? o.foco)) ? (lev?.pid ?? o.foco) : c.tarjetas[0]?.pid;
     const n = lev && suelta ? columnas.find(x => x.estado === c.estado)?.n ?? 0 : c.n;
-    return `<section class="tb-col ${c.estado}${lev?.sobre === c.estado && lev.sobre !== lev.desde ? ' destino' : ''}" data-col="${c.estado}"
+    const arr = o.arrastre || null;   // la columna sobre la que va la tarjeta que se arrastra con el puntero
+    const destino = (lev?.sobre === c.estado && lev.sobre !== lev.desde) || (arr?.sobre === c.estado && arr.sobre !== arr.desde);
+    return `<section class="tb-col ${c.estado}${destino ? ' destino' : ''}" data-col="${c.estado}"
       aria-labelledby="tbCol-${c.estado}">
       <div class="tb-ccab"><h3 id="tbCol-${c.estado}">${esc(c.titulo)}</h3><span class="tb-n" aria-label="${n} ${n === 1 ? 'creador' : 'creadores'}">${n}</span></div>
       <ul class="tb-lista" aria-labelledby="tbCol-${c.estado}">${c.tarjetas.map(t => tarjetaHTML(t, c.estado, {
@@ -140,7 +143,7 @@ const columnasHTML = (columnas, o = {}) => {
 export const tableroHTML = (columnas, o = {}) => `<div class="tb" id="cvTablero">
     <p id="tbAyuda" class="cv-sr">Espacio levanta la tarjeta; ← → la cambia de columna; Espacio o Enter la suelta y Esc
       cancela. X la elige. También puedes usar «Mover a…».</p>
-    <p id="tbVivo" class="cv-sr" aria-live="assertive"></p>
+    <p id="tbVivo" class="cv-sr" aria-live="assertive">${esc(o.vivo || '')}</p>
     <div class="tb-cols" id="tbCols">${columnasHTML(columnas, o)}</div>
   </div>`;
 
@@ -157,7 +160,11 @@ const opcionesPintar = () => {
   const ocupados = new Set(MOVIENDO);
   const c = CTX?.campana();
   if (c && CTX) CTX.filas(c).forEach(f => { if (CTX?.ocupado(String(f.p.id))) ocupados.add(String(f.p.id)); });
-  return { foco: FOCO, elegidos: CTX?.elegidos(), ocupados, menu: MENU, levantada: LEV, equipo: CTX?.equipo() || [] };
+  // Un repintado en vivo (cambio de otra persona, otra tabla) a mitad de un arrastre o después de un anuncio no borra
+  // la columna marcada ni lo último que dijo #tbVivo (E2E s93 93.1 y 93.2 con la suite en paralelo). Un texto que ya
+  // viene al insertar la región no se vuelve a anunciar.
+  return { foco: FOCO, elegidos: CTX?.elegidos(), ocupados, menu: MENU, levantada: LEV, equipo: CTX?.equipo() || [],
+    arrastre: ARR?.activo ? { sobre: ARR.sobre, desde: ARR.desde } : null, vivo: ANUNCIO };
 };
 
 /* ---------- repintar y el foco ---------- */
@@ -204,9 +211,11 @@ export const pintandoCampana = pintar => {
 };
 
 /** Al abrir otra campaña: nada levantado ni abierto. */
-export const limpiarTablero = () => { FOCO = null; LEV = null; MENU = null; MOVIENDO.clear(); cancelarArrastre(); };
+export const limpiarTablero = () => { FOCO = null; LEV = null; MENU = null; ANUNCIO = ''; MOVIENDO.clear(); cancelarArrastre(); };
 
+let ANUNCIO = '';   // lo último que dijo #tbVivo (lo vuelve a poner un repintado de la campaña)
 const anunciar = texto => {
+  ANUNCIO = texto;
   const v = document.getElementById('tbVivo'); if (!v) return;
   v.textContent = '';
   requestAnimationFrame(() => { v.textContent = texto; });

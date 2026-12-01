@@ -30,6 +30,16 @@ const tarjeta = (html, pid) => (html.match(new RegExp(`<li class="tb-tarj[^"]*"[
 const sinEtiquetas = s => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
 describe('tableroHTML', () => {
+  // E2E s93 93.1 y 93.2 con la suite en paralelo: un repintado en vivo a mitad de un arrastre con el puntero borraba la
+  // columna marcada, y uno después de mover con el teclado dejaba vacío lo que dijo #tbVivo
+  it('repintado a mitad de un arrastre: la columna de destino sigue marcada; #tbVivo conserva lo último que dijo', () => {
+    const html = tableroHTML(cols(), { equipo: EQUIPO, arrastre: { sobre: 'acepto', desde: 'invitado' }, vivo: 'Moviste a @ana' });
+    const c = columnas(html);
+    expect(c.map(x => / destino"/.test(x.split('>')[0] + '>'))).toEqual([false, true, false, false]);
+    expect(sinEtiquetas((html.match(/id="tbVivo"[^>]*>([\s\S]*?)<\/p>/) || [])[1] || '')).toBe('Moviste a @ana');
+    const quieto = tableroHTML(cols(), { equipo: EQUIPO, arrastre: { sobre: 'invitado', desde: 'invitado' } });
+    expect(quieto).not.toMatch(/tb-col \w+ destino/);
+  });
   it('cuatro columnas con su título y su número; una tarjeta por creador, elegible (data-sel-id) y con su casilla', () => {
     const html = tableroHTML(cols(), { equipo: EQUIPO });
     const c = columnas(html);
