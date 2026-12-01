@@ -93,12 +93,14 @@ test('en B, una campaña que otro borró con el Radar cerrado no vuelve con la c
   expect(b.status).toBe(200);
 
   // Segunda entrada, en el mismo navegador: abre con la copia (la campaña todavía está) y la carga real se queda
-  // esperando en `contactos` hasta que el test la suelta.
+  // esperando en `contactos` hasta que el test la suelta. Desde el bug #17, al quedar suscrita la página relee las
+  // tablas en vivo (campanas entre ellas) sin esperar la carga real: esa lectura también se retiene, o la campaña
+  // borrada saldría antes de poder ver que la copia la trajo.
   const otra = await contexto.newPage();
   await enB(otra);
   let soltar;
   const suelta = new Promise(ok => { soltar = ok; });
-  await otra.route(/\/rest\/v1\/contactos/, async route => { await suelta; await route.continue(); });
+  await otra.route(/\/rest\/v1\/(contactos|campanas)\b/, async route => { await suelta; await route.continue(); });
   const errores2 = await abrirRadar(otra);
   await expect(otra.locator('#copiaAvisoTxt')).toHaveText(/actualizando…$/);
   await otra.click('#navCamps');
