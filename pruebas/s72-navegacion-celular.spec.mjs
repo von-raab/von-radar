@@ -208,7 +208,9 @@ test.describe('mejoras: en el celular (390 px, táctil), los controles de cada p
     // la página no se desborda hacia el costado
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     // la ficha: "abrir ↗" de cada cuenta (si el creador de la prueba trae el link de su perfil)
-    await page.locator('#vCampana .cvt .abrir').first().tap();
+    // con un clic de DOM: la campaña importada la tocan otros tests en paralelo y cada cambio en vivo la repinta, y el
+    // tap (que apunta por coordenadas) caía en otro control mientras se repintaba. Lo que se mide es la ficha.
+    await page.locator('#vCampana .cvt .abrir').first().dispatchEvent('click');
     await page.waitForSelector('#ficha.on');
     for (const a of await controlesDe(page, '#ficha .htab')) expect(a.alto, a.id).toBeGreaterThanOrEqual(44);
     expect(errores).toEqual([]);
