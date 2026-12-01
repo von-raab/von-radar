@@ -9,6 +9,8 @@ vigilan las reglas de la casa.
 - **Reglas del código:** quién toca el almacenamiento del navegador, que no se suban claves, el código que no debe
   repetirse, un solo diseño (sin A) y la forma de las vistas partidas.
 - **El humo:** que Vitest resuelva los módulos de `src/` igual que el build.
+- **Tests de comportamiento afuera:** fuera de esta carpeta ningún test lee un `.js` para comparar su texto
+  (`tests-de-comportamiento.test.js`, COD-10); una regla del código que sí se revisa así, viene aquí.
 
 ## Qué NO va aquí
 

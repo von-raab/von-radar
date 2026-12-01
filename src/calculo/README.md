@@ -9,6 +9,9 @@ La lógica pura del Radar: cuentas, reglas y textos que se prueban sin navegador
 - Lo que necesita (personas, `CFG`, fórmulas, la hora) lo recibe por parámetro: no lee globales.
 - `jsconfig.json`: el typecheck de esta carpeta, sin los tipos del DOM.
 - Lo que también cuenta una Edge Function vive en `supabase/functions/_compartido/` y aquí se reexporta.
+- **Las fechas de Chile, solo en `fechas.js`** (`hoyChile`, `diaDeChile`, `sumarDias`, `partesChile`,
+  `instanteChile`): nadie más suma días ni pregunta por `America/Santiago`
+  (`src/revisiones/una-sola-hora-de-chile.test.js`).
 - Un módulo nuevo se suma al "Mapa de `src/calculo/`" (en "Más").
 
 ## Qué NO va aquí

@@ -151,6 +151,8 @@ Con tipos JSDoc y `checkJs` (`jsconfig.json`). Reglas en [reglas-del-codigo.md](
   [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
 - `captura.js`, `historias-capturadas.js`, `seguidores.js`: [captura-apify.md](captura-apify.md)
 - `atajos.js`: [estilos-y-ui.md](estilos-y-ui.md)
+- `fechas.js` (S116): la fecha y la hora de Chile para todos (`hoyChile`, `diaDeChile`, `sumarDias`, `partesChile`,
+  `instanteChile`): [reglas-del-codigo.md](reglas-del-codigo.md), "Fechas de Chile"
 
 ## Vistas que cargan aparte (S46)
 
