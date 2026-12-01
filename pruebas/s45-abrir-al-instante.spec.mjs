@@ -6,6 +6,7 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, vigilarErrores } from './radar.mjs';
 import { CLAVE_SEMILLA, USUARIOS, idDe, leerBase } from './sesiones.mjs';
+import { ESQUEMA_COPIA } from '../src/calculo/cache.js';
 
 // Lo que hay en la copia, dicho en conteos. null si no hay base o no hay copia.
 const copiaLocal = page => page.evaluate(() => new Promise(ok => {
@@ -50,7 +51,7 @@ test('en B, la segunda entrada abre con la copia (sin contactos) y después se a
   // la copia queda guardada, del usuario que entró y sin ningún dato de contacto
   await expect.poll(() => copiaLocal(page).then(c => c?.filas.personas || 0)).toBeGreaterThan(0);
   const copia = await copiaLocal(page);
-  expect(copia.esquema).toBe(3);   // S81: ESQUEMA_COPIA 3 (cada quien ve lo suyo; con responsables)
+  expect(copia.esquema).toBe(ESQUEMA_COPIA);   // sube con cada tabla o columna nueva de la copia (calculo/cache.js)
   expect(copia.user_id).toBe(idDe('equipo'));
   expect(copia.filas.contactos).toBe(0);
   expect(copia.filas.despachos).toBe(0);

@@ -1,6 +1,7 @@
 // Auditoría de fiabilidad (2026-11-18), paquete "guardados que no se pierden":
 // - E3 (fiabilidad-2): con la red cortada, un cambio en la propuesta no se guardaba y, al volver la red, la barra decía
 //   "Guardado" sin reintentar. Ahora dice "Sin guardar…" y Scouting vuelve a guardar solo; recién entonces "Guardado".
+//   La propuesta trae su Reintentar (E4d): el aviso dice "Aprieta Reintentar", no "Vuelve a intentarlo".
 // - E4 (fiabilidad-3): escribir en la propuesta y apretar "Salir" antes del segundo del autoguardado no la guardaba.
 //   Ahora el PATCH sale antes de /auth/v1/logout.
 // - E4b: cerrar la pestaña con un guardado programado o en curso no preguntaba. Ahora el navegador pide confirmar
@@ -46,12 +47,12 @@ test('E3: al volver la red, la propuesta que no se guardó se guarda sola, y rec
 
   await context.setOffline(true);
   await page.fill('#scCamp', 'Cambio sin red');
-  await expect(page.locator('#guardado')).toHaveText('Sin conexión: no se guardó la propuesta. Vuelve a intentarlo',
+  await expect(page.locator('#guardado')).toHaveText('Sin conexión: no se guardó la propuesta. Aprieta Reintentar',
     { timeout: 10_000 });
 
   await context.setOffline(false);
   // lo que falló sigue sin guardar: no dice "Guardado" mientras no salga el guardado nuevo
-  await expect(page.locator('#guardado')).toHaveText('Sin guardar: la propuesta. Vuelve a intentarlo');
+  await expect(page.locator('#guardado')).toHaveText('Sin guardar: la propuesta. Aprieta Reintentar');
   await expect(page.locator('#guardado')).toHaveAttribute('data-estado', 'guardado', { timeout: 10_000 });
   expect(patches).toEqual([200]);
   const [fila] = await leerBase(`propuestas?select=brief&id=eq.${id}`);
