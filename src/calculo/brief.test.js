@@ -1,6 +1,6 @@
 // El brief de Crear campaña v2 (S36): fechas obligatorias, keywords normalizadas y lo que va a
 // campanas.extra. Todo inventado.
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { PLATAFORMAS, FORMATOS, fechaISOValida, validarFechas, normKeyword, agregarKeyword,
   keywordsUsadas, extraBrief, QUE_MAX, QUE_LARGO, listaQue, textoQue, validarQue, PORQUE_MAX, limpiarPorque,
   juntarPorque, VARIANTES_MAX, OPCIONES_MAX, OPCION_LARGO, validarVariantes, textoVariantes, limpiarVariantes,
@@ -30,6 +30,19 @@ describe('validarFechas', () => {
     expect(fechaISOValida('2026-11-2')).toBe(false);
     expect(fechaISOValida('2026-11-02')).toBe(true);
     expect(validarFechas('2026-02-31', '2026-03-01')).toMatchObject({ ok: false, campo: 'desde' });
+  });
+});
+
+// E2E reportes-campanas "en una zona horaria por delante de UTC": con el aparato en UTC+12 o más, el mediodía local
+// del día ya es el día anterior en UTC, y toda fecha salía inválida ("Falta la fecha de inicio"): Crear campaña no creaba.
+describe('fechaISOValida con el aparato por delante de UTC', () => {
+  let antes;
+  beforeAll(() => { antes = process.env.TZ; process.env.TZ = 'Pacific/Kiritimati'; });   // UTC+14
+  afterAll(() => { if (antes === undefined) delete process.env.TZ; else process.env.TZ = antes; });
+  test('una fecha real es válida y la que no existe sigue sin pasar', () => {
+    expect(fechaISOValida('2026-12-01')).toBe(true);
+    expect(validarFechas('2026-12-01', '2026-12-31')).toEqual({ ok: true, desde: '2026-12-01', hasta: '2026-12-31' });
+    expect(fechaISOValida('2026-02-31')).toBe(false);
   });
 });
 
