@@ -8,6 +8,10 @@ import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// Los tests de este archivo corren en orden y en el mismo worker (sin saltarse los siguientes si uno falla): "Importar
+// mis datos" y "Seguir donde quedé" guardan propuestas con el admin, y en paralelo (2 workers desde mejoras) "lo último
+// que guardó esa persona" podía ser la importada del otro test.
+test.describe.configure({ mode: 'default' });
 const q = encodeURIComponent;
 
 // Arma una propuesta con lo que calce y la guarda con el botón, como lo hace una persona.
