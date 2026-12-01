@@ -95,10 +95,41 @@ no listan archivos, así que no chocan con sus renombres. Si un README tiene que
 (p. ej. `ui/fechas.js` de S116), nómbralo por su rol.
 
 ## Criterios de aceptación
-- [ ] Las 17 carpetas tienen su README corto con qué va y qué no va, y el test lo vigila.
-- [ ] `docs/EMPEZAR-AQUI.md` trae los primeros 10 minutos, los tres flujos y dónde está cada decisión.
-- [ ] `README.md` apunta a `ESTADO.md` y a `EMPEZAR-AQUI.md`; el estado vive solo en `ESTADO.md`.
-- [ ] `ACCIONES_DESHACER` y `admiteDeshacer` no existen y ningún doc los nombra como vivos; COD-13 al día.
-- [ ] La evidencia de HECHO es `docs/EMPEZAR-AQUI.md` en `origin/orden-archivos`.
+- [x] Las 17 carpetas tienen su README corto con qué va y qué no va, y el test lo vigila.
+- [x] `docs/EMPEZAR-AQUI.md` trae los primeros 10 minutos, los tres flujos y dónde está cada decisión.
+- [x] `README.md` apunta a `ESTADO.md` y a `EMPEZAR-AQUI.md`; el estado vive solo en `ESTADO.md`.
+- [x] `ACCIONES_DESHACER` y `admiteDeshacer` no existen y ningún doc los nombra como vivos; COD-13 al día.
+- [x] La evidencia de HECHO es `docs/EMPEZAR-AQUI.md` en `origin/orden-archivos`.
 
 ## Notas de ejecución
+
+**2026-12-01 · hecho en `orden-archivos`.**
+
+- **Test primero:** `scripts/docs-enlaces.test.js` suma "los README de carpeta y EMPEZAR-AQUI (S114)" (las 17
+  carpetas: ≤ 30 líneas, las tres secciones, líneas ≤ 120 y enlaces que llegan; las tablas de `scripts/` y
+  `supabase/functions/` completas; `README.md` enlaza ESTADO y después EMPEZAR-AQUI; CLAUDE.md los nombra; EMPEZAR-AQUI
+  trae sus siete secciones; README, CLAUDE y EMPEZAR-AQUI no dicen "mientras… en pausa" y sí "Cómo se empuja hoy") y
+  "COD-1" (nadie fuera de la historia, la auditoría, los PRD y las salidas nombra `ACCIONES_DESHACER`). Se vio fallar
+  (27 rojos) antes de escribir nada.
+- **Las tablas de `scripts/` caben en 30 líneas** porque juntan en una fila los scripts que van juntos (respaldo y
+  restaurar; el correo de producción y su armado; los tres apoyos de la CI; `manual.js` y `cabeceras-vercel.js`). El
+  test pide que cada archivo esté en una fila, no que cada fila tenga uno.
+- **"Cómo se empuja hoy" vive en `ESTADO.md`** (una línea bajo "GitHub Actions en pausa"). Para que la página siga en
+  90 líneas, las dos líneas de la v5.1 y la v5.2 bajo la tabla quedaron en una: la tabla ya dice que la v5.1 y
+  S110–S113 van en `v5`, y los PRD están enlazados al final. `CLAUDE.md` ("Un arreglo suelto y un slice", glosario,
+  "Antes de empujar") y el glosario de `arquitectura/README.md` ya no describen la pausa: enlazan ESTADO.
+- **COD-1:** `grep` confirmó que solo `avisos.test.js` usaba `ACCIONES_DESHACER`/`admiteDeshacer`. Se borraron; las
+  frases de `textoAviso` que ese test probaba de paso se quedan en uno propio. El comentario de las acciones que no se
+  deshacen pasó, con su porqué, a `vivo-y-guardado.md`, "Lo que no se deshace".
+- **COD-13, pgTAP:** solo se renombraron dos de los tres `09_` (`09_listas_cliente` → `45_`, `09_reporte_publico` →
+  `46_`); `09_formulario_creadores` se queda, porque lo nombran los PRD y las salidas y así el 09 deja de repetirse.
+  Otros números siguen repetidos (05, 06, 10, 22…): no los marcó la auditoría y cada pgTAP corre en su transacción.
+  `base-local.sh` toma `*.sql` y `supabase test db` la carpeta entera; `base-local.sh todo`: 66 archivos en verde.
+- **La prueba de los 10 minutos** (un agente con solo `README.md` y sus enlaces) respondió las cuatro: función pura en
+  `calculo/`, pantalla en `vistas/` (+ revisión visual y manual), la migración en ocho pasos, la captura apagada en el
+  PRD v5.2 §2.10 (PT-3). Dudó en tres cosas, ya arregladas: si un módulo nuevo va al mapa de `calculo/`, cómo se monta
+  una pantalla que no carga aparte, y que `db push` necesita `supabase link` (EMPEZAR-AQUI paso 8 enlaza
+  `supabase.md`, paso 3). Señaló además que "Mañana (1 de diciembre)" de ESTADO ya es hoy: no es de este slice.
+- **Sin confirmar:** `npm run revision-visual -- origin/orden-archivos --detalle` no corrió: falta el Chromium de
+  Playwright en este Mac y no se instala sin permiso. Lo que cambia en `src/` son comentarios y dos exports sin uso, y
+  `npm run build` pasa; los E2E no corrieron (sin Docker ni CI), solo `npx playwright test --list` (556 tests).
