@@ -11,6 +11,7 @@ import { hoyISO } from '../ui/fechas.js';
 import { store } from '../ui/store.js';
 import { montarAtajosDeLaBarra, montarBarraPlegable, aplicarTema } from './tema-y-barra.js';
 import { $ } from '../ui/dom.js';
+import { conservarFoco } from '../ui/foco.js';
 import { SON, nota, sfx, montarSonido } from '../ui/sonido.js';
 import { cargar } from '../ui/cargar.js';
 import { fijarIrA } from '../ui/navegacion.js';
@@ -308,7 +309,8 @@ montarAtajos({
 const repintarVista = async ({ registrarVista = true } = {}) => {
   const scroll = window.scrollY, ficha = fichaAbierta();
   silencioso = !registrarVista;
-  try { await irA(vistaActual); } finally { silencioso = false; }
+  // falla 11 de la CI de v5: los nodos se reemplazan; el foco vuelve al mismo elemento, no cae al <body> (ui/foco.js)
+  try { await conservarFoco(() => irA(vistaActual)); } finally { silencioso = false; }
   if (vistaActual === 'busca') render();
   if (ficha && PID.has(ficha)) abrir(ficha, { repintar: true });
   window.scrollTo({ top: scroll, behavior: 'instant' });
