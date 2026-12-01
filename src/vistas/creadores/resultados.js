@@ -28,7 +28,9 @@ export const d1 = n => n == null ? '—' : n.toLocaleString('es-CL', {minimumFra
 // comentarios promedio de sus últimas 5 piezas con nosotros (las de la tabla `piezas`; sin piezas, la raya).
 const medidasCarta = (p, s) => {
   const u = promedioUltimas(p.top_posts, 5);
-  const con = u.n ? `sus últimas ${u.n === 1 ? 'pieza' : u.n + ' piezas'} con nosotros` : 'sin piezas con nosotros todavía';
+  // UX-15 (S117): sin piezas, el globo lo dice tal cual (antes: "likes promedio de sin piezas con nosotros todavía")
+  const globo = que => (u.n ? `${que} promedio de sus últimas ${u.n === 1 ? 'pieza' : u.n + ' piezas'} con nosotros`
+    : 'Sin piezas con nosotros todavía');
   const decl = p.er_decl ? ' (declarado)' : '';
   // el asterisco: un engagement sobre el tope de confiabilidad se mira con lupa
   const lupa = p.er != null && !p.erOk ? '*' : '';
@@ -38,20 +40,25 @@ const medidasCarta = (p, s) => {
   return `<ul>${s(raro ? revisar : d1(engPor100(p)) + lupa, 'Eng/100',
     raro ? porque : `interacciones por cada 100 seguidores${decl}${lupa ? ' · sobre el tope: mirar con lupa' : ''}`)}${
     s(raro ? revisar : d1(engPor1000(p)) + lupa, 'Eng/1000', raro ? porque : `interacciones por cada 1.000 seguidores${decl}`)}${
-    s(kf(u.likes), 'Likes collab', `likes promedio de ${con}`)}${s(kf(u.coms), 'Coment. collab', `comentarios promedio de ${con}`)}</ul>
+    s(kf(u.likes), 'Likes collab', globo('likes'))}${s(kf(u.coms), 'Coment. collab', globo('comentarios'))}</ul>
         <span class="vsep"></span>
         <ul>${s(p0(p.muj), 'Mujeres')}${s(p0(p.chl), 'Chile')}${s(clpk(p.emv_hist), 'EMV')}</ul>`;
 };
 /**
  * La plantilla de una persona. `accion` es lo que hace el clic (por defecto abre la ficha; el modo
- * "armar campaña" de B la marca).
+ * "armar campaña" de B la marca; '' en la ficha, donde no hace nada).
+ * UX-9 (S117): es un <article> con nombre, no un role="button" con enlaces adentro. Lo que se enfoca y se aprieta con
+ * el teclado es el botón del nombre (.carta-abrir, con la misma acción); con el mouse, la tarjeta entera hace lo mismo
+ * (su data-accion), y las redes, el ⇄ y la casilla siguen con su propio clic.
  * @param {object} p
  * @param {{accion?: string}} [op]
  */
 export const carta = (p, {accion = 'ficha'} = {}) => {
   const s = (b,l,t) => `<li${t ? ` title="${esc(t)}"` : ''}><b>${b}</b><span>${esc(l)}</span></li>`;
   const ci = p.ciudades?.[0];
-  return `<div class="carta t-${p.tier}" data-accion="${esc(accion)}" data-id="${esc(p.id)}" role="button" tabindex="0"
+  const nombre = esc(p.u || '—');
+  const que = accion === 'elegir' ? `Elegir a ${esc(p.u)}` : `Abrir la plantilla de ${esc(p.u)}`;
+  return `<article class="carta t-${p.tier}"${accion ? ` data-accion="${esc(accion)}"` : ''} data-id="${esc(p.id)}"
     aria-label="Plantilla de ${esc(p.u)}">
     <div class="cin">
       <div class="ctop">
@@ -75,7 +82,8 @@ export const carta = (p, {accion = 'ficha'} = {}) => {
       </div>
       <div class="cnom">
         ${p.nom ? `<div class="real${p.nom.trim().toLowerCase() === String(p.u || '').trim().toLowerCase() ? ' repite' : ''}">${esc(p.nom)}</div>` : ''}
-        <div class="h">${esc(p.u || '—')}</div>
+        <div class="h">${accion ? `<button type="button" class="carta-abrir" data-accion="${esc(accion)}" data-id="${esc(p.id)}"
+          aria-label="${que}">${nombre}</button>` : nombre}</div>
       </div>
       <div class="cstats">
         ${medidasCarta(p, s)}
@@ -87,7 +95,7 @@ export const carta = (p, {accion = 'ficha'} = {}) => {
         : p.contacto?.nicho ? esc(p.contacto.nicho) : '—'
       }</div></div>
     </div>
-  </div>`;
+  </article>`;
 };
 export const badges = p => {
   const b = [];

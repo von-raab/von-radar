@@ -156,7 +156,7 @@ export const abrir = (id, { repintar = false } = {}) => {
   ficha.innerHTML = `
   <button class="fcerrar" id="fc" aria-label="Cerrar">✕</button>
   <div class="fwrap">
-    <div><div class="fcarta">${carta(p)}</div></div>
+    <div><div class="fcarta">${carta(p, {accion: ''})}</div></div>
     <div class="fmeta">
       <h2>${esc(p.u || '—')}</h2>
       <div class="sub">${p.nom ? esc(p.nom)+' · ' : ''}${esc(TRAMO_LBL[p.tramo]||'')} ·
@@ -339,7 +339,8 @@ export const montarFicha = () => {
     // los botones con el nombre ("clic en el nombre para ver su plantilla"). En una plantilla o una
     // fila, lo que tiene su propio clic (un link, un botón, un campo) no abre la ficha.
     ficha: (el, e) => {
-      if (el.matches('button.lnk')) { if (el.dataset.id) abrir(el.dataset.id); return; }
+      // UX-9 (S117): el botón del nombre de una plantilla (.carta-abrir) abre su ficha, como el nombre de una fila
+      if (el.matches('button.lnk, button.carta-abrir')) { if (el.dataset.id) abrir(el.dataset.id); return; }
       if (e.target.closest('a, .addb, input, select, textarea, button')) return;
       abrir(el.dataset.id);
     },
@@ -383,10 +384,5 @@ export const montarFicha = () => {
     persAgregar(id, texto).then(r => { if (!r.ok && fichaAbierta() === id) abrir(id, {repintar: true}); });
     sfx('tick'); render();
     if (fichaAbierta() === id) abrir(id, {repintar: true});
-  });
-  document.body.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    const c = e.target.closest && e.target.closest('.carta[data-id]');
-    if (c) { e.preventDefault(); abrir(c.dataset.id); }
   });
 };

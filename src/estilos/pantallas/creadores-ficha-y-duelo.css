@@ -32,7 +32,6 @@
 :root[data-diseno="b"] .ficha .fcarta{max-width:none;width:100%;margin:0;animation:none;background:var(--app-surface);
   border:1px solid var(--app-border);border-radius:var(--app-r-card)}
 :root[data-diseno="b"] .ficha .fcarta .carta{padding:16px;border-radius:var(--app-r-card);cursor:default}
-:root[data-diseno="b"] .ficha .fcarta .carta:focus-visible{outline:2px solid var(--app-text);outline-offset:2px}
 :root[data-diseno="b"] .ficha .fmeta{display:flex;flex-direction:column;min-width:0}
 /* las medidas antes de la personalidad: primero lo medido, después lo que pone el equipo */
 :root[data-diseno="b"] .ficha .fmeta > .stgrid{order:1}

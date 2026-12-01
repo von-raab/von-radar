@@ -75,3 +75,38 @@ describe('el buscador tiene nombre', () => {
     expect(html).toMatch(/<label class="cv-sr" for="q">Buscar creadores<\/label>/);
   });
 });
+
+// UX-9 (S117): la plantilla era un role="button" con enlaces adentro (las redes): el lector oía solo "Plantilla de…,
+// botón" y los enlaces quedaban dentro de un botón. Ahora es un <article> con nombre, sin tabindex; lo que abre la ficha
+// con el teclado es el botón del nombre. Con el mouse, la tarjeta entera sigue abriéndola (su data-accion).
+describe('UX-9: la plantilla es un article con un botón con nombre', () => {
+  it('article sin role ni tabindex; el nombre es el botón que abre la ficha', () => {
+    const html = C.carta(E.PID.get('p1'));
+    expect(html.trimStart()).toMatch(/^<article class="carta /);
+    const abre = /<article\b[^>]*>/.exec(html)[0];
+    expect(abre).not.toMatch(/role=|tabindex=/);
+    expect(abre).toContain('aria-label="Plantilla de ficticia_p1"');
+    expect(html).toMatch(/<button type="button" class="carta-abrir" data-accion="ficha" data-id="p1"\s+aria-label="Abrir la plantilla de ficticia_p1">ficticia_p1<\/button>/);
+    expect(html.trimEnd()).toMatch(/<\/article>$/);
+  });
+  it('en el modo "armar campaña" el botón elige; en la ficha (sin acción) no hay botón', () => {
+    expect(C.carta(E.PID.get('p1'), { accion: 'elegir' })).toMatch(/class="carta-abrir" data-accion="elegir"[^>]*aria-label="Elegir a ficticia_p1"/);
+    const enFicha = C.carta(E.PID.get('p1'), { accion: '' });
+    expect(enFicha).not.toContain('<button');
+    expect(/<article\b[^>]*>/.exec(enFicha)[0]).not.toContain('data-accion');
+  });
+});
+
+// UX-15 (S117): sin piezas con nosotros, el globo de "Likes collab" decía "likes promedio de sin piezas con nosotros
+// todavía".
+describe('UX-15: el globo de Likes collab y Coment. collab', () => {
+  it('sin piezas: "Sin piezas con nosotros todavía", sin el prefijo', () => {
+    const html = C.carta({ ...E.PID.get('p1'), top_posts: [] });
+    expect(html).not.toContain('promedio de sin');
+    expect(html).toMatch(/<li title="Sin piezas con nosotros todavía"><b>[^<]*<\/b><span>Likes collab<\/span>/);
+  });
+  it('con piezas: "likes promedio de sus últimas 2 piezas con nosotros"', () => {
+    const html = C.carta({ ...E.PID.get('p1'), top_posts: [{ likes: 10, coms: 1 }, { likes: 20, coms: 3 }] });
+    expect(html).toContain('title="likes promedio de sus últimas 2 piezas con nosotros"');
+  });
+});

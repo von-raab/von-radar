@@ -80,7 +80,7 @@ test('83.1 · con el teclado: X en tres filas, Shift + clic, Ctrl/⌘ A elige to
   await page.click('#bLista');
   await page.waitForSelector('#grid .carta');
   const carta = page.locator('#grid .item').nth(1);
-  await carta.locator('.carta').focus();
+  await carta.locator('.carta-abrir').focus();   // S117 (UX-9): lo que se enfoca es el botón del nombre
   await expect(carta.locator('input[data-sel]')).toBeVisible();
   await page.keyboard.press('x');
   await expect(carta.locator('input[data-sel]')).toBeChecked();

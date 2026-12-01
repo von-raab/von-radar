@@ -224,7 +224,7 @@ export const montarLote = () => {
       agregar: loteAPropuesta },
     alOcultar: ponerOcultar, ocultoEn: () => F.ocultarEn,
     alTerminar: () => repintar(),
-    foco: () => (enLista() ? $('loteTodos') : grid.querySelector('.carta')),
+    foco: () => (enLista() ? $('loteTodos') : grid.querySelector('.carta-abrir')),
   });
   acciones({ 'quitar-ocultar': () => { sfx('menos'); ponerOcultar(null); $('q').focus(); } });
   const todos = /** @type {HTMLInputElement} */ ($('loteTodos'));

@@ -54,6 +54,10 @@ const sinTeclado = (texto, nombre = '') => {
     const cierre = texto.indexOf(`</${etiqueta}>`, fin);
     const cuerpo = cierre > 0 ? texto.slice(fin, cierre) : '';
     if (accion && new RegExp(`<(button|a)\\b[^>]*data-accion="${accion}"`).test(cuerpo)) continue;
+    // S117 (UX-9): también con una acción calculada, si el control de adentro lleva la misma expresión (la plantilla
+    // de Creadores: <article data-accion="${esc(accion)}"> con el botón del nombre)
+    const cruda = /\sdata-accion="([^"]*\$\{[^"]*)"/.exec(attrs)?.[1];
+    if (cruda && new RegExp(`<(button|a)\\b[^>]*data-accion="${cruda.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`).test(cuerpo)) continue;
     malas.push(`${nombre}:${antes.split('\n').length} <${etiqueta}> ${accion ?? '(acción calculada)'}`);
   }
   return malas;
@@ -67,6 +71,8 @@ describe('P7: toda acción con data-accion se alcanza con el teclado', () => {
     expect(sinTeclado('<button type="button"><span data-accion="x">a</span></button>')).toEqual([]);
     expect(sinTeclado('`<button>a</button>` + `<button>b`; x = `<div data-accion="x">a</div>`')).toHaveLength(1);
     expect(sinTeclado('<div class="${a > b ? 1 : 2}" data-accion="x">a</div>')).toHaveLength(1);
+    expect(sinTeclado('<article data-accion="${esc(a)}"><button data-accion="${esc(a)}">x</button></article>')).toEqual([]);
+    expect(sinTeclado('<article data-accion="${esc(a)}"><button data-accion="${esc(b)}">x</button></article>')).toHaveLength(1);
   });
 
   test('en src/ y en index.html, cada data-accion es un control, tiene role + tabindex o está con uno', () => {

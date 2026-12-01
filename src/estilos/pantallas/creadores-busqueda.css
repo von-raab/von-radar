@@ -70,13 +70,17 @@
 :root[data-diseno="b"] .item:has(> .carta){display:flex;flex-direction:column;gap:0;min-width:0;position:relative;
   background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card);animation:none}
 :root[data-diseno="b"] .item:has(> .carta:hover){border-color:color-mix(in srgb,var(--app-control) 55%,var(--app-faint))}
-:root[data-diseno="b"] .item:has(> .carta:focus-visible){outline:2px solid var(--app-text);outline-offset:2px}
+:root[data-diseno="b"] .item:has(> .carta .carta-abrir:focus-visible){outline:2px solid var(--app-text);outline-offset:2px}
 :root[data-diseno="b"] .carta{aspect-ratio:auto;display:block;width:100%;padding:16px 16px 14px;background:transparent;
   border:0;border-radius:var(--app-r-card) var(--app-r-card) 0 0;overflow:visible;transform:none;filter:none;
   transition:none;container-type:inline-size;color:var(--app-text)}
 :root[data-diseno="b"] .carta:hover,
 :root[data-diseno="b"] .item:hover .carta{transform:none;filter:none}
-:root[data-diseno="b"] .carta:focus-visible{outline:none}
+/* UX-9 (S117): el nombre es el botón que abre la ficha; se ve como antes y el foco se marca en toda la tarjeta (.item) */
+:root[data-diseno="b"] .carta .carta-abrir{display:block;max-width:100%;margin:0;padding:0;border:0;background:none;
+  font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;text-align:inherit;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-diseno="b"] .carta .carta-abrir:focus-visible{outline:none}
 :root[data-diseno="b"] .carta .cin{position:static;inset:auto;display:grid;
   grid-template-columns:44px minmax(0,1fr);grid-template-areas:"foto nom" "met met" "stats stats" "pie pie";
   column-gap:12px;color:var(--app-text)}
