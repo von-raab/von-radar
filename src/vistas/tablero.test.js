@@ -111,3 +111,20 @@ describe('selectorModoHTML', () => {
     expect(r).toEqual([['Tabla', 'false', '-1'], ['Tablero', 'true', '0']]);
   });
 });
+
+// Falla 40 de la CI de v5: un cambio en vivo de otra persona repinta la campaña entera (pintarCampana). Chrome avisa
+// focusout de la tarjeta levantada que se va con el HTML viejo, y el tablero la soltaba: la flecha siguiente ya no la
+// movía. Mientras se pinta la campaña entera, como mientras se repintan las columnas, ese foco perdido no suelta nada.
+describe('pintar la campaña entera no suelta la tarjeta levantada', () => {
+  it('pintarCampana pone su HTML dentro de pintandoCampana', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const js = readFileSync(join(import.meta.dirname, 'campana.js'), 'utf8');
+    expect(js).toMatch(/export const pintarCampana = [\s\S]{0,8000}pintandoCampana\(\(\) => \{ cuerpo\.innerHTML = html; \}\)/);
+  });
+  it('pintandoCampana devuelve lo que pinta y, aunque falle, deja de pintar', async () => {
+    const { pintandoCampana } = await import('./tablero.js');
+    expect(pintandoCampana(() => 3)).toBe(3);
+    expect(() => pintandoCampana(() => { throw new Error('x'); })).toThrow('x');
+  });
+});

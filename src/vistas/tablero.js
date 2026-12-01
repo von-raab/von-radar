@@ -192,6 +192,17 @@ export const trasPintarTablero = () => {
   enfocarTarjeta(FOCO);
 };
 
+/**
+ * Pinta la campaña entera (campana.js, pintarCampana): mientras tanto, como en repintarTablero, el focusout de la
+ * tarjeta vieja que se va con el HTML no suelta la levantada ni cierra el menú (Chrome lo avisa al sacar el nodo). El
+ * foco vuelve a la tarjeta nueva con conservarFoco (ui/foco.js) en un repintado en vivo.
+ * @template T @param {() => T} pintar @returns {T}
+ */
+export const pintandoCampana = pintar => {
+  PINTANDO = true;
+  try { return pintar(); } finally { PINTANDO = false; }
+};
+
 /** Al abrir otra campaña: nada levantado ni abierto. */
 export const limpiarTablero = () => { FOCO = null; LEV = null; MENU = null; MOVIENDO.clear(); cancelarArrastre(); };
 

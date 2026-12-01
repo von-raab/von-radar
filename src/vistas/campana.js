@@ -54,7 +54,7 @@ import { botonFavorito, anotarReciente } from './favoritos.js';
 import { montarLoteCampana, filasVisibles, soloMiosOn, celdaSel, celdaResp, herramientasHTML, sinMiosHTML, pintarLote,
   limpiarLote, moverLote, elegidosLote, equipoLote } from './campana-lote.js';
 import { montarTablero, modoActual, modoTablero, selectorModoHTML, tableroDeCampana, repintarTablero, trasPintarTablero,
-  limpiarTablero } from './tablero.js';
+  limpiarTablero, pintandoCampana } from './tablero.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
@@ -216,7 +216,8 @@ export const pintarCampana = () => {
   // S68: se edita lo armado en el Radar (lo cargado por el importador lo volvería a pisar en la próxima carga)
   const editable = c.origen === 'radar';
   const cerrada = cerradaAMano(c);
-  cuerpo.innerHTML = `
+  // falla 40 de la CI de v5: el foco que se va con el HTML viejo no suelta la tarjeta levantada (tablero.js)
+  const html = `
     <button type="button" class="cv-volver" data-accion="cv-volver">← Campañas</button>
     ${AVISO ? `<p class="nota aviso-guardado" role="alert">${esc(AVISO)}</p>` : ''}
     <div class="cv-cab">
@@ -296,6 +297,7 @@ export const pintarCampana = () => {
     ${historiasSeccion()}
     <section class="cv-bloque" id="cvTareas" aria-labelledby="cvTarTit">${tareasHTML()}</section>
     <div class="cv-bloque cv-hist" id="cvHist"></div>`;
+  pintandoCampana(() => { cuerpo.innerHTML = html; });
   // S86: las notas y los cambios de la campaña, al final (vistas/historial.js); el botón de la cabecera lleva acá
   montarHistorial($('cvHist'), { tipo: 'campana', id: c.id, titulo: true,
     alContar: t => { const n = $('cvHistN'); if (n) n.textContent = t ? ` (${t})` : ''; } });

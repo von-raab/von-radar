@@ -33,7 +33,8 @@ const crearCampana = async ({ asignadoA = null, conEquipo2 = true } = {}) => {
   expect(gente).toHaveLength(2);
   const r = await escribirBase('campana_creadores', { cuerpo: gente.map((pid, i) => ({ campana_id: cod, persona_id: pid,
     piezas: 1, activado: false, publico: false, extra: { estado: 'acepto', piezas_por_formato: { Reel: 1 } },
-    ...(i === 1 && asignadoA ? { responsable: idDe(asignadoA) } : {}) })) });
+    // las filas de un insert en lote llevan las mismas columnas (si no, la Data API contesta 400, PGRST102)
+    responsable: i === 1 && asignadoA ? idDe(asignadoA) : null })) });
   expect(r.status).toBe(201);
   const plan = await escribirBase('piezas_plan', { cuerpo: gente.map((pid, i) => ({ campana_id: cod, persona_id: pid, red: 'INSTA',
     formato: 'Reel', fecha: iso(-2), orden: i })) });
@@ -172,8 +173,10 @@ test('88.5 · La línea del Home y ⌘K llevan a Mi día; el lector de pantalla 
     await page.keyboard.press('Control+k');
     await expect(page.locator('#paleta')).toHaveAttribute('open', '');
     await page.keyboard.type('mi dia');
-    await expect(page.locator('#palLista [role="option"]', { hasText: 'Mi día' }).first()).toBeVisible();
-    await page.locator('#palLista [role="option"]', { hasText: 'Mi día' }).first().click();
+    // la vista, no una campaña: las de este archivo se llaman "Mi día S88 …" y el grupo Campañas va antes que Vistas
+    const opcion = page.locator('#palLista [role="option"][data-tipo="vista"]', { hasText: 'Mi día' });
+    await expect(opcion).toBeVisible();
+    await opcion.click();
     await expect(page.locator('#vMiDia')).toBeVisible();
     expect(errores).toEqual([]);
   } finally { await borrarCampana(c.cod, 'admin'); }
