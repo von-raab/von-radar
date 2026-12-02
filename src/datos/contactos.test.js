@@ -52,7 +52,7 @@ describe('leerContactos: la fila completa de un creador, a pedido (contacto_de)'
   test('pasado el tope de la hora (VR016) lanza con su motivo y lo que se le dice a la persona', async () => {
     const { leerContactos } = await cargarModulo(() => ({ status: 400, cuerpo: { code: 'VR016', message: 'tope_contactos' } }));
     await expect(leerContactos(['p-1'])).rejects.toMatchObject({ motivo: 'tope-contactos',
-      message: 'Viste muchos contactos en la última hora: espera un rato y vuelve a intentarlo.' });
+      message: 'Contactos fuera de tus campañas en pausa por seguridad (más de 2.000 en la última hora): se reanudan solos antes de una hora.' });
   });
 });
 

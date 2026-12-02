@@ -455,7 +455,7 @@ const CONT_FALLO = new Map();     // las personas cuya última lectura falló �
 const idsContacto = p => (p.fundida > 1 && Array.isArray(p.ids) ? p.ids : [p.id]).map(String);
 /**
  * 'listo' (ya está la fila de la persona), 'cargando', 'error' (la última lectura falló) o 'tope' (la base frenó:
- * más de 200 personas en la hora, S119).
+ * más de 2000 personas en la hora fuera de sus campañas, S119).
  * @param {any} p @returns {'listo' | 'cargando' | 'error' | 'tope'}
  */
 export const estadoContacto = p => (idsContacto(p).every(contactoLeido) ? 'listo'

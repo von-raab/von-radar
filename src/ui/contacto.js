@@ -44,7 +44,8 @@ const LOS_CUATRO = 'el celular, el mail, el RUT y la dirección';
 
 /**
  * La sección Contacto. `estado`: 'listo' (la fila de la persona ya llegó), 'cargando' (se está pidiendo),
- * 'error' (no se pudo leer: "Reintentar") o 'tope' (S119: la base frenó, pasadas 200 personas en la hora).
+ * 'error' (no se pudo leer: "Reintentar") o 'tope' (S119: la base frenó, pasadas 2000 en la hora
+ * fuera de sus campañas).
  * @param {any} p la persona
  * @param {{estado?: 'listo' | 'cargando' | 'error' | 'tope'}} [o]
  */
@@ -68,7 +69,9 @@ export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
     ? `<p class="nota contpend" role="status" style="margin:12px 0 0">Cargando ${LOS_CUATRO}…</p>`
     : estado === 'error' || estado === 'tope'
     ? `<div class="contpend" style="margin:12px 0 0"><p class="nota" role="status" style="margin:0">${estado === 'tope'
-        ? 'Viste muchos contactos en la última hora: espera un rato y vuelve a intentarlo.'
+        ? 'Por seguridad, los contactos de creadores fuera de tus campañas quedaron en pausa: en la última hora se '
+          + 'abrieron más de 2.000 con esta cuenta. Se reanudan solos antes de una hora y los de tus campañas siguen a '
+          + 'la vista. Si no fuiste tú, avisa a un admin.'
         : `No se pudieron cargar ${LOS_CUATRO}. Revisa tu conexión y vuelve a intentarlo.`}</p>
       <div class="fbtns" style="margin:10px 0 0"><button class="pbtn sec" data-accion="contacto-reintentar"
         data-id="${esc(p.id)}">Reintentar</button></div></div>`

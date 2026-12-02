@@ -87,7 +87,7 @@ describe('contactoBHTML', () => {
   test('S119: pasado el tope de la hora (estado "tope") dice que espere, sin "revisa tu conexión", y ofrece reintentar', () => {
     const h = contactoBHTML(persona({}), { estado: 'tope' });
     expect(filas(h, 'contenvio')).toBeNull();
-    expect(texto(h)).toContain('Viste muchos contactos en la última hora: espera un rato y vuelve a intentarlo.');
+    expect(texto(h)).toContain('Por seguridad, los contactos de creadores fuera de tus campañas quedaron en pausa: en la última hora se abrieron más de 2.000 con esta cuenta. Se reanudan solos antes de una hora y los de tus campañas siguen a la vista. Si no fuiste tú, avisa a un admin.');
     expect(texto(h)).not.toContain('conexión');
     expect(h).toContain('data-accion="contacto-reintentar"');
     expect(h).not.toContain('copiar-contacto');

@@ -3,8 +3,9 @@
 // S119, la Data API ya no los da directo de la tabla: van por RPC, que anota quién leyó a quién y tiene un tope por hora.
 //
 // - leerContactos: la fila completa de una persona (las de una fundida, juntas), al abrir su ficha o su editor
-//   (contacto_de). Pasadas 200 personas distintas en la última hora, la base contesta VR016 (ErrorGuardado con motivo
-//   'tope-contactos'). Nunca va a la copia local (calculo/cache.js deja fuera contactos).
+//   (contacto_de, hasta 1000 ids). Los creadores de las campañas que la persona ve, sin tope; fuera de ellas, pasadas
+//   2000 personas distintas en la última hora, la base contesta VR016 (ErrorGuardado con motivo 'tope-contactos').
+//   Nunca va a la copia local (calculo/cache.js deja fuera contactos).
 // - contarConDato: cuántos tienen teléfono, RUT o dirección (Auditoría y Kal.AI), sin bajar filas (contar_con_dato).
 //   Lo que el equipo editó (tabla `ediciones`) no está en `contactos`: quien llama pasa esos ids (`fuera`, que la base
 //   no cuenta) y cuántos lo tienen editado (`suman`), para no contar dos veces a nadie.

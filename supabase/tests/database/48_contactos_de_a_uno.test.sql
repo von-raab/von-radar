@@ -2,8 +2,10 @@
 --
 --   * Por la Data API un miembro lee de `contactos` solo lo que no es sensible (persona_id, tarifa y las fechas): el
 --     RUT, el teléfono, la dirección, el correo y `extra` dan 42501, también para filtrar.
---   * contacto_de(ids): la fila completa de hasta 20 personas, solo miembros; anota una lectura por persona en
---     private.lecturas_contacto (sin el dato) y, pasadas 200 personas distintas en la última hora, VR016 sin nada.
+--   * contacto_de(ids): la fila completa de hasta 1000 personas, solo miembros; anota una lectura por persona en
+--     private.lecturas_contacto (sin el dato) y, pasadas 2000 personas distintas en la última hora fuera de sus
+--     campañas, VR016 sin nada (ajuste del 2026-12-02: antes 20 y 200; lo de las campañas y la ventana de una
+--     hora, en 49_contactos_sin_tope_en_campanas).
 --   * contar_con_dato(campo, fuera): el conteo de Auditoría y Kal.AI, sin filas, solo de rut, telefono, direccion y
 --     email.
 --   * contactos_vistos(user, desde): Auditoría, solo admin: cuántas personas distintas leyó alguien, por día.
@@ -92,8 +94,8 @@ select is((select array[persona_id, rut, telefono, direccion, email, tarifa::tex
 select is((select count(*)::int from public.contacto_de(array['prueba119:p1', 'prueba119:p2', 'prueba119:p2', 'nadie'])),
   2, 'S119: una ficha fundida trae varias filas (sin repetir; un id sin contacto no trae nada)');
 select is((select count(*)::int from public.contacto_de(array[]::text[])), 0, 'S119: sin ids, nada');
-select throws_ok($$select * from public.contacto_de(array(select 'x' || g from generate_series(1, 21) g))$$,
-  '22023', null::text, 'S119: más de 20 ids, error');
+select throws_ok($$select * from public.contacto_de(array(select 'x' || g from generate_series(1, 1001) g))$$,
+  '22023', null::text, 'S119: más de 1000 ids, error');
 reset role;
 select is((select array_agg(distinct persona_id order by persona_id) from private.lecturas_contacto
             where user_id = 'c1190000-0000-4000-8000-00000000000e'),
@@ -101,9 +103,9 @@ select is((select array_agg(distinct persona_id order by persona_id) from privat
 select is((select count(*)::int from private.lecturas_contacto where user_id = 'c1190000-0000-4000-8000-00000000000e'),
   4, 'S119: una fila por persona y por pedido');
 
--- el tope: E ya leyó 3 personas; con 197 más llega a 200 en la última hora
+-- el tope: E ya leyó 3 personas; con 1997 más llega a 2000 en la última hora (ninguna en sus campañas)
 insert into private.lecturas_contacto (user_id, persona_id)
-select 'c1190000-0000-4000-8000-00000000000e', 'relleno:' || g from generate_series(1, 197) g;
+select 'c1190000-0000-4000-8000-00000000000e', 'relleno:' || g from generate_series(1, 1997) g;
 -- lo de hace más de una hora no cuenta: A leyó 300 hace dos horas
 insert into private.lecturas_contacto (user_id, persona_id, en)
 select 'c1190000-0000-4000-8000-00000000000a', 'viejo:' || g, now() - interval '2 hours' from generate_series(1, 300) g;
@@ -111,12 +113,12 @@ select 'c1190000-0000-4000-8000-00000000000a', 'viejo:' || g, now() - interval '
 set local role authenticated;
 select pruebas.como('E');
 select is((select count(*)::int from public.contacto_de(array['prueba119:p1'])), 1,
-  'S119: con 200 en la hora, volver a una persona ya leída sigue andando');
+  'S119: con 2000 en la hora, volver a una persona ya leída sigue andando');
 select throws_ok($$select * from public.contacto_de(array['prueba119:p3'])$$, 'VR016', null::text,
-  'S119: la persona 201 de la hora: VR016');
+  'S119: la persona 2001 de la hora: VR016');
 select pruebas.como('A');
 select is((select count(*)::int from public.contacto_de(array['prueba119:p3'])), 1,
-  'S119: lo leído hace más de una hora no cuenta');
+  'S119: un admin sigue leyendo (sin tope)');
 select pruebas.como('N');
 select throws_ok($$select * from public.contacto_de(array['prueba119:p1'])$$, '42501', null::text,
   'S119: un no miembro no lee nada');
@@ -156,9 +158,9 @@ reset role;
 set local role authenticated;
 select pruebas.como('A');
 select is((select personas::int from public.contactos_vistos('c1190000-0000-4000-8000-00000000000e', now() - interval '1 day')
-            where dia is null), 200, 'S119: el admin ve cuántas personas distintas leyó E en el período');
+            where dia is null), 2000, 'S119: el admin ve cuántas personas distintas leyó E en el período');
 select is((select sum(personas)::int from public.contactos_vistos('c1190000-0000-4000-8000-00000000000e',
-             now() - interval '1 day') where dia is not null), 200, 'S119: y por día (hoy, todas)');
+             now() - interval '1 day') where dia is not null), 2000, 'S119: y por día (hoy, todas)');
 select is((select count(*)::int from public.contactos_vistos('c1190000-0000-4000-8000-00000000000a', now())
             where dia is not null), 1, 'S119: el período se respeta (lo de hace dos horas no entra)');
 select pruebas.como('E');
