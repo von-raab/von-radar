@@ -16,8 +16,8 @@ import {
   DECISIONES, DECISION_TXT, COMENTARIO_MAX, normalizarComentario, resumenLista, puedeConfirmar, textoResumen,
   textoAudiencia, cifraCorta, erTexto, inicialesDe, redesDe,
 } from '../calculo/listas.js';
+import { esc } from '../ui/escape.js';
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const RED = { INSTA: 'Instagram', TIK_TOK: 'TikTok', YOUTUBE: 'YouTube', TWEET: 'X' };
 const TRAMO = { Nano: 'Nano', Micro: 'Micro', Macro: 'Macro', Celebrity: 'Celebrity' };
 // una fecha sola ('2026-11-05') se lee a mediodía local: a medianoche UTC, en Chile caería el día anterior

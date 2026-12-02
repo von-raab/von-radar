@@ -2,7 +2,7 @@
 // la precarga, la ayuda y Kal.AI le preguntan a este módulo (por ui/permisos.js, que sabe quién entró y si se está
 // en B; en el diseño clásico no se aplica).
 // Es una regla de PANTALLA, no de seguridad: los datos que alimentan Estadística o Reportes los carga cualquier
-// miembro. Lo que de verdad es solo de admin en la base (actividad, errores, guardar la configuración, usuarios) lo
+// miembro (salvo los despachos desde el 2026-11-18: cargaDespachos, abajo). Lo que de verdad es solo de admin en la base (actividad, errores, guardar la configuración, usuarios) lo
 // protege la RLS y la función admin-usuarios, no esto.
 
 /** @typedef {'admin' | 'equipo' | string | null | undefined} Rol */
@@ -101,3 +101,14 @@ export const preguntaVisible = (pregunta, rol) => !pregunta.de || puedeVer(pregu
  * @returns {T[]}
  */
 export const pasosPermitidos = (pasos, rol) => pasos.filter(p => !p.ir || puedeVer(p.ir, rol));
+
+/**
+ * 2026-11-18: ¿la carga trae los despachos (nombre, RUT y comuna de quien recibe)? Solo los usa Despacho (y sus
+ * conteos en Estadística y Kal.AI, que también son de admin): en B, solo para quien puede abrirla. En A (que existe solo
+ * en el build de pruebas) la regla de S79 no aplica y los trae para cualquiera, como siempre. Lo decide arranque.js
+ * antes de cargar; la RLS sigue dejando leer la tabla a cualquier miembro (esto es minimizar lo que baja cada
+ * navegador, no seguridad).
+ * @param {Rol} rol
+ * @param {boolean} enB
+ */
+export const cargaDespachos = (rol, enB) => !enB || puedeVer('desp', rol);

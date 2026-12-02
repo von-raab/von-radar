@@ -2,7 +2,7 @@
 // la base, un editarCampana de mentira que contesta en el próximo tick. Todo sintético.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ acciones: {}, campanas: [], editar: [], avisos: [] }));
+const h = vi.hoisted(() => ({ acciones: {}, campanas: [], editar: [], avisos: [], fallar: false, P: [], guardados: [], pub: null }));
 const el = () => ({ hidden: false, innerHTML: '', classList: { contains: () => true, add() {}, remove() {}, toggle() {} },
   addEventListener() {}, setAttribute() {}, focus() {}, querySelector: () => null, querySelectorAll: () => [] });
 vi.mock('../ui/dom.js', () => ({ $: () => el() }));
@@ -11,11 +11,15 @@ vi.mock('../ui/navegacion.js', () => ({ irA: async () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
 vi.mock('../ui/version.js', () => ({ esB: () => true }));
 vi.mock('../ui/copiar.js', () => ({ copiarBtn: () => {} }));
-vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
+// anota qué se guardó y de qué registro (`id`): con él, el indicador cuenta aparte la falla de cada uno
+vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
+  h.guardados.push({ que, id: o?.id });
+  return p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error }));
+} }));
 vi.mock('../ui/esqueleto.js', () => ({ barra: () => '', esqueleto: () => '', errorBloque: () => '' }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../estado.js', () => ({
-  P: [], todasCampanas: () => h.campanas,
+  P: h.P, todasCampanas: () => h.campanas,
   cpsCambiar: c => { const x = h.campanas.find(y => y.id === c.id); if (x) Object.assign(x, c); },
 }));
 vi.mock('../datos/trabajo.js', () => ({
@@ -25,13 +29,13 @@ vi.mock('../datos/trabajo.js', () => ({
     h.editar.push({ id, cambios, version });
     return new Promise((ok, mal) => setTimeout(() => {
       const c = h.campanas.find(x => x.id === id);
-      if (c.version !== version) mal(Object.assign(new Error('Alguien más editó esta campaña.'), { tipo: 'conflicto' }));
+      if (h.fallar || c.version !== version) mal(Object.assign(new Error('Alguien más editó esta campaña.'), { tipo: 'conflicto' }));
       else ok({ ...c, ...cambios, version: version + 1 });
     }, 0));
   },
 }));
 vi.mock('./alertas.js', () => ({ pasosLeidos: () => [], repintarAlertas: () => {}, estadoPasos: () => 'ok' }));
-vi.mock('./publicaciones.js', () => ({ publicacionesHTML: () => '', montarPublicaciones: () => {}, releerPiezas: () => {} }));
+vi.mock('./publicaciones.js', () => ({ publicacionesHTML: () => '', montarPublicaciones: o => { h.pub = o; }, releerPiezas: () => {} }));
 vi.mock('./formulario-creador.js', () => ({ abrirFormularioCreador: async () => {}, montarFormularioCreador: () => {},
   cerrarFormularioCreador: () => {} }));
 vi.mock('./campanas.js', () => ({ briefDeCampana: () => '', editarCampanaB: async () => {} }));
@@ -42,11 +46,12 @@ let V;
 beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener() {}, activeElement: null });
   vi.stubGlobal('requestAnimationFrame', f => setTimeout(f, 0));
+  vi.stubGlobal('CSS', { escape: s => s });
   V = await import('./campana.js');
   V.montarCampana();
 });
 beforeEach(() => {
-  h.campanas.length = 0; h.editar.length = 0; h.avisos.length = 0;
+  h.campanas.length = 0; h.editar.length = 0; h.avisos.length = 0; h.fallar = false; h.P.length = 0; h.guardados.length = 0;
   h.campanas.push({ id: 'c1', nombre: 'Campaña sintética', tipo: 'campana', origen: 'radar', version: 1, archivada_en: null });
 });
 const esperar = () => new Promise(r => setTimeout(r, 5));
@@ -68,5 +73,61 @@ describe('Archivar (S68)', () => {
     expect(await h.avisos[0].o.deshacer()).toBe(true);
     expect(h.editar).toHaveLength(2);
     expect(h.campanas[0].archivada_en).toBeNull();
+  });
+});
+
+describe('Cerrar campaña (2026-11-18)', () => {
+  it('cierra con extra.cerrada, avisa "Campaña cerrada" con Deshacer, y un doble toque guarda una sola vez', async () => {
+    await V.abrirCampanaVista('c1');
+    h.acciones['cv-cerrar']();
+    h.acciones['cv-cerrar']();               // el segundo toque, mientras el primero se guarda
+    await esperar();
+    expect(h.editar).toEqual([{ id: 'c1', cambios: { extra: { cerrada: true } }, version: 1 }]);
+    expect(h.campanas[0].extra).toEqual({ cerrada: true });
+    expect(h.avisos.map(a => a.t)).toEqual(['Campaña cerrada: Campaña sintética']);
+    expect(h.avisos[0].o.que).toBe('cerrar «Campaña sintética»');
+  });
+  it('Deshacer la reabre con la versión nueva', async () => {
+    await V.abrirCampanaVista('c1');
+    h.acciones['cv-cerrar']();
+    await esperar();
+    h.campanas[0].cerrada = true;            // lo que deja el adaptador (sube extra a la campaña)
+    expect(await h.avisos[0].o.deshacer()).toBe(true);
+    expect(h.editar[1]).toEqual({ id: 'c1', cambios: { extra: { cerrada: false } }, version: 2 });
+  });
+  it('"Reabrir" en una cerrada: avisa "Campaña reabierta" y su Deshacer la vuelve a cerrar', async () => {
+    h.campanas[0].cerrada = true;
+    await V.abrirCampanaVista('c1');
+    h.acciones['cv-reabrir']();
+    await esperar();
+    expect(h.editar).toEqual([{ id: 'c1', cambios: { extra: { cerrada: false } }, version: 1 }]);
+    expect(h.avisos.map(a => [a.t, a.o.que])).toEqual([['Campaña reabierta: Campaña sintética', 'reabrir «Campaña sintética»']]);
+  });
+  it('una importada (del export de Lefty) no se cierra a mano: se cierra sola con sus resultados', async () => {
+    h.campanas[0].origen = 'base';
+    expect(await V.cerrarCampanaConAviso('c1', true)).toBe(false);
+    expect(h.editar).toHaveLength(0);
+  });
+  it('si la base no acepta (otra persona la editó), no avisa nada', async () => {
+    await V.abrirCampanaVista('c1');
+    h.fallar = true;
+    expect(await V.cerrarCampanaConAviso('c1', true)).toBe(false);
+    expect(h.editar).toHaveLength(1);
+    expect(h.avisos).toHaveLength(0);
+    expect(h.campanas[0].extra).toBeUndefined();
+  });
+});
+
+// Mejoras (2026-11-18): el indicador de guardado cuenta cada falla por `que` y por registro. Si el estado de dos
+// creadores no se guarda y después uno sí, el otro sigue sin guardar (y cerrar la pestaña sigue preguntando).
+describe('el estado de cada creador, con su registro', () => {
+  it('cada uno se guarda con un id propio de la campaña y el creador', async () => {
+    h.P.push({ id: 'p1', u: 'uno', cuentas: [], hist: [{ cid: 'c1' }] }, { id: 'p2', u: 'dos', cuentas: [], hist: [{ cid: 'c1' }] });
+    await h.pub.volverEstado('c1', 'p1', 'publico');
+    await h.pub.volverEstado('c1', 'p2', 'publico');
+    const ids = h.guardados.filter(g => g.que === 'el estado').map(g => g.id);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBeTruthy();
+    expect(ids[0]).not.toBe(ids[1]);
   });
 });

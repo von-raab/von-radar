@@ -4,10 +4,12 @@
 // equipo vive en Supabase (datos/trabajo.js); lo viejo de antes de S19 solo se lee para exportarlo.
 // en modo privado, con los datos del sitio bloqueados o con la cuota llena puede fallar (hasta
 // nombrar localStorage puede lanzar), y ahí no queda más que seguir con el valor por defecto.
+// storePestana es lo mismo sobre sessionStorage, para lo que vale solo en esta pestaña (2026-11-18: la vista a la que
+// vuelve "Reintentar" después de recargar, ui/recarga-vista.js). La sesión de Supabase no pasa por acá (datos/cliente.js).
 
 /**
  * @typedef {{getItem: (k: string) => string|null, setItem: (k: string, v: string) => void,
- *   key?: (i: number) => string|null, length?: number}} Almacen
+ *   removeItem?: (k: string) => void, key?: (i: number) => string|null, length?: number}} Almacen
  */
 
 /**
@@ -56,6 +58,15 @@ export const crearStore = dame => ({
     catch { return false; }
   },
   /**
+   * Borra `clave`. Devuelve false si no se pudo.
+   * @param {string} clave
+   * @returns {boolean}
+   */
+  quitar: clave => {
+    try { dame().removeItem?.(clave); return true; }
+    catch { return false; }
+  },
+  /**
    * Todas las claves guardadas, ordenadas (las junta antes de que nadie toque nada). Vacía si no se puede leer.
    * @returns {string[]}
    */
@@ -70,3 +81,6 @@ export const crearStore = dame => ({
 
 /** El de la página: el localStorage del navegador. */
 export const store = crearStore(() => localStorage);
+/** El de esta pestaña (sessionStorage): lo que no debe pasar a otra pestaña ni sobrevivir al cerrarla, como la vista
+ * a la que vuelve "Reintentar" después de recargar (ui/recarga-vista.js). */
+export const storePestana = crearStore(() => sessionStorage);

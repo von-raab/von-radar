@@ -43,6 +43,9 @@ export const leerCampoNum = el => {
   return el.value.trim() === '' ? NaN : +el.value;
 };
 
+/** ¿Tiene debajo el aviso que puso este módulo? @param {HTMLInputElement} el */
+const conAvisoPropio = el => !!el.nextElementSibling?.classList.contains('numaviso');
+
 /** Pone o saca el aviso de un campo. @param {HTMLInputElement} el @param {string | null} texto */
 const marcarAviso = (el, texto) => {
   const id = el.id ? `${el.id}-aviso` : '';
@@ -80,9 +83,29 @@ export const revisarCampoNum = el => {
 export const montarCamposNum = () => {
   prepararCamposNum();
   document.addEventListener('radar:diseno', () => prepararCamposNum());
+  // Si se sale del campo con un clic (el mousedown en "Guardar" le quita el foco), el aviso espera a que el clic termine:
+  // insertarlo debajo del campo bajaba el botón ~12 px, el mouseup caía fuera y el clic se perdía (E2E alta-editor-b,
+  // "150,000" de tarifa). El click llega en el mismo evento que el pointerup: el setTimeout lo deja pasar primero.
+  let apretando = false;
+  /** @type {Set<HTMLInputElement>} */
+  const despues = new Set();
+  document.addEventListener('pointerdown', () => { apretando = true; }, true);
+  const soltar = () => {
+    if (!apretando) return;
+    apretando = false;
+    // Lo que hizo ese clic manda: si guardó y el formulario marcó el campo (un monto bien escrito pero fuera de rango,
+    // avisarCampo), la revisión que llega después no le saca la marca que no puso (E2E s102, "600" en el tope del mes).
+    setTimeout(() => {
+      despues.forEach(el => { if (avisoNumero(el.value, el.dataset.num) || conAvisoPropio(el)) revisarCampoNum(el); });
+      despues.clear();
+    }, 0);
+  };
+  document.addEventListener('pointerup', soltar, true);
+  document.addEventListener('pointercancel', soltar, true);
   document.addEventListener('change', e => {
-    const el = /** @type {Element} */ (e.target).closest?.('input[data-num]');
-    if (el) revisarCampoNum(/** @type {HTMLInputElement} */ (el));
+    const el = /** @type {HTMLInputElement | null} */ (/** @type {Element} */ (e.target).closest?.('input[data-num]'));
+    if (!el) return;
+    if (apretando) despues.add(el); else revisarCampoNum(el);
   });
   // el aviso se va apenas lo escrito sirve, sin esperar a salir del campo (pero no aparece a mitad de escribir)
   document.addEventListener('input', e => {

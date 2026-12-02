@@ -82,9 +82,9 @@ export const VENCE_PRONTO_MS = 3 * 86400000;
  * Los enlaces de un recurso tal como los lista el componente "Copiar enlace" (ui/enlace-publico.js): los activos
  * primero (con cuánto les queda) y después los que ya no sirven, con el porqué. Dentro de cada grupo, el orden
  * que traen (el más nuevo primero).
- * @param {Array<{id: number, tipo?: string, expira_en: string, revocado_en: string|null, usos: number, max_usos: number|null, created_at: string}> | null | undefined} enlaces
+ * @param {Array<{id: number, tipo?: string, expira_en: string, revocado_en: string|null, usos: number, max_usos: number|null, created_at: string, created_by?: string|null}> | null | undefined} enlaces
  * @param {Date} ahora
- * @returns {Array<{id: number, activo: boolean, estado: string, creado: string, pronto: boolean}>}
+ * @returns {Array<{id: number, activo: boolean, estado: string, creado: string, pronto: boolean, creadoPor: string|null}>}
  */
 export const filasEnlaces = (enlaces, ahora) => {
   const filas = (enlaces || []).map(e => {
@@ -95,9 +95,32 @@ export const filasEnlaces = (enlaces, ahora) => {
     // S77: activo y con menos de 3 días: "Vence pronto" con "Renovar". El formulario no: vence con la campaña y
     // renovar_enlace no lo acepta.
     const pronto = activo && e.tipo !== 'formulario' && Date.parse(e.expira_en) - ahora.getTime() < VENCE_PRONTO_MS;
-    return { id: e.id, activo, estado, creado: e.created_at, pronto };
+    return { id: e.id, activo, estado, creado: e.created_at, pronto, creadoPor: e.created_by ?? null };
   });
   return [...filas.filter(f => f.activo), ...filas.filter(f => !f.activo)];
+};
+
+/**
+ * ¿Se le ofrecen "Renovar" y "Revocar" a quien entró? La base los deja solo a quien creó el enlace o a un admin
+ * (renovar_enlace y la RLS de enlaces_publicos); desde S81 el responsable de una propuesta no suele ser su creador.
+ * Sin saber quién entró (sin id), se ofrecen y decide la base: sus avisos de permiso quedan de respaldo.
+ * @param {{creadoPor: string|null}} fila la de filasEnlaces
+ * @param {{rol?: string, id?: string} | null | undefined} yo quien usa el Radar (datos/memoria.js, miembroActual)
+ */
+export const puedeGestionarEnlace = (fila, yo) =>
+  !yo?.id || yo.rol === 'admin' || (!!fila.creadoPor && fila.creadoPor === yo.id);
+
+/**
+ * Lo que ve, en lugar de los botones, quien no puede renovar ni revocar un enlace activo: quién lo creó (si su nombre
+ * ya está a mano) y quién puede hacerlo. "Renovar" solo si el enlace vence pronto (es cuando se ofrece).
+ * @param {string|null|undefined} nombre de quien lo creó, o nada si no se sabe
+ * @param {boolean} pronto
+ */
+export const notaEnlaceAjeno = (nombre, pronto) => {
+  const n = String(nombre ?? '').trim();
+  const que = pronto ? 'renovarlo o desactivarlo' : 'desactivarlo';
+  return n ? `Lo creó ${n}: solo ${n} o un admin puede ${que}.`
+    : `Lo creó otra persona del equipo: solo ella o un admin puede ${que}.`;
 };
 
 /** Quién deja de poder abrir el enlace de cada tipo, dicho para la persona (S66). */

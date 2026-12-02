@@ -119,3 +119,29 @@ describe('hayBench', () => {
     expect(hayBench({ campana_base: 'Campaña Ficticia' })).toBe(false);
   });
 });
+
+// Hallazgo datos-y-calculos-4 (2026-11-18): la referencia de alcance se puede ajustar por tamaño (cfg.ref_tramo).
+describe('proyección con la referencia por tamaño', () => {
+  const conMacro = { ...cfg, ref_tramo: { Macro: { imp_seg_INSTA: 0.05 } } };
+  test('alcanceEsperado usa el alcance del tamaño de la persona', () => {
+    const macro = { tramo: 'Macro', seg: 200000, cuentas: [{ red: 'INSTA', seg: 200000 }, { red: 'TIK_TOK', seg: 100000 }] };
+    expect(alcanceEsperado(macro, conMacro)).toBe(20000);   // 200.000·0,05 + 100.000·0,1 (TikTok sigue al general)
+    const micro = { tramo: 'Micro', seg: 20000, cuentas: [{ red: 'INSTA', seg: 20000 }] };
+    expect(alcanceEsperado(micro, conMacro)).toBe(4000);    // 20.000·0,2: Micro no se ajustó
+  });
+  test('sin tramo, el de sus seguidores', () => {
+    expect(alcanceEsperado({ seg: 300000, cuentas: [{ red: 'INSTA', seg: 300000 }] }, conMacro)).toBe(15000);
+  });
+  test('proyectar usa el alcance del tamaño de cada invitado', () => {
+    const pid = new Map([
+      ['m', { id: 'm', tramo: 'Macro', seg: 200000, cuentas: [{ red: 'INSTA', seg: 200000 }] }],
+      ['n', { id: 'n', tramo: 'Nano', seg: 5000, cuentas: [{ red: 'INSTA', seg: 5000 }] }],
+    ]);
+    const r = proyectar(new Map([['m', 1], ['n', 2]]), pid, { red: '', costo: 0 }, conMacro, calc);
+    expect(r.imp).toBe(200000 * 0.05 + 5000 * 0.2 * 2);
+  });
+  test('sin ajustes por tamaño, da lo mismo que antes', () => {
+    const pid = new Map([['m', { id: 'm', tramo: 'Macro', seg: 200000, cuentas: [{ red: 'INSTA', seg: 200000 }] }]]);
+    expect(proyectar(new Map([['m', 1]]), pid, { red: '', costo: 0 }, cfg, calc).imp).toBe(40000);
+  });
+});

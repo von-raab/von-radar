@@ -64,6 +64,11 @@ const VIEJOS = [
   /\bfase \d\b/i,                     // Eficiencia: jerga del plan
   /que te dio el admin/i,             // el login: desde S80 cada uno crea su contraseña con el enlace del correo
   /ve lo mismo que t[uú]/i,           // Kal.AI: desde S81 las campañas y propuestas no las ve todo el equipo
+  // Kal.AI describía la versión A (auditoría 2026-11-17, hueco-vistas-secundarias-sin-dueno-6): en B el menú está a la
+  // izquierda (abajo en el celular), el botón de Creadores dice "Vista lista" y el duelo se limpia con "Limpiar".
+  /barra de arriba/i,
+  /Ver como lista/i,
+  /panel de abajo/i,
 ];
 describe('ningún texto viejo o de prototipo', () => {
   test.each(ARCHIVOS)('%s', ruta => {

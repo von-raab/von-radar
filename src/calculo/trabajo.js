@@ -77,11 +77,13 @@ export const leerPaquete = texto => {
     errores.push(k);
     return porDefecto;
   };
+  /** @type {Trabajo['aud']} */
   const aud = {};
   Object.keys(p.claves).filter(k => k.startsWith('radar_aud_')).sort().forEach(k => {
     const v = leer(k, null, esObjeto);
     if (v) aud[k.slice('radar_aud_'.length)] = v;
   });
+  /** @type {Trabajo['ediciones']} */
   const ediciones = {};
   Object.entries(leer('radar_edits', {}, esObjeto)).forEach(([id, e]) => {
     if (!esObjeto(e)) return;

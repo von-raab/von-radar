@@ -1,7 +1,7 @@
 // Una base en memoria con la misma interfaz que base.js, para probar la carga sin red (Vitest).
 //
-// Imita lo que importa de PostgREST: el upsert solo toca las columnas que trae la fila (las demás, que son del
-// equipo, sobreviven), las filas nuevas reciben los valores por defecto de las columnas que el importador no
+// Imita lo que importa de PostgREST: el upsert solo toca las columnas que trae el lote (las demás, que son del
+// equipo, sobreviven; una columna que traen otras filas del lote y esta no, queda en null), las filas nuevas reciben los valores por defecto de las columnas que el importador no
 // escribe, `id` es una identidad donde la tabla la tiene, y `version` sube solo si la fila cambió de verdad.
 // Lo que NO imita (triggers, RLS, tipos de Postgres) lo prueba el job `importador` de la CI contra un Supabase real.
 // La bitácora de S33 (`importaciones`) queda aparte, en `corridas`: no es una tabla de datos, así que no cuenta
@@ -59,7 +59,11 @@ export const crearBaseMemoria = ({ perder = () => false } = {}) => {
     async upsert(tabla, filas, conflicto) {
       escrituras.upsert += 1;
       const cols = conflicto.split(',');
-      for (const fila of filas) {
+      // Como supabase-js (defaultToNull) y PostgREST: el lote escribe la unión de las columnas de sus filas, y una
+      // fila que no trae alguna de ellas la deja en null. Por eso un lote no puede mezclar filas de columnas distintas.
+      const todas = [...new Set(filas.flatMap(f => Object.keys(f)))];
+      for (const sola of filas) {
+        const fila = Object.fromEntries(todas.map(c => [c, sola[c] === undefined ? null : sola[c]]));
         if (perder(tabla, fila)) continue;
         escrituras.filas += 1;
         const existente = tablas[tabla].find(e => cols.every(c => String(e[c]) === String(fila[c])));

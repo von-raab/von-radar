@@ -18,7 +18,7 @@
 //   el orden en que corría ese código cuando todo estaba en main.js.
 import { datosCargados, miembroActual, filasActuales, anotarFilas } from './datos/memoria.js';
 import { crearCampanas } from './datos/trabajo.js';
-import { campanaDeFila } from './datos/adaptador.js';
+import { campanaDeFila, contactoDe } from './datos/adaptador.js';
 import { guardarConfig } from './datos/config.js';
 import { guardando } from './ui/guardado.js';
 import { hoyISO } from './ui/fechas.js';
@@ -27,6 +27,7 @@ import { erOkDe } from './calculo/engagement.js';
 // fitER se importa con otro nombre: acá fitER() es la versión con caché sobre P y CFG.
 import { fitER as fitERde } from './calculo/estadistica.js';
 import { alcanceEsperado } from './calculo/proyeccion.js';
+import { refTramoDe } from './calculo/referencia.js';
 
 // D son los datos tal como los armó la capa de datos (datos/adaptador.js), con la forma del JSON de
 // antes: {meta, personas}. Las personas ya llegan fusionadas (la base guarda una por creador).
@@ -96,8 +97,15 @@ const cfgMedida = () => ({
 });
 export const CFG_DEF = cfgMedida();
 // Se guarda solo lo que difiere del valor medido: si una carga nueva cambia el medido, lo que nadie tocó lo sigue.
-const cfgCambios = () => Object.fromEntries(Object.keys(CFG_DEF)
-  .filter(k => Math.abs((CFG[k] ?? 0) - (CFG_DEF[k] ?? 0)) > 1e-12).map(k => [k, CFG[k]]));
+// 2026-11-18: más los ajustes de la referencia por tamaño (ref_tramo, calculo/referencia.js), si hay alguno: guardar
+// los valores generales no los borra.
+const cfgCambios = () => {
+  const c = Object.fromEntries(Object.keys(CFG_DEF)
+    .filter(k => Math.abs((CFG[k] ?? 0) - (CFG_DEF[k] ?? 0)) > 1e-12).map(k => [k, CFG[k]]));
+  const ref = refTramoDe(CFG.ref_tramo);
+  if (Object.keys(ref).length) c.ref_tramo = ref;
+  return c;
+};
 /** Guarda CFG en la base (solo un admin). @returns {Promise<import('./ui/guardado.js').Resultado>} */
 export const cfgGuardar = () => configGuardar({ cfg: cfgCambios() }, 'la configuración');
 // Rangos plausibles por constante. Fuera de ellos el valor no se guarda, y si ya estaba guardado
@@ -109,6 +117,7 @@ export const cfgEnRango = (k, v) => { const r = CFG_RANGO[k]; return isFinite(v)
 const cfgDe = guardado => {
   const c = Object.assign({}, CFG_DEF);
   for (const k of Object.keys(CFG_DEF)) if (guardado?.[k] !== undefined && cfgEnRango(k, guardado[k])) c[k] = guardado[k];
+  c.ref_tramo = refTramoDe(guardado?.ref_tramo);   // la referencia por tamaño (2026-11-18), solo lo ajustado y en rango
   return c;
 };
 export let CFG = cfgDe(CONF.cfg);
@@ -120,7 +129,8 @@ if (esAdmin() && Object.keys(CFG_DEF).some(k => CONF.cfg?.[k] !== undefined && !
   setTimeout(cfgGuardar, 0);
 // "Volver a los valores medidos" (Configuración) y la vuelta atrás de un guardado que la base no aceptó: CFG se
 // reemplaza entero, y eso solo se puede hacer acá.
-export const cfgRestablecer = () => { CFG = Object.assign({}, CFG_DEF); };
+// "Volver a los valores medidos" también saca los ajustes por tamaño (2026-11-18).
+export const cfgRestablecer = () => { CFG = Object.assign({}, CFG_DEF, { ref_tramo: {} }); };
 export const cfgVolverAGuardada = () => { CFG = cfgDe(CONF.cfg); };
 // La regla de "engagement confiable" (erOkDe) vive en calculo/engagement.js.
 // S63: si un admin cambia el tope, las fundidas vuelven a decidir si quedan "a revisar" con sus plantillas (D.personas).
@@ -251,9 +261,10 @@ export const cpsCambiar = fila => {
   return c;
 };
 // La fecha de hoy real, la de cada llamada (S62: con el Radar abierto pasada la medianoche, la que terminó ayer ya
-// es finalizada). M.generado queda solo para el texto "última carga".
+// es finalizada). M.generado queda solo para el texto "última carga". 2026-11-18: una cerrada a mano (extra.cerrada)
+// es finalizada aunque su término no haya llegado.
 export const estadoCamp = c => c.tipo === 'pool_scouting' ? 'pool'
-  : (c.hasta && c.hasta < hoyISO()) ? 'fin' : 'activa';
+  : (c.cerrada === true || (c.hasta && c.hasta < hoyISO())) ? 'fin' : 'activa';
 export const todasCampanas = () => [
   ...M.campanas.map(c => ({...c, origen:'base'})),
   ...cpsLeer().map(c => ({...c, origen:'radar'})),
@@ -264,7 +275,9 @@ export const todasCampanas = () => [
 // lo de arriba se reemplaza por dentro: los imports de las vistas siguen apuntando a los mismos objetos (D, M, B,
 // T, CONF, P, PID), así que nadie tiene que volver a importarlos. Las ediciones las aplica después quien llama
 // (main.js, con aplicarEdit), igual que al arrancar.
-const vaciarEn = (o, nuevo) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, nuevo || {}); };
+// `nuevo` puede ser el mismo objeto que `o`: el rearmado desde las filas en memoria (adaptar(filasActuales())) trae
+// el mismo bench que B. Se copia antes de vaciar, o se borraba entero (EMV por impresión en nada; E2E s56).
+const vaciarEn = (o, nuevo) => { const copia = { ...(nuevo || {}) }; Object.keys(o).forEach(k => delete o[k]); Object.assign(o, copia); };
 // Las campañas armadas acá y las propuestas, con una carga completa: lo de la base pisa lo que había con el mismo
 // id, entra lo nuevo y sale lo que la base ya no trae (S62: otra persona lo borró). Se conserva lo que todavía no
 // tiene id (se está creando en esta sesión) y lo de `conservar`, que además no se pisa: la propuesta abierta, que
@@ -304,6 +317,35 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   invalidarFitER();
   recalcER();
   personasCambiaron();
+};
+
+/**
+ * Mejoras después de la v4 (contactos a pedido): la fila completa de `contactos` de unos ids llegó (la ficha o el
+ * editor la pidieron; ya está en las filas en memoria, anotarContactos de datos/memoria.js). Se pone en las personas de
+ * P que la usan, sin rearmar a nadie más: el contacto de cada una sale como en la carga (contactoDe de
+ * datos/adaptador.js) y, en una fundida, juntando el de sus plantillas con la base primero (como fundirPersonas). Si
+ * la persona tiene algo editado, lo de la base va a la copia de lo original (`_orig`) y quien llama corre aplicarEdit
+ * (vistas/alta-editor.js), que vuelve a poner lo editado encima. Devuelve las personas tocadas.
+ * @param {string[]} ids
+ * @returns {any[]}
+ */
+export const ponerContactos = ids => {
+  const filas = filasActuales();
+  if (!filas) return [];
+  const idsDe = p => (p.fundida > 1 && Array.isArray(p.ids) ? p.ids : [p.id]).map(String);
+  const quiere = new Set((ids || []).map(String));
+  const tocadas = P.filter(p => idsDe(p).some(id => quiere.has(id)));
+  if (!tocadas.length) return [];
+  const necesito = new Set(tocadas.flatMap(idsDe));
+  const personaPor = new Map((filas.personas || []).filter(f => necesito.has(String(f.id))).map(f => [String(f.id), f]));
+  const contactoPor = new Map((filas.contactos || []).filter(k => necesito.has(String(k.persona_id)))
+    .map(k => [String(k.persona_id), k]));
+  tocadas.forEach(p => {
+    const base = Object.assign({}, ...idsDe(p).reverse().map(id => contactoDe(contactoPor.get(id), personaPor.get(id))));
+    if (p._orig) p._orig.contacto = base; else p.contacto = base;
+  });
+  personasCambiaron();
+  return tocadas;
 };
 
 /**

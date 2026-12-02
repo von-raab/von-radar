@@ -1,5 +1,6 @@
 // @ts-check
 // Personas: los tramos por seguidores y la fusión de las plantillas de una misma persona.
+import { erImposible } from './engagement.js';
 
 /**
  * Una cuenta en una red. Trae más campos (likes, audiencia…); acá se nombran los que se usan.
@@ -75,21 +76,22 @@ export const rangoDeTramos = tramos => {
    llegaba como dos plantillas separadas: media biografía en cada una. Acá se juntan
    por usuario antes de que el resto del código las vea. Los seguidores se suman —la
    misma regla que ya usaba la plantilla— y engagement, likes, comentarios y audiencia
-   se ponderan por seguidores. Si una de las dos está medida y la otra es solo ficha,
+   se ponderan por seguidores (el engagement, sin los imposibles: 100 % o más). Si una de las dos está medida y la otra es solo ficha,
    manda la medida: la ficha aporta contacto y seguidores, no métricas declaradas. */
 /** El tope de engagement confiable de siempre (`CFG.er_tope` antes de que un admin lo cambie). */
 const ER_TOPE_DEF = 0.25;
 
 /**
  * Si la persona fundida queda "a revisar": alguna de sus plantillas (las medidas, si hay; si no, todas) trae un
- * engagement sobre el tope de confiabilidad (una pieza viral). El promedio no la vuelve confiable.
+ * engagement sobre el tope de confiabilidad (una pieza viral) o uno imposible (100 % o más, aunque el tope sea más
+ * alto). El promedio no la vuelve confiable.
  * @param {Persona[]} g las plantillas de la persona
  * @param {number} [erTope] el tope (`CFG.er_tope`)
  * @returns {0 | 1}
  */
 export const erDudosoDe = (g, erTope = ER_TOPE_DEF) => {
   const med = g.filter(x => !x.sc);
-  return (med.length ? med : g).some(x => x.er != null && x.er > erTope) ? 1 : 0;
+  return (med.length ? med : g).some(x => x.er != null && (x.er > erTope || erImposible(x.er))) ? 1 : 0;
 };
 
 /**
@@ -147,9 +149,10 @@ export function fundirPersonas(g, erTope = ER_TOPE_DEF) {
   p.sc = med.length ? 0 : 1;
   p.er_decl = fu.every(x => x.er_decl) ? 1 : 0;
 
+  // un engagement imposible (100 % o más) no entra en el promedio: la persona queda a revisar igual (erDudosoDe)
   const pond = campo => { let a = 0, w = 0;
     fu.forEach(x => { const v = x[campo], ww = x.seg || 0;
-      if (v == null || !ww) return; a += v * ww; w += ww; });
+      if (v == null || !ww || (campo === 'er' && erImposible(v))) return; a += v * ww; w += ww; });
     return w ? a / w : null; };
   ['er','likes','coms','score','muj'].forEach(c => { const v = pond(c); p[c] = v; });
   // Los seguidores de las cuentas de donde salen likes y comentarios (sin las fichas de scouting):

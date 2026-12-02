@@ -43,18 +43,22 @@ const enviarApi = async (token, acepta, datos) => {
 };
 
 /** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
-const crearCampana = async (page, nombre) => {
+// `n`: qué sugerencia se invita. 55.1 y 55.2 corren a la vez (2 workers desde mejoras): con la misma persona, el "sí"
+// de 55.1 copia sus datos a `contactos` mientras 55.2 revisa que el "no" no los toque.
+const crearCampana = async (page, nombre, n = 0) => {
   await page.click('#navCamps');
   await page.click('#bNueva');
   await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
   await page.fill('#cHasta', '2026-12-20');
-  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
+  await page.locator('#sug [data-add]:not([aria-disabled="true"])').nth(n).click();
   await page.fill('#cNom', nombre);
   await page.fill('#cCli', `Marca S55 ${SUF}`);
   await page.click('#bCrear');
   await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
   await enRadar(page, () => guardadosPendientes());
   const cod = (await page.textContent('#cvCod')).trim();
+  // las filas de los creadores se pintan después del código (y se repintan con los cambios en vivo de otros tests)
+  await expect(page.locator('#vCampana .cvt tbody tr[data-pid]').first()).toBeAttached();
   const [pid] = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
   return { cod, pid };
 };
@@ -229,7 +233,7 @@ test('55.2 · a 1440 px el creador dice que no: se registra sin datos y queda en
   async ({ page, browser }) => {
   await enB(page);
   await abrirRadar(page);
-  const { cod, pid } = await crearCampana(page, `Formulario no ${SUF}`);
+  const { cod, pid } = await crearCampana(page, `Formulario no ${SUF}`, 1);
   const contactoAntes = await fotoContacto(pid);
   try {
     const url = await crearEnlaceFormulario(page, pid);

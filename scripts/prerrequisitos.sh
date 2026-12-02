@@ -58,7 +58,7 @@ hecho() {
     S60|S61|S62|S63|S64|S65|S66|S67|S68|S71|S72|S73|S75|S76|S77|S79|S80|S81|S82) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
     S69)  contiene 'schema=auth' .github/workflows/respaldo-semanal.yml ;;
     S70)  contiene 'immutable' vercel.json ;;
-    S78)  contiene 'secretos:' .github/workflows/ci.yml ;;
+    S78)  contiene 'gitleaks' .github/workflows/ci.yml ;;   # desde «mejoras» el job es chequeos, no secretos
     S74)  existe '^docs/manual-del-radar\.md$' && existe '^docs/runbook\.md$' ;;
     S50)  existe '^\.github/workflows/respaldo-semanal\.yml$' ;;
     S51)  existe '^\.github/workflows/vigilancia-produccion\.yml$' ;;

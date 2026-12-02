@@ -174,6 +174,16 @@ describe('fundirPersonas', () => {
     expect(p.top_posts.slice(-2).every(t => t.origen === 'radar')).toBe(true);
   });
 
+  test('un engagement de 100 % o más no entra en el promedio, y la persona queda a revisar (er-imposible-a-revisar)', () => {
+    const p = fundirPersonas([insta(), { ...tiktok(), er: 30.75 }]);
+    expect(p.er).toBeCloseTo(0.04, 12);          // solo Instagram: el 3.075 % de TikTok no se promedia
+    expect(p.er_dudoso).toBe(1);
+    // con un tope de Ajustes más alto que 100 %, igual queda a revisar
+    expect(fundirPersonas([insta(), { ...tiktok(), er: 2.23 }], 5).er_dudoso).toBe(1);
+    // si todas son imposibles, no hay engagement que mostrar
+    expect(fundirPersonas([{ ...insta(), er: 1 }, { ...tiktok(), er: 2.23 }]).er).toBeNull();
+  });
+
   test('S63 (H-bug 15): el tope de engagement dudoso es el que llega por parámetro (CFG.er_tope)', () => {
     const viral = () => [insta(), { ...tiktok(), er: 0.3 }];
     expect(fundirPersonas(viral(), 0.5).er_dudoso).toBe(0);

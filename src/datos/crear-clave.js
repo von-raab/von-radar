@@ -1,5 +1,5 @@
 // S80 · Lo que la página /crear-clave le pide a Supabase Auth, con el cliente anónimo de las páginas públicas
-// (cliente-publico.js: sin guardar sesión ni tocar la del Radar). El orden importa:
+// (cliente-auth-publico.js: sin guardar sesión ni tocar la del Radar). El orden importa:
 //   1. verifyOtp({ token_hash, type }) recién cuando la persona aprieta "Crear contraseña": gasta el enlace (un solo
 //      uso) y deja una sesión solo en memoria.
 //   2. S76: si la cuenta tiene código de verificación, se pide ANTES de cambiar nada (el enlace no salta el segundo
@@ -7,7 +7,7 @@
 //   3. updateUser({ password }) y después signOut global: se cierran todas las sesiones de esa cuenta (también las de
 //      quien tuviera la contraseña vieja) y la persona entra por la pantalla de acceso con la nueva.
 // Nada se guarda en el navegador ni se loguea.
-import { supabasePublico } from './cliente-publico.js';
+import { supabasePublico } from './cliente-auth-publico.js';
 import { problemaDeEnlace, problemaDeClave } from '../calculo/crear-clave.js';
 import { limpiarCodigo, faltaEnCodigo, mensajeDeCodigo } from '../calculo/codigo.js';
 

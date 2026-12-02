@@ -1,7 +1,7 @@
 // estadoPropio y campanasDe (S31): el estado de una campaña propia por sus fechas, y cuáles son de quien entró.
 import { describe, test, expect } from 'vitest';
 import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA, kpisCampanas,
-  queArchivar } from './campanas.js';
+  queArchivar, queCerrar, cerradaAMano, sePuedeCerrar } from './campanas.js';
 
 const HOY = '2026-10-29';
 
@@ -19,7 +19,13 @@ describe('estadoPropio', () => {
     expect(estadoPropio({}, HOY)).toBe('borrador');
   });
   test('cada estado tiene su etiqueta', () => {
-    for (const e of ['borrador', 'en_curso', 'terminada']) expect(ESTADO_PROPIO_LBL[e]).toBeTruthy();
+    for (const e of ['borrador', 'en_curso', 'terminada', 'cerrada']) expect(ESTADO_PROPIO_LBL[e]).toBeTruthy();
+    expect(ESTADO_PROPIO_LBL.cerrada).toBe('Cerrada');
+  });
+  test('2026-11-18: cerrada a mano (extra.cerrada) es "cerrada", tenga las fechas que tenga; reabierta vuelve a sus fechas', () => {
+    expect(estadoPropio({ desde: '2026-09-01', hasta: '2026-10-28', cerrada: true }, HOY)).toBe('cerrada');
+    expect(estadoPropio({ desde: '2026-10-01', hasta: '2026-11-28', cerrada: true }, HOY)).toBe('cerrada');
+    expect(estadoPropio({ desde: '2026-09-01', hasta: '2026-10-28', cerrada: false }, HOY)).toBe('terminada');
   });
 });
 
@@ -124,6 +130,27 @@ describe('kpisCampanas (los KPI del Home, S75)', () => {
 });
 
 // 2026-11-17: el nombre de archivar y desarchivar en el historial de Deshacer
+describe('cerrar a mano (2026-11-18)', () => {
+  test('cerradaAMano: solo con cerrada === true (los resultados del export no cuentan acá)', () => {
+    expect(cerradaAMano({ cerrada: true })).toBe(true);
+    expect(cerradaAMano({ cerrada: false })).toBe(false);
+    expect(cerradaAMano({ piezas: 12 })).toBe(false);
+    expect(cerradaAMano(null)).toBe(false);
+  });
+  test('sePuedeCerrar: solo las armadas en el Radar y no archivadas (las del export se cierran solas)', () => {
+    expect(sePuedeCerrar({ origen: 'radar' })).toBe(true);
+    expect(sePuedeCerrar({ origen: 'radar', cerrada: true })).toBe(true);   // para reabrirla
+    expect(sePuedeCerrar({ origen: 'base' })).toBe(false);
+    expect(sePuedeCerrar({ origen: 'radar', archivada_en: '2026-11-18T10:00:00Z' })).toBe(false);
+    expect(sePuedeCerrar(null)).toBe(false);
+  });
+  test('queCerrar: cómo se nombra en el historial de Deshacer', () => {
+    expect(queCerrar('Navidad', true)).toBe('cerrar «Navidad»');
+    expect(queCerrar('Navidad', false)).toBe('reabrir «Navidad»');
+    expect(queCerrar('  ', true)).toBe('cerrar la campaña');
+  });
+});
+
 describe('queArchivar', () => {
   test('dice qué se hizo y con qué campaña', () => {
     expect(queArchivar('Navidad', true)).toBe('archivar «Navidad»');

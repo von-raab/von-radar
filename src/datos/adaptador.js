@@ -104,7 +104,9 @@ const despachosDe = filas => {
     return {
       ...x,
       archivo: d.archivo ?? null, hoja: d.hoja ?? null, lote: d.lote ?? null, nombre: d.nombre ?? null,
-      rut: d.rut ?? null, telefono: d.telefono ?? null, comuna: d.comuna ?? null, producto: d.producto ?? null,
+      // Sin el teléfono (2026-11-18): la carga no lo pide y nada lo muestra. El RUT sí: `rut_malos` cuenta los que no
+      // validan (con `rut_ok`, del importador).
+      rut: d.rut ?? null, comuna: d.comuna ?? null, producto: d.producto ?? null,
       bultos: num(d.bultos),
       // Con qué persona se cruzó. Lo que cargó el importador trae su metaid o su handle; lo que se cruzó en la
       // base (persona_id) sin ninguno de los dos se muestra como cruzado igual.
@@ -158,6 +160,21 @@ const trabajoVivoDe = filas => ({
 });
 
 /**
+ * El `contacto` de una persona: su fila de `contactos` (con `extra`) y el nicho, que es de `personas`. En B la carga
+ * trae de contactos solo la tarifa; la fila completa llega al abrir la ficha o el editor (estado.js, ponerContactos,
+ * arma lo mismo con esta función).
+ * @param {any} k la fila de `contactos` (o undefined) @param {any} f la fila de `personas` (o undefined)
+ */
+export const contactoDe = (k, f) => {
+  const c = {
+    ...(k?.extra || {}),
+    ...conValor({ rut: k?.rut, telefono: k?.telefono, direccion: k?.direccion, email: k?.email, tarifa: num(k?.tarifa) }),
+  };
+  if (f?.nicho !== null && f?.nicho !== undefined) c.nicho = f.nicho;
+  return c;
+};
+
+/**
  * Las filas de la base → `{meta, personas}` con la forma del JSON de antes.
  * @param {Filas} filas
  * Desde S19 trae también `trabajo`: lo que el equipo guarda en la base (ver trabajoDe).
@@ -198,12 +215,7 @@ export const adaptar = filas => {
     if (!Array.isArray(p.redes)) p.redes = [...new Set(p.cuentas.map(c => c.red))];
     if (!p.tramo_lbl) p.tramo_lbl = String(TRAMO_LBL[p.tramo] || p.tramo || '').toUpperCase();
     // Todas las personas traen `contacto` (las vistas lo dan por hecho), aunque esté vacío.
-    const k = contactoPor.get(f.id);
-    p.contacto = {
-      ...(k?.extra || {}),
-      ...conValor({ rut: k?.rut, telefono: k?.telefono, direccion: k?.direccion, email: k?.email, tarifa: num(k?.tarifa) }),
-    };
-    if (f.nicho !== null && f.nicho !== undefined) p.contacto.nicho = f.nicho;
+    p.contacto = contactoDe(contactoPor.get(f.id), f);
     const hist = (histPor.get(f.id) || []).map(h => histDe(h, campPorId.get(h.campana_id)));
     if (hist.length) p.hist = hist;
     const piezas = (piezasPor.get(f.id) || []).map(piezaDe);

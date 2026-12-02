@@ -20,22 +20,17 @@ export const datosCargados = () => {
 /** Quién usa el Radar, con qué rol (de `miembros`) y su id de usuario (`id`, el de auth.uid()). */
 export const miembroActual = () => MIEMBRO;
 
-// 2026-11-17: con la copia local abierta (S45) no hay contactos —nunca se guardan en el aparato— hasta que llega la
-// carga de fondo. arranque.js lo marca al abrir con la copia y lo saca con las filas nuevas, antes de rearmar el Radar
-// (que repinta la ficha con ellas). La ficha de B lo dice en vez de mostrar rayas.
-let CONTACTOS_PENDIENTES = false;
-/** @param {boolean} si */
-export const marcarContactosPendientes = si => { CONTACTOS_PENDIENTES = Boolean(si); };
-/** ¿Los datos de contacto todavía no llegaron (se abrió con la copia local)? */
-export const contactosPendientes = () => CONTACTOS_PENDIENTES;
-
-// Lo que el Radar necesita hacer antes de "Salir" (S20: mandar la actividad pendiente mientras todavía hay sesión).
-// arranque.js lo llama sin importar nada del Radar: así lo de la actividad queda en el archivo del Radar.
-let antes = () => Promise.resolve();
+// Lo que el Radar necesita hacer antes de "Salir" mientras todavía hay sesión: mandar la actividad pendiente (S20) y,
+// desde la auditoría de fiabilidad (2026-11-18), terminar lo que se está guardando (la propuesta de Scouting).
+// arranque.js lo llama sin importar nada del Radar. Cada antesDeSalir suma una tarea; corren todas a la vez y se
+// esperan (arranque.js les pone el tope de TOPE_SALIR_MS); si una falla, las demás siguen y se sale igual.
+/** @type {Set<() => Promise<any>>} */
+const ANTES = new Set();
 /** @param {() => Promise<any>} f */
-export const antesDeSalir = f => { antes = f; };
-/** Corre lo que el Radar dejó para antes de salir; si falla, se sale igual. */
-export const prepararSalida = () => Promise.resolve().then(() => antes()).catch(() => {});
+export const antesDeSalir = f => { ANTES.add(f); };
+/** Corre lo que el Radar dejó para antes de salir; si algo falla, se sale igual. */
+export const prepararSalida = () =>
+  Promise.all([...ANTES].map(f => Promise.resolve().then(f).catch(() => {}))).then(() => {});
 
 // S45 (solo en B): el Radar pudo abrir con la copia local de la última carga. Cuando llega la carga real,
 // arranque.js se la pasa con actualizarDatos() y el Radar (main.js, que se anotó con alActualizarDatos)
@@ -56,8 +51,32 @@ export const actualizarDatos = async datos => {
 // base. Los cambios en vivo se aplican sobre ellas y de ahí sale el estado del Radar (adaptar) y la copia de S45.
 /** @type {Record<string, any[]> | null} */
 let FILAS = null;
-/** @param {Record<string, any[]>} filas */
-export const fijarFilas = filas => { FILAS = filas; };
+// Mejoras (contactos a pedido): la carga trae de `contactos` solo la tarifa de quien la tiene. La fila completa de un
+// creador (RUT, teléfono, dirección, correo y `extra`) llega al abrir su ficha o su editor (datos/contactos.js) y se
+// anota acá: queda en las filas en memoria (así un rearmado la conserva) y una carga nueva la vuelve a juntar. Nunca va
+// a la copia local (calculo/cache.js deja fuera contactos) ni se avisa a quien la guarda. `null`: se leyó y no tiene.
+/** @type {Map<string, any>} */
+const CONTACTOS = new Map();
+const conContactosLeidos = filas => {
+  const leidas = [...CONTACTOS.values()].filter(Boolean);
+  if (filas && Array.isArray(filas.contactos) && leidas.length)
+    filas.contactos = fundirFilas(filas.contactos, leidas, ['persona_id']);
+  return filas;
+};
+/** Las filas de la última carga (o de la copia local); se les juntan los contactos ya leídos. @param {Record<string, any[]>} filas */
+export const fijarFilas = filas => { FILAS = conContactosLeidos(filas); };
+/**
+ * Las filas completas de `contactos` que llegaron para estos ids (los que no traen fila, no tienen contacto).
+ * @param {string[]} ids @param {any[]} filas
+ */
+export const anotarContactos = (ids, filas) => {
+  const por = new Map((filas || []).map(f => [String(f.persona_id), f]));
+  (ids || []).forEach(id => CONTACTOS.set(String(id), por.get(String(id)) || null));
+  (filas || []).forEach(f => CONTACTOS.set(String(f.persona_id), f));
+  if (FILAS && Array.isArray(FILAS.contactos)) FILAS.contactos = fundirFilas(FILAS.contactos, filas || [], ['persona_id']);
+};
+/** ¿Ya se leyó la fila completa de contactos de este id? @param {string} id */
+export const contactoLeido = id => CONTACTOS.has(String(id));
 /** Las filas en memoria, o null si todavía no hay. */
 export const filasActuales = () => FILAS;
 // S62: lo propio que se guarda (datos/trabajo.js, la configuración) vuelve de la base como filas, con las columnas de

@@ -4,8 +4,8 @@
 // Desde S35, en B: la ficha deja agregar una etiqueta propia de personalidad, y el editor cambia
 // "Usuario que se muestra" por la lista de redes (crea o corrige `cuentas`) y ya no edita los
 // seguidores ni el engagement (los trae el importador; lo editado antes se conserva).
-import { esc, pf } from '../ui/formato.js';
-import { guardando } from '../ui/guardado.js';
+import { esc, pf, avisoNumero } from '../ui/formato.js';
+import { guardando, guardadosPendientes } from '../ui/guardado.js';
 import { filasAlta, guardarAltas, guardarEdiciones, leerEdiciones, cambiarPersonalidad, guardarCuentas, subirFoto,
   borrarFoto } from '../datos/trabajo.js';
 import { filasEdicion, correccionesDe, vigentesDe, cambiadosDesde, textoBorrarCorrecciones } from '../calculo/ediciones.js';
@@ -13,6 +13,7 @@ import { imgFoto, montarFotos } from '../ui/fotos.js';
 import { FOTO_LADO, validarEntrada, validarSalida } from '../calculo/fotos.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { avisarCampo } from '../ui/aviso-campo.js';
+import { prepararCamposNum, leerCampoNum, revisarCampoNum } from '../ui/campos-num.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -22,8 +23,10 @@ import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER, personaDeCuenta } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
 import { P, PID, CFG, F, T, YO, prepararPersona, agregarPersona, quitarPersona,
-  personasCambiaron, esAdmin, invalidarFitER } from '../estado.js';
+  personasCambiaron, esAdmin, invalidarFitER, ponerContactos } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
+import { leerContactos } from '../datos/contactos.js';
+import { anotarContactos, contactoLeido } from '../datos/memoria.js';
 import { render, primeraPagina } from './creadores.js';
 import { abrir, fichaAbierta } from './ficha.js';
 import { avisar } from '../ui/avisos.js';
@@ -47,7 +50,7 @@ const persCambiar = (id, v, poner) => {
   const antes = persDe(id);
   const l = poner ? (antes.includes(v) ? antes : [...antes, v]) : antes.filter(x => x !== v);
   persPoner(id, l);
-  return guardando(cambiarPersonalidad(id, v, poner), 'la personalidad').then(r => {
+  return guardando(cambiarPersonalidad(id, v, poner), 'la personalidad', { id: `${id}|${v}` }).then(r => {
     if (persDe(id) !== l) return r;
     if (!r.ok) { persPoner(id, antes); render(); return r; }
     const enBase = r.valor?.[0]?.personalidad;
@@ -111,15 +114,17 @@ export const persChips = (p, editable, { propias = false } = {}) => {
 };
 
 /* ---------------- alta manual ---------------- */
+// [campo, rótulo, ejemplo, obligatorio, opciones, tipo de input, data-num]. Los seguidores y la tarifa dicen su tipo
+// (data-num, ui/campos-num.js): en B son de texto y "150.000" es ciento cincuenta mil (paquete alta-y-editor, 2026-11-18).
 const MAN_CAMPOS = [
   ['u','Usuario', '@usuario', 1], ['nom','Nombre real','Nombre y apellido'],
   ['red','Red','', 0, ['TIK_TOK','INSTA','YOUTUBE','TWEET']],
-  ['seg','Seguidores','12000', 1, null, 'number'],
+  ['seg','Seguidores','12000', 1, null, 'number', 'cantidad'],
   ['er','Engagement %','4,5'],
   ['comuna','Comuna','Las Condes'], ['nicho','Tipo de contenido','Belleza, humor, deporte…'],
   ['telefono','Teléfono','56912345678'], ['email','Email','hola@correo.cl'],
   ['rut','RUT','12.345.678-9'], ['direccion','Dirección','Calle 123, depto 45'],
-  ['tarifa','Tarifa base (CLP)','300000', 0, null, 'number'],
+  ['tarifa','Tarifa base (CLP)','300000', 0, null, 'number', 'monto'],
 ];
 const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
                   INSTA: u => `https://www.instagram.com/${u}/`,
@@ -177,11 +182,11 @@ export const abrirAlta = () => {
         resto al recargar.`)}
     <div class="nfobody">
       <div class="campos alta">
-        ${MAN_CAMPOS.map(([k,l,ph,req,opts,tipo]) => `<label>
+        ${MAN_CAMPOS.map(([k,l,ph,req,opts,tipo,num]) => `<label>
           <span class="eyebrow">${esc(l)}${req ? ' *' : ''}</span>
           ${opts ? `<select id="ma_${k}">${opts.map(o =>
               `<option value="${o}">${esc(RED[o]||o)}</option>`).join('')}</select>`
-            : `<input id="ma_${k}" type="${tipo||'text'}" placeholder="${esc(ph||'')}"${req ? ' aria-required="true"' : ''}>`}
+            : `<input id="ma_${k}" type="${tipo||'text'}"${num ? ` data-num="${num}"` : ''} placeholder="${esc(ph||'')}"${req ? ' aria-required="true"' : ''}>`}
           ${k === 'er' ? '<em class="edorig" id="maErLee"></em>' : ''}
         </label>`).join('')}
       </div>
@@ -197,6 +202,7 @@ export const abrirAlta = () => {
         <button class="pbtn sec" id="maCancelar">Cancelar</button>
       </div>
     </div>`;
+  prepararCamposNum($('cmpbox'));   // los seguidores y la tarifa: en B, de texto con punto de miles
   abrirModal({ foco: $('ma_u') });
   $('cmpX').onclick = $('maCancelar').onclick = cerrarDuelo;
   $('ma_er').oninput = ev => { $('maErLee').innerHTML = erLectura(ev.target.value); };
@@ -215,6 +221,19 @@ export const abrirAlta = () => {
     if (!m.u || !m.seg) { errorAlta(
       '<b style="color:var(--bad)">Falta el usuario o los seguidores.</b> Son los dos mínimos para que la plantilla tenga sentido.',
       $(m.u ? 'ma_seg' : 'ma_u')); return; }
+    // Los seguidores y la tarifa se leen con su tipo (leerCampoNum): en B "150.000" es ciento cincuenta mil, y lo que no
+    // se entiende (o unos seguidores en cero) no se guarda. Va ya leído a manAPersona, que en A y en B lee lo mismo.
+    for (const [k, minimo] of [['seg', 1], ['tarifa', 0]]) {
+      if (!m[k]) continue;
+      const el = $('ma_' + k), v = leerCampoNum(el);
+      if (esB() && !(v >= minimo)) {
+        revisarCampoNum(el);
+        errorAlta(`<b style="color:var(--bad)">${k === 'seg' ? 'Los seguidores no se entienden.' : 'La tarifa no se entiende.'}</b> ` +
+          esc(avisoNumero(el.value, el.dataset.num) || 'Tienen que ser más que cero.'), el);
+        return;
+      }
+      m[k] = String(v);
+    }
     if (m.er && erDesdePct(m.er) == null) { errorAlta(ER_NO_SE_ENTIENDE, $('ma_er')); return; }
     if (m.er) m.er = erGuardable(m.er);
     const u = m.u.replace(/^@/,'');
@@ -271,6 +290,8 @@ const ED_CAMPOS = [
   ['direccion', 'Dirección',              'texto',  'Calle 123, depto 45'],
   ['nota',      'Nota del equipo',        'area',   'Lo que hay que saber antes de escribirle'],
 ];
+// El tipo de los campos de número del editor (data-num, ui/campos-num.js; paquete alta-y-editor, 2026-11-18).
+const ED_NUM = /** @type {Record<string, string>} */ ({ seg: 'cantidad', tarifa: 'monto' });
 const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nicho','tarifa']);
 // Lo que B ya no edita (S35): el usuario pasa a la lista de redes, y los seguidores y el engagement los trae el
 // importador. Una edición vieja de estos campos sigue valiendo (aplicarEdit) y se conserva al guardar en B.
@@ -399,6 +420,44 @@ export const aplicarEdit = p => {
   p.ficha_envio = (p.contacto.rut && p.contacto.direccion && p.contacto.telefono) ? 1 : p.ficha_envio;
   if (e.email) p.tiene_email = 1;
 };
+/* ---------- los contactos a pedido (mejoras después de la v4) ----------
+   La carga de B ya no trae de `contactos` el celular, el mail, el RUT, la dirección ni `extra` de nadie: solo la
+   tarifa. La ficha y el editor piden la fila de la persona al abrirse (datos/contactos.js, un pedido; los ids de una
+   fundida, juntos). Llega a las filas en memoria (anotarContactos) y a la persona (ponerContactos de estado.js), y
+   aplicarEdit vuelve a poner encima lo que el equipo editó. Dos pedidos a la vez de la misma persona comparten uno. */
+const CONT_PEDIDOS = new Map();   // los ids (juntos) → el pedido en vuelo
+const CONT_FALLO = new Set();     // las personas cuya última lectura falló
+const idsContacto = p => (p.fundida > 1 && Array.isArray(p.ids) ? p.ids : [p.id]).map(String);
+/**
+ * 'listo' (ya está la fila de la persona), 'cargando' o 'error' (la última lectura falló).
+ * @param {any} p @returns {'listo' | 'cargando' | 'error'}
+ */
+export const estadoContacto = p => (idsContacto(p).every(contactoLeido) ? 'listo'
+  : CONT_FALLO.has(String(p.id)) ? 'error' : 'cargando');
+/**
+ * Lee la fila de contactos del creador `id` y la pone en la persona. true si llegó; false si falló (queda en 'error').
+ * @param {string} id @returns {Promise<boolean>}
+ */
+export const pedirContacto = id => {
+  const p = PID.get(id); if (!p) return Promise.resolve(false);
+  const ids = idsContacto(p), clave = ids.join('\u001f');
+  if (CONT_PEDIDOS.has(clave)) return CONT_PEDIDOS.get(clave);
+  CONT_FALLO.delete(String(p.id));
+  // Primero lo que se está guardando: la ficha de un alta recién hecha se abre mientras el alta todavía se guarda, y la
+  // fila leída antes de eso llega vacía y le borraba la tarifa (E2E alta-editor-b en la CI de v5).
+  const pedido = guardadosPendientes().then(() => leerContactos(ids)).then(filas => {
+    anotarContactos(ids, filas);
+    ponerContactos(ids).forEach(aplicarEdit);
+    return true;
+  }, () => { CONT_FALLO.add(String(p.id)); return false; })
+    .finally(() => CONT_PEDIDOS.delete(clave));
+  CONT_PEDIDOS.set(clave, pedido);
+  return pedido;
+};
+// Los campos del editor que salen de la fila de `contactos` (la comuna, el nicho y la tarifa vienen con la carga).
+const ED_DE_CONTACTOS = new Set(['telefono', 'email', 'rut', 'direccion']);
+let ED_ABIERTO = 0;   // cuál editor está abierto: lo que llega tarde no pinta en otro
+
 // ---------- redimensionar la foto en el navegador ----------
 // Una foto de teléfono son 3 MB. Se recorta a cuadrado y se baja a 256 px antes de subirla a Storage (S21):
 // quedan unos 10 KB por creador. Sale como WebP; si el navegador no sabe escribirlo, como JPG.
@@ -450,12 +509,12 @@ const volverEdicion = async (id, de, a) => {
   const filas = filasEdicion(id, de, a);
   if (!filas.length) return true;
   const u = PID.get(id)?.u || '';
-  const lei = await guardando(leerEdiciones(id), 'la plantilla de ' + u);
+  const lei = await guardando(leerEdiciones(id), 'la plantilla de ' + u, { id });
   if (!lei.ok) return false;
   const base = vigentesDe(lei.valor);
   if (cambiadosDesde(base, de, filas.map(f => f.campo)).length)
     return { ok: false, motivo: `La plantilla de @${u} se volvió a editar después de este cambio.` };
-  const r = await guardando(guardarEdiciones(filas), 'la plantilla de ' + u);
+  const r = await guardando(guardarEdiciones(filas), 'la plantilla de ' + u, { id });
   if (!r.ok) return false;
   const nuevo = { ...base };
   filas.forEach(f => { if (f.valor == null) delete nuevo[f.campo]; else nuevo[f.campo] = f.valor; });
@@ -477,8 +536,11 @@ export const abrirEditor = id => {
   const p = PID.get(id); if (!p) return;
   const e = EDITS[id] || {};
   const val = k => e[k] != null ? e[k] : '';
-  const orig = k => edOrig(p, k);
   const b = esB();
+  // "en la base:" de un campo de contactos, mientras se lee la fila de la persona (solo en B: A los carga enteros)
+  const buscando = b && estadoContacto(p) !== 'listo';
+  const enLaBase = (x, k) => { const v = edOrig(x, k); return v != null && v !== '' ? 'en la base: ' + esc(String(v)) : 'la base no lo tiene'; };
+  const yo = ++ED_ABIERTO;
   const campos = b ? ED_CAMPOS.filter(([k]) => !ED_SOLO_A.has(k)) : ED_CAMPOS;
   $('cmpbox').innerHTML = `
     ${cabeceraModal(`Editar la plantilla de ${esc(p.u)}`, `Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
@@ -501,11 +563,11 @@ export const abrirEditor = id => {
       <div class="campos alta" style="margin-top:20px">
         ${campos.filter(c => c[2] !== 'area').map(([k,l,t,ph]) => `<label>
           <span class="eyebrow">${esc(l)}</span>
-          <input id="ed_${k}" type="${t === 'numero' ? 'number' : 'text'}"
+          <input id="ed_${k}" type="${t === 'numero' ? 'number' : 'text'}"${ED_NUM[k] ? ` data-num="${ED_NUM[k]}"` : ''}
             value="${esc(val(k))}" placeholder="${esc(ph)}">
-          <em class="edorig">${orig(k) != null && orig(k) !== ''
-            ? 'en la base: ' + esc(String(orig(k)))
-            : 'la base no lo tiene'}</em>
+          ${buscando && ED_DE_CONTACTOS.has(k)
+            ? `<em class="edorig" id="edo_${k}" aria-live="polite">Buscando lo que tiene la base…</em>`
+            : `<em class="edorig">${enLaBase(p, k)}</em>`}
           ${k === 'seg' && p.cuentas.length > 1
             ? `<em class="edorig">Son ${p.cuentas.length} redes sumadas: lo que escribas
                  reemplaza el total y no cambia los seguidores de cada red.</em>`
@@ -536,7 +598,14 @@ export const abrirEditor = id => {
       <p class="nota" style="margin:14px 0 0">Se guarda en la base del equipo, a tu nombre y con la
         fecha: lo ve el resto al recargar. ${editFirma(id)}</p>
     </div>`;
+  prepararCamposNum($('cmpbox'));   // la tarifa: en B, de texto con punto de miles
   abrirModal();
+  if (buscando) pedirContacto(id).then(ok => {
+    if (ED_ABIERTO !== yo) return;   // se abrió otro editor mientras tanto
+    const x = PID.get(id) || p;
+    ED_DE_CONTACTOS.forEach(k => { const em = $('edo_' + k);
+      if (em) em.innerHTML = ok ? enLaBase(x, k) : 'No se pudo leer lo que tiene la base'; });
+  });
   $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
   if ($('ed_erpct')) $('ed_erpct').oninput = ev => { $('edErLee').innerHTML = erLectura(ev.target.value); };
   if (b) {
@@ -579,7 +648,7 @@ export const abrirEditor = id => {
       if (si.getAttribute('aria-busy') === 'true') return;
       const antes = { ...(EDITS[id] || {}) }, n = correccionesDe(antes).length, texto = si.textContent;
       si.setAttribute('aria-busy', 'true'); si.textContent = 'Borrando…';
-      const r = await guardando(guardarEdiciones(filasEdicion(id, antes, {})), 'lo editado');
+      const r = await guardando(guardarEdiciones(filasEdicion(id, antes, {})), 'lo editado', { id });
       if (!r.ok) {
         si.removeAttribute('aria-busy'); si.textContent = texto;
         $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo borrar.</b> ${esc(r.error?.message || '')}`;
@@ -596,7 +665,7 @@ export const abrirEditor = id => {
     };
   } else if (bb) bb.onclick = async () => {
     bb.disabled = true;
-    const r = await guardando(guardarEdiciones(filasEdicion(id, e, {})), 'lo editado');
+    const r = await guardando(guardarEdiciones(filasEdicion(id, e, {})), 'lo editado', { id });
     if (!r.ok) { bb.disabled = false;
       $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo borrar.</b> ${esc(r.error?.message || '')}`; return; }
     sfx('menos'); cerrarDuelo();
@@ -620,6 +689,17 @@ export const abrirEditor = id => {
         El dígito verificador no calza con el número. Revísalo antes de guardar.`, $('ed_rut'));
       return;
     }
+    // En B la tarifa se guarda ya leída ("150.000" → "150000"): aplicarEdit (+e.tarifa), una pestaña con la versión
+    // anterior y la copia local leen lo mismo. Lo que no se entiende no se guarda. En A, como siempre.
+    if (b && nuevo.tarifa) {
+      const el = $('ed_tarifa'), v = leerCampoNum(el);
+      if (!(v >= 0)) {
+        revisarCampoNum(el);
+        errorEd(`<b style="color:var(--bad)">La tarifa no se entiende.</b> ${esc(avisoNumero(el.value, el.dataset.num) || '')}`, el);
+        return;
+      }
+      nuevo.tarifa = String(v);
+    }
     if (!b && nuevo.seg && +nuevo.seg <= 0) {
       errorEd('<b style="color:var(--bad)">Los seguidores tienen que ser mayores que cero.</b>', $('ed_seg'));
       return;
@@ -630,7 +710,7 @@ export const abrirEditor = id => {
     // sigue abierto y dice por qué; lo demás no se guarda hasta que eso pase.
     if (redes && (redes.cambios.length || redes.nuevas.length)) {
       $('edGuardar').disabled = true;
-      const r = await guardando(guardarCuentas(id, redes), 'las redes de ' + p.u);
+      const r = await guardando(guardarCuentas(id, redes), 'las redes de ' + p.u, { id });
       $('edGuardar').disabled = false;
       if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudieron guardar las redes.</b> ${esc(r.error?.message || '')}`; return; }
       aplicarRedes(actual(), redes);
@@ -642,7 +722,7 @@ export const abrirEditor = id => {
     if (fotoNueva || quitarFoto) {
       $('edGuardar').disabled = true;
       const r = await guardando(fotoNueva ? subirFoto(id, fotoNueva, actual().foto) : borrarFoto(id, actual().foto),
-        'la foto de ' + p.u);
+        'la foto de ' + p.u, { id });
       $('edGuardar').disabled = false;
       if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo guardar la foto.</b> ${esc(r.error?.message || '')}`; return; }
       if (fotoNueva) actual().foto = r.valor; else delete actual().foto;
@@ -659,7 +739,7 @@ export const abrirEditor = id => {
     // Se ve al tiro y se guarda en la base: una fila por campo que cambió. Si la base no lo acepta,
     // vuelve lo de antes y el indicador de guardado dice por qué.
     const filas = filasEdicion(id, antes, nuevo);
-    if (filas.length) guardando(guardarEdiciones(filas), 'la edición de ' + p.u).then(r => {
+    if (filas.length) guardando(guardarEdiciones(filas), 'la edición de ' + p.u, { id }).then(r => {
       if (r.ok) { T.firmas[id] = { autor: r.valor[0]?.autor ?? YO.id ?? null, fecha: r.valor[0]?.creado || new Date().toISOString() };
         avisar(textoAviso('guardar'), b && !tocoAparte
           ? { que: `edición de @${p.u}`, deshacer: () => volverEdicion(id, nuevo, antes || {}) } : {});

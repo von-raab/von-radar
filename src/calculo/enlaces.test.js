@@ -2,6 +2,7 @@
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import {
   TIPOS_ENLACE, RUTA_DE_TIPO, leerRutaPublica, urlEnlace, estadoPublico, venceTexto, esTokenValido, filasEnlaces,
+  puedeGestionarEnlace, notaEnlaceAjeno,
   confirmarRevocar, DIAS_ENLACE, DIAS_POR_DEFECTO, MAX_USOS_REPORTE, pedidoEnlace, codigoError,
 } from './enlaces.js';
 
@@ -146,6 +147,43 @@ describe('filasEnlaces', () => {
   test('sin enlaces, lista vacía', () => {
     expect(filasEnlaces([], AHORA)).toEqual([]);
     expect(filasEnlaces(null, AHORA)).toEqual([]);
+  });
+});
+
+// 2026-11-18: la base deja renovar y revocar un enlace solo a quien lo creó o a un admin (renovar_enlace y la RLS de
+// enlaces_publicos). Desde S81 el responsable de una propuesta no suele ser quien creó su enlace: la UI no le ofrece
+// lo que la base le rechazaría y le dice quién puede.
+describe('puedeGestionarEnlace', () => {
+  const yo = { rol: 'equipo', id: 'u-yo' };
+  test('quien lo creó, sí; otra persona del equipo, no; un admin, siempre', () => {
+    expect(puedeGestionarEnlace({ creadoPor: 'u-yo' }, yo)).toBe(true);
+    expect(puedeGestionarEnlace({ creadoPor: 'u-otra' }, yo)).toBe(false);
+    expect(puedeGestionarEnlace({ creadoPor: 'u-otra' }, { rol: 'admin', id: 'u-yo' })).toBe(true);
+  });
+  test('sin creador (la cuenta ya no está), solo un admin', () => {
+    expect(puedeGestionarEnlace({ creadoPor: null }, yo)).toBe(false);
+    expect(puedeGestionarEnlace({ creadoPor: null }, { rol: 'admin', id: 'u-yo' })).toBe(true);
+  });
+  test('sin saber quién entró, se ofrecen y decide la base (sus avisos de permiso quedan de respaldo)', () => {
+    expect(puedeGestionarEnlace({ creadoPor: 'u-otra' }, null)).toBe(true);
+    expect(puedeGestionarEnlace({ creadoPor: 'u-otra' }, { rol: 'equipo' })).toBe(true);
+  });
+  test('filasEnlaces trae quién creó cada uno', () => {
+    const filas = filasEnlaces([{ id: 1, expira_en: '2026-12-05T12:00:00Z', revocado_en: null, usos: 0, max_usos: null,
+      created_at: '2026-11-05T11:00:00Z', created_by: 'u-otra' }, { id: 2, expira_en: '2026-12-05T12:00:00Z',
+      revocado_en: null, usos: 0, max_usos: null, created_at: '2026-11-05T11:00:00Z' }], new Date('2026-11-05T12:00:00Z'));
+    expect(filas.map(f => f.creadoPor)).toEqual(['u-otra', null]);
+  });
+});
+
+describe('notaEnlaceAjeno', () => {
+  test('con el nombre de quien lo creó, si se sabe', () => {
+    expect(notaEnlaceAjeno('Ana', true)).toBe('Lo creó Ana: solo Ana o un admin puede renovarlo o desactivarlo.');
+    expect(notaEnlaceAjeno('Ana', false)).toBe('Lo creó Ana: solo Ana o un admin puede desactivarlo.');
+  });
+  test('sin nombre (o en blanco), otra persona del equipo', () => {
+    expect(notaEnlaceAjeno(null, true)).toBe('Lo creó otra persona del equipo: solo ella o un admin puede renovarlo o desactivarlo.');
+    expect(notaEnlaceAjeno('  ', false)).toBe('Lo creó otra persona del equipo: solo ella o un admin puede desactivarlo.');
   });
 });
 

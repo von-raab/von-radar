@@ -1,7 +1,8 @@
 // Formato y escape: lo que se pinta en pantalla. Los números van a la chilena (punto de miles,
 // coma decimal), igual que en el navegador.
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero } from './formato.js';
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero, fechaTxt, listaY, fechaHora,
+  erHtml, erCopia } from './formato.js';
 
 describe('esc', () => {
   test('escapa los cinco caracteres que rompen el HTML, también la comilla simple', () => {
@@ -46,6 +47,28 @@ describe('números', () => {
     expect([clp(1234.4), clp(0), clp(null)]).toEqual(['$1.234', '—', '—']);
     expect([clpk(2500000), clpk(15400), clpk(999), clpk(0), clpk(null)])
       .toEqual(['$2,5M', '$15K', '$999', '—', '—']);
+  });
+});
+
+// Mejoras (er-imposible-a-revisar): dentro del Radar, el engagement de una persona o una cuenta que es imposible (100 % o
+// más) no se escribe como cifra: dice "a revisar" y el title explica por qué.
+describe('erHtml y erCopia: el engagement en el Radar y en lo que sale de él', () => {
+  test('uno posible se escribe como siempre, también sobre el tope del Radar', () => {
+    expect([erHtml(0.0345), erHtml(0.62), erHtml(0.12345, 2), erHtml(null)]).toEqual(['3,5%', '62,0%', '12,35%', '—']);
+    expect([erCopia(0.0345), erCopia(0.62), erCopia(null)]).toEqual(['3,5%', '62,0%', '—']);
+  });
+  test('uno imposible dice "a revisar", con el porqué y lo guardado en el title', () => {
+    // Vitest corre sin DOM: se lee el HTML con una expresión
+    const m = /^<span class="er-revisar" title="([^"]*)">a revisar<\/span>$/.exec(erHtml(30.75));
+    expect(m).not.toBeNull();
+    const title = m?.[1] ?? '';
+    expect(title).toContain('Guardado: 3.075,0%');
+    expect(title).toContain('100 % o más no es posible');
+    expect(title).toContain('el cliente ve «—»');
+    expect(erHtml(1)).toMatch(/>a revisar<\/span>$/);
+  });
+  test('lo que sale del Radar (copiar, imprimir) puede llegar al cliente: uno imposible es «—», sin marca', () => {
+    expect([erCopia(30.75), erCopia(1)]).toEqual(['—', '—']);
   });
 });
 
@@ -142,5 +165,67 @@ describe('avisoNumero: lo que dice el campo cuando no se entiende (#6)', () => {
   });
   test('un negativo no sirve', () => {
     expect(avisoNumero('-5.000', 'monto')).toBe('Tiene que ser 0 o más.');
+  });
+});
+
+// Paquete alta-y-editor-de-creador (2026-11-18): la tarifa y los seguidores del alta y del editor se leen con su tipo.
+// La coma de miles a la inglesa solo se acepta cuando no hay duda ("3,000,000": dos grupos o más); con un solo grupo
+// ("150,000") podría ser 150 con decimales, y el campo pregunta en vez de adivinar. numCL no cambia: "0,230" en una
+// fracción de Ajustes (S67) sigue siendo 0,23.
+describe('leerNumero: la coma de miles a la inglesa en un monto o una cantidad', () => {
+  test('con dos grupos o más es de miles: "3,000,000" son tres millones', () => {
+    for (const tipo of ['monto', 'cantidad'])
+      expect([leerNumero('3,000,000', tipo), leerNumero('1,500,000', tipo), leerNumero('12,000,000', tipo)])
+        .toEqual([3000000, 1500000, 12000000]);
+    expect(leerNumero('$3,000,000', 'monto')).toBe(3000000);
+  });
+  test('con un solo grupo ("150,000") no se adivina: NaN y el campo pregunta cómo escribirlo', () => {
+    for (const tipo of ['monto', 'cantidad']) {
+      expect(Number.isNaN(leerNumero('150,000', tipo)), tipo).toBe(true);
+      expect(avisoNumero('150,000', tipo)).toBe('¿Son miles? Escríbelos con punto: 150.000.');
+    }
+  });
+  test('una coma decimal de verdad se sigue leyendo: "150,5" y "1.234,5"', () => {
+    expect([leerNumero('150,5', 'monto'), leerNumero('1.234,5', 'cantidad')]).toEqual([150.5, 1234.5]);
+  });
+  test('en una fracción nada cambia, y numCL tampoco', () => {
+    expect([leerNumero('0,230', 'fraccion'), numCL('0,230', { decimal: true }), numCL('4,500')]).toEqual([0.23, 0.23, 4.5]);
+  });
+});
+
+// Los formatos de fecha y la lista "a, b y c" estaban copiados idénticos en varias vistas (campana.js, campanas.js,
+// alertas.js, formulario-creador.js, lista-cliente.js, eficiencia.js): ahora viven acá. Las fechaLarga/fechaCorta con otro formato
+// (con año, con día de la semana…) siguen en su vista a propósito.
+describe('fechas y listas compartidas', () => {
+  test('fechaTxt: una fecha AAAA-MM-DD como "2 de noviembre", leída al mediodía local', () => {
+    expect(fechaTxt('2026-11-02')).toBe('2 de noviembre');
+    expect(fechaTxt('2026-01-01')).toBe('1 de enero');
+  });
+  test('listaY: "a", "a y b", "a, b y c" (y nada da vacío)', () => {
+    expect([listaY([]), listaY(['a']), listaY(['a', 'b']), listaY(['a', 'b', 'c'])]).toEqual(['', 'a', 'a y b', 'a, b y c']);
+  });
+  test('fechaHora: día, mes corto y hora', () => {
+    const iso = '2026-11-05T15:30:00';
+    expect(fechaHora(iso)).toBe(new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+    expect(fechaHora(iso)).toMatch(/^5 nov.*(03|15):30/);
+  });
+  test('ninguna vista vuelve a copiar esos formatos: cada cuerpo aparece una sola vez en src/, en ui/formato.js', async () => {
+    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    const { join, relative, sep } = await import('node:path');
+    const SRC = join(import.meta.dirname, '..');
+    const archivos = dir => readdirSync(dir).flatMap(n => {
+      const ruta = join(dir, n);
+      return statSync(ruta).isDirectory() ? archivos(ruta) : /\.js$/.test(n) && !/\.test\.js$/.test(n) ? [ruta] : [];
+    });
+    const plano = s => s.replace(/\s+/g, '');
+    const CUERPOS = [
+      "newDate(iso+'T12:00:00').toLocaleDateString('es-CL',{day:'numeric',month:'long'})",
+      "l.length<2?(l[0]||''):l.slice(0,-1).join(',')+'y'+l[l.length-1]",
+      "newDate(iso).toLocaleString('es-CL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})",
+    ];
+    const textos = archivos(SRC).map(r => [relative(SRC, r).split(sep).join('/'), plano(readFileSync(r, 'utf8'))]);
+    for (const cuerpo of CUERPOS) {
+      expect(textos.filter(([, t]) => t.includes(cuerpo)).map(([r]) => r), cuerpo).toEqual(['ui/formato.js']);
+    }
   });
 });

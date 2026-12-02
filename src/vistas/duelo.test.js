@@ -1,0 +1,102 @@
+// El veredicto del duelo, en palabras (auditoría 2026-11-17, hueco-vistas-secundarias-sin-dueno-6): con tres creadores
+// decía "Los dos"; sin ningún indicador de rendimiento con dato decía "Empate en 0 de 0… rinden parecido"; y cuando el
+// que gana por seguidor entrega MENOS alcance por cada mil seguidores que el más grande, decía "×0,82 más alcance".
+// veredictoDuelo es pura: recibe lo que cmpCuerpo ya contó (cmpFilas) y devuelve el título y el texto. Datos sintéticos.
+import { describe, test, expect, beforeAll } from 'vitest';
+import { fijarDatos } from '../datos/memoria.js';
+
+// duelo.js lee estado.js al importarse: primero unos datos mínimos (como kalai-preguntas.test.js)
+let veredictoDuelo;
+beforeAll(async () => {
+  fijarDatos({ meta: { bench: { emv_imp: 10, imp_seg_INSTA: 0.1, imp_seg_TIK_TOK: 0.2, activacion: 0.5 } }, personas: [] },
+    { email: 'sintetico@example.com', rol: 'equipo', nombre: null });
+  ({ veredictoDuelo } = await import('./duelo.js'));
+});
+
+const texto = html => String(html).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const base = { nombres: ['ana', 'beto'], wins: [0, 0], winsRend: [0, 0], totRend: 0,
+  segs: [10000, 10000], alc: [null, null] };
+
+describe('veredictoDuelo', () => {
+  test('sin indicadores de rendimiento con dato no habla de empate ni de que rinden parecido', () => {
+    const v = veredictoDuelo(base);
+    expect(v.mejor).toBe(-1);
+    expect(texto(v.html)).toContain('No hay indicadores de rendimiento con dato para comparar');
+    expect(texto(v.html)).not.toMatch(/0 de 0|rinden parecido|Empate/);
+    expect(v.titulo).not.toMatch(/Empate/);
+  });
+
+  test('con tres creadores empatados dice "los tres", nunca "los dos"', () => {
+    const v = veredictoDuelo({ ...base, nombres: ['ana', 'beto', 'caro'], wins: [2, 2, 2], winsRend: [1, 1, 1],
+      totRend: 3, segs: [10000, 12000, 11000], alc: [100, 100, 100] });
+    expect(v.mejor).toBe(-1);
+    expect(v.titulo).toBe('Empate técnico');
+    expect(texto(v.html)).toMatch(/Los tres rinden parecido/);
+    expect(texto(v.html)).not.toMatch(/los dos/i);
+  });
+
+  test('con tres, si empatan dos, nombra a los dos que empatan y no dice que los tres rinden parecido', () => {
+    const v = veredictoDuelo({ ...base, nombres: ['ana', 'beto', 'caro'], wins: [2, 2, 0], winsRend: [2, 2, 0],
+      totRend: 4, segs: [10000, 12000, 11000], alc: [100, 100, 100] });
+    expect(v.mejor).toBe(-1);
+    const t = texto(v.html);
+    expect(t).toContain('ana y beto');
+    expect(t).not.toMatch(/los tres|los dos/i);
+  });
+
+  test('con tres, el ganador más grande es "el más grande de los tres"', () => {
+    const v = veredictoDuelo({ ...base, nombres: ['ana', 'beto', 'caro'], wins: [5, 1, 0], winsRend: [3, 1, 0],
+      totRend: 4, segs: [90000, 12000, 11000], alc: [100, 90, 80] });
+    expect(v.mejor).toBe(0);
+    expect(texto(v.html)).toContain('el más grande de los tres');
+    expect(texto(v.html)).not.toMatch(/de los dos/);
+  });
+
+  test('con tres, "casi del mismo tamaño" nombra a quienes compara', () => {
+    const v = veredictoDuelo({ ...base, nombres: ['ana', 'beto', 'caro'], wins: [4, 1, 0], winsRend: [3, 1, 0],
+      totRend: 4, segs: [10000, 11000, 5000], alc: [100, 90, 80] });
+    expect(v.mejor).toBe(0);
+    const t = texto(v.html);
+    expect(t).toMatch(/ana y beto son casi del mismo tamaño/);
+    expect(t).not.toMatch(/Los dos/);
+  });
+
+  test('si el que gana entrega menos alcance por cada mil seguidores que el más grande, no dice "×0,82 más"', () => {
+    const v = veredictoDuelo({ ...base, wins: [4, 2], winsRend: [3, 1], totRend: 4,
+      segs: [10000, 50000], alc: [82, 100] });
+    expect(v.mejor).toBe(0);
+    const t = texto(v.html);
+    expect(t).toContain('rinde mejor por seguidor');
+    expect(t).not.toMatch(/×0,8\d? más alcance/);
+    expect(t).not.toMatch(/más alcance/);
+  });
+
+  test('si entrega más alcance por cada mil seguidores, lo dice con su cifra', () => {
+    const v = veredictoDuelo({ ...base, wins: [4, 2], winsRend: [3, 1], totRend: 4,
+      segs: [10000, 50000], alc: [150, 100] });
+    expect(texto(v.html)).toMatch(/×1,5 más alcance por cada mil seguidores/);
+  });
+
+  test('si el alcance es igual al redondear, no dice "×1 más"', () => {
+    const v = veredictoDuelo({ ...base, wins: [4, 2], winsRend: [3, 1], totRend: 4,
+      segs: [10000, 50000], alc: [100.2, 100] });
+    expect(texto(v.html)).not.toMatch(/más alcance/);
+  });
+
+  test('con dos, el caso de siempre sigue igual: gana uno y se dice cuántos indicadores', () => {
+    const v = veredictoDuelo({ ...base, wins: [5, 2], winsRend: [3, 1], totRend: 4,
+      segs: [50000, 10000], alc: [100, 90] });
+    expect(v.mejor).toBe(0);
+    expect(v.titulo).toBe('Rinde mejor: ana');
+    const t = texto(v.html);
+    expect(t).toContain('ana gana en 3 de 4 indicadores de rendimiento');
+    expect(t).toContain('el más grande de los dos');
+  });
+
+  test('escapa los nombres', () => {
+    const v = veredictoDuelo({ ...base, nombres: ['<b>x</b>', 'beto'], wins: [5, 2], winsRend: [3, 1], totRend: 4,
+      segs: [50000, 10000], alc: [100, 90] });
+    expect(v.html).not.toContain('<b>x</b>');
+    expect(v.titulo).not.toContain('<b>x</b>');
+  });
+});

@@ -13,8 +13,10 @@ const kpi = (page, texto) => page.locator('#efKpis .kpi', { hasText: texto }).lo
 
 test('33.1 · en B, el admin abre Eficiencia desde la barra lateral y las cifras suman lo que hay en la base', async ({ page }) => {
   await enB(page);
-  const contarSesiones = () => leerBase('actividad?select=id&tipo=eq.sesion', { rol: 'admin', contar: true });
-  const sesionesAntes = await contarSesiones();
+  // Las del admin: las del equipo no sirven de piso con la suite en paralelo (mejoras: 2 workers). Otro test elimina a
+  // su usuario de prueba y sus sesiones quedan sin autor (actividad.user_id, on delete set null): ya no se cuentan.
+  const contarMias = () => leerBase(`actividad?select=id&tipo=eq.sesion&user_id=eq.${idDe('admin')}`, { rol: 'admin', contar: true });
+  const misAntes = await contarMias();
   const cargas = await leerBase('importaciones?select=id,fuente,filas,cuentas,ok&order=inicio.desc', { rol: 'admin' });
 
   const errores = await abrirRadar(page, { rol: 'admin' });
@@ -39,13 +41,15 @@ test('33.1 · en B, el admin abre Eficiencia desde la barra lateral y las cifras
     await expect(fila).toContainText(nf(c.filas));
   }
 
-  // El uso: la sesión del admin que acaba de entrar ya cuenta (la cola se vació antes de leer).
-  const sesionesPintadas = Number((await kpi(page, 'sesiones del equipo').textContent()).replace(/\./g, ''));
-  expect(sesionesPintadas).toBeGreaterThanOrEqual(sesionesAntes + 1);
-  expect(sesionesPintadas).toBeLessThanOrEqual(await contarSesiones());
+  // El uso: la sesión del admin que acaba de entrar ya cuenta (la cola se vació antes de leer), en su fila y en el
+  // total del equipo.
   const miFila = page.locator(`#efUsoTabla tbody tr[data-uid="${idDe('admin')}"]`);
   await expect(miFila).toHaveCount(1);
-  expect(Number((await miFila.locator('td.total').textContent()).replace(/\./g, ''))).toBeGreaterThanOrEqual(1);
+  const misPintadas = Number((await miFila.locator('td.total').textContent()).replace(/\./g, ''));
+  expect(misPintadas).toBeGreaterThanOrEqual(misAntes + 1);
+  expect(misPintadas).toBeLessThanOrEqual(await contarMias());
+  const sesionesPintadas = Number((await kpi(page, 'sesiones del equipo').textContent()).replace(/\./g, ''));
+  expect(sesionesPintadas).toBeGreaterThanOrEqual(misPintadas);
 
   // Cambiar la cifra no vuelve a leer: la tabla pasa a vistas al tiro.
   await page.selectOption('#efMetrica', 'vistas');

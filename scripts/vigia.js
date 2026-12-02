@@ -20,8 +20,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const LECTURA = new Set(['GET', 'HEAD', 'OPTIONS']);
-// POST que no escriben datos del Radar: entrar o renovar la sesión, y firmar las URLs de las fotos.
-const POST_PERMITIDOS = [/\/auth\/v1\/token(\?|$)/, /\/storage\/v1\/object\/sign\//];
+// POST que no escriben datos del Radar: entrar o renovar la sesión, firmar las URLs de las fotos y (mejoras) preguntar
+// si un enlace público sirve (enlace_publico_estado es `stable`: solo lee).
+const POST_PERMITIDOS = [/\/auth\/v1\/token(\?|$)/, /\/storage\/v1\/object\/sign\//,
+  /\/rest\/v1\/rpc\/enlace_publico_estado(\?|$)/];
 
 /** true si el pedido escribiría algo (la vigía lo contesta sin dejarlo salir). */
 export const esEscritura = (metodo, url) => {
@@ -47,7 +49,7 @@ const MAX = 20;
  * @param {{fallos: {tipo: string, vista: string, detalle: string}[] | null, enlace: string, fecha: string}} r
  */
 export const resumenIssue = ({ fallos, enlace, fecha }) => {
-  const cab = `La vigilancia de producción del ${fecha} encontró problemas en la versión B.`;
+  const cab = `La vigilancia de producción del ${fecha} encontró problemas en producción.`;
   const pie = `Corrida: ${enlace}\n\nSin datos personales ni capturas: el detalle está en el log de la corrida.`;
   if (!Array.isArray(fallos)) {
     return `${cab}\n\nLa prueba no terminó (no dejó resultado): puede ser el login, la red o producción caída. Mira el log.\n\n${pie}`;
@@ -68,6 +70,19 @@ export const VISTAS_VIGIA = Object.freeze([
   { id: 'clientes', nombre: 'Clientes', boton: '#navClientes', visible: '#vClientes:not(.oculto)' },
   { id: 'scout', nombre: 'Scouting', boton: '#navScout', visible: '#vScout:not(.oculto)' },
   { id: 'home', nombre: 'Home', boton: '#navHome', visible: '#vHome:not(.oculto)', listo: '#hKpis .hk' },
+]);
+
+// Mejoras · operacion-4: lo que abren los clientes y el manual, revisado SIN SESIÓN y antes de entrar (también con el
+// CAPTCHA activo). La página pública con un enlace que no existe pasa por todo lo que pasa un cliente: Vercel la sirve
+// (rewrite de /p/), baja su JS y le pregunta a la base por el enlace (RPC enlace_publico_estado, como anon); tiene que
+// terminar en "Enlace no válido" sin errores de consola. El token tiene la forma de uno real (43 caracteres
+// base64url, calculo/enlaces.js) para que la página no corte antes de preguntar; los reales son 32 bytes al azar.
+// scripts/vigia.test.js revisa que el texto y los selectores sigan siendo los de la página y del manual.
+export const TOKEN_INVENTADO = 'vigia-enlace-inventado-no-existe-en-la-base';
+export const PAGINAS_SIN_SESION = Object.freeze([
+  { nombre: 'Página pública', ruta: `/p/lista/${TOKEN_INVENTADO}`, listo: '#pub[data-estado="no_valido"]',
+    titulo: '#pub .pub-tit', texto: 'Enlace no válido' },
+  { nombre: 'Manual', ruta: '/manual.html', listo: '#manual h2' },
 ]);
 
 /** Los nombres de `nombres` que no están en `env` o están vacíos. */

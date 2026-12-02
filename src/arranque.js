@@ -32,8 +32,8 @@ import {
 import { sesionActual, entrar, alSalir, salir, mandarPendiente, miMembresia } from './datos/sesion.js';
 import { cargarFilas } from './datos/cargar.js';
 import { adaptar } from './datos/adaptador.js';
-import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga,
-  marcarContactosPendientes } from './datos/memoria.js';
+import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga }
+  from './datos/memoria.js';
 import { dejarDeEscuchar } from './datos/vivo.js';
 import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from './datos/cache.js';
 import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.js';
@@ -43,10 +43,12 @@ import { captchaActivo, faltaCaptcha } from './calculo/captcha.js';
 import { estadoCodigo, empezarActivacion, confirmarCodigo } from './datos/codigo.js';
 import { leerSeguridad } from './datos/seguridad.js';
 import { pasoDeCodigo } from './calculo/codigo.js';
+import { cargaDespachos } from './calculo/permisos.js';
 import { AVISO_INACTIVIDAD } from './calculo/inactividad.js';
 import { vigiaInactividad, anotarCierrePorInactividad, tomarAvisoInactividad } from './inactividad.js';
 import { inicioSesion, vencioSesion, avisoVencida } from './calculo/sesion.js';
 import { crearSalida } from './salida.js';
+import { errorDeAcceso, limitarTiempo, TOPE_ACCESO_MS } from './calculo/carga.js';
 
 // S48: los errores que nadie atrapa se anotan desde ya (limpios, sin datos personales) y se mandan recién con
 // sesión y membresía (activarErrores, abajo).
@@ -125,6 +127,24 @@ const fallaCarga = (texto) => {
   el('accReintentar').focus();
 };
 
+// Auditoría de fiabilidad (2026-11-18): revisar el acceso (la sesión, la membresía, la seguridad y el código) espera
+// cada paso como mucho TOPE_ACCESO_MS y, si falla, dice por qué: sin red, la base que no responde (en pausa o caída),
+// que tardó o, si la base contestó con un error propio, "No pudimos revisar tu acceso". Antes decía siempre "Revisa tu
+// conexión", y con Auth o la base sin contestar la pantalla quedaba en blanco o en "Revisando tu acceso" sin botón.
+const conTopeDeAcceso = promesa => limitarTiempo(promesa, TOPE_ACCESO_MS);
+const fallaAcceso = (e) => fallaCarga(errorDeAcceso({
+  porTiempo: e?.name === 'TopeDeTiempo', enLinea: navigator.onLine !== false, error: e,
+}).mensaje);
+// La sesión guardada (sesionActual le pregunta a Auth si sigue viva), con tope: si Auth no contesta, la pantalla de
+// carga con el error y "Reintentar". {s} con la sesión o null; undefined si falló (ya está el error en pantalla).
+const sesionConTope = async () => {
+  try { return { s: await conTopeDeAcceso(sesionActual()) }; } catch (e) {
+    mostrar('accCarga');
+    fallaAcceso(e);
+    return undefined;
+  }
+};
+
 // Lo de quien entró en la barra y el Radar en pantalla (main.js), con los datos ya en memoria.
 const abrirRadar = async (datos, miembro, sesion) => {
   progreso(1, 'Preparando el Radar', `${nf(datos.personas.length)} creadores`);
@@ -159,9 +179,10 @@ const avisoCopia = (texto, conReintentar = false) => {
 };
 // Guarda lo recién cargado como la copia de este usuario (sin datos de contacto: calculo/cache.js). Sin espera.
 const dejarCopia = (filas, userId) => { guardarCopia(armarCopia(filas, userId, Date.now())); };
-// La carga real, detrás del Radar ya abierto con la copia. Los contactos llegan con ella.
+// La carga real, detrás del Radar ya abierto con la copia (y los despachos, si `despachos`: solo quien abre Despacho,
+// ver abrirConSesion). Solo en B: de contactos trae la tarifa; la ficha y el editor piden la fila completa al abrir.
 let refrescando = false;
-const refrescar = async (userId, edad) => {
+const refrescar = async (userId, edad, despachos) => {
   if (refrescando) return;
   refrescando = true;
   avisoCopia(`Datos de ${edad} · actualizando…`);
@@ -169,9 +190,8 @@ const refrescar = async (userId, edad) => {
   // Radar arma sus datos recién después de esperar lo que se esté guardando (por eso se le pasa una función).
   const diario = empezarCarga();
   try {
-    const filas = terminarCarga(diario, await cargarFilas());
+    const filas = terminarCarga(diario, await cargarFilas({ despachos }));
     fijarFilas(filas);
-    marcarContactosPendientes(false);   // los contactos llegaron con la carga: la ficha se repinta con ellos
     await actualizarDatos(() => adaptar(filasActuales()));
     dejarCopia(filasActuales(), userId);
     avisoCopia('');
@@ -266,9 +286,7 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   const userId = sesion.user.id;
   const copiaP = conCopia ? leerCopia() : Promise.resolve(null);
   let miembro;
-  try { miembro = await miMembresia(userId); } catch {
-    return fallaCarga('No pudimos revisar tu acceso. Revisa tu conexión y vuelve a intentar.');
-  }
+  try { miembro = await conTopeDeAcceso(miMembresia(userId)); } catch (e) { return fallaAcceso(e); }
   if (!miembro) {
     borrarCopia();
     el('accSinAccesoQuien').textContent = sesion.user?.email || '';
@@ -277,8 +295,8 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   // S76: la seguridad del equipo y el estado del código, juntos y recién con la membresía confirmada: quien no es
   // miembro no pide nada más que su fila de miembros (S18).
   let seguridad, codigo;
-  try { [seguridad, codigo] = await Promise.all([leerSeguridad(), estadoCodigo()]); } catch {
-    return fallaCarga('No pudimos revisar tu acceso. Revisa tu conexión y vuelve a intentar.');
+  try { [seguridad, codigo] = await conTopeDeAcceso(Promise.all([leerSeguridad(), estadoCodigo()])); } catch (e) {
+    return fallaAcceso(e);
   }
   if (mantener) {
     // S82: manteniendo la sesión no hay cierre por inactividad; sí un máximo de días desde que se entró.
@@ -294,6 +312,13 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   const paso = pasoDeCodigo({ rol: miembro.rol, exigir: seguridad.exigir, actual: codigo.actual, siguiente: codigo.siguiente });
   if (paso !== 'listo') return pedirCodigo(paso);
 
+  // 2026-11-18: los despachos (nombre, RUT y comuna de quien recibe) solo los baja quien puede abrir Despacho: en B,
+  // un admin; en A (build de pruebas), cualquiera. El diseño ya está puesto (aplicarDiseno, antes de entrar).
+  const enB = document.documentElement.dataset.diseno === 'b';
+  const despachos = cargaDespachos(miembro.rol, enB);
+  // Mejoras después de la v4: en B, de `contactos` solo la tarifa (la ficha y el editor piden la fila completa de quien
+  // abren: datos/contactos.js); en A (build de pruebas), enteros como siempre.
+  const contactosCompletos = !enB;
   const copia = await copiaP;
   if (copia) {
     const ahora = Date.now();
@@ -301,12 +326,11 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
     if (copiaValida(copia, userId, ahora)) { try { datos = adaptar(copia.filas); } catch { datos = null; } }
     if (datos) {
       fijarFilas(copia.filas);
-      marcarContactosPendientes(true);   // la copia nunca trae contactos: llegan con la carga de fondo
       const edad = textoEdad(edadCopia(copia, ahora));
       avisoCopia(`Datos de ${edad} · actualizando…`);
       if (!(await abrirRadar(datos, miembro, sesion))) return avisoCopia('');
-      el('copiaReintentar').onclick = () => refrescar(userId, edad);
-      refrescar(userId, edad);
+      el('copiaReintentar').onclick = () => refrescar(userId, edad, despachos);
+      refrescar(userId, edad, despachos);
       return;
     }
     descartarCopia();   // de otro usuario, vieja o de otro esquema: no sirve
@@ -315,6 +339,8 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   let filas, datos;
   try {
     filas = await cargarFilas({
+      despachos,
+      contactosCompletos,
       alProgreso: (hecho, total, tabla) => progreso(total ? hecho / total : 0, 'Cargando los datos del equipo',
         `${nf(hecho)} de ${nf(total)} filas · ${NOMBRE_TABLA[tabla] || tabla}`),
     });
@@ -343,8 +369,13 @@ el('accEntrar').addEventListener('submit', async e => {
 });
 
 el('accReintentar').addEventListener('click', async () => {
-  const s = await sesionActual();
-  if (s) await abrirConSesion(s); else mostrar('accEntrar');
+  // Mientras se revisa la sesión, la pantalla vuelve a "Revisando tu acceso" (sin el botón: un solo intento a la vez).
+  el('accCarga').dataset.estado = 'cargando';
+  el('accReintentar').hidden = true;
+  progreso(0.02, 'Revisando tu acceso', '');
+  const r = await sesionConTope();
+  if (!r) return;
+  if (r.s) await abrirConSesion(r.s); else mostrar('accEntrar');
 });
 
 // "Salir": en la pantalla de acceso y en el menú Más. Se recarga la página para que no quede nada en memoria.
@@ -377,7 +408,9 @@ el('accSalirActivar').addEventListener('click', salirYRecargar);
   // S45: la copia local tampoco (sesión vencida o cerrada en otra pestaña).
   alSalir(salida.alCerrarse);
   // S65: sesionActual le pregunta a Auth si la sesión sigue viva (un admin pudo cambiarle la clave y cerrarla).
-  const s = await sesionActual();
+  const r = await sesionConTope();
+  if (!r) return;
+  const { s } = r;
   if (!s) {
     descartarCopia();   // S45: la sesión venció: la copia no sirve
     mostrar('accEntrar');

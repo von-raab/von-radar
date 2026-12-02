@@ -16,6 +16,8 @@ import { acciones } from '../ui/acciones.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
 import { B, CFG, PID, fitER, erEsperado, alcEsp } from '../estado.js';
+import { esB } from '../ui/version.js';
+import { referenciaDe } from './referencia.js';
 import { registrar } from '../datos/actividad.js';
 
 export let CMP = [];
@@ -79,7 +81,8 @@ const cmpFilas = ps => {
     p => (p.coms && p.seg) ? p.coms/p.seg*1000 : null,
     v => v.toLocaleString('es-CL',{maximumFractionDigits:1}), 'alto', 'rend');
   F('Alcance esperado por pieza',
-    `seguidores de cada red × el alcance medido en ${B.campana_base}`,
+    esB() ? 'seguidores de cada red × el alcance por pieza de su tamaño'
+      : `seguidores de cada red × el alcance medido en ${B.campana_base}`,
     alcEsp, kf, 'alto', 'ctx');
   F('Alcance esperado por cada 1.000 seguidores', 'acá se ve si su mezcla de redes es eficiente',
     p => { const a = alcEsp(p); return (a && p.seg) ? a/p.seg*1000 : null; }, kf, 'alto', 'rend');
@@ -122,52 +125,79 @@ const cmpFilas = ps => {
   return {filas, wins, winsRend, costos};
 };
 
+// "ana", "ana y beto", "ana, beto y caro"
+const yLista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+// "los dos", "los tres"… (el duelo es de dos o tres: CMP_MAX)
+const losK = k => 'los ' + (['', 'uno', 'dos', 'tres', 'cuatro'][k] || String(k));
+const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
+
+/**
+ * El veredicto del duelo, en palabras. Pura: recibe lo que cmpFilas ya contó, sin DOM ni estado (duelo.test.js).
+ * Auditoría 2026-11-17: dice "los dos" o "los tres" según cuántos son; sin indicadores de rendimiento con dato no
+ * inventa un empate; y el "×N más alcance por cada mil seguidores" sale solo cuando de verdad es más.
+ * @param {{nombres: string[], wins: number[], winsRend: number[], totRend: number, segs: number[],
+ *   alc: (number | null)[]}} o alc: alcance esperado por cada mil seguidores de cada uno
+ * @returns {{mejor: number, titulo: string, html: string}} título ya escapado; mejor es -1 si nadie gana
+ */
+export const veredictoDuelo = ({ nombres, wins, winsRend, totRend, segs, alc }) => {
+  const k = nombres.length, u = nombres.map(n => esc(n || '—'));
+  if (!totRend) return { mejor: -1, titulo: 'Sin indicadores para decidir',
+    html: `<p>No hay indicadores de rendimiento con dato para comparar. Mira las filas de contexto y decide
+      por audiencia, por ciudad o por precio.</p>` };
+  const maxR = Math.max(...winsRend);
+  const empatados = winsRend.map((v, i) => v === maxR ? i : -1).filter(i => i >= 0);
+  if (empatados.length > 1) {
+    const quienes = empatados.length === k ? mayus(losK(k)) : yLista(empatados.map(i => `<b>${u[i]}</b>`));
+    return { mejor: -1, titulo: 'Empate técnico',
+      html: `<p>Empate en ${maxR} de ${totRend} indicadores de rendimiento. ${quienes} rinden
+        parecido para su tamaño: decide por audiencia, por ciudad o por precio.</p>` };
+  }
+  const mejor = empatados[0];
+  const mayor = segs.indexOf(Math.max(...segs));
+  let html = `<p><b>${u[mejor]}</b> gana en <b>${winsRend[mejor]} de ${totRend}</b> indicadores de
+      rendimiento (los que están normalizados por seguidor), y en ${wins[mejor]} de todos los
+      comparados.</p>`;
+  const vecesSeg = (segs[mayor] > 0 && segs[mejor] > 0) ? segs[mayor]/segs[mejor] : 1;
+  if (mejor !== mayor && vecesSeg < 1.15) {
+    const ambos = k === 2 ? 'Los dos son' : `<b>${u[mejor]}</b> y <b>${u[mayor]}</b> son`;
+    html += `<p>${ambos} casi del mismo tamaño (${kf(segs[mejor])} contra
+        ${kf(segs[mayor])} seguidores), así que la diferencia es puro rendimiento.</p>`;
+  } else if (mejor !== mayor && segs[mayor] > 0 && segs[mejor] > 0) {
+    const extra = (alc[mejor] && alc[mayor]) ? alc[mejor]/alc[mayor] : null;
+    // solo si es más: "×0,82 más alcance" era menos, y "×1 más" no dice nada
+    const masAlc = extra && Math.round(extra * 100) > 100;
+    html += `<p><b>Y acá está el punto:</b> ${u[mayor]} tiene
+        ×${vecesSeg.toLocaleString('es-CL',{maximumFractionDigits:1})} más seguidores, pero
+        ${u[mejor]} rinde mejor por seguidor${masAlc ? ` —entrega
+        ×${extra.toLocaleString('es-CL',{maximumFractionDigits:2})} más alcance por cada mil
+        seguidores—` : ''}. Si el presupuesto es fijo, el tamaño no es lo que decide.</p>`;
+  } else if (mejor === mayor) {
+    html += `<p>Además es el más grande de ${losK(k)}, así que en este caso tamaño y rendimiento
+        apuntan al mismo lado: no hay que elegir.</p>`;
+  }
+  return { mejor, titulo: 'Rinde mejor: ' + u[mejor], html };
+};
+
 const cmpCuerpo = () => {
   const ps = CMP.map(id => PID.get(id)).filter(Boolean);
   if (ps.length < 2) return '<p class="nota">Marca al menos dos creadores.</p>';
   const {filas, wins, winsRend, costos} = cmpFilas(ps);
   const k = ps.length;
-  const maxR = Math.max(...winsRend);
-  const empateR = winsRend.filter(v => v === maxR).length > 1;
-  const mejor = empateR ? -1 : winsRend.indexOf(maxR);
   const totRend = filas.filter(fi => fi.grupo === 'rend' && fi.gan >= 0).length;
   const segs = ps.map(p => p.seg || 0);
-  const mayor = segs.indexOf(Math.max(...segs));
   const alc = ps.map(p => { const a = alcEsp(p); return (a && p.seg) ? a/p.seg*1000 : null; });
 
   // ---- el veredicto, en palabras
-  let ver;
-  if (mejor < 0) {
-    ver = `<p>Empate en ${maxR} de ${totRend} indicadores de rendimiento. Los dos rinden
-      parecido para su tamaño: decide por audiencia, por ciudad o por precio.</p>`;
-  } else {
-    const g = ps[mejor];
-    ver = `<p><b>${esc(g.u)}</b> gana en <b>${winsRend[mejor]} de ${totRend}</b> indicadores de
-      rendimiento (los que están normalizados por seguidor), y en ${wins[mejor]} de todos los
-      comparados.</p>`;
-    const vecesSeg = (segs[mayor] > 0 && segs[mejor] > 0) ? segs[mayor]/segs[mejor] : 1;
-    if (mejor !== mayor && vecesSeg < 1.15) {
-      ver += `<p>Los dos son casi del mismo tamaño (${kf(segs[mejor])} contra
-        ${kf(segs[mayor])} seguidores), así que la diferencia es puro rendimiento.</p>`;
-    } else if (mejor !== mayor && segs[mayor] > 0 && segs[mejor] > 0) {
-      const extra = (alc[mejor] && alc[mayor]) ? alc[mejor]/alc[mayor] : null;
-      ver += `<p><b>Y acá está el punto:</b> ${esc(ps[mayor].u)} tiene
-        ×${vecesSeg.toLocaleString('es-CL',{maximumFractionDigits:1})} más seguidores, pero
-        ${esc(g.u)} rinde mejor por seguidor${extra ? ` —entrega
-        ×${extra.toLocaleString('es-CL',{maximumFractionDigits:2})} más alcance por cada mil
-        seguidores—` : ''}. Si el presupuesto es fijo, el tamaño no es lo que decide.</p>`;
-    } else if (mejor === mayor) {
-      ver += `<p>Además es el más grande de los dos, así que en este caso tamaño y rendimiento
-        apuntan al mismo lado: no hay que elegir.</p>`;
-    }
-  }
+  const v = veredictoDuelo({ nombres: ps.map(p => p.u), wins, winsRend, totRend, segs, alc });
+  const mejor = v.mejor;
+  let ver = v.html;
   const sinPiezas = ps.filter(p => !p.n_camp).map(p => p.u);
   const dudoso = ps.filter(p => p.er != null && p.erOk === false).map(p => p.u);
   let aviso = [];
-  if (sinPiezas.length) aviso.push(`${sinPiezas.map(esc).join(' y ')} todavía no
+  if (sinPiezas.length) aviso.push(`${yLista(sinPiezas.map(esc))} todavía no
     ${sinPiezas.length > 1 ? 'tienen' : 'tiene'} piezas medidas con nosotros: su alcance y su EMV
     son proyección con el benchmark de la agencia, no medición`);
-  if (dudoso.length) aviso.push(`el engagement de ${dudoso.map(esc).join(' y ')} está sobre el tope
+  if (dudoso.length) aviso.push(`el engagement de ${yLista(dudoso.map(esc))} está sobre el tope
     confiable (${pf(CFG.er_tope,0)}) y queda fuera de la comparación`);
   if (!costos.some(c => c > 0)) aviso.push(`escribe lo que costaría cada uno arriba y aparecen dos
     filas más: costo por mil impresiones y retorno esperado`);
@@ -196,16 +226,16 @@ const cmpCuerpo = () => {
     </div></div>`).join('');
 
   return `<div class="dhead" style="--k:${k}">${cab}</div>
-    <div class="veredicto"><h4>${mejor < 0 ? 'Empate técnico' : 'Rinde mejor: ' + esc(ps[mejor].u)}</h4>
+    <div class="veredicto"><h4>${v.titulo}</h4>
       ${ver}</div>
     <div class="duelo">${cuerpo}</div>
     <p class="nota" style="margin:18px 0 0">
       <b>Cómo se decide.</b> No hay puntaje inventado: cada fila es una medida real de la base y
       gana quien tiene el mejor número. El veredicto cuenta solo las filas <b>normalizadas por
       seguidor</b>, porque un creador con diez veces más audiencia gana casi cualquier total
-      absoluto sin rendir mejor. El alcance esperado usa el benchmark medido en
+      absoluto sin rendir mejor. ${esB() ? esc(referenciaDe(ps)) : `El alcance esperado usa el benchmark medido en
       ${esc(B.campana_base)} (${p0(CFG.imp_seg_INSTA)} de los seguidores en Instagram,
-      ${p0(CFG.imp_seg_TIK_TOK)} en TikTok) y se puede cambiar en Configuración.</p>`;
+      ${p0(CFG.imp_seg_TIK_TOK)} en TikTok) y se puede cambiar en Configuración.`}</p>`;
 };
 const cmpRedibujar = () => { const c = $('cmpbody'); if (c) { c.innerHTML = cmpCuerpo(); prepararCamposNum(c); } };
 export const abrirDuelo = () => {

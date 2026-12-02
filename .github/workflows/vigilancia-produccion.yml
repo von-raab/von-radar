@@ -1,4 +1,6 @@
-# S51 · Vigilancia diaria de producción. Entra a producción con un usuario de prueba de rol `equipo`, en la
+# S51 · Vigilancia diaria de producción. Mejoras · operacion-4: primero, sin sesión, abre lo que abren los clientes
+# (una página pública con un enlace inventado: tiene que decir "Enlace no válido") y el manual (PAGINAS_SIN_SESION de
+# scripts/vigia.js). Después entra a producción con un usuario de prueba de rol `equipo`, en la
 # versión B, recorre lo que ve el equipo (VISTAS_VIGIA de scripts/vigia.js: Creadores, Campañas, Clientes, Scouting y
 # Home; desde S79 Estadística y Reportes son solo de admin) SIN ESCRIBIR NADA y falla ante
 # errores de consola, violaciones de la CSP o vistas que no cargan (pruebas/vigia/vigia.spec.mjs, con su propio
@@ -78,7 +80,7 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: Recorrer producción (versión B, sin escribir nada)
+      - name: Recorrer producción (páginas públicas, manual y versión B, sin escribir nada)
         id: vigia
         env:
           RADAR_PROD_URL: ${{ secrets.RADAR_PROD_URL }}
@@ -112,7 +114,7 @@ jobs:
             gh issue comment "$abierto" --body-file "$cuerpo"
             echo "Comentado el issue #$abierto"
           else
-            gh issue create --title "Vigilancia de producción: algo falla en la versión B" --label vigia --body-file "$cuerpo"
+            gh issue create --title "Vigilancia de producción: algo falla en producción" --label vigia --body-file "$cuerpo"
           fi
 
       # S69 · Corre aunque el recorrido haya fallado (son cosas distintas), pero no si ni siquiera empezó.

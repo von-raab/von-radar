@@ -432,3 +432,204 @@ describe('un usuario corregido por un admin (extra.alias)', () => {
     expect(r.plan.cuentas.crea).toBe(0);
   });
 });
+
+describe('una fusión que cambia de orden entre dos exports', () => {
+  // El par 002 del fixture: dos plantillas medidas del mismo usuario (Instagram y TikTok), cada una con su pieza y su
+  // fila de hist. fundirPersonas toma como base la de más seguidores, y su id pasa a ser personas.id. Si en el export
+  // siguiente la otra sube de seguidores, la base cambia: el id de la persona no puede cambiar con ella.
+  const PAR = ['sint-fu-002-a', 'sint-fu-002-b'];
+  // Una fila de despacho cruzada por el metaid de la segunda plantilla del par.
+  const conDespacho = datos => { datos.meta.despachos.filas[7].metaid = PAR[1]; return datos; };
+  const idDelPar = base => {
+    const ids = new Set(base.tablas.personas.filter(p => PAR.includes(p.id)).map(p => p.id));
+    expect(ids.size).toBe(1);
+    return [...ids][0];
+  };
+  /** El export siguiente: la plantilla que NO es la base pasa a tener 10 veces más seguidores. */
+  const darVuelta = (datos, idBase) => {
+    const otra = datos.personas.find(p => PAR.includes(p.id) && p.id !== idBase);
+    const base = datos.personas.find(p => p.id === idBase);
+    otra.seg = base.seg * 10;
+    otra.cuentas[0].seg = otra.seg;
+    return datos;
+  };
+  const filasDelPar = (base, id) => ({
+    cuentas: base.tablas.cuentas.filter(c => c.persona_id === id).length,
+    contactos: base.tablas.contactos.filter(c => c.persona_id === id).length,
+    campana_creadores: base.tablas.campana_creadores.filter(c => c.persona_id === id).length,
+    piezas: base.tablas.piezas.filter(c => c.persona_id === id).length,
+    despachos: base.tablas.despachos.filter(c => c.persona_id === id).length,
+  });
+
+  test('el id de la persona no cambia: carga sin choques, no crea personas y todo sigue apuntando al mismo id', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: conDespacho(crearFixture()), base });
+    const id = idDelPar(base);
+    const antes = filasDelPar(base, id);
+    expect(antes).toEqual({ cuentas: 2, contactos: 1, campana_creadores: 1, piezas: 2, despachos: 1 });
+    const personas = base.tablas.personas.length;
+
+    const r = await importar({ datos: darVuelta(conDespacho(crearFixture()), id), base });
+
+    expect(r.choques).toBe(0);
+    expect(r.ok).toBe(true);
+    expect(r.plan.personas.crea).toBe(0);
+    expect(base.tablas.personas).toHaveLength(personas);
+    expect(idDelPar(base)).toBe(id);
+    expect(filasDelPar(base, id)).toEqual(antes);
+    expect(Object.values(r.verificacion).every(v => v.ok)).toBe(true);
+  });
+
+  test('después, otra corrida con el mismo export no tiene nada que hacer', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: conDespacho(crearFixture()), base });
+    const id = idDelPar(base);
+    await importar({ datos: darVuelta(conDespacho(crearFixture()), id), base });
+    const r = await importar({ datos: darVuelta(conDespacho(crearFixture()), id), base });
+    expect(r.huboCambios).toBe(false);
+  });
+
+  test('si las dos plantillas ya son personas importadas y las cuentas son de una, se usa esa', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const id = idDelPar(base);
+    const otra = PAR.find(x => x !== id);
+    // una persona importada antes con el id de la otra plantilla (por ejemplo, de cuando no se fundían), sin cuentas
+    base.tablas.personas.push({ ...base.tablas.personas.find(p => p.id === id), id: otra });
+
+    const r = await importar({ datos: darVuelta(crearFixture(), id), base });
+
+    expect(r.choques).toBe(0);
+    expect(r.ok).toBe(true);
+    expect(r.plan.personas.crea).toBe(0);
+    expect(base.tablas.cuentas.filter(c => PAR.includes(c.persona_id)).every(c => c.persona_id === id)).toBe(true);
+  });
+
+  test('si las cuentas están repartidas entre dos personas importadas, no elige ninguna: sigue el choque, con aviso', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const id = idDelPar(base);
+    const otra = PAR.find(x => x !== id);
+    base.tablas.personas.push({ ...base.tablas.personas.find(p => p.id === id), id: otra });
+    const cuentas = base.tablas.cuentas.filter(c => c.persona_id === id);
+    cuentas[1].persona_id = otra;
+    const antes = escrituras(base);
+
+    const r = await importar({ datos: crearFixture(), base });
+
+    expect(r.ok).toBe(false);
+    expect(r.plan.cuentas.choques).toBe(1);
+    expect(r.avisos.fusiones_repartidas).toBe(1);
+    expect(escrituras(base)).toBe(antes);
+    expect(cuentas.map(c => c.persona_id).sort()).toEqual([id, otra].sort());
+  });
+
+  test('una persona manual con el id de una de las plantillas no se adopta', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const id = idDelPar(base);
+    const otra = PAR.find(x => x !== id);
+    base.tablas.personas.push({ id: otra, usuario: 'otra', usuario_norm: 'otra', origen: 'manual', extra: {},
+      personalidad: [], foto: null, version: 1 });
+    const manual = JSON.stringify(base.tablas.personas.find(p => p.id === otra));
+
+    // Aunque la plantilla con ese id pase a ser la base, la persona sigue siendo la importada.
+    const r = await importar({ datos: darVuelta(crearFixture(), id), base });
+
+    expect(r.choques).toBe(0);
+    expect(r.ok).toBe(true);
+    expect(base.tablas.cuentas.filter(c => c.persona_id === otra)).toHaveLength(0);
+    expect(base.tablas.campana_creadores.filter(c => c.persona_id === otra)).toHaveLength(0);
+    expect(JSON.stringify(base.tablas.personas.find(p => p.id === otra))).toBe(manual);
+  });
+
+  test('una persona manual con el id de la plantilla que no es la base, en una base vacía: no se adopta', async () => {
+    const base = crearBaseMemoria();
+    const datos = crearFixture();
+    const fundidas = datos.personas.filter(p => PAR.includes(p.id)).sort((a, b) => b.seg - a.seg);
+    base.tablas.personas.push({ id: fundidas[1].id, usuario: 'otra', usuario_norm: 'otra', origen: 'manual', extra: {},
+      personalidad: [], foto: null, version: 1 });
+
+    const r = await importar({ datos, base, dryRun: true });
+
+    expect(r.choques).toBe(0);
+    expect(r.plan.personas.crea).toBe(ESPERADO.personas);
+  });
+});
+
+describe('la campaña de las piezas nuevas (mejoras 2026-11-18)', () => {
+  // En el fixture, las 32 piezas son de agosto de 2026 y sus creadores están en la campaña sintética (01 al 31 de
+  // agosto) y en ninguna otra: no hay duda.
+  const CAMPANA = 'camp-sintetica-uno';
+
+  test('la primera carga asigna la campaña a cada pieza nueva sin ambigüedad y lo cuenta', async () => {
+    const base = crearBaseMemoria();
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.avisos).toMatchObject({ piezas_asignadas: 32, piezas_sin_campana: 0 });
+    expect(base.tablas.piezas.every(p => p.campana_id === CAMPANA)).toBe(true);
+  });
+
+  test('--dry-run cuenta lo mismo y no escribe', async () => {
+    const base = crearBaseMemoria();
+    const r = await importar({ datos: crearFixture(), base, dryRun: true });
+    expect(r.avisos).toMatchObject({ piezas_asignadas: 32, piezas_sin_campana: 0 });
+    expect(escrituras(base)).toBe(0);
+  });
+
+  test('una pieza fuera del período, o de un creador en dos campañas del mismo mes, queda sin asignar y se cuenta', async () => {
+    const datos = crearFixture();
+    const conPiezas = datos.personas.filter(p => p.top_posts?.length);
+    conPiezas[0].top_posts[0].fecha = '2026-07-15';
+    const otra = { id: 'camp-sintetica-dos', nombre: 'Campaña Sintética Dos', tipo: 'campana', cliente: 'Ficticio C',
+      desde: '2026-08-01', hasta: '2026-08-31' };
+    datos.meta.campanas.push(otra);
+    conPiezas[1].hist.push({ c: otra.nombre, cli: otra.cliente, tipo: 'campana', act: 1, pub: 1, imp: 1, emv: 1 });
+    const base = crearBaseMemoria();
+    const r = await importar({ datos, base });
+    expect(r.ok).toBe(true);
+    expect(r.avisos).toMatchObject({ piezas_asignadas: 30, piezas_sin_campana: 2 });
+    expect(base.tablas.piezas.filter(p => p.campana_id === null)).toHaveLength(2);
+  });
+
+  test('cuenta también las campañas de la base: un creador que el equipo puso en otra campaña del mismo mes queda sin asignar', async () => {
+    const datos = crearFixture();
+    const quien = datos.personas.find(p => p.top_posts?.length).id;
+    const base = crearBaseMemoria();
+    base.tablas.campanas.push({ id: 'camp-del-equipo', nombre: 'Campaña del equipo', tipo: 'campana', origen: 'radar',
+      desde: '2026-07-15', hasta: '2026-08-15', extra: {}, version: 1 });
+    base.tablas.campana_creadores.push({ campana_id: 'camp-del-equipo', persona_id: quien, piezas: 1, extra: {} });
+    const r = await importar({ datos, base });
+    expect(r.avisos).toMatchObject({ piezas_asignadas: 31, piezas_sin_campana: 1 });
+    expect(base.tablas.piezas.find(p => p.persona_id === quien).campana_id).toBeNull();
+  });
+
+  test('no toca las piezas que ya están en la base: ni las sin campaña ni las que asignó el equipo', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    for (const p of base.tablas.piezas) p.campana_id = null;
+    base.tablas.piezas[0].campana_id = 'camp-del-equipo';
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.huboCambios).toBe(false);
+    expect(r.avisos).toMatchObject({ piezas_asignadas: 0, piezas_sin_campana: 0 });
+    expect(base.tablas.piezas[0].campana_id).toBe('camp-del-equipo');
+    expect(base.tablas.piezas.slice(1).every(p => p.campana_id === null)).toBe(true);
+  });
+
+  test('una carga que crea piezas y actualiza otras no deja en null la campaña de las que actualiza', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const vieja = base.tablas.piezas[0];
+    vieja.campana_id = 'camp-del-equipo';
+    const datos = crearFixture();
+    const persona = datos.personas.find(p => p.id === vieja.persona_id);
+    persona.top_posts.find(t => t.link === vieja.link).impresiones += 1;          // se actualiza
+    persona.top_posts.push({ ...persona.top_posts[0], link: 'https://example.com/post/nueva' });   // se crea
+    const r = await importar({ datos, base });
+    expect(r.ok).toBe(true);
+    expect(r.plan.piezas).toMatchObject({ crea: 1, actualiza: 1 });
+    expect(base.tablas.piezas.find(p => p.link === vieja.link).campana_id).toBe('camp-del-equipo');
+    expect(base.tablas.piezas.find(p => p.link === 'https://example.com/post/nueva').campana_id).toBe(CAMPANA);
+  });
+});

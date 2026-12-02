@@ -13,8 +13,8 @@ import { supabase } from './cliente.js';
 import { filaPersona, filasCuentas, filaContacto, filaCampana } from '../../importador/mapeo.js';
 import { rutaFoto, validarSalida, separarDataUrl } from '../calculo/fotos.js';
 import { olvidarUrl } from './fotos.js';
-import { COLUMNAS_CARGA } from './cargar.js';
-import { anotarFilas, quitarFilas } from './memoria.js';
+import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
+import { anotarFilas, quitarFilas, anotarContactos } from './memoria.js';
 
 export class ErrorGuardado extends Error {
   /** @param {string} mensaje @param {'red' | 'conflicto' | 'permiso' | 'repetido' | 'base'} tipo */
@@ -104,13 +104,15 @@ export const guardarAltas = async altas => {
   try {
     filasC = await pedir(supabase.from('cuentas').insert(altas.flatMap(a => a.cuentas)).select(COLUMNAS_CARGA.cuentas));
     const contactos = altas.map(a => a.contacto).filter(Boolean);
-    if (contactos.length) filasK = await pedir(supabase.from('contactos').insert(contactos).select(COLUMNAS_CARGA.contactos));
+    // la fila completa (la carga de B trae de contactos solo la tarifa): lo recién escrito ya queda leído
+    if (contactos.length) filasK = await pedir(supabase.from('contactos').insert(contactos).select(COLUMNAS_CONTACTO));
   } catch (e) {
     await supabase.from('personas').delete().in('id', personas.map(f => f.id)).then(() => {}, () => {});
     throw e;
   }
   // Recién cuando entró todo: un alta a medias no aparece en memoria.
   alDia('personas', filasP); alDia('cuentas', filasC); alDia('contactos', filasK);
+  anotarContactos(personas.map(f => f.id), filasK);   // la ficha no lo vuelve a pedir; una carga nueva no lo pierde
   return altas.length;
 };
 

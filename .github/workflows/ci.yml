@@ -21,30 +21,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # S23: el repo no puede contener datos personales. Falla si un archivo versionado es un xlsx o un datos.json,
-  # o trae un RUT chileno o un correo que no sea @vonraab.com ni de un dominio de ejemplo. Solo imprime rutas y conteos.
-  datos-personales:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-      - run: node scripts/chequeo-datos.js
-
-  # S78: detector de claves. gitleaks (reglas por defecto + las de .gitleaks.toml: claves y token de Supabase, URLs de
-  # Postgres con contraseña, secretos propios del Radar, JWT en una URL) revisa el árbol y, en un PR, cada commit del
-  # PR; en main, lo que trajo el push. Binario oficial fijado por versión y SHA-256 (no gitleaks-action: pide licencia
-  # si el repo pasa a una organización y por defecto sube un reporte SARIF y comenta el PR). Sin artefactos ni reportes
-  # que salgan del runner: pueden traer la clave. --redact la tapa en el log y -v dice regla, archivo, línea y commit.
-  # Un hallazgo en un commit viejo cuya línea sigue igual en el árbol final, ya con `gitleaks:allow`, no cuenta (el
-  # árbol se revisó recién): así un valor inventado se permite con un commit más, sin reescribir la rama. Lo demás
-  # (una clave borrada en el commit siguiente, una línea cambiada) sigue en rojo: quedó en la historia. Si salta:
-  # docs/operacion.md, "Detector de claves".
-  secretos:
+  # Los dos chequeos rápidos en un solo job (cada job se cobra redondeado al minuto y cada uno tarda ~10 s); el check
+  # se llama `chequeos` y el merge automático lo exige junto a `ci`. Ninguno cambió lo que hace:
+  # - S23: el repo no puede contener datos personales. Falla si un archivo versionado es un xlsx o un datos.json,
+  #   o trae un RUT chileno o un correo que no sea @vonraab.com ni de un dominio de ejemplo. Solo imprime rutas y conteos.
+  # - S78: detector de claves. gitleaks (reglas por defecto + las de .gitleaks.toml: claves y token de Supabase, URLs de
+  #   Postgres con contraseña, secretos propios del Radar, JWT en una URL) revisa el árbol y, en un PR, cada commit del
+  #   PR; en main, lo que trajo el push. Binario oficial fijado por versión y SHA-256 (no gitleaks-action: pide licencia
+  #   si el repo pasa a una organización y por defecto sube un reporte SARIF y comenta el PR). Sin artefactos ni reportes
+  #   que salgan del runner: pueden traer la clave. --redact la tapa en el log y -v dice regla, archivo, línea y commit.
+  #   Un hallazgo en un commit viejo cuya línea sigue igual en el árbol final, ya con `gitleaks:allow`, no cuenta (el
+  #   árbol se revisó recién): así un valor inventado se permite con un commit más, sin reescribir la rama. Lo demás
+  #   (una clave borrada en el commit siguiente, una línea cambiada) sigue en rojo: quedó en la historia. Si salta:
+  #   docs/operacion.md, "Detector de claves".
+  chequeos:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -52,6 +42,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Sin datos personales en el repo
+        run: node scripts/chequeo-datos.js
       - name: Instalar gitleaks (versión fija, verificada con SHA-256)
         env:
           GITLEAKS_VERSION: 8.30.1
@@ -113,7 +108,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # Los tipos JSDoc de src/calculo (y de las reglas de admin-usuarios que importa) con tsc 5.9.3: menos de 1 s.
+      - run: npm run typecheck
       - run: npx vitest run
+      # Los E2E le pasan funciones a enRadar que usan por nombre lo que ve main.js (P, CFG, tramoDe…): ESLint no lo
+      # revisa. Este chequeo (segundos, sin navegador ni Supabase) mira que el build de test los declare con ese nombre
+      # exacto, y si falta alguno falla con el nombre y el spec antes de Chromium, Supabase y Playwright. Ver "Puente de
+      # pruebas" en CLAUDE.md. El build de test para los E2E se vuelve a armar más abajo, con la URL del Supabase local.
+      - name: Puente de pruebas (nombres que usan los E2E)
+        run: npm run build:test && node scripts/puente-libres.mjs
       - run: npx playwright install --with-deps chromium
 
       # `supabase start` aplica las migraciones y el seed. Imprime las claves del stack local (las de

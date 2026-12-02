@@ -54,6 +54,65 @@ describe('respaldo con auth y restauración probada', () => {
   });
 });
 
+// Mejoras · respaldo con rol propio: SUPABASE_DB_URL deja de ser la URI de postgres (control total). El procedimiento
+// lo corre el usuario; acá se cuida que el texto diga lo mismo que prueba supabase/tests/database/20_rol_respaldo.
+describe('respaldo con rol propio', () => {
+  const doc = (n) => readFileSync(new URL(`../docs/${n}`, import.meta.url), 'utf8');
+  const pgtap = () => readFileSync(new URL('../supabase/tests/database/20_rol_respaldo.test.sql', import.meta.url), 'utf8');
+  const seccion = (t, titulo) => {
+    const i = t.indexOf(titulo);
+    expect(i, `falta la sección "${titulo}"`).toBeGreaterThan(-1);
+    const fin = t.slice(i + titulo.length).search(/\n#{2,3} /);
+    return fin < 0 ? t.slice(i) : t.slice(i, i + titulo.length + fin);
+  };
+  const op = () => seccion(doc('operacion.md'), '### Un rol propio para el respaldo');
+
+  test('operacion.md crea el rol con login y bypassrls, y le da pg_read_all_data y nada más', () => {
+    const t = op();
+    expect(t).toMatch(/create role respaldo with login bypassrls;/);
+    expect(t).toMatch(/grant pg_read_all_data to respaldo;/);
+    // ningún otro grant al rol, ni atributos de más
+    expect(t.match(/grant [^\n;]* to respaldo\b/g)).toEqual(['grant pg_read_all_data to respaldo']);
+    expect(t).not.toMatch(/create role respaldo[^\n]*(superuser|createrole|createdb|replication)/i);
+    // la contraseña no se escribe en el SQL Editor (queda en su historial): se pone desde psql con \password
+    expect(t).toMatch(/\\password respaldo/);
+    expect(t).not.toMatch(/password\s+'/i);
+  });
+
+  test('el pgTAP prueba el mismo rol que documenta operacion.md', () => {
+    expect(pgtap()).toMatch(/create role respaldo_prueba nologin bypassrls;/);
+    expect(pgtap()).toMatch(/grant pg_read_all_data to respaldo_prueba;/);
+  });
+
+  test('operacion.md: el usuario del secreto pasa a respaldo.<ref>, restaurar sigue con postgres y la lectura no baja', () => {
+    const t = op();
+    expect(t).toMatch(/`respaldo\.<ref>`/);
+    expect(t).toMatch(/`SUPABASE_DB_URL`/);
+    expect(t).toMatch(/[Rr]estaurar sigue necesitando [^\n]*postgres/);
+    expect(t).toMatch(/\*\*No reduce la exposición de lectura\*\*/);
+  });
+
+  test('operacion.md trae la checklist: respaldo en verde, auth.users: 1, delete y create table denegados', () => {
+    const t = op();
+    expect(t).toMatch(/- \[ \] [^\n]*Run workflow/);
+    expect(t).toMatch(/auth\.users: 1/);
+    expect(t).toMatch(/delete from public\.campanas/);
+    expect(t).toMatch(/create table x \(\)/);
+    expect(t).toMatch(/permission denied/);
+  });
+
+  test('el anexo B del runbook rota la clave de respaldo, no la de postgres, para el secreto del respaldo', () => {
+    const b = seccion(doc('runbook.md'), '## Anexo B.');
+    expect(b).toMatch(/\\password respaldo/);
+    expect(b).toMatch(/`respaldo\.<ref>`/);
+    expect(b).toMatch(/Un rol propio para el respaldo/);
+  });
+
+  test('el workflow del respaldo no cambia: sigue leyendo SUPABASE_DB_URL', () => {
+    expect(codigo(wf('respaldo-semanal.yml'))).toMatch(/secrets\.SUPABASE_DB_URL/);
+  });
+});
+
 describe('supabase-sin-pausas', () => {
   test('corre lunes y jueves (la pausa llega a los 7 días y GitHub atrasa o salta crons)', () => {
     expect(wf('supabase-sin-pausas.yml')).toMatch(/cron: '0 12 \* \* 1,4'/);
@@ -150,12 +209,14 @@ describe('PR con migraciones solo con migraciones-aplicadas', () => {
 // archivo no las contiene y gitleaks no lo marca.
 describe('detector de claves (gitleaks)', () => {
   const t = codigo(wf('ci.yml'));
-  const job = t.slice(t.search(/^ {2}secretos:$/m), t.search(/^ {2}ci:$/m));
+  // desde «actions sin minutos perdidos» el detector es la segunda mitad del job chequeos (después de chequeo-datos.js)
+  const job = t.slice(t.search(/^ {2}chequeos:$/m), t.search(/^ {2}ci:$/m));
   // las líneas partidas con `\` se juntan: así cada llamada a gitleaks se lee entera
   const llamadas = [...job.replace(/\\\n\s*/g, ' ').matchAll(/gitleaks" (dir|git) [^\n]*/g)].map((m) => m[0]);
 
-  test('ci.yml tiene el job secretos', () => {
-    expect(t).toMatch(/^ {2}secretos:$/m);
+  test('ci.yml tiene el job chequeos con la instalación de gitleaks', () => {
+    expect(t).toMatch(/^ {2}chequeos:$/m);
+    expect(job).toMatch(/Instalar gitleaks/);
   });
 
   test('baja gitleaks fijado por versión y lo verifica con su SHA-256 antes de correrlo', () => {
@@ -209,14 +270,285 @@ describe('detector de claves (gitleaks)', () => {
     expect(llamadas[0]).not.toMatch(/--exit-code/);
   });
 
-  test('el merge automático exige el check secretos', () => {
-    expect(codigo(wf('merge-automatico.yml'))).toMatch(/\["ci", "datos-personales", "secretos"\]/);
+  test('el merge automático exige el check chequeos (que trae el detector)', () => {
+    expect(codigo(wf('merge-automatico.yml'))).toMatch(/\["ci", "chequeos"\]/);
   });
 
   test('el merge automático nombra el check exigido que falta (una CI de antes de S78 no lo tiene: hace falta un push)', () => {
     const m = codigo(wf('merge-automatico.yml'));
     expect(m).toMatch(/faltan checks exigidos[^\n]*\$faltan/);
     expect(m).toMatch(/push nuevo/);
+  });
+});
+
+// Mejoras · El escaneo completo de la historia (`gitleaks git . --config .gitleaks.toml`) parte de 0: los únicos
+// hallazgos viejos son claves inventadas de tests, ya revisadas, y se ignoran por su huella exacta (commit completo,
+// archivo, regla y línea). Nada de regex ni de rutas sueltas: un hallazgo nuevo, aunque sea en el mismo archivo o con
+// el mismo formato, sigue saliendo.
+describe('.gitleaksignore: solo las huellas exactas de las claves de prueba ya revisadas', () => {
+  const lineas = () => {
+    let texto = '';
+    try {
+      texto = readFileSync(new URL('../.gitleaksignore', import.meta.url), 'utf8');
+    } catch {
+      // sin archivo: el escaneo completo arranca con 5 falsos positivos
+    }
+    return texto.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  };
+
+  test('trae exactamente las cinco huellas revisadas (dos claves sb_secret_ de prueba, dos genéricas y el token de errores.test.js)', () => {
+    const sinCommit = lineas().map((l) => `${l.slice(0, 7)}:${l.slice(41)}`).sort();
+    expect(sinCommit).toEqual([
+      '71112ca:importador/entorno.test.js:generic-api-key:11',
+      '71112ca:importador/importar.test.js:generic-api-key:11',
+      'a6e0502:src/calculo/errores.test.js:generic-api-key:51',
+      'db293ba:importador/entorno.test.js:supabase-clave-secreta:11',
+      'db293ba:importador/importar.test.js:supabase-clave-secreta:11',
+    ]);
+  });
+
+  test('cada huella es de un commit (SHA completo), de un archivo de test, con regla y línea: no tapa nada más', () => {
+    const huellas = lineas();
+    expect(huellas.length).toBeGreaterThan(0);
+    for (const l of huellas) expect(l).toMatch(/^[0-9a-f]{40}:[\w./-]+\.test\.js:[a-z-]+:\d+$/);
+  });
+});
+
+// Mejoras · Actions sin minutos perdidos. GitHub cobra cada job redondeado al minuto, y un job que no pasa su `if`
+// no arranca runner ni se cobra. El merge automático filtraba adentro del script (1 min por evento sin nada que
+// hacer); datos-personales y secretos eran dos jobs de ~10 s (1 min cada uno); Dependabot abría PR sueltos cada semana.
+describe('Actions sin minutos perdidos', () => {
+  const merge = codigo(wf('merge-automatico.yml'));
+  // El `if:` del job, plegado (>-) en una sola expresión. Se evalúa con un contexto `github` de prueba: las rutas
+  // github.… que no existen valen null, como en GitHub; los literales van entre comillas simples, como en JS.
+  const expresion = merge.match(/^ {4}if: >-\n((?: {6}[^\n]*\n)+)/m)?.[1].replace(/\s+/g, ' ').trim();
+  const corre = (github) => {
+    const leer = (ruta) => ruta.replace(/^github/, '').match(/[\w-]+/g)
+      .reduce((v, k) => (v == null ? null : (v[k] ?? null)), github);
+    const js = expresion.replace(/github(?:\.[A-Za-z_][\w-]*|\[\d+\])+/g, (r) => `leer(${JSON.stringify(r)})`);
+    return Boolean(new Function('leer', `return (${js});`)(leer));
+  };
+  const wr = (cambios = {}) => ({ event_name: 'workflow_run', event: { workflow_run: {
+    conclusion: 'success', head_branch: 's99-algo', event: 'pull_request', head_sha: 'abc', ...cambios } } });
+  const cs = (cambios = {}) => ({ event_name: 'check_suite', event: { check_suite: {
+    conclusion: 'success', head_branch: 's99-algo', pull_requests: [{ number: 7 }], app: { slug: 'vercel' },
+    head_sha: 'abc', ...cambios } } });
+  const etiqueta = (name) => ({ event_name: 'pull_request', event: { action: 'labeled', label: { name } } });
+
+  test('el job tiene un if plegado que el test puede leer', () => {
+    expect(expresion).toBeTruthy();
+  });
+
+  test('mantiene los tres disparadores: workflow_run (CI y supabase), check_suite y la etiqueta', () => {
+    const on = merge.slice(merge.search(/^on:$/m), merge.search(/^permissions:/m));
+    expect(on).toMatch(/workflow_run:\n\s+workflows: \[CI, supabase\]\n\s+types: \[completed\]/);
+    expect(on).toMatch(/check_suite:\n\s+types: \[completed\]/);
+    expect(on).toMatch(/pull_request:\n\s+types: \[labeled\]/);
+  });
+
+  test('workflow_run: corre con CI o supabase en verde en la rama de un PR, por pull_request o por push', () => {
+    expect(corre(wr())).toBe(true);
+    // supabase.yml se dispara con push en las ramas de los PR: si solo aceptara pull_request, un PR que toca la base
+    // y cuyo supabase termina después de la CI no se mergearía nunca
+    expect(corre(wr({ event: 'push' }))).toBe(true);
+  });
+
+  test('workflow_run: no arranca con la corrida en rojo, cancelada, en main o pedida a mano', () => {
+    expect(corre(wr({ conclusion: 'failure' }))).toBe(false);
+    expect(corre(wr({ conclusion: 'cancelled' }))).toBe(false);
+    expect(corre(wr({ head_branch: 'main', event: 'push' }))).toBe(false);
+    expect(corre(wr({ event: 'workflow_dispatch' }))).toBe(false);
+  });
+
+  test('check_suite: corre con un suite en verde de un PR (Vercel puede terminar después de la CI)', () => {
+    expect(corre(cs())).toBe(true);
+  });
+
+  test('check_suite: no arranca sin PR, de Dependabot, en rojo ni en main', () => {
+    expect(corre(cs({ pull_requests: [] }))).toBe(false);
+    expect(corre(cs({ app: { slug: 'dependabot' } }))).toBe(false);
+    expect(corre(cs({ conclusion: 'failure' }))).toBe(false);
+    expect(corre(cs({ head_branch: 'main' }))).toBe(false);
+  });
+
+  test('pull_request: solo las etiquetas automerge y migraciones-aplicadas', () => {
+    expect(corre(etiqueta('automerge'))).toBe(true);
+    expect(corre(etiqueta('migraciones-aplicadas'))).toBe(true);
+    expect(corre(etiqueta('documentación'))).toBe(false);
+  });
+
+  test('la lista de checks exigidos es ["ci", "chequeos"] en sus dos apariciones (checks en verde y "faltan")', () => {
+    expect(merge.match(/\["ci", "chequeos"\]/g)).toHaveLength(2);
+    expect(merge).not.toMatch(/datos-personales|"secretos"/);
+  });
+
+  test('ci.yml: un solo job chequeos con chequeo-datos.js y después gitleaks; ya no hay datos-personales ni secretos', () => {
+    const ci = codigo(wf('ci.yml'));
+    expect(ci).not.toMatch(/^ {2}datos-personales:$/m);
+    expect(ci).not.toMatch(/^ {2}secretos:$/m);
+    const job = ci.slice(ci.search(/^ {2}chequeos:$/m), ci.search(/^ {2}ci:$/m));
+    expect(job).toMatch(/fetch-depth: 0/);
+    expect(job).toMatch(/persist-credentials: false/);
+    expect(job).toMatch(/node-version-file: \.nvmrc/);
+    const datos = job.search(/node scripts\/chequeo-datos\.js/);
+    expect(datos).toBeGreaterThan(-1);
+    expect(datos).toBeLessThan(job.search(/Instalar gitleaks/));
+    expect(job.search(/Instalar gitleaks/)).toBeLessThan(job.search(/Buscar claves/));
+  });
+});
+
+describe('Dependabot una vez al mes y agrupado', () => {
+  const t = codigo(readFileSync(new URL('../.github/dependabot.yml', import.meta.url), 'utf8'));
+  const bloque = (eco) => {
+    const i = t.search(new RegExp(`- package-ecosystem: ${eco}$`, 'm'));
+    const resto = t.slice(i + 1);
+    const fin = resto.search(/^ {2}- package-ecosystem:/m);
+    return fin === -1 ? t.slice(i) : t.slice(i, i + 1 + fin);
+  };
+
+  test('npm: mensual, menores y parches de todo (producción y desarrollo) en un grupo; las mayores, aparte', () => {
+    const npm = bloque('npm');
+    expect(npm).toMatch(/interval: monthly/);
+    expect(npm).not.toMatch(/desarrollo:/);
+    expect(npm).toMatch(/menores:\n\s+patterns: \['\*'\]\n\s+update-types: \[minor, patch\]/);
+    expect(npm).toMatch(/cooldown:\n\s+default-days: 7/);
+    expect(npm).toMatch(/open-pull-requests-limit: 5/);
+  });
+
+  test('github-actions: mensual y todo en un grupo', () => {
+    const acciones = bloque('github-actions');
+    expect(acciones).toMatch(/interval: monthly/);
+    expect(acciones).toMatch(/acciones:\n\s+patterns: \['\*'\]/);
+    expect(acciones).toMatch(/cooldown:\n\s+default-days: 7/);
+  });
+});
+
+// Los jobs de un workflow con el nombre que GitHub le da a su check (`name:` del job o, si no tiene, su id) y sus pasos.
+const jobsDe = (texto) => {
+  const t = codigo(texto);
+  const cuerpo = t.slice(t.search(/^jobs:$/m));
+  return cuerpo.split(/^ {2}(?=[\w-]+:$)/m).slice(1).map((b) => {
+    const id = b.match(/^([\w-]+):/)[1];
+    const clave = (p, k) => p.match(new RegExp(`^(?: {8})?${k}: (.+)$`, 'm'))?.[1];
+    const pasos = b.slice(b.search(/^ {4}steps:$/m)).split(/^ {6}- /m).slice(1)
+      .map((p) => ({ nombre: clave(p, 'name') ?? '', id: clave(p, 'id'), si: clave(p, 'if'), texto: p }));
+    return { id, check: b.match(/^ {4}name: (.+)$/m)?.[1] ?? id, texto: b, pasos };
+  });
+};
+
+// Mejoras · supabase.yml levantaba tres Supabase por corrida (un job para la base, otro para el importador y otro
+// para el respaldo, ~90 s de `supabase start` cada uno) y repetía las migraciones con `db reset` justo después de
+// start: 10 min facturables por corrida. Ahora es un job con un solo start y tres fases; un fallo en una fase no
+// esconde el resultado de las otras, y dentro de cada fase el primer error corta el resto, como antes.
+describe('supabase.yml: un solo Supabase por corrida', () => {
+  const merge = codigo(wf('merge-automatico.yml'));
+  const supa = jobsDe(wf('supabase.yml'));
+  const [job] = supa;
+  const pasos = job.pasos;
+  const indice = (re) => pasos.findIndex((p) => re.test(p.nombre));
+  const fase = (letra) => {
+    const desde = indice(new RegExp(`^Fase ${letra} · `));
+    const hasta = pasos.findIndex((p, i) => i > desde && /^(Fase [A-Z] · |Logs |Apagar Supabase)/.test(p.nombre));
+    return pasos.slice(desde, hasta);
+  };
+
+  test('cada check que exige el merge automático existe como check de un job (renombrar sin avisar lo apagaría)', () => {
+    const listas = [...merge.matchAll(/\((\[[^\]]+\])\s*\|\s*all\(/g)].map((m) => JSON.parse(m[1]));
+    expect(listas).toHaveLength(2);
+    const [obligatorios, siCorren] = listas;
+    const checksCi = jobsDe(wf('ci.yml')).map((j) => j.check);
+    for (const n of obligatorios) expect(checksCi).toContain(n);
+    const checksSupabase = supa.map((j) => j.check);
+    for (const n of siCorren) expect(checksSupabase).toContain(n);
+  });
+
+  test('el merge automático exige solo "Migraciones, seed y RLS" de supabase.yml (ya no hay job del importador)', () => {
+    expect(merge).toMatch(/\(\["Migraciones, seed y RLS"\]\s*\|\s*all\(/);
+    expect(merge).not.toMatch(/Importador \(fixture sintético\)/);
+  });
+
+  test('un solo job, en ubuntu-24.04, con 40 minutos de tope y un solo supabase start', () => {
+    expect(supa).toHaveLength(1);
+    expect(job.check).toBe('Migraciones, seed y RLS');
+    expect(job.texto).toMatch(/^ {4}runs-on: ubuntu-24\.04$/m);
+    expect(job.texto).toMatch(/^ {4}timeout-minutes: 40$/m);
+    expect(job.texto.match(/npx supabase start /g)).toHaveLength(1);
+  });
+
+  test('el cliente de Postgres 17 (lo usa el respaldo) se instala antes de start', () => {
+    const cliente = indice(/cliente de Postgres 17/);
+    const start = pasos.findIndex((p) => /npx supabase start /.test(p.texto));
+    expect(cliente).toBeGreaterThan(-1);
+    expect(cliente).toBeLessThan(start);
+    expect(pasos[start].id).toBe('arrancar');
+  });
+
+  test('las tres fases van en orden: A (base y RLS), B (importador), C (respaldo)', () => {
+    const [a, b, c] = ['A', 'B', 'C'].map((l) => indice(new RegExp(`^Fase ${l} · `)));
+    expect(a).toBeGreaterThan(-1);
+    expect(a).toBeLessThan(b);
+    expect(b).toBeLessThan(c);
+  });
+
+  test('fase A: sin db reset (start ya aplica migraciones y seed), pero comprueba que el seed está antes de pgTAP', () => {
+    const a = fase('A');
+    expect(a.map((p) => p.texto).join('\n')).not.toMatch(/supabase db reset/);
+    const seed = a.findIndex((p) => /auth\.users/.test(p.texto));
+    const pgtap = a.findIndex((p) => /npx supabase test db/.test(p.texto));
+    expect(seed).toBeGreaterThan(-1);
+    expect(seed).toBeLessThan(pgtap);
+    expect(a[seed].texto).toMatch(/::error/);
+    for (const re of [/db advisors --local --type security/, /node scripts\/supabase-acceso-api\.mjs/]) {
+      expect(a.some((p) => re.test(p.texto))).toBe(true);
+    }
+  });
+
+  test('fase B empieza con db reset --no-seed y termina con las fotos de Lefty', () => {
+    const b = fase('B');
+    const primerComando = b.find((p) => /npx supabase /.test(p.texto));
+    expect(primerComando.texto).toMatch(/npx supabase db reset --no-seed/);
+    expect(b.at(-1).texto).toMatch(/node importador\/prueba-ci-fotos\.mjs/);
+    for (const re of [/prueba-ci\.mjs contar vacio/, /prueba-ci\.mjs barreras/, /prueba-ci\.mjs equipo/]) {
+      expect(b.some((p) => re.test(p.texto))).toBe(true);
+    }
+  });
+
+  test('fase C empieza con db reset (con el seed) y el fixture, y restaura en una base limpia', () => {
+    const c = fase('C');
+    const primerComando = c.find((p) => /npx supabase /.test(p.texto));
+    expect(primerComando.texto).toMatch(/npx supabase db reset\n/);
+    expect(primerComando.texto).toMatch(/importador\/fixtures\/generar\.js/);
+    expect(c.some((p) => /bash scripts\/restaurar-respaldo\.sh /.test(p.texto))).toBe(true);
+    expect(c.some((p) => /diff "\$RUNNER_TEMP\/antes\.txt" "\$RUNNER_TEMP\/despues\.txt"/.test(p.texto))).toBe(true);
+  });
+
+  for (const letra of ['B', 'C']) {
+    test(`fase ${letra}: corre aunque falle otra fase, y dentro de ella el primer error corta el resto`, () => {
+      const f = fase(letra);
+      expect(f.length).toBeGreaterThan(3);
+      expect(f[0].si).toBe("${{ !cancelled() && steps.arrancar.outcome == 'success' }}");
+      for (let i = 1; i < f.length; i++) {
+        expect(f[i - 1].id, `paso sin id: ${f[i - 1].nombre}`).toBeTruthy();
+        expect(f[i].si, f[i].nombre).toBe(`\${{ !cancelled() && steps.${f[i - 1].id}.outcome == 'success' }}`);
+      }
+    });
+  }
+
+  test('cada paso de una fase dice su letra en el nombre (el log dice qué falló)', () => {
+    for (const letra of ['A', 'B', 'C']) {
+      for (const p of fase(letra).slice(1)) expect(p.nombre).toMatch(new RegExp(`^${letra} · `));
+    }
+  });
+
+  test('al final, los logs si algo falló y apagar Supabase siempre', () => {
+    const logs = indice(/^Logs /);
+    expect(pasos[logs].si).toBe('failure()');
+    for (const c of ['supabase_auth_von-radar', 'supabase_rest_von-radar', 'supabase_db_von-radar']) {
+      expect(pasos[logs].texto).toContain(c);
+    }
+    expect(pasos.at(-1).nombre).toBe('Apagar Supabase');
+    expect(pasos.at(-1).si).toBe('always()');
+    expect(logs).toBeGreaterThan(indice(/^Fase C · /));
   });
 });
 
@@ -351,5 +683,28 @@ describe('reglas propias de .gitleaks.toml', () => {
     expect(detecta('jwt-sin-terminador', `Authorization: Bearer ${jwt}`)).toBe(false);
     expect(detecta('jwt-sin-terminador', `const clave = '${jwt}';`)).toBe(false);
     expect(detecta('jwt-sin-terminador', `${'ey' + 'J'}hbGciOiJIUzI1NiJ9.${'ey' + 'J'}zdWIiOiJ4In0.firma sb_publishable_abcDEF123`)).toBe(false);
+  });
+});
+
+// 2026-11-18 · Puente de pruebas chequeado: los nombres que los E2E usan por enRadar se revisan contra el build de test
+// (scripts/puente-libres.mjs) antes de gastar minutos en instalar Chromium, levantar Supabase y correr Playwright.
+describe('puente de pruebas chequeado en ci.yml', () => {
+  const t = codigo(wf('ci.yml'));
+  const job = t.slice(t.search(/^ {2}ci:$/m));
+  const chequeo = job.indexOf('node scripts/puente-libres.mjs');
+
+  test('el job ci corre scripts/puente-libres.mjs después de los tests unitarios', () => {
+    expect(chequeo).toBeGreaterThan(job.indexOf('npx vitest run'));
+  });
+  test('justo después de armar el build de test, en el mismo paso', () => {
+    expect(job.slice(job.lastIndexOf('run:', chequeo), chequeo)).toMatch(/npm run build:test && $/);
+  });
+  test('antes de instalar Chromium, de levantar Supabase y de Playwright', () => {
+    for (const despues of ['npx playwright install', 'npx supabase start', 'npx playwright test']) {
+      expect(job.indexOf(despues), despues).toBeGreaterThan(chequeo);
+    }
+  });
+  test('el build de test para Playwright se sigue armando después, con la URL del Supabase local', () => {
+    expect(job.indexOf('npm run build && npm run build:test')).toBeGreaterThan(job.indexOf('VITE_SUPABASE_URL='));
   });
 });

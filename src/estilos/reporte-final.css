@@ -54,9 +54,11 @@
 .rf-pieza-quien{display:grid;min-width:0}
 .rf-pieza-quien b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rf-pieza-quien span{font-size:13px;color:var(--rf-muted)}
-.rf-pieza-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+/* las cifras se reparten solas: una cifra nunca se parte ('$12.445.6' / '25'); si no caben las tres en la fila, la
+   que sobra baja entera. Con un grid de 3 columnas y nowrap se salían de la tarjeta angosta (600 y 900 px, impresión) */
+.rf-pieza-cifras{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0}
 .rf-pieza-cifras dt{font-size:12px;color:var(--rf-muted)}
-.rf-pieza-cifras dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rf-pieza-cifras dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-wrap:normal}
 .rf-pieza-link{display:grid;gap:2px;min-width:0;padding-top:12px;border-top:1px solid var(--rf-rule);
   color:var(--rf-text);text-decoration:none;font-size:14px;font-weight:500}
 .rf-pieza-link:hover span:first-child{text-decoration:underline;text-underline-offset:3px}
@@ -83,6 +85,17 @@
 .rf-tabla small{color:var(--rf-muted);font-size:12px}
 .rf-tabla tfoot :is(th,td){border-bottom:0;font-weight:600}
 .rf-tabla tfoot td:nth-child(3){font-weight:400;color:var(--rf-muted)}
+/* en el celular la tabla se desliza: la columna del creador queda fija (con el fondo de la tabla y una línea a su
+   derecha; box-shadow porque el borde colapsado no acompaña a una celda sticky) y una sombra en el borde derecho avisa
+   que hay más columnas. La sombra queda quieta en el borde (scroll) y una tapa del color de la tabla, pegada al final
+   del contenido (local), la cubre al llegar a la última columna. Solo en pantalla: al imprimir la tabla va entera. */
+@media screen and (max-width:599px){
+  .rf-tabla{background:
+    linear-gradient(to left, var(--rf-surface) 40%, transparent) 100% 0 / 32px 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--rf-text) 22%, transparent), transparent) 100% 0 / 16px 100% no-repeat scroll,
+    var(--rf-surface)}
+  .rf-tabla :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--rf-surface);box-shadow:inset -1px 0 var(--rf-rule)}
+}
 
 @media (min-width:600px){
   .rf-brief dl > div{grid-template-columns:10rem minmax(0,1fr);gap:16px}
@@ -95,12 +108,17 @@
   .rf-mejores{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
-/* ---------- impresión (Imprimir / PDF): blanco, sin marcos que no aportan, sin cortar una tarjeta ---------- */
+/* ---------- impresión (Imprimir / PDF): blanco, sin marcos que no aportan, sin cortar una tarjeta ni una fila ----------
+   La tabla sí se corta entre filas: entera saltaba de página y dejaba media página en blanco. Su tfoot va como un grupo
+   de filas más, así el Total sale una vez, al final (como table-footer-group Chrome lo repetía al pie de cada página,
+   después de las filas de esa página, como si fuera su total). El encabezado sí se repite: ayuda a leer cada página. */
 @media print{
   .rf{gap:24px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .rf-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
   .rf-mejores{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .rf-kpi,.rf-pieza,.rf-tabla{background:#fff;break-inside:avoid}
+  .rf-kpi,.rf-pieza{background:#fff;break-inside:avoid}
+  .rf-tabla{background:#fff}
+  .rf-tabla tfoot{display:table-row-group}
   .rf-bloque > :is(h2,h3){break-after:avoid}
   .rf-barras li,.rf-tabla tr{break-inside:avoid}
   .rf-tabla{overflow:visible}

@@ -1,7 +1,7 @@
 // Creadores: el buscador, las etiquetas y los filtros, la grilla de plantillas (o la lista) y el
 // paginador. La plantilla (carta) y sus insignias (badges) viven acá y las usan también el Home y
 // la ficha.
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, erHtml } from '../ui/formato.js';
 import { $, ponerHTML, olvidarHTML } from '../ui/dom.js';
 import { imgFoto } from '../ui/fotos.js';
 import { RED, logo, usoRed } from '../ui/redes.js';
@@ -14,6 +14,7 @@ import { leerCampoNum } from '../ui/campos-num.js';
 import { irA } from '../ui/navegacion.js';
 import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo, rangoDeTramos } from '../calculo/personas.js';
 import { engPor100, engPor1000, promedioUltimas } from '../calculo/plantilla.js';
+import { erImposible, porQueErImposible, ER_A_REVISAR } from '../calculo/engagement.js';
 import { serializarFiltros, aplicarFiltros, hayFiltros, mismosFiltros, validarNombre, resumenFiltros, categoriaComoRango,
   ordenarGuardados, NOMBRE_MAX } from '../calculo/filtros.js';
 import { P, PID, F, erRank, todasCampanas } from '../estado.js';
@@ -55,8 +56,12 @@ const statsB = (p, s) => {
   const decl = p.er_decl ? ' (declarado)' : '';
   // el mismo asterisco de A: un engagement sobre el tope de confiabilidad se mira con lupa
   const lupa = p.er != null && !p.erOk ? '*' : '';
-  return `<ul>${s(d1(engPor100(p)) + lupa, 'Eng/100', `interacciones por cada 100 seguidores${decl}${lupa ? ' · sobre el tope: mirar con lupa' : ''}`)}${
-    s(d1(engPor1000(p)) + lupa, 'Eng/1000', `interacciones por cada 1.000 seguidores${decl}`)}${
+  // mejoras (er-imposible-a-revisar): uno de 100 % o más no es una cifra: "a revisar", y el porqué al pasar el mouse
+  const raro = erImposible(p.er);
+  const revisar = `<span class="er-revisar">${ER_A_REVISAR}</span>`, porque = raro ? porQueErImposible(pf(p.er)) : '';
+  return `<ul>${s(raro ? revisar : d1(engPor100(p)) + lupa, 'Eng/100',
+    raro ? porque : `interacciones por cada 100 seguidores${decl}${lupa ? ' · sobre el tope: mirar con lupa' : ''}`)}${
+    s(raro ? revisar : d1(engPor1000(p)) + lupa, 'Eng/1000', raro ? porque : `interacciones por cada 1.000 seguidores${decl}`)}${
     s(kf(u.likes), 'Likes collab', `likes promedio de ${con}`)}${s(kf(u.coms), 'Coment. collab', `comentarios promedio de ${con}`)}</ul>
         <span class="vsep"></span>
         <ul>${s(p0(p.muj), 'MUJ')}${s(p0(p.chl), 'CHILE')}${s(clpk(p.emv_hist), 'EMV')}</ul>`;
@@ -451,14 +456,14 @@ const loteCerrarPanel = () => {
 const loteACampana = async (id, gente) => {
   const camp = todasCampanas().find(c => String(c.id) === id);
   if (!camp) return { ok: false, texto: 'Esa campaña ya no está.' };
-  const lei = await guardando(leerCampanaCreadores(camp.id), 'la campaña');
+  const lei = await guardando(leerCampanaCreadores(camp.id), 'la campaña', { id: camp.id });
   if (!lei.ok) return { ok: false, texto: lei.error?.message || 'No se pudo leer la campaña.' };
   const estan = new Set(lei.valor);
   const yaEstan = gente.filter(p => (p.ids?.length ? p.ids : [p.id]).some(x => estan.has(x))).map(p => p.id);
   const { nuevos, yaEstaban } = repartir(gente.map(p => p.id), yaEstan);
   const filas = nuevos.map(pid => ({ campana_id: camp.id, persona_id: pid, piezas: 1,
     extra: extraInvitado({ redes_seguir: PID.get(pid)?.redes || [] }) }));
-  const g = await guardando(crearCampanaCreadores(filas), 'los creadores de la campaña');
+  const g = await guardando(crearCampanaCreadores(filas), 'los creadores de la campaña', { id: camp.id });
   if (!g.ok) return { ok: false, texto: g.error?.message || 'No se agregaron.' };
   // como en Crear campaña: entran al historial en memoria, y la vista de la campaña los muestra sin recargar
   filas.forEach(f => {
@@ -475,12 +480,12 @@ const loteAPropuesta = async (id, gente) => {
   const x = scPropuestas().find(y => String(y.id) === id);
   if (!x) return { ok: false, texto: 'Esa propuesta ya no está.' };
   await scGuardarYa();
-  const lei = await guardando(leerPropuesta(x.id), 'la propuesta');
+  const lei = await guardando(leerPropuesta(x.id), 'la propuesta', { id: x.id });
   if (!lei.ok) return { ok: false, texto: lei.error?.message || 'No se pudo leer la propuesta.' };
   const s = sumarSeleccion(lei.valor.seleccion, gente.map(p => p.id));
   const n = { agregados: s.agregados.length, yaEstaban: s.yaEstaban.length };
   if (n.agregados) {
-    const g = await guardando(guardarPropuesta(x.id, lei.valor.version, { seleccion: s.seleccion }), 'la propuesta');
+    const g = await guardando(guardarPropuesta(x.id, lei.valor.version, { seleccion: s.seleccion }), 'la propuesta', { id: x.id });
     if (!g.ok) return { ok: false, texto: g.error?.message || 'No se guardó la propuesta.' };
     Object.assign(x, g.valor);
   } else Object.assign(x, lei.valor);
@@ -492,14 +497,14 @@ const loteAPropuesta = async (id, gente) => {
 // guardando con esa versión (la misma verificación que al agregar: lo que otro sumó o cambió después se queda).
 const quitarDePropuesta = async (x, ids) => {
   await scGuardarYa();
-  const lei = await guardando(leerPropuesta(x.id), 'la propuesta');
+  const lei = await guardando(leerPropuesta(x.id), 'la propuesta', { id: x.id });
   if (!lei.ok) return false;
   const s = restarSeleccion(lei.valor.seleccion, ids);
   if (!s.sacados.length) {
     Object.assign(x, lei.valor); scSiAbiertaRecargar(x);
     return { ok: false, motivo: 'Ya no estaban en la propuesta: alguien los sacó antes.' };
   }
-  const g = await guardando(guardarPropuesta(x.id, lei.valor.version, { seleccion: s.seleccion }), 'la propuesta');
+  const g = await guardando(guardarPropuesta(x.id, lei.valor.version, { seleccion: s.seleccion }), 'la propuesta', { id: x.id });
   if (!g.ok) return false;
   Object.assign(x, g.valor);
   scSiAbiertaRecargar(x);
@@ -687,7 +692,7 @@ const fgEnviar = async nombre => {
     // 2026-11-17: "Deshacer" lo borra (los filtros guardados son de cada uno: nadie más los toca)
     const nuevo = r.valor;
     avisar(textoAviso('guardar-filtro', v.nombre), { deshacer: async () => {
-      const g = await guardando(borrarFiltro(nuevo.id), 'el borrado del filtro');
+      const g = await guardando(borrarFiltro(nuevo.id), 'el borrado del filtro', { id: nuevo.id });
       if (!g.ok) return false;
       FG.lista = (FG.lista || []).filter(x => x.id !== nuevo.id);
       pintarGuardados();
@@ -699,10 +704,10 @@ const fgEnviar = async nombre => {
     const antes = f.nombre;
     f.nombre = v.nombre; FG.lista = ordenarGuardados(lista); FG.modo = null; FG.error = ''; FG.borrador = null; sfx('tick');
     pintarGuardados();
-    const r = await guardando(renombrarFiltro(f.id, v.nombre), 'el nombre del filtro');
+    const r = await guardando(renombrarFiltro(f.id, v.nombre), 'el nombre del filtro', { id: f.id });
     if (!r.ok) { f.nombre = antes; FG.lista = ordenarGuardados(FG.lista || []); pintarGuardados(); }
     else avisar(textoAviso('renombrar-filtro'), { que: `filtro «${antes}» renombrado a «${v.nombre}»`, deshacer: async () => {
-      const g = await guardando(renombrarFiltro(f.id, antes), 'el nombre del filtro');
+      const g = await guardando(renombrarFiltro(f.id, antes), 'el nombre del filtro', { id: f.id });
       if (!g.ok) return false;
       const x = (FG.lista || []).find(y => y.id === f.id);
       if (x) { x.nombre = antes; FG.lista = ordenarGuardados(FG.lista || []); pintarGuardados(); }
@@ -714,7 +719,7 @@ const fgBorrar = async id => {
   const lista = FG.lista || [], f = lista.find(x => x.id === id); if (!f) return;
   FG.lista = lista.filter(x => x !== f); FG.modo = null; sfx('menos');
   pintarGuardados();
-  const r = await guardando(borrarFiltro(id), 'el borrado del filtro');
+  const r = await guardando(borrarFiltro(id), 'el borrado del filtro', { id });
   if (!r.ok) { FG.lista = ordenarGuardados([...(FG.lista || []), f]); pintarGuardados(); return; }
   // S44 (B): "Deshacer" lo vuelve a guardar con su nombre y sus filtros (con otro id: la fila borrada ya no está)
   avisar(textoAviso('borrar-filtro', f.nombre), { deshacer: async () => {
@@ -793,7 +798,7 @@ export const render = () => {
         <td>${p.cuentas.map(c => logo(c.red)).join(' ')}</td>
         <td class="r">${nf(p.seg)}</td>
         <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
-        <td class="r">${pf(p.er)}</td>
+        <td class="r">${erHtml(p.er)}</td>
         <td style="font-size:12px;color:var(--ink2)">${p0(p.muj)} muj · ${esc(p.edad_top||'—')}</td>
         <td style="font-size:12px;color:var(--ink2)">${ci && ci[0] ? esc(ci[0]) : '—'}</td>
         <td class="r">${clp(p.emv_hist)}</td>

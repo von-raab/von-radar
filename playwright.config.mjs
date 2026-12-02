@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
+import { PROYECTOS, workersE2E } from './pruebas/proyectos-e2e.mjs';
 
 // Pide al sistema operativo un puerto libre: lo abre, anota cuál le tocó y lo suelta.
 // Hay una ventana breve entre que se suelta y Playwright levanta el webServer ahí, pero
@@ -62,6 +63,8 @@ export default defineConfig({
   // S18: entra una vez por rol en el Supabase local y deja las sesiones para los tests (pruebas/sesiones.mjs).
   globalSetup: './pruebas/global-setup.mjs',
   fullyParallel: true,
+  // 2 en la CI (por qué, en pruebas/proyectos-e2e.mjs). Sin retries: un choque entre tests en paralelo tiene que verse.
+  workers: workersE2E(process.env),
   forbidOnly: !!process.env.CI,
   use: {
     baseURL: `http://127.0.0.1:${PUERTO}`,
@@ -71,18 +74,8 @@ export default defineConfig({
     screenshot: 'off',
     video: 'off',
   },
-  projects: [
-    // S51: pruebas/vigia/ es la vigilancia de producción, con su propio config: la CI normal no la corre.
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: [/s20-config-compartida/, /-compartida\.spec/, /vigia\//] },
-    // S20: el test que cambia de verdad la configuración del equipo (una sola fila) corre al final, solo: si corriera
-    // en paralelo, los demás cargarían su valor de prueba.
-    { name: 'config-compartida', use: { ...devices['Desktop Chrome'] }, testMatch: /s20-config-compartida/,
-      dependencies: ['chromium'] },
-    // S76: enciende "Exigir código a los admins" (config_equipo) y lo vuelve a apagar: con eso encendido, las sesiones
-    // aal1 del admin del seed no administran nada. Corre al final de todo, solo y en serie.
-    { name: 'segundo-factor', use: { ...devices['Desktop Chrome'] }, testMatch: /s76-segundo-factor-compartida/,
-      dependencies: ['config-compartida'] },
-  ],
+  // chromium, después tiempos (S9 y S41), config-compartida (S20) y segundo-factor (S76): ver pruebas/proyectos-e2e.mjs.
+  projects: PROYECTOS.map((p) => ({ ...p, use: { ...devices['Desktop Chrome'] } })),
   webServer: {
     // vite preview con --mode test sirve dist-test/ (ver vite.config.js).
     command: `npx vite preview --mode test --host 127.0.0.1 --port ${PUERTO} --strictPort`,

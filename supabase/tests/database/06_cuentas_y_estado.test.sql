@@ -5,6 +5,9 @@
 --     equipo  → agrega una red nueva a cualquier creador, pero sin cifras: seg, er, tramo, audiencia y extra son del
 --               importador (salvo en sus altas manuales, como siempre). Edita el link; no corrige el usuario.
 --     admin   → además corrige el usuario.
+--     políticas → una por comando (permisos mínimos): ya no hay una de INSERT para manuales y otra para redes sin
+--               cifras, ni una de UPDATE "solo admin" que se sumaba con OR a la de miembros y no frenaba nada. El
+--               único freno al cambio de usuario es el trigger cuentas_normalizar (private.normalizar_cuenta).
 --     base    → `usuario_norm` lo calcula siempre el trigger (misma regla que normU0) y, si el usuario cambia, el
 --               handle anterior queda en `extra.alias` para que el importador reconozca la cuenta.
 --   guardar_estado_creador (RPC, security invoker)
@@ -35,6 +38,28 @@ insert into public.campanas (id, nombre, origen) values
 insert into public.campana_creadores (campana_id, persona_id, piezas, extra) values
   ('pruebab:camp', 'pruebab:importada', 2, '{"canje":"producto","estado":"invitado"}'),
   ('pruebab:otra', 'pruebab:importada', 1, '{"estado":"invitado"}');
+
+-- ---------------------------------------------------------------------------------------
+-- Las políticas de cuentas: una por comando, todas permisivas y para authenticated
+-- ---------------------------------------------------------------------------------------
+select policies_are('public', 'cuentas', array[
+  'cuentas: miembros leen',
+  'cuentas: miembros agregan',
+  'cuentas: miembros editan audiencia manual y link',
+  'cuentas: miembros borran las de personas manuales'
+], 'cuentas: una política por comando (sin pares permisivos que se suman con OR)');
+select is_empty(
+  $$select cmd from pg_policies where schemaname = 'public' and tablename = 'cuentas' group by cmd having count(*) > 1$$,
+  'cuentas: ningún comando tiene dos políticas'
+);
+select policy_cmd_is('public', 'cuentas', 'cuentas: miembros agregan', 'INSERT', 'cuentas: la de agregar es de INSERT');
+select policy_roles_are('public', 'cuentas', 'cuentas: miembros agregan', array['authenticated'],
+  'cuentas: la de agregar es solo para authenticated');
+select matches(
+  obj_description('private.normalizar_cuenta()'::regprocedure, 'pg_proc'),
+  'único freno',
+  'private.normalizar_cuenta dice que es el único freno al cambio de usuario'
+);
 
 -- ---------------------------------------------------------------------------------------
 -- La base normaliza el usuario (como postgres: vale para todos, también el importador)

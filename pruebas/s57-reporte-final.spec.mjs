@@ -8,6 +8,8 @@
 //   * En A no aparece nada nuevo.
 // Datos sintéticos: una campaña con nombre único por corrida y piezas con links inventados; se borran al final.
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs/promises';
+import JSZip from 'jszip';
 import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
 import { escribirBase, supabaseLocal } from './sesiones.mjs';
 
@@ -132,6 +134,16 @@ test('57.1 · en B, el reporte final tiene las cifras de la vista, los mejores c
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#rfExcel')]);
     expect(descarga.suggestedFilename()).toMatch(new RegExp(`^Reporte final ${nombre} \\d{4}-\\d{2}-\\d{2}\\.xlsx$`));
     await expect(page.locator('#rfMsg')).toContainText('Se descargó el Excel');
+    // Google Slides: el archivo lleva la fecha en el nombre, pero la portada dice el título del reporte y la marca
+    // es Von Raab (auditoría del 2026-11-17). Lo que cabe en cada lámina y la compresión los fija exportar-google.test.js
+    const [pptx] = await Promise.all([page.waitForEvent('download'), page.click('#rfSlides')]);
+    expect(pptx.suggestedFilename()).toMatch(new RegExp(`^Reporte final ${nombre} \\d{4}-\\d{2}-\\d{2}\\.pptx$`));
+    const zip = await JSZip.loadAsync(await fs.readFile(await pptx.path()));
+    const portada = await zip.file('ppt/slides/slide1.xml').async('string');
+    expect(portada).toContain(`Reporte final · ${nombre}`);
+    expect(portada).toContain('Von Raab');
+    expect(portada).not.toContain('Radar Von-Raab');
+    await expect(page.locator('#rfMsg')).toContainText('Se descargó la presentación');
 
     // la versión imprimible: solo el documento
     await page.emulateMedia({ media: 'print' });

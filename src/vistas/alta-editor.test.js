@@ -6,12 +6,16 @@ const h = vi.hoisted(() => ({
   P: [], PID: new Map(), T: { pers: {}, ediciones: {}, firmas: {} }, dom: new Map(), b: true,
   ediciones: [], cuentas: [], alGuardarCuentas: null, alSubirFoto: null,
   // bug #16: la personalidad en la "base" (cambiar_personalidad pone o quita una sobre esta lista) y lo que se mandó
-  enBase: {}, enviadas: [], acciones: {}, avisos: [],
+  enBase: {}, enviadas: [], acciones: {}, avisos: [], agregadas: [], foco: null,
+  // contactos a pedido: los ids ya leídos (datos/memoria.js de mentira), los pedidos y qué contesta la base
+  leidos: new Set(), pedidosContacto: [], leerContactos: null, contactoBase: {},
 }));
 const nodo = id => {
   if (!h.dom.has(id)) h.dom.set(id, { id, value: '', innerHTML: '', disabled: false, onclick: null, onchange: null,
     oninput: null, classList: { add() {}, remove() {}, toggle() {} }, querySelectorAll: () => [],
-    querySelector: () => null, insertAdjacentHTML() {}, focus() {} });
+    querySelector: () => null, insertAdjacentHTML() {}, insertAdjacentElement() {}, focus() { h.foco = id; },
+    dataset: {}, attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] ?? null; },
+    removeAttribute(k) { delete this.attrs[k]; } });
   return h.dom.get(id);
 };
 vi.mock('../ui/dom.js', () => ({ $: id => nodo(id) }));
@@ -28,7 +32,15 @@ vi.mock('../datos/trabajo.js', () => ({
   guardarCuentas: async (id, redes) => { h.cuentas.push(redes); await h.alGuardarCuentas?.(); return 1; },
   subirFoto: async id => { await h.alSubirFoto?.(); return `personas/${id}.webp`; }, borrarFoto: async () => {},
 }));
-vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
+vi.mock('../datos/contactos.js', () => ({
+  leerContactos: async ids => { h.pedidosContacto.push(ids); return h.leerContactos ? h.leerContactos(ids) : []; },
+}));
+vi.mock('../datos/memoria.js', () => ({
+  anotarContactos: ids => ids.forEach(id => h.leidos.add(String(id))),
+  contactoLeido: id => h.leidos.has(String(id)),
+}));
+vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })),
+  guardadosPendientes: () => h.pendientes || Promise.resolve() }));
 vi.mock('../ui/fotos.js', () => ({ imgFoto: () => '', montarFotos: () => {} }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/version.js', () => ({ esB: () => h.b }));
@@ -41,8 +53,13 @@ vi.mock('./ficha.js', () => ({ abrir: () => {}, fichaAbierta: () => null }));
 vi.mock('./duelo.js', () => ({ cerrarDuelo: () => {}, abrirModal: () => {} }));
 vi.mock('../estado.js', () => ({
   get P() { return h.P; }, get PID() { return h.PID; }, CFG: { er_tope: 0.25 }, F: {}, get T() { return h.T; },
-  YO: { id: 'u-yo' }, prepararPersona: x => x, agregarPersona: x => x, quitarPersona: () => {},
+  YO: { id: 'u-yo' }, prepararPersona: x => x, agregarPersona: x => { h.agregadas.push(x); return x; }, quitarPersona: () => {},
   personasCambiaron: () => {}, esAdmin: () => false,
+  // lo de la base va a `_orig` si hay algo editado (como estado.js): aplicarEdit pone lo editado encima
+  ponerContactos: ids => h.P.filter(p => (p.ids || [p.id]).some(id => ids.includes(id))).map(p => {
+    if (p._orig) p._orig.contacto = { ...h.contactoBase }; else p.contacto = { ...h.contactoBase };
+    return p;
+  }),
 }));
 
 const persona = () => ({ id: 'p1', u: 'ficticia_1', ini: 'FI', nom: null, seg: 1000, tramo: 'Nano', er: 0.05,
@@ -58,7 +75,7 @@ const rearmar = (o = {}) => {
 let E;
 const globales = () => {
   vi.stubGlobal('window', { setTimeout });
-  vi.stubGlobal('document', { querySelectorAll: () => [] });
+  vi.stubGlobal('document', { querySelectorAll: () => [], createElement: () => ({ classList: {}, setAttribute() {} }) });
   vi.stubGlobal('CSS', { escape: x => x });
 };
 beforeAll(async () => {
@@ -68,7 +85,8 @@ beforeAll(async () => {
   E = await import('./alta-editor.js');
 });
 beforeEach(() => {
-  h.dom.clear(); h.ediciones.length = 0; h.cuentas.length = 0; h.alGuardarCuentas = null; h.alSubirFoto = null;
+  h.leidos.clear(); h.pedidosContacto.length = 0; h.leerContactos = null; h.contactoBase = {}; h.pendientes = null;
+  h.dom.clear(); h.ediciones.length = 0; h.agregadas.length = 0; h.foco = null; h.b = true; h.cuentas.length = 0; h.alGuardarCuentas = null; h.alSubirFoto = null;
   Object.keys(h.T.ediciones).forEach(k => delete h.T.ediciones[k]);
   const p = persona(); h.P.splice(0, h.P.length, p); h.PID.clear(); h.PID.set(p.id, p);
 });
@@ -153,5 +171,175 @@ describe('la personalidad (bug #16)', () => {
     expect(r.ok).toBe(true);
     expect(h.enviadas).toEqual([['Muy divertido', true]]);
     expect(E.persDe('p1')).toEqual(['Gracioso', 'Muy divertido']);
+  });
+});
+
+// Paquete alta-y-editor-de-creador (2026-11-18): en "Agregar creador" y en "Editar plantilla" los seguidores y la tarifa
+// eran <input type="number"> leídos con +valor, así que "150.000" quedaba en 150 y "12.000" en 12, sin aviso. Ahora
+// cada campo dice su tipo (data-num) y se lee con él (leerCampoNum); en B, lo que no se entiende no se guarda.
+// El DOM de mentira no lee el HTML: `desdePlantilla` le pasa a cada campo el data-num que trae la plantilla pintada.
+const desdePlantilla = () => {
+  for (const [, id, num] of nodo('cmpbox').innerHTML.matchAll(/<input id="([^"]+)"[^>]*?data-num="([^"]+)"/g))
+    nodo(id).dataset = { num };
+};
+const llenar = campos => { for (const [id, v] of Object.entries(campos)) nodo(id).value = v; };
+
+describe('Agregar creador: los seguidores y la tarifa se leen con su tipo', () => {
+  it('en B, "12.000" seguidores y "150.000" de tarifa son doce mil y ciento cincuenta mil', () => {
+    const box = nodo('cmpbox'); box.querySelectorAll = vi.fn(() => []);
+    E.abrirAlta();
+    expect(box.innerHTML).toMatch(/<input id="ma_seg"[^>]*data-num="cantidad"/);
+    expect(box.innerHTML).toMatch(/<input id="ma_tarifa"[^>]*data-num="monto"/);
+    expect(box.querySelectorAll).toHaveBeenCalledWith('input[data-num]');   // prepararCamposNum: en B, de texto
+    desdePlantilla();
+    llenar({ ma_u: 'ficticia_alta', ma_seg: '12.000', ma_tarifa: '150.000' });
+    nodo('maGuardar').onclick();
+    expect(h.agregadas).toHaveLength(1);
+    const [p] = h.agregadas;
+    expect([p.seg, p.cuentas[0].seg, p.tramo, p.contacto.tarifa]).toEqual([12000, 12000, 'Micro', 150000]);
+  });
+  it('en B, "150,000" de tarifa no se guarda: el aviso pregunta, y el campo queda marcado y con el foco', () => {
+    E.abrirAlta(); desdePlantilla();
+    llenar({ ma_u: 'ficticia_alta', ma_seg: '12000', ma_tarifa: '150,000' });
+    nodo('maGuardar').onclick();
+    expect(h.agregadas).toHaveLength(0);
+    expect(nodo('maAviso').innerHTML).toContain('¿Son miles? Escríbelos con punto: 150.000.');
+    expect(h.foco).toBe('ma_tarifa');
+    expect(nodo('ma_tarifa').getAttribute('aria-invalid')).toBe('true');
+  });
+  it('en B, unos seguidores que no se entienden o en cero no se guardan y el foco va a los seguidores', () => {
+    for (const seg of ['doce mil', '0']) {
+      h.dom.clear(); h.foco = null;
+      E.abrirAlta(); desdePlantilla();
+      llenar({ ma_u: 'ficticia_alta', ma_seg: seg });
+      nodo('maGuardar').onclick();
+      expect(h.agregadas, seg).toHaveLength(0);
+      expect(h.foco, seg).toBe('ma_seg');
+      expect(nodo('ma_seg').getAttribute('aria-invalid'), seg).toBe('true');
+    }
+  });
+  it('en A, como siempre: "12000" son doce mil', () => {
+    h.b = false;
+    E.abrirAlta(); desdePlantilla();
+    llenar({ ma_u: 'ficticia_alta', ma_seg: '12000', ma_tarifa: '300000' });
+    nodo('maGuardar').onclick();
+    expect([h.agregadas[0].seg, h.agregadas[0].contacto.tarifa]).toEqual([12000, 300000]);
+  });
+});
+
+describe('Editar plantilla: la tarifa se lee con su tipo y se guarda ya leída', () => {
+  it('en B, "150.000" se guarda como 150000 y la ficha la muestra así', async () => {
+    E.abrirEditor('p1');
+    expect(nodo('cmpbox').innerHTML).toMatch(/<input id="ed_tarifa"[^>]*data-num="monto"/);
+    desdePlantilla();
+    nodo('ed_tarifa').value = '150.000';
+    await nodo('edGuardar').onclick();
+    await new Promise(r => setTimeout(r, 0));
+    expect(h.ediciones.filter(f => f.campo === 'tarifa').map(f => f.valor)).toEqual(['150000']);
+    expect(h.PID.get('p1').contacto.tarifa).toBe(150000);
+  });
+  it('en B, "150,000" no se guarda: el aviso pregunta y el foco va a la tarifa', async () => {
+    E.abrirEditor('p1'); desdePlantilla();
+    nodo('ed_tarifa').value = '150,000';
+    await nodo('edGuardar').onclick();
+    expect(h.ediciones).toHaveLength(0);
+    expect(nodo('edAviso').innerHTML).toContain('¿Son miles? Escríbelos con punto: 150.000.');
+    expect(h.foco).toBe('ed_tarifa');
+    expect(nodo('ed_tarifa').getAttribute('aria-invalid')).toBe('true');
+  });
+  it('en A, lo escrito se guarda como siempre', async () => {
+    h.b = false;
+    E.abrirEditor('p1'); desdePlantilla();
+    nodo('ed_tarifa').value = '300000';
+    await nodo('edGuardar').onclick();
+    await new Promise(r => setTimeout(r, 0));
+    expect(h.ediciones.filter(f => f.campo === 'tarifa').map(f => f.valor)).toEqual(['300000']);
+  });
+});
+
+// Mejoras (contactos a pedido): la carga ya no trae el celular, el mail, el RUT ni la dirección de nadie. La ficha y el
+// editor piden la fila de la persona al abrirse (pedirContacto): un pedido por persona (los de una fundida juntos),
+// compartido si se pide dos veces a la vez, y lo editado por el equipo sigue encima de lo que llega.
+describe('pedirContacto y estadoContacto', () => {
+  it('antes de leerla está "cargando"; un pedido para las dos llamadas juntas, y queda "listo" con lo de la base', async () => {
+    h.contactoBase = { telefono: 'tel-base', rut: 'rut-base' };
+    h.leerContactos = async () => [{ persona_id: 'p1', telefono: 'tel-base' }];
+    const p = h.PID.get('p1');
+    expect(E.estadoContacto(p)).toBe('cargando');
+    const [a, b] = await Promise.all([E.pedirContacto('p1'), E.pedirContacto('p1')]);
+    expect([a, b]).toEqual([true, true]);
+    expect(h.pedidosContacto).toEqual([['p1']]);
+    expect(E.estadoContacto(p)).toBe('listo');
+    expect(p.contacto).toEqual({ telefono: 'tel-base', rut: 'rut-base' });
+  });
+
+  it('espera lo que se está guardando antes de leer (el alta recién hecha todavía no está en la base)', async () => {
+    // E2E alta-editor-b en la CI de v5: la ficha se abre 260 ms después del alta y pedía la fila de contactos antes de
+    // que el alta terminara de guardarse; llegaba vacía y la tarifa recién escrita desaparecía de la persona
+    let soltar; h.pendientes = new Promise(r => { soltar = r; });
+    const pedido = E.pedirContacto('p1');
+    await new Promise(r => setTimeout(r, 0));
+    expect(h.pedidosContacto).toEqual([]);
+    soltar();
+    expect(await pedido).toBe(true);
+    expect(h.pedidosContacto).toEqual([['p1']]);
+  });
+
+  it('lo editado por el equipo queda encima de lo que llega de la base', async () => {
+    h.T.ediciones.p1 = { telefono: 'tel-editado' };
+    const p = h.PID.get('p1');
+    E.aplicarEdit(p);
+    h.contactoBase = { telefono: 'tel-base', direccion: 'dir-base' };
+    await E.pedirContacto('p1');
+    expect(p.contacto.telefono).toBe('tel-editado');
+    expect(p.contacto.direccion).toBe('dir-base');
+  });
+
+  it('una persona fundida pide los ids de sus plantillas juntos', async () => {
+    Object.assign(h.PID.get('p1'), { fundida: 2, ids: ['p1', 'p1b'] });
+    await E.pedirContacto('p1');
+    expect(h.pedidosContacto).toEqual([['p1', 'p1b']]);
+    expect(E.estadoContacto(h.PID.get('p1'))).toBe('listo');
+  });
+
+  it('si la base falla queda en "error", y reintentar la vuelve a pedir', async () => {
+    h.leerContactos = async () => { throw new Error('sin red'); };
+    expect(await E.pedirContacto('p1')).toBe(false);
+    expect(E.estadoContacto(h.PID.get('p1'))).toBe('error');
+    h.leerContactos = null;
+    expect(await E.pedirContacto('p1')).toBe(true);
+    expect(h.pedidosContacto).toHaveLength(2);
+    expect(E.estadoContacto(h.PID.get('p1'))).toBe('listo');
+  });
+});
+
+describe('Editar plantilla con los contactos a pedido', () => {
+  it('en B, sin la fila leída, "en la base" dice que la busca y se completa al llegar', async () => {
+    h.contactoBase = { telefono: 'tel-base' };
+    E.abrirEditor('p1');
+    const html = nodo('cmpbox').innerHTML;
+    for (const k of ['telefono', 'email', 'rut', 'direccion']) expect(html).toContain(`id="edo_${k}"`);
+    expect(html).toContain('Buscando lo que tiene la base');
+    await E.pedirContacto('p1');   // el mismo pedido que abrió el editor (después de lo que se esté guardando)
+    expect(h.pedidosContacto).toEqual([['p1']]);
+    expect(nodo('edo_telefono').innerHTML).toBe('en la base: tel-base');
+    expect(nodo('edo_rut').innerHTML).toBe('la base no lo tiene');
+  });
+
+  it('en B, si no se pudo leer, lo dice en vez de "la base no lo tiene"', async () => {
+    h.leerContactos = async () => { throw new Error('sin red'); };
+    E.abrirEditor('p1');
+    await E.pedirContacto('p1');
+    expect(nodo('edo_telefono').innerHTML).toBe('No se pudo leer lo que tiene la base');
+  });
+
+  it('con la fila ya leída no la vuelve a pedir, y en A nunca la pide (carga los contactos enteros)', () => {
+    h.leidos.add('p1');
+    E.abrirEditor('p1');
+    expect(nodo('cmpbox').innerHTML).not.toContain('Buscando lo que tiene la base');
+    h.leidos.clear(); h.b = false;
+    E.abrirEditor('p1');
+    expect(h.pedidosContacto).toEqual([]);
+    expect(nodo('cmpbox').innerHTML).not.toContain('Buscando lo que tiene la base');
   });
 });

@@ -21,8 +21,8 @@ La CLI de Supabase es devDependency con versión fijada: siempre `npx supabase �
 
 ### Probar la base
 
-**Sin Docker ni GitHub Actions: `bash scripts/base-local.sh todo`.** Este Mac no tiene Docker y Actions puede estar en
-pausa, así que las migraciones, la RLS y los pgTAP se prueban con el Postgres 17 de Homebrew, que trae pgTAP
+**Sin Docker ni GitHub Actions: `bash scripts/base-local.sh todo`.** Sin Docker, o con Actions en pausa, las
+migraciones, la RLS y los pgTAP se prueban con el Postgres 17 de Homebrew, que trae pgTAP
 (`/opt/homebrew/opt/postgresql@17/bin`; otro, con `PG_BIN=…`). El script no instala nada: si falta Postgres o pgTAP,
 dice qué falta y termina. `todo` levanta una base temporal fuera del repo, solo en `127.0.0.1` y en un puerto libre, le
 pone la imitación mínima de Supabase (`supabase/tests/imitacion.sql`), aplica `supabase/migrations/*.sql` en orden y
@@ -103,7 +103,8 @@ esquema que no se expone en la Data API.
 |---|---|---|---|
 | `personas` | nada | lee; da de alta y borra **manuales**; edita `personalidad` y `foto` | igual que equipo |
 | `cuentas` | nada | lee; agrega una red a cualquier persona (S35) **sin cifras** (`seg`, `er`, `tramo`, `audiencia`, `extra` en sus valores por defecto; en sus altas manuales sí las escribe) y borra las de personas manuales; edita `audiencia_manual` y `link`; **no** cambia `usuario` | además corrige `usuario` (la base guarda el anterior en `extra.alias`) |
-| `contactos`, `despachos` (datos personales) | nada | lee y escribe | igual que equipo |
+| `contactos` (datos personales) | nada | lee y agrega (el contacto de un alta manual); no edita ni borra (migración `permisos_minimos`). Al borrar una persona manual, su contacto se va en cascada | igual que equipo |
+| `despachos` (datos personales) | nada | solo lee (los escribe el importador); al borrar una persona manual, sus despachos quedan con `persona_id` en null | igual que equipo |
 | `campanas`, `campana_creadores`, `piezas` | nada | lee y escribe; el estado de un creador (`extra.estado`) va por la RPC `guardar_estado_creador` (security invoker, misma RLS) | igual que equipo |
 | `propuestas` | nada | lee y escribe todas; al crear, el dueño es quien crea | igual que equipo |
 | `ediciones` (historial) | nada | lee y agrega a su nombre; no edita | además borra |
@@ -139,7 +140,8 @@ Reglas que siguen los próximos slices:
 - **Usuario de una cuenta (revisión de B, migración `cuentas_del_equipo_v2`):** `cuentas.usuario_norm` lo calcula siempre
   la base (trigger `private.normalizar_cuenta`, la misma regla que `normU0`); lo que mande el cliente se sobrescribe.
   Corregir `usuario` es solo de un admin: el mismo trigger lo frena con 42501 si quien escribe es `authenticated` y no es
-  admin (una política no ve la fila anterior). Al
+  admin (una política no ve la fila anterior). **Es el único freno**: desde `permisos_minimos` no hay política "solo
+  admin" (se sumaba con OR a la de miembros y no frenaba nada) y `cuentas` tiene una política por comando. Al
   cambiarlo, el trigger guarda el handle anterior en `extra.alias` (lista, sin repetidos) y lo conserva aunque una
   carga reescriba `extra`. El alias lo pone solo la base: si el navegador lo manda al crear una cuenta, se descarta.
 - **Columnas nuevas que edita el equipo:** en `personas`, `cuentas`, `propuestas`, `config_equipo` y `miembros` el
@@ -150,7 +152,12 @@ Reglas que siguen los próximos slices:
   `crear_enlace_publico` (security definer, `search_path = ''`): exige ser miembro, un tipo conocido y una fecha
   futura, y deja la vigencia en 90 días como máximo. `lista_publica` no entrega fotos: la página muestra iniciales.
 - **Tablas nuevas:** en la misma migración, `enable row level security`, los GRANT explícitos y las políticas `to
-  authenticated`. Nada se expone solo.
+  authenticated`. Nada se expone solo. Con columna `generated … as identity`, no `serial`: las secuencias no dan nada
+  a `anon` ni a `authenticated`.
+- **Funciones nuevas (migración `permisos_minimos`):** nacen sin EXECUTE para nadie salvo su dueño (revocación global a
+  PUBLIC y, en `public`, a `anon` y `authenticated`). Cada una lleva su `grant execute … to …` en la misma migración; un
+  helper de `private` que use una política RLS necesita `grant execute … to authenticated` o la política falla con
+  42501. pgTAP `19_privilegios_por_defecto`: una función nueva no queda para anon y las 7 RPC públicas siguen.
 - **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
   en `importaciones` (`fuente`, `inicio`, `fin`, `filas`, `cuentas`, `ok`, `detalle` jsonb) con **solo conteos**: el plan
   por tabla, lo escrito, los choques y los avisos; nunca filas ni datos de personas. La escribe únicamente el importador
@@ -354,6 +361,10 @@ Después de agregarlas, vuelve a desplegar (Vite las lee al armar). Sin ellas el
 la app (las 6.513 plantillas del JSON, juntas por usuario con `fundirPersonas`) y todo lo que cuelga de ellas. Corre en
 **tu máquina**, con la clave secreta del proyecto: nunca en el navegador y nunca en un PR.
 
+**El formato del JSON** (campos obligatorios, tipos, unidades —el ER va en fracción—, redes válidas y un ejemplo
+sintético mínimo) está en [docs/formato-json.md](formato-json.md). Hoy ese JSON lo produce la agencia fuera del repo:
+el import directo desde el export de Lefty es **S73**, pendiente de un archivo de ejemplo (PRD v4, §4.3).
+
 ### Pasos para el usuario: cargar los datos reales
 
 Hace falta el proyecto creado y las migraciones aplicadas (pasos 1 a 3 de arriba). No necesita el login ni el hook.
@@ -377,6 +388,11 @@ Hace falta el proyecto creado y las migraciones aplicadas (pasos 1 a 3 de arriba
 
    Imprime, por tabla, cuántas filas crearía, actualizaría y dejaría igual. En un proyecto recién creado todo es "crea",
    salvo `config_equipo`: su fila única ya existe (la crea la migración) y el importador la actualiza.
+   Antes revisa el archivo (2026-11-18, `importador/revision.js`): **se detiene** si falta lo esencial (una persona sin
+   id o sin usuario, una cuenta sin red o con una red que la base no acepta) y **avisa con conteos, sin detenerse**, de
+   ER de 100 % o más, 0 seguidores, números escritos como texto (`"15.000"`) y fechas raras. Con el JSON actual salen
+   avisos de ER sobre 100 % (en producción hay 72 personas así, piezas virales): son esperables. Detalle en
+   [docs/formato-json.md](formato-json.md), "La revisión previa".
 4. **Cárgalo:**
 
    ```bash
@@ -406,7 +422,7 @@ detalle técnico (puede traer datos: no lo pegues en un PR).
 1. **Respaldo cifrado fuera del repo** del JSON de origen y de los exports (xlsx) de Lefty, en el lugar que defina el
    usuario (por ejemplo, un volumen cifrado o un gestor de contraseñas con adjuntos). Hazlo tú: ni Claude ni la CI lo hacen.
 2. Deja el JSON en una carpeta **fuera del repo** y apunta `IMPORTADOR_ARCHIVO` a ella en el `.env`.
-3. La CI (job `datos-personales`, `scripts/chequeo-datos.js`) falla si se versiona un `*.xlsx`, un `datos.json`, un
+3. La CI (job `chequeos`, `scripts/chequeo-datos.js`) falla si se versiona un `*.xlsx`, un `datos.json`, un
    RUT chileno o un correo fuera de `@vonraab.com` y de los dominios de ejemplo. `.gitignore` también los excluye.
 
 ### Opciones, variables y códigos de salida
@@ -439,7 +455,7 @@ uso incorrecto o una barrera de seguridad.
 | `personas[].contacto` | `contactos` (una por persona con contacto) | `rut`, `telefono`, `direccion`, `email`, `tarifa`; el resto (`origen`, `nombre_ficha`, `comentario`, `nicho`, `comuna`, `pais`, `website`, `rut_ok`, `estado`, `quiere_regalo`, `cumple_requisitos`, `filtrado`) a `extra` |
 | `meta.campanas[]` | `campanas` | todas sus columnas, con `origen='import'` |
 | `personas[].hist[]` | `campana_creadores` | `campana_id` por nombre (`hist.c` = `campanas.nombre`), `activado`←`act` ("publicó"), `piezas`←`pub`, `publico`←`pub > 0`, `impresiones`←`imp`, `emv`; `extra` = `{cli, tipo, desde, redes}` |
-| `personas[].top_posts[]` | `piezas` | `red`←`network`, `tipo`, `fecha`, `link`, `impresiones`, `alcance`←`reach`, `likes`, `comentarios`, `compartidos`←`shares`, `er`, `emv`←`emv_clp`; `extra` = `{hashtags, menciones, likes_ocultos, caption}`. `campana_id` queda en null: el JSON no dice de qué campaña es cada pieza |
+| `personas[].top_posts[]` | `piezas` | `red`←`network`, `tipo`, `fecha`, `link`, `impresiones`, `alcance`←`reach`, `likes`, `comentarios`, `compartidos`←`shares`, `er`, `emv`←`emv_clp`; `extra` = `{hashtags, menciones, likes_ocultos, caption}`. El JSON no dice de qué campaña es cada pieza: al **crear** una, `campana_id` se asigna solo si de las campañas del creador (del JSON y de la base) exactamente una tiene un período que incluye la fecha de la pieza y ninguna está sin período (2026-11-18, `importador/campana-de-pieza.js`); si no, queda en null. El resumen dice cuántas piezas nuevas quedaron con campaña y cuántas sin asignar |
 | `meta.despachos.filas[]` | `despachos` | `archivo`, `hoja`, `lote`, `nombre`, `rut`, `telefono`, `comuna`, `producto`, `bultos`; `persona_id` por `metaid` (el de cualquier plantilla fundida) o, si no, por `handle`; `extra` = `{fila, rut_ok, metaid, handle}` |
 | `meta.bench` | `config_equipo.bench` | la fila única (la crea la migración) |
 | *(la corrida misma)* | `importaciones` | S33: una fila por corrida con sus conteos (fuente, inicio, fin, filas, cuentas, ok, detalle). No con `--dry-run` |
@@ -458,7 +474,8 @@ posición de la fila dentro de su planilla, que el importador lleva a mano y que
 
 - Antes de escribir, el importador lee la base y **solo escribe lo que hay que crear o actualizar**. Lo que ya está igual
   no se toca: una segunda corrida no escribe nada y reporta 0 cambios, y `version` y `updated_at` no se mueven.
-- **Nunca toca** `personas.personalidad` ni `personas.foto`, `cuentas.audiencia_manual`, `piezas.campana_id`,
+- **Nunca toca** `personas.personalidad` ni `personas.foto`, `cuentas.audiencia_manual`, el `campana_id` de una pieza que ya
+  está en la base (solo lo pone al crearla, si no hay duda; las 28 piezas sin campaña de producción no se corrigen solas),
   `despachos.fecha`, `config_equipo.cfg/formulas/noticias/equipo`, ni las tablas `ediciones`, `propuestas`, `actividad` y
   `miembros`. Tampoco las personas ni las campañas manuales del equipo, ni las filas de `despachos` sin `extra.fila`.
 - **Las llaves del equipo en `extra` (S61):** al actualizar `campana_creadores` o `piezas`, `extra` es el de la base con
@@ -466,7 +483,15 @@ posición de la fila dentro de su planilla, que el importador lleva a mano y que
   `importador/tablas.js`: `estado`, `piezas_por_formato`, `redes_seguir`, `canje` y `formulario`; en piezas, `origen` e
   `id_red`). Una fila cuyo único cambio sería pisarlas cuenta como igual.
 - **Choque:** si una fila del JSON pisaría algo del equipo (una persona o campaña manual con el mismo id, una cuenta que ya
-  es de otra persona), no escribe **nada**, dice cuántas son y sale con error. Se revisan a mano.
+  es de otra persona), no escribe **nada**, dice cuántas son y en qué tablas (`personas 1, cuentas 2`: solo conteos) y
+  sale con error. Se revisan a mano.
+- **El id de una persona fundida no cambia entre exports (2026-11-18):** `fundirPersonas` toma como base la plantilla
+  con más seguidores, y su id es `personas.id`. Si en el export siguiente otra plantilla de la misma persona la supera,
+  antes de repartir filas el importador mira cuáles de sus ids (`p.ids`) ya son personas con `origen='import'`
+  (`idsEstables` en `importador/mapeo.js`): si es una, la persona y todas sus filas (cuentas, contacto, campañas, piezas
+  y despachos) siguen con ese id; si son varias, manda la dueña de sus cuentas en la base. Si sus cuentas están
+  repartidas entre varias, no elige ninguna: esas cuentas siguen contando como choque y el resumen lo avisa con un
+  conteo. Una persona manual nunca se adopta.
 - **No borra.** Lo que desaparezca del JSON se queda en la base (puede tener ediciones encima). Si un creador cambia de
   usuario en una exportación, `cuentas` (red + usuario) crea la cuenta nueva y la vieja queda: se arregla a mano.
 - **Usuarios corregidos por un admin:** antes de planear, una fila del JSON cuyo `(red, usuario_norm)` no está en la
@@ -501,7 +526,8 @@ Los tests de Vitest (`npx vitest run`) cubren el mapeo, el plan, la carga contra
 
 ### Paso 2: los exports de Lefty
 
-Todavía no está implementado: la §9.3 del PRD lo deja hasta tener archivos de ejemplo del "motor" actual. Lo que sí está
+Todavía no está implementado: la §9.3 del PRD lo deja hasta tener archivos de ejemplo del "motor" actual, y el import
+directo desde el export es S73 (PRD v4, §4.3), pendiente de ese archivo de ejemplo. Lo que sí está
 es el contrato en `importador/fuentes/lefty.js` (qué tiene que devolver una fuente y qué reglas respetar), así que cuando
 lleguen los archivos solo falta traducirlos a esa forma: el mapeo, el plan, la carga y la verificación son los mismos.
 `npm run importar -- --fuente lefty` dice que todavía no existe.

@@ -57,9 +57,13 @@ export default defineConfig(({ mode }) => ({
     : {},
   build: {
     outDir: mode === 'test' ? 'dist-test' : 'dist',
-    // Sin minificar, tampoco en producción: los E2E corren contra el build de test, así que el
-    // de producción no debe pasar por una transformación que ellos no ven. Además el puente de
-    // pruebas es un eval directo y necesita los nombres de siempre (P, tramoDe…).
+    // Sin minificar: el puente de pruebas es un eval directo y necesita los nombres de siempre (P, tramoDe…), y
+    // producción no debe pasar por una transformación que cambie lo que los E2E ven. El CSS tampoco se minifica
+    // (lightningcss junta selectores en :is() y reescribe las media queries: queda para otro paso, con un control
+    // del CSSOM).
+    // 2026-11-18 · La excepción: en producción, el JS sale sin espacios ni comentarios (output.minify, abajo), sin
+    // renombrar (mangle: false) ni reescribir o reordenar nada (compress: false). supabase-*.js baja de ~155 a ~68 KB
+    // gzip. El build de test queda exactamente igual. Test: scripts/build-sin-espacios.test.js.
     minify: false,
     rollupOptions: {
       // S53: dos páginas. index.html es el Radar; publico.html, las páginas públicas (src/publico/). S75: y manual.html.
@@ -75,12 +79,14 @@ export default defineConfig(({ mode }) => ({
       // usado antes de tiempo tiene que seguir fallando con ReferenceError, como antes.
       output: {
         topLevelVar: false,
+        ...(mode === 'test' ? {} : { minify: { compress: false, mangle: false, codegen: { removeWhitespace: true } } }),
         // S46: pptxgenjs en su propio archivo, y los ayudantes de Vite (\0vite/preload-helper.js, el que pide un
         // import() con sus dependencias) en otro chico. Si no, Rolldown deja esos ayudantes (y los suyos,
         // \0rolldown/runtime.js) en el archivo de pptxgenjs, y main.js terminaba importando esos 540 KB al entrar.
         // Solo en producción: el build de test queda como antes (todo en index y main, para el puente de pruebas).
         ...(mode === 'test' ? {} : { codeSplitting: { groups: [
-          { name: 'pptxgen', test: /node_modules[\\/]pptxgenjs[\\/]/ },
+          // 2026-11-18: con ui/pptx-libs.js, que suma la jszip de pptxgenjs para comprimir el .pptx
+          { name: 'pptxgen', test: /node_modules[\\/]pptxgenjs[\\/]|src[\\/]ui[\\/]pptx-libs\.js$/ },
           // S53: supabase-js lo usan las dos páginas (el Radar y las públicas): va en su archivo, con nombre.
           { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
           { name: 'ayudantes', test: /^\0vite\//, priority: 10 },

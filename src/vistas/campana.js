@@ -10,7 +10,7 @@
 // fila trae "Quitar" (para quien se agregó por error: confirmación en la tabla y Deshacer). Los creadores salen del historial de cada persona (p.hist, como lo
 // deja el adaptador); lo puro está en calculo/seguimiento.js. En A esta vista no existe: si se cambia a A
 // estando acá, vuelve a la lista de Campañas.
-import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
+import { esc, nf, kf, clp, clpk, fechaTxt, listaY, erHtml } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -22,7 +22,7 @@ import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas, medidosDe,
   noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado, queQuitarCreador } from '../calculo/seguimiento.js';
-import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada, queArchivar } from '../calculo/campanas.js';
+import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada, queArchivar, cerradaAMano, queCerrar, sePuedeCerrar } from '../calculo/campanas.js';
 import { queTareaHecha } from '../calculo/alertas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
 import { P, PID, todasCampanas, cpsCambiar } from '../estado.js';
@@ -44,9 +44,6 @@ let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha 
 let CONFIRMAR = false;  // S68: la confirmación de "Archivar" está abierta
 let QUITAR = null;      // 2026-11-17: el id del creador con la confirmación de "Quitar" abierta
 let QUITAR_MOTIVO = null; // y por qué la base no lo dejó quitar ('publicaciones'), si ya lo intentó
-
-const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
-const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
 
 // Los creadores de la campaña: por el id de la campaña en el historial (calculo/seguimiento.js).
 const creadoresDe = c => creadoresDeCampana(P, c);
@@ -143,7 +140,7 @@ const filaHTML = ({ p, h }, c) => {
   const redes = Array.isArray(h.redes_seguir) ? h.redes_seguir : [];
   return `<tr data-pid="${esc(p.id)}"${e === 'rechazo' ? ' class="rechazo"' : ''}>
     <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(p.id)}">${esc(p.u)}</b>
-      <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${pf(p.er)} ER` : ''}</span></td>
+      <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${erHtml(p.er)} ER` : ''}</span></td>
     <td><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}"${
       GUARDANDO.has(claveFila(CV, p.id)) ? ' disabled' : ''}>
       ${ESTADOS.map(x => `<option value="${x}"${x === e ? ' selected' : ''}>${ESTADO_LBL[x]}</option>`).join('')}</select></td>
@@ -197,6 +194,7 @@ export const pintarCampana = () => {
   if (QUITAR && !filas.some(f => f.p.id === QUITAR)) QUITAR = null;   // ya no está (otro lo quitó)
   // S68: se edita lo armado en el Radar (lo cargado por el importador lo volvería a pisar en la próxima carga)
   const editable = c.origen === 'radar';
+  const cerrada = cerradaAMano(c);
   cuerpo.innerHTML = `
     <button type="button" class="cv-volver" data-accion="cv-volver">← Campañas</button>
     ${AVISO ? `<p class="nota aviso-guardado" role="alert">${esc(AVISO)}</p>` : ''}
@@ -223,13 +221,17 @@ export const pintarCampana = () => {
     <div class="cv-gestion" role="group" aria-label="Gestionar la campaña">
       ${editable ? '<button type="button" class="pbtn sec chico" id="cvEditar" data-accion="cv-editar">Editar campaña</button>' : ''}
       <button type="button" class="pbtn sec chico" id="cvAgregar" data-accion="cv-agregar">Agregar creadores</button>
+      ${!sePuedeCerrar(c) ? '' : cerrada // 2026-11-18: el mismo permiso que editarla (lo que deja la RLS de S81)
+        ? '<button type="button" class="pbtn sec chico" id="cvReabrir" data-accion="cv-reabrir">Reabrir</button>'
+        : '<button type="button" class="pbtn sec chico" id="cvCerrar" data-accion="cv-cerrar">Cerrar campaña</button>'}
       ${archivada
         ? '<button type="button" class="pbtn sec chico" id="cvDesarchivar" data-accion="cv-desarchivar">Desarchivar</button>'
         : `<button type="button" class="pbtn sec chico" id="cvArchivar" data-accion="cv-archivar" aria-expanded="${CONFIRMAR}"
             aria-controls="cvArchivarConf">Archivar</button>`}
       ${editable ? '' // S75: por qué no se edita (el importador la volvería a pisar)
         : '<span class="cv-gnota" id="cvImportada">Viene del export de Lefty: se actualiza al importar.</span>'}
-      ${archivada ? '<span class="cv-gnota">Archivada: no sale en el Home, las alertas, el calendario ni Clientes.</span>' : ''}
+      ${archivada ? '<span class="cv-gnota">Archivada: no sale en el Home, las alertas, el calendario ni Clientes.</span>'
+        : cerrada ? '<span class="cv-gnota" id="cvCerradaNota">Cerrada: ya no avisa en el Home ni sale en rojo en el calendario. Sigue en Clientes y en Reportes.</span>' : ''}
     </div>
     <div class="cv-confirmar" id="cvArchivarConf" role="alertdialog" aria-labelledby="cvArchivarTxt"${CONFIRMAR && !archivada ? '' : ' hidden'}>
       <p id="cvArchivarTxt">¿Archivar «${esc(c.nombre)}»? Deja de salir en el Home, las alertas, el calendario y Clientes.
@@ -343,7 +345,7 @@ const ponerEstado = async (c, pid, estado) => {
   h.estado = estado;
   poner(estado); repintarCifras();
   sfx(estado === 'publico' ? 'listo' : 'tick');
-  const r = await guardando(guardarEstadoCreador(c.id, p.ids?.length ? p.ids : [p.id], estado), 'el estado');
+  const r = await guardando(guardarEstadoCreador(c.id, p.ids?.length ? p.ids : [p.id], estado), 'el estado', { id: clave });
   if (VERSIONES.get(clave) !== version) return { ok: false, pid, antes: antesVisto };   // hubo un cambio más nuevo: ese manda
   GUARDANDO.delete(clave);
   if (!r.ok) { if (tenia) h.estado = antes; else delete h.estado; }
@@ -383,7 +385,7 @@ const quitarDeCampana = async (c, pid) => {
   QUITANDO.add(clave);
   const boton = /** @type {HTMLButtonElement | null} */ (filaQuitar()?.querySelector('[data-accion="cv-quitar-si"]'));
   if (boton) { boton.disabled = true; boton.textContent = 'Quitando…'; }
-  const r = await guardando(quitarCreador(c.id, p.ids?.length ? p.ids : [p.id]), 'el cambio').finally(() => QUITANDO.delete(clave));
+  const r = await guardando(quitarCreador(c.id, p.ids?.length ? p.ids : [p.id]), 'el cambio', { id: clave }).finally(() => QUITANDO.delete(clave));
   if (!r.ok) {
     sfx('nada');
     // la base vio publicaciones que acá no estaban: la confirmación pasa a decir por qué no y qué hacer; lo demás
@@ -408,7 +410,7 @@ const quitarDeCampana = async (c, pid) => {
  * @param {string} cid @param {string} pid @param {any} h @param {number} k @param {Record<string, any>[]} filas
  */
 const devolverACampana = async (cid, pid, h, k, filas) => {
-  const r = await guardando(restaurarCreadores(filas), 'el cambio');
+  const r = await guardando(restaurarCreadores(filas), 'el cambio', { id: claveFila(cid, pid) });
   if (!r.ok) return r.error?.tipo === 'repetido' ? { ok: false, motivo: 'Ya está de vuelta: alguien lo volvió a agregar.' } : r;
   const p = PID.get(pid);   // la persona de ahora: un cambio en vivo pudo rearmarla
   if (p && !(p.hist || []).some(x => x.cid === cid)) (p.hist ||= []).splice(k >= 0 ? Math.min(k, p.hist.length) : p.hist.length, 0, h);
@@ -431,7 +433,7 @@ const ponerArchivada = async (id, archivar) => {
   if (ARCHIVANDO.has(id)) return false;
   ARCHIVANDO.add(id);
   const r = await guardando(editarCampana(id, { archivada_en: archivar ? new Date().toISOString() : null }, c.version),
-    'la campaña').finally(() => ARCHIVANDO.delete(id));
+    'la campaña', { id }).finally(() => ARCHIVANDO.delete(id));
   if (!r.ok) { sfx('nada'); return false; }
   cpsCambiar(r.valor);
   sfx(archivar ? 'menos' : 'mas');
@@ -457,6 +459,44 @@ const mostrarConfirmar = on => {
   else btn?.focus();
 };
 
+/* ---------- cerrar y reabrir (2026-11-18) ----------
+   Una campaña armada en el Radar se cierra a mano: `extra.cerrada` en true (editarCampana lo junta con el `extra` de la
+   base y exige la versión leída, como archivar). Cerrada deja de alertar (calculo/alertas.js), en el calendario se ve
+   "Cerrada" y no en rojo, y en la lista de Campañas cuenta como finalizada. A diferencia de archivar, sigue en el Home,
+   Clientes y Reportes. "Reabrir" la deja en false. Las del export de Lefty no: se cierran solas con sus resultados
+   (`piezas`) y el importador pisa su `extra`. Se cierra desde la vista y desde la alerta "sigue sin cerrar" del Home. */
+const CERRANDO = new Set();
+/** @param {string} id @param {boolean} cerrar */
+const ponerCerrada = async (id, cerrar) => {
+  const c = todasCampanas().find(x => x.id === id);
+  if (!sePuedeCerrar(c)) return false;
+  if (cerradaAMano(c) === cerrar) return true;
+  if (CERRANDO.has(id)) return false;
+  CERRANDO.add(id);
+  const r = await guardando(editarCampana(id, { extra: { cerrada: cerrar } }, c.version), 'la campaña', { id })
+    .finally(() => CERRANDO.delete(id));
+  if (!r.ok) { sfx('nada'); return false; }
+  cpsCambiar(r.valor);
+  sfx(cerrar ? 'listo' : 'mas');
+  repintarAlertas();
+  if (CV === id && esB() && !$('vCampana').classList.contains('oculto')) {
+    pintarCampana(); enfocar(cerrar ? 'cvReabrir' : 'cvCerrar');
+  }
+  return true;
+};
+/**
+ * Cierra (o reabre) y avisa con "Deshacer", que hace lo contrario con la versión nueva. Devuelve si se guardó.
+ * La vista de la campaña y la alerta "sigue sin cerrar" del Home (vistas/alertas.js) llaman a esta.
+ * @param {string} id @param {boolean} cerrar
+ */
+export const cerrarCampanaConAviso = async (id, cerrar) => {
+  const c = todasCampanas().find(x => x.id === id);
+  if (!await ponerCerrada(id, cerrar)) return false;
+  avisar(textoAviso(cerrar ? 'cerrar-campana' : 'reabrir-campana', c?.nombre || ''),
+    { que: queCerrar(c?.nombre, cerrar), deshacer: () => ponerCerrada(id, !cerrar) });
+  return true;
+};
+
 /* ---------- marcar una tarea ----------
    2026-11-17: marcarla como hecha trae "Deshacer" (el mismo del banner del Home: desmarcarTarea, que la vuelve a
    pendiente solo si sigue con la marca que puso la base). Desmarcarla no: volver a marcarla la firmaría quien deshace,
@@ -468,7 +508,7 @@ const marcarTarea = async (caja) => {
   x.hecho_at = hecho ? new Date().toISOString() : null;
   sfx(hecho ? 'listo' : 'menos');
   repintarAlertas();
-  const r = await guardando(marcarPaso(id, hecho), 'la tarea');
+  const r = await guardando(marcarPaso(id, hecho), 'la tarea', { id });
   if (r.ok) Object.assign(x, r.valor);
   else x.hecho_at = antes;
   repintarAlertas();
@@ -553,6 +593,8 @@ export const montarCampana = () => {
     'cv-archivar-no': () => { sfx('menos'); mostrarConfirmar(false); },
     'cv-archivar-si': () => { CONFIRMAR = false; if (CV) void archivarConAviso(CV, true); },
     'cv-desarchivar': () => { if (CV) void archivarConAviso(CV, false); },
+    'cv-cerrar': () => { if (CV) void cerrarCampanaConAviso(CV, true); },
+    'cv-reabrir': () => { if (CV) void cerrarCampanaConAviso(CV, false); },
     // 2026-11-17: quitar de la campaña
     'cv-quitar': el => { sfx('click'); mostrarQuitar(QUITAR === el.dataset.id ? null : el.dataset.id || null); },
     'cv-quitar-no': () => { sfx('menos'); mostrarQuitar(null); },

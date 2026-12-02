@@ -14,6 +14,7 @@ import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { idsACargo } from '../calculo/responsables.js';
+import { erFueraDeRango, porQueErImposible } from '../calculo/engagement.js';
 import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, kpisCampanas } from '../calculo/campanas.js';
 import { esB, VERSION } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
@@ -280,11 +281,13 @@ const notiGuardar = l => {
 // Semilla: tres observaciones que salen de la propia base, para que el espacio no nazca vacío.
 const notiAuto = () => {
   const out = [];
-  const dudoso = P.filter(p => p.er != null && p.erOk === false)
-    .sort((a,b) => (b.er||0)-(a.er||0))[0];
-  if (dudoso) out.push({auto:1, tipo:'ojo', quien: dudoso.id, u: dudoso.u,
-    tit: `Engagement de ${dudoso.u} fuera de rango`,
-    txt: `Marca ${pf(dudoso.er)}, sobre el tope confiable de ${pf(CFG.er_tope,0)}. Suele pasar
+  // el engagement más alto de los no confiables; si es imposible (100 % o más), la causa es otra: no es una pieza viral
+  const fuera = erFueraDeRango(P), dudoso = fuera?.p;
+  if (fuera && dudoso) out.push({auto:1, tipo:'ojo', quien: dudoso.id, u: dudoso.u,
+    tit: fuera.imposible ? `Engagement de ${dudoso.u} a revisar` : `Engagement de ${dudoso.u} fuera de rango`,
+    txt: fuera.imposible
+      ? `${porQueErImposible(pf(dudoso.er))}${fuera.cuantos > 1 ? ` Hay ${nf(fuera.cuantos)} creadores así.` : ''}`
+      : `Marca ${pf(dudoso.er)}, sobre el tope confiable de ${pf(CFG.er_tope,0)}. Suele pasar
       cuando una pieza se viraliza y el alcance supera por mucho a los seguidores. Antes de
       proponerlo a un cliente, mirar sus piezas una por una.`});
   const top = P.filter(p => p.emv_hist).sort((a,b) => b.emv_hist - a.emv_hist)[0];

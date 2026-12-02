@@ -2,12 +2,16 @@
 // Proyección: cuánto alcance cabe esperar de una persona y los números de una campaña armada
 // (impresiones, EMV, costo y retorno). Las fórmulas editables llegan como una función `calc`.
 
+import { alcancePorPieza, tramoDePersona } from './referencia.js';
+
 /** @typedef {import('./personas.js').Persona} Persona */
 /**
  * Los valores de la configuración que usa la proyección: el alcance por pieza de cada red
- * (imp_seg_INSTA, imp_seg_TIK_TOK…), el EMV por impresión, la activación y los costos.
- * @typedef {{[clave: string]: number|undefined, emv_imp?: number, activacion?: number,
- *   costo_creador?: number, costo_producto?: number, imp_seg_INSTA?: number}} CfgProyeccion
+ * (imp_seg_INSTA, imp_seg_TIK_TOK…), el EMV por impresión, la activación y los costos, y desde el 2026-11-18 los
+ * ajustes por tamaño (`ref_tramo`, calculo/referencia.js).
+ * @typedef {{[clave: string]: any, emv_imp?: number, activacion?: number,
+ *   costo_creador?: number, costo_producto?: number, imp_seg_INSTA?: number,
+ *   ref_tramo?: import('./referencia.js').RefTramo}} CfgProyeccion
  */
 /**
  * Calcula una fórmula editable por su nombre ('impresiones', 'emv'…) con esos valores.
@@ -45,24 +49,26 @@ export const segFactor = p => {
 
 /**
  * Alcance esperado por pieza, con el benchmark de CADA red que la persona tiene. Una red sin
- * benchmark no suma; si nada suma, null.
+ * benchmark no suma; si nada suma, null. Desde el 2026-11-18, con el alcance de su tamaño si un admin lo ajustó
+ * (calculo/referencia.js).
  * @param {Persona} p
  * @param {CfgProyeccion} cfg
  * @returns {number|null}
  */
 export const alcanceEsperado = (p, cfg) => { let s = 0, ok = false;
-  const f = segFactor(p);
-  p.cuentas.forEach(c => { const b = cfg['imp_seg_'+c.red];
+  const f = segFactor(p), t = tramoDePersona(p);
+  p.cuentas.forEach(c => { const b = alcancePorPieza(c.red, t, cfg);
     if (b && c.seg) { s += c.seg*f*b; ok = true; } });
   return ok ? s : null; };
 
 /**
- * El alcance por pieza de una red; sin benchmark propio, el de Instagram.
+ * El alcance por pieza de una red para un tamaño; sin benchmark propio, el de Instagram (de ese tamaño).
  * @param {string} red
+ * @param {string} tramo
  * @param {CfgProyeccion} cfg
  * @returns {number}
  */
-const impSeg = (red, cfg) => cfg['imp_seg_'+red] ?? cfg.imp_seg_INSTA ?? 0.25;
+const impSeg = (red, tramo, cfg) => alcancePorPieza(red, tramo, cfg) ?? alcancePorPieza('INSTA', tramo, cfg) ?? 0.25;
 
 /**
  * Los números de una campaña: impresiones, EMV, costo y retorno, si todos publican y ajustado
@@ -81,10 +87,10 @@ export const proyectar = (sel, personas, {red = '', redes, costo}, cfg, calc) =>
   const cuenta = /** @param {string} r */ r => (!red || r === red) && (!redes?.length || redes.includes(r));
   for (const [id, pz] of sel) {
     const p = personas.get(id); if (!p) continue;
-    const f = segFactor(p);
+    const f = segFactor(p), t = tramoDePersona(p);
     for (const c of p.cuentas) {
       if (!cuenta(c.red)) continue;
-      const bench = impSeg(c.red, cfg), cSeg = (c.seg || 0) * f;
+      const bench = impSeg(c.red, t, cfg), cSeg = (c.seg || 0) * f;
       seg += cSeg; cuentas++;
       imp += calc('impresiones', {seguidores: cSeg, alcance: bench, piezas: pz});
     }

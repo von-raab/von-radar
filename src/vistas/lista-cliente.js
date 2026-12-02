@@ -11,7 +11,7 @@
 //
 // La propuesta abierta toma el estado nuevo; si en la base solo cambió eso (lo hizo el cliente), también la
 // versión, para que el autoguardado de Scouting no lo tome como un choque con otra persona del equipo.
-import { esc } from '../ui/formato.js';
+import { esc, fechaHora } from '../ui/formato.js';
 import { esB } from '../ui/version.js';
 import { montarEnlacePublico } from '../ui/enlace-publico.js';
 import { mismoBrief } from '../calculo/trabajo.js';
@@ -21,7 +21,6 @@ import { PID } from '../estado.js';
 
 const ESTADO_TXT = { borrador: 'Borrador', enviada: 'Enviada', aprobada: 'Aprobada por el cliente', descartada: 'Descartada',
   nueva: 'Sin guardar' };
-const fechaHora = iso => new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** @type {{x: any, el: HTMLElement | null, filas: any[], confirmada_en: string | null, error: string, cargando: boolean, compartir: boolean, apagar: () => void, pedido: number}} */
 const S = { x: null, el: null, filas: [], confirmada_en: null, error: '', cargando: false, compartir: false, apagar: () => {}, pedido: 0 };

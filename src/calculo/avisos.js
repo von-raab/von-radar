@@ -88,7 +88,8 @@ export const crearColaAvisos = ({ duracion = DURACION_AVISO, max = MAX_AVISOS } 
  * desde S68, archivar y desarchivar una campaña; quitar a alguien de una campaña armada; y desde el 2026-11-17 lo del
  * día a día: poner una etiqueta, editar la plantilla de un creador (solo los campos) y "Borrar todo lo editado",
  * marcar una tarea como hecha, guardar y renombrar un filtro, "Agregar a propuesta…", asignar y quitar responsables,
- * el rol de un usuario y las publicaciones (registrar, cambiar una cifra, borrar). Las que tocan algo que otra persona
+ * el rol de un usuario y las publicaciones (registrar, cambiar una cifra, borrar); desde el 2026-11-18, cerrar y reabrir
+ * una campaña armada en el Radar. Las que tocan algo que otra persona
  * pudo cambiar después lo revisan antes (la versión de la propuesta o de la campaña, el historial de ediciones, la marca
  * de hecho de la tarea) y, si cambió, no se deshacen.
  * No se deshacen: crear o editar una campaña (editar mezcla el brief en `extra` y una llave nueva no se quita con el
@@ -102,7 +103,7 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   'quitar-personalidad', 'archivar-campana', 'desarchivar-campana', 'quitar-de-campana',
   'poner-personalidad', 'editar-creador', 'borrar-ediciones', 'tarea-hecha', 'guardar-filtro', 'renombrar-filtro',
   'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol', 'registrar-piezas', 'editar-cifra',
-  'borrar-pieza']);
+  'borrar-pieza', 'cerrar-campana', 'reabrir-campana']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -123,6 +124,8 @@ const TEXTOS = {
   'editar-campana': 'Campaña guardada',
   'archivar-campana': 'Campaña archivada',
   'desarchivar-campana': 'Campaña de vuelta',
+  'cerrar-campana': 'Campaña cerrada',
+  'reabrir-campana': 'Campaña reabierta',
 };
 /**
  * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.
@@ -132,12 +135,15 @@ const TEXTOS = {
 export const textoAviso = (accion, detalle = '') => (TEXTOS[accion] || 'Guardado') + (detalle ? `: ${detalle}` : '');
 
 /**
- * La frase de un bloque que no se pudo leer: qué falló y, si alguna vez se leyó bien, a qué hora.
- * @param {string} que "las campañas"
+ * La frase de un bloque que no se pudo leer: qué falló y, si alguna vez se leyó bien, a qué hora. El verbo concuerda
+ * con `que` por su primera palabra, el determinante: los plurales (las, los, tus, sus, estas…) terminan en "s"; "esta
+ * pantalla" o "el equipo" van en singular (auditoría de fiabilidad, 2026-11-18).
+ * @param {string} que "las campañas", "esta pantalla"
  * @param {string | null} ultimaBien "10:42"
  */
 export const fraseError = (que, ultimaBien) =>
-  `No se pudieron cargar ${que}.` + (ultimaBien ? ` Última vez bien: ${ultimaBien}.` : '');
+  (/^\S*s\s/i.test(que) ? 'No se pudieron cargar ' : 'No se pudo cargar ') + que + '.' +
+  (ultimaBien ? ` Última vez bien: ${ultimaBien}.` : '');
 
 /** "09:05" de una fecha (null sin fecha). @param {Date | null | undefined} d */
 export const horaCorta = d => d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : null;

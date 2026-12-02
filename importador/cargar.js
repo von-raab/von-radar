@@ -1,8 +1,11 @@
 // La carga: lee la base, arma el plan, escribe y verifica. Todo lo que sabe de la base es la interfaz de
 // base.js (leer, upsert, insertar, actualizarPorId), así que los tests la corren contra una base en memoria.
 //
-//   1. Mapea el JSON a filas (mapeo.js) y lee de la base lo que ya hay.
-//   2. Planea por tabla: crear, actualizar o dejar igual (plan.js). Si una fila choca con algo del equipo
+//   1. Lee de la base lo que ya hay y mapea el JSON a filas (mapeo.js). El id de cada persona fundida se resuelve
+//      ahí, contra las personas importadas que ya están (idsEstables): si cambió cuál de sus plantillas tiene más
+//      seguidores, la persona y todas sus filas siguen con el id de antes.
+//   2. Planea por tabla: crear, actualizar o dejar igual (plan.js). A las piezas nuevas les asigna su campaña cuando
+//      no hay duda (campana-de-pieza.js); las que ya están no se tocan. Si una fila choca con algo del equipo
 //      (una persona o campaña manual con el mismo id, una cuenta que ya es de otra persona), se detiene
 //      antes de escribir nada.
 //   3. Con `dryRun` termina acá: no escribió nada.
@@ -18,6 +21,7 @@ import { TABLAS, TABLAS_EN_ORDEN, columnasDeLectura } from './tablas.js';
 import { planear } from './plan.js';
 import { reconocerAlias } from './alias.js';
 import { registrarCorrida, detalleDeCarga } from './bitacora.js';
+import { asignarCampanas } from './campana-de-pieza.js';
 
 const leerTodo = async (base, nombres = TABLAS_EN_ORDEN) => {
   const existentes = {};
@@ -38,8 +42,15 @@ const planearTodo = (tablas, existentes) =>
 const escribir = async (base, nombre, plan) => {
   const spec = TABLAS[nombre];
   if (spec.conflicto) {
-    const filas = [...plan.crear, ...plan.actualizar.map(a => a.fila)];
-    if (filas.length) await base.upsert(nombre, filas, spec.conflicto);
+    // Un upsert en lote pone en null las columnas que traen otras filas del lote y esta no (PostgREST). Las piezas
+    // nuevas traen campana_id y las que se actualizan no (es del equipo): van en lotes separados, por columnas.
+    const porColumnas = new Map();
+    for (const fila of [...plan.crear, ...plan.actualizar.map(a => a.fila)]) {
+      const k = Object.keys(fila).sort().join(',');
+      if (!porColumnas.has(k)) porColumnas.set(k, []);
+      porColumnas.get(k).push(fila);
+    }
+    for (const filas of porColumnas.values()) await base.upsert(nombre, filas, spec.conflicto);
     return;
   }
   // Sin clave natural en la base: lo nuevo se inserta y lo cambiado se actualiza por id.
@@ -53,7 +64,9 @@ const escribir = async (base, nombre, plan) => {
  * @typedef {{
  *   plan: Record<string, FilaPlan>,
  *   verificacion: Record<string, FilaVerificacion> | null,
- *   avisos: {piezas_sin_link: number, piezas_repetidas: number},
+ *   avisos: {piezas_sin_link: number, piezas_repetidas: number, fusiones_repartidas: number, er_100: number,
+ *     seguidores_0: number, numeros_texto: number, fechas_raras: number, piezas_asignadas: number,
+ *     piezas_sin_campana: number},
  *   escrito: boolean, huboCambios: boolean, choques: number, ok: boolean, plantillas: number,
  *   registrada: boolean,
  * }} Resultado
@@ -66,10 +79,18 @@ const escribir = async (base, nombre, plan) => {
  */
 export const importar = async ({ datos, base, dryRun = false, log = () => {}, fuente = 'json' }) => {
   const inicio = new Date();
-  const { tablas, avisos, plantillas } = mapear(datos);
-
   const existentes = await leerTodo(base);
+  const { tablas, avisos: avisosMapeo, plantillas, fusion } = mapear(datos, { existentes });
   const planes = planearTodo(tablas, existentes);
+  // Las piezas NUEVAS llevan su campaña solo si no hay duda (campana-de-pieza.js), mirando las campañas y
+  // participaciones del JSON y de la base. Las que ya están no se tocan: su campana_id es del equipo.
+  const asignacion = asignarCampanas(planes.piezas.crear, {
+    campanas: [...existentes.campanas, ...tablas.campanas],
+    creadores: [...existentes.campana_creadores, ...tablas.campana_creadores],
+  });
+  planes.piezas.crear = asignacion.filas;
+  const avisos = { ...avisosMapeo, fusiones_repartidas: fusion.repartidas,
+    piezas_asignadas: asignacion.asignadas, piezas_sin_campana: asignacion.sinAsignar };
 
   /** @type {Record<string, FilaPlan>} */
   const plan = {};

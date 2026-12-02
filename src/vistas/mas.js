@@ -13,9 +13,13 @@ import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { esqCifras, esqLineas, errorBloque, marcarBien } from '../ui/esqueleto.js';
 import { FORM_DEF, FORM, formDeLaBase, formEval } from './formulas.js';
-import { normU0 } from '../calculo/personas.js';
+import { normU0, TRAMO_ORDEN } from '../calculo/personas.js';
+import { REF_REDES, ajusteDeTramo, origenReferencia, tramosMedidos, refDeCampos } from '../calculo/referencia.js';
+import { referenciaDe } from './referencia.js';
 import { leerPaquete, planImportar, resumenPlan } from '../calculo/trabajo.js';
 import { filasAlta, importarTrabajo } from '../datos/trabajo.js';
+import { contarConDato } from '../datos/contactos.js';
+import { editadosCon } from '../calculo/contacto.js';
 import { vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
 import { resumirActividad, rangoPeriodo, PERIODOS, accionesAdmin } from '../calculo/actividad.js';
 import { M, B, P, CFG, CFG_DEF, T, YO, CONF, esAdmin, configGuardar, cfgGuardar, cfgEnRango, cfgRestablecer,
@@ -48,6 +52,33 @@ const formGuardar = () => configGuardar({ formulas: Object.fromEntries(Object.ke
   .then(r => { if (!r.ok) { formDeLaBase(); if ($('cfgSalida')) pintarCfg(); } return r; });
 
 /* ================= CONFIGURACIÓN ================= */
+// Hallazgo datos-y-calculos-4 (2026-11-18, solo en B): el alcance por pieza de cada red se puede ajustar por tamaño.
+// Un campo vacío sigue al alcance general (el de arriba); lo que se escribe queda en config_equipo.cfg.ref_tramo
+// (calculo/referencia.js) y lo guarda el mismo "Guardar y aplicar". El equipo lo ve sin poder cambiarlo.
+const REF_RED_LBL = { INSTA: 'Instagram', TIK_TOK: 'TikTok' };
+const REF_ORIGEN_LBL = { medida: 'medido', prestada: 'sin medición propia: usa el general',
+  ajustes: 'usa el general', tramo: 'ajustado por un admin' };
+const pctCampo = v => v == null ? '' : (v*100).toLocaleString('es-CL',{maximumFractionDigits:2});
+const pintarRefTramo = dis => {
+  const medidos = tramosMedidos(M.eficiencia);
+  return `<section class="cfgref" aria-labelledby="cfgRefTit">
+    <h3 id="cfgRefTit">Alcance por pieza según tamaño</h3>
+    <p class="de" data-ref-alcance>${esc(referenciaDe([]))}</p>
+    <p class="de">Escribe un valor para que ese tamaño use su propio alcance. Vacío, usa el alcance general de arriba.</p>
+    <div class="cfgreft-marco"><table class="cfgreft">
+      <thead><tr><th scope="col">Tamaño</th>${REF_REDES.map(r => `<th scope="col">${REF_RED_LBL[r]}</th>`).join('')}</tr></thead>
+      <tbody>${TRAMO_ORDEN.map(t => `<tr>
+        <th scope="row">${t}<span class="orig">${esc(REF_ORIGEN_LBL[origenReferencia(t, CFG, CFG_DEF, medidos)])}</span></th>
+        ${REF_REDES.map(r => `<td><div class="cfref${ajusteDeTramo(CFG, t, r) !== undefined ? ' cambiado' : ''}"><div class="fila">
+          <input id="ref_${t}_${r}" data-ref-tramo="${t}" data-ref-red="${r}" value="${pctCampo(ajusteDeTramo(CFG, t, r))}"
+            placeholder="${pctCampo(CFG['imp_seg_'+r])}" inputmode="decimal"
+            aria-label="Alcance por pieza de ${t} en ${REF_RED_LBL[r]}, en porcentaje (vacío: el general)"${dis}>
+          <span class="un">%</span></div></div></td>`).join('')}
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </section>`;
+};
+
 // Un miembro `equipo` ve la configuración del equipo pero no la cambia: los campos quedan sin editar y sin botones.
 const SOLO_ADMIN = `<p class="nota" style="margin:20px 0 0;max-width:70ch"><b>Solo un admin puede cambiar esto.</b>
   Es la configuración de todo el equipo: si algo no calza, pídeselo a un admin.</p>`;
@@ -75,6 +106,7 @@ export const pintarCfg = () => {
       </div>`;
     }).join('')}
   </div>
+  ${esB() ? pintarRefTramo(dis) : ''}
   ${admin ? `<div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
     <button class="pbtn" id="cfgSave">Guardar y aplicar</button>
     <button class="pbtn sec" id="cfgReset">Volver a los valores medidos</button>
@@ -145,8 +177,15 @@ export const pintarCfg = () => {
       if (!cfgEnRango(k, v)) { malos.push([el, 'Fuera de rango: no se guardó.']); return; }   // un valor absurdo no se guarda
       nuevos[k] = v;
     });
+    // 2026-11-18, en B: el alcance por tamaño (vacío = el general; lo que nadie tocó queda como estaba)
+    const camposRef = b ? [...$('cfgSalida').querySelectorAll('[data-ref-tramo]')] : [];
+    camposRef.forEach(el => avisoCfg(el, ''));
+    const ref = refDeCampos(camposRef.map(el => ({ tramo: el.dataset.refTramo, red: el.dataset.refRed, texto: el.value,
+      tocado: el.value !== el.defaultValue })), CFG.ref_tramo, t => numCL(t, { decimal: true }));
+    ref.malos.forEach(({ i, motivo }) => malos.push([camposRef[i], motivo]));
     if (b && malos.length) { malos.forEach(([el, txt]) => avisoCfg(el, txt)); malos[0][0].focus(); sfx('nada'); return; }
     Object.assign(CFG, nuevos);
+    if (b) CFG.ref_tramo = ref.ref;
     await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
                   ['Recalculando','']], () => { cfgAplicar(); cfgGuardarYa(); });
   };
@@ -154,7 +193,7 @@ export const pintarCfg = () => {
 };
 // El aviso de un campo de Ajustes que no se pudo guardar (S67, B); con texto vacío lo saca.
 const avisoCfg = (el, txt) => {
-  const item = el.closest('.cfitem'); if (!item) return;
+  const item = el.closest('.cfitem, .cfref'); if (!item) return;
   item.classList.toggle('malo', !!txt);
   el.setAttribute('aria-invalid', txt ? 'true' : 'false');
   item.querySelector('.ferr.cfgaviso')?.remove();
@@ -177,9 +216,12 @@ export const bar = (lbl, v, tot, flojo) => `<div class="barfila">
   <span class="n">${nf(v)} · ${tot ? Math.round(v/tot*100) : 0}%</span></div>`;
 
 /* ---------------- despacho ---------------- */
-const DESP = M.despachos || {filas: [], n: 0};
+// Se lee al pintar, no al importar el módulo: M.despachos cambia de objeto con cada carga (reemplazarDatos), y un
+// admin que abre con la copia local (sin despachos) los recibe con la carga de fondo. El equipo no los carga
+// (cargaDespachos de calculo/permisos.js): queda en cero.
+const desp = () => M.despachos || {filas: [], n: 0};
 export const pintarDesp = () => {
-  const D = DESP;
+  const D = desp();
   $('despKpis').innerHTML = [
     [nf(D.n), 'envíos cargados', ''],
     [nf(D.bultos), 'bultos', ''],
@@ -200,14 +242,24 @@ export const pintarDesp = () => {
 
   const hojas = [...new Set(D.filas.map(f => f.hoja))];
   const comunas = [...new Set(D.filas.map(f => f.comuna).filter(Boolean))].sort();
+  // Las opciones se rearman si cambiaron las planillas o las comunas (llegaron los despachos después de pintar con la
+  // copia local); lo elegido se mantiene si sigue estando.
+  const opciones = (id, lista) => {
+    const firma = JSON.stringify(lista);
+    if ($(id).dataset.firma === firma) return;
+    const elegido = $(id).value;
+    $(id).innerHTML = '<option value="">Todas</option>' + lista.map(x => `<option>${esc(x)}</option>`).join('');
+    $(id).value = lista.includes(elegido) ? elegido : '';
+    $(id).dataset.firma = firma;
+  };
+  opciones('despHoja', hojas);
+  opciones('despComuna', comunas);
   if (!$('despHoja').dataset.listo) {
-    $('despHoja').innerHTML = '<option value="">Todas</option>' +
-      hojas.map(h => `<option>${esc(h)}</option>`).join('');
-    $('despComuna').innerHTML = '<option value="">Todas</option>' +
-      comunas.map(h => `<option>${esc(h)}</option>`).join('');
     $('despHoja').dataset.listo = '1';
     ['despQ','despHoja','despComuna'].forEach(id => $(id).addEventListener('input', despTabla));
   }
+  // El encabezado sin filtro es el de esta pintada (despTabla lo guarda de nuevo para volver a él al limpiar el filtro).
+  delete $('despDe').dataset.orig;
   $('despDe').innerHTML = `${nf(D.n)} filas de ${ (D.archivos||[]).length } planillas ·
     <b>${nf(D.cruzados)}</b> personas reconocidas en la base
     ${D.rut_malos ? `· <b>${D.rut_malos}</b> con RUT que no valida` : ''}`;
@@ -223,7 +275,7 @@ export const pintarDesp = () => {
 };
 export const despTabla = () => {
   const q = sinAc($('despQ').value.trim()), h = $('despHoja').value, c = $('despComuna').value;
-  const r = DESP.filas.filter(f =>
+  const r = (desp().filas || []).filter(f =>
     (!h || f.hoja === h) && (!c || f.comuna === c) &&
     (!q || sinAc([f.nombre, f.comuna, f.producto, f.lote].join(' ')).includes(q)));
   $('despBody').innerHTML = r.slice(0, 120).map((f,i) => `<tr style="--i:${Math.min(i,12)}">
@@ -274,11 +326,44 @@ const audKpis = () => {
   ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
       ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
 };
-export const pintarAudit = () => {
+// Mejoras después de la v4 (contactos a pedido): en B la carga no trae el teléfono, el RUT ni la dirección de nadie.
+// La salud de la base los cuenta con la base al pintarse (contarConDato: count=exact, sin filas; lo editado por el
+// equipo se suma una vez, editadosCon): "Contando…" mientras tanto y, si no contesta, lo dice (no pone ceros). En A,
+// como siempre, de lo que hay en memoria.
+const CAMPOS_SALUD = ['telefono', 'rut', 'direccion'];
+let AUD_CONTEO = 0;
+const barEspera = (lbl, txt) => `<div class="barfila"><span>${esc(lbl)}</span><span class="via"><i style="--w:0%"></i></span>
+  <span class="n">${esc(txt)}</span></div>`;
+const saludHTML = cont => {
+  const total = P.length || 1;
   const conFicha = P.filter(p => p.ficha_envio).length;
-  const conTel = P.filter(p => p.contacto?.telefono).length;
   const conMet = M.n_medidos || 0;
   const act = P.filter(p => p.activado).length;
+  const conDato = (lbl, k, flojo) => (cont && typeof cont === 'object' ? bar(lbl, cont[k] ?? 0, total, flojo(cont[k] ?? 0))
+    : barEspera(lbl, cont === 'error' ? 'No se pudo contar' : 'Contando…'));
+  return bar('Con métricas medidas', conMet, total, conMet/total < .3) +
+    conDato('Con teléfono', 'telefono', n => n/total < .3) +
+    conDato('Con RUT', 'rut', () => true) +
+    conDato('Con dirección', 'direccion', () => true) +
+    bar('Ficha de envío completa', conFicha, total, conFicha/total < .3) +
+    bar('Ya trabajó con nosotros', act, total) +
+    bar('Con nicho declarado', P.filter(p => p.contacto?.nicho).length, total) +
+    `<p class="nota" style="margin:14px 0 0"><b>Lo que hay que atacar.</b> La base tiene
+     ${nf(P.length)} creadores pero solo <b>${nf(conFicha)}</b> se pueden despachar hoy. Completar
+     RUT, teléfono y dirección de los que ya trabajaron con nosotros es el trabajo con mejor
+     retorno: son gente que ya dijo que sí.</p>`;
+};
+const pintarSalud = () => {
+  if (!esB()) {
+    $('audSalud').innerHTML = saludHTML(Object.fromEntries(CAMPOS_SALUD.map(k => [k, P.filter(p => p.contacto?.[k]).length])));
+    return;
+  }
+  const yo = ++AUD_CONTEO;
+  $('audSalud').innerHTML = saludHTML(null);
+  const pintar = cont => { if (yo === AUD_CONTEO && $('audSalud')) $('audSalud').innerHTML = saludHTML(cont); };
+  contarConDato(CAMPOS_SALUD, editadosCon(P, T.ediciones, CAMPOS_SALUD)).then(pintar, () => pintar('error'));
+};
+export const pintarAudit = () => {
   $('audKpis').innerHTML = audKpis();
 
   $('audCols').innerHTML = `
@@ -307,19 +392,7 @@ export const pintarAudit = () => {
         <td style="font-size:12px;color:var(--ink3)">${esc(f.fecha_carga||'')}</td></tr>`).join('')}
       </tbody></table></div>`;
 
-  const T = P.length || 1;
-  $('audSalud').innerHTML =
-    bar('Con métricas medidas', conMet, T, conMet/T < .3) +
-    bar('Con teléfono', conTel, T, conTel/T < .3) +
-    bar('Con RUT', P.filter(p => p.contacto?.rut).length, T, true) +
-    bar('Con dirección', P.filter(p => p.contacto?.direccion).length, T, true) +
-    bar('Ficha de envío completa', conFicha, T, conFicha/T < .3) +
-    bar('Ya trabajó con nosotros', act, T) +
-    bar('Con nicho declarado', P.filter(p => p.contacto?.nicho).length, T) +
-    `<p class="nota" style="margin:14px 0 0"><b>Lo que hay que atacar.</b> La base tiene
-     ${nf(P.length)} creadores pero solo <b>${nf(conFicha)}</b> se pueden despachar hoy. Completar
-     RUT, teléfono y dirección de los que ya trabajaron con nosotros es el trabajo con mejor
-     retorno: son gente que ya dijo que sí.</p>`;
+  pintarSalud();
 
   $('audUso').innerHTML = `
     <div class="campos" style="margin-bottom:6px">
@@ -719,8 +792,8 @@ export const montarMas = () => {
     los mismos para todos, y solo un admin los cambia. Al guardar se aplican al tiro en esta pantalla; el
     resto del equipo los ve al recargar.
     <br><b>Los porcentajes se escriben como número:</b> 49 para 49%.
-    <br><b>El sonido</b> se prende con el altavoz de la barra de arriba. Está sintetizado en el
-    navegador — no hay archivos de audio — y también se recuerda acá.`;
+    <br><b>El sonido</b> se prende en el menú <b>Más</b> → <b>Efectos de sonido</b>. Está sintetizado en el
+    navegador — no hay archivos de audio — y se recuerda en este aparato.`;
   document.body.addEventListener('click', e => {
     const b = e.target.closest('[data-quitaeq]');
     if (!b) return;

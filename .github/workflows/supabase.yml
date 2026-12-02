@@ -1,19 +1,25 @@
-# Base de datos del Radar: migraciones + seed + pruebas de acceso (S16) e importador de datos (S17), en un
-# Supabase local.
+# Base de datos del Radar: migraciones + seed + pruebas de acceso (S16), importador de datos (S17) y respaldo (S69),
+# en un Supabase local.
 #
 # Corre en GitHub Actions porque trae Docker (el Mac del equipo no lo tiene). No usa ningún
 # secreto: el stack es local y efímero, el seed y el fixture del importador son sintéticos, y la clave
 # secreta que usa el importador es la del propio stack local (supabase status). No toca el proyecto real.
 # El workflow general (lint, unit, E2E) es .github/workflows/ci.yml, de S12.
 #
-# Jobs (corren en paralelo, cada uno con su propio stack):
-#   base        migraciones, seed, pruebas de RLS (pgTAP), advisors y pruebas de acceso por la API
-#   importador  carga un fixture sintético con `npm run importar`: conteos, segunda corrida sin cambios,
-#               --dry-run sin escribir, trabajo del equipo intacto y barreras de seguridad; y (S24) la carga
-#               de fotos de Lefty con un export sintético y un servidor de imágenes local
-#   respaldo    (S69) respalda el Supabase local con scripts/respaldo.sh (el mismo comando del workflow semanal),
-#               lo cifra con una clave de prueba, lo restaura con scripts/restaurar-respaldo.sh en una base limpia
-#               (supabase db reset --no-seed) y compara los conteos por tabla antes y después
+# Un solo job y un solo `supabase start` (mejoras: antes eran tres jobs con un stack cada uno, ~90 s de start por
+# job, y dos repetían las migraciones con `db reset` justo después de start: 10 min facturables por corrida). El
+# check se sigue llamando "Migraciones, seed y RLS" (lo exige merge-automatico.yml si corre). Tres fases:
+#   A  base        sobre lo que deja start (migraciones y seed, config.toml [db.seed]), sin db reset: comprueba que
+#                  el seed está, pruebas de RLS (pgTAP), advisors y pruebas de acceso por la API
+#   B  importador  `db reset --no-seed` y carga un fixture sintético con `npm run importar`: conteos, segunda corrida
+#                  sin cambios, --dry-run sin escribir, trabajo del equipo intacto y barreras de seguridad; y (S24) al
+#                  final la carga de fotos de Lefty con un export sintético y un servidor de imágenes local
+#   C  respaldo    (S69) `db reset` + fixture, respalda con scripts/respaldo.sh (el mismo comando del workflow
+#                  semanal), lo cifra con una clave de prueba, lo restaura con scripts/restaurar-respaldo.sh en una
+#                  base limpia (supabase db reset --no-seed) y compara los conteos por tabla antes y después
+# B y C corren aunque falle otra fase (`!cancelled()`, y cada una empieza de cero con su db reset); dentro de una fase,
+# cada paso corre solo si el anterior terminó bien (`steps.<id>.outcome`), así el primer error de la fase corta el
+# resto y es el que se ve en rojo. El job queda en rojo si falla cualquier fase.
 name: supabase
 
 # En cada push de cualquier rama que toque la base: el resultado aparece en el PR de esa rama.
@@ -42,8 +48,8 @@ concurrency:
 jobs:
   base:
     name: Migraciones, seed y RLS
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,64 +64,74 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Levantar Supabase local
-        run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+      # El mismo cliente que usa respaldo-semanal.yml (Postgres 17, PGDG): lo usan la fase C y el conteo del seed.
+      - name: Instalar el cliente de Postgres 17
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common gnupg
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
 
-      - name: Aplicar migraciones y seed desde cero
-        run: npx supabase db reset
-
-      - name: Pruebas de RLS y Storage (pgTAP)
-        run: npx supabase test db
-
-      - name: Advisors de seguridad
-        run: npx supabase db advisors --local --type security --level warn --fail-on warn
-
-      - name: Advisors de rendimiento (informativo, no bloquea)
-        run: npx supabase db advisors --local --type performance --fail-on none
-
-      - name: Pruebas de acceso por la API (Auth, Data API y Storage)
-        run: node scripts/supabase-acceso-api.mjs
-
-      - name: Logs de Auth si algo falló
-        if: failure()
-        run: docker logs supabase_auth_von-radar --tail 80 || true
-
-      - name: Apagar Supabase
-        if: always()
-        run: npx supabase stop --no-backup
-
-  importador:
-    name: Importador (fixture sintético)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Instalar dependencias
-        run: npm ci
-
-      # `supabase start` imprime una tabla con las claves del stack local. Son las que trae por defecto todo Supabase
-      # local, pero ninguna clave secreta sale en un log: acá se tapan los valores (shell: bash trae pipefail).
-      - name: Levantar Supabase local
+      # `supabase start` aplica las migraciones y el seed, e imprime una tabla con las claves del stack local. Son las
+      # que trae por defecto todo Supabase local, pero ninguna clave secreta sale en un log: acá se tapan los valores
+      # (shell: bash trae pipefail).
+      - name: Levantar Supabase local (migraciones y seed)
+        id: arrancar
         shell: bash
         run: |
           npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta 2>&1 \
             | sed -E 's/(sb_(secret|publishable)_)[A-Za-z0-9_-]+/\1***/g; s/(│ (Access Key|Secret Key) +│ )[0-9a-f]+/\1***/g'
 
+      # ── Fase A ─────────────────────────────────────────────────────────────────────────────────────────────────
+      - name: Fase A · Migraciones, seed y RLS (sobre lo que dejó start)
+        run: echo "Fase A · seed, pgTAP, advisors y acceso por la API, sin db reset."
+
+      # Sin db reset: start ya sembró. Pero no se confía a ciegas en la CLI: si faltan los usuarios del seed (o los
+      # creadores), las pruebas de RLS correrían contra una base vacía.
+      - name: A · El seed está (usuarios de Auth y creadores)
+        run: |
+          set -euo pipefail
+          base="$(npx supabase status -o env | grep -m1 '^DB_URL=' | cut -d= -f2- | tr -d '"')"
+          test -n "$base"
+          if ! bash scripts/respaldo.sh contar "$base" | awk '
+              $1 == "auth.users" { u = $2; print "Usuarios de Auth: " $2 }
+              $1 == "public.personas" { p = $2; print "Creadores: " $2 }
+              END { exit !(u > 0 && p > 0) }'; then
+            echo "::error title=Falta el seed::supabase start no dejó usuarios en auth.users o creadores en public.personas."
+            exit 1
+          fi
+
+      - name: A · Pruebas de RLS y Storage (pgTAP)
+        run: npx supabase test db
+
+      - name: A · Advisors de seguridad
+        run: npx supabase db advisors --local --type security --level warn --fail-on warn
+
+      - name: A · Advisors de rendimiento (informativo, no bloquea)
+        run: npx supabase db advisors --local --type performance --fail-on none
+
+      - name: A · Pruebas de acceso por la API (Auth, Data API y Storage)
+        run: node scripts/supabase-acceso-api.mjs
+
+      # ── Fase B ─────────────────────────────────────────────────────────────────────────────────────────────────
+      - name: Fase B · Importador (fixture sintético)
+        id: fase_b
+        if: ${{ !cancelled() && steps.arrancar.outcome == 'success' }}
+        run: echo "Fase B · importador sobre una base con solo las migraciones."
+
       # Solo las migraciones, sin el seed: es el estado del proyecto real antes de la primera carga.
-      - name: Aplicar las migraciones, sin el seed
+      - name: B · Aplicar las migraciones, sin el seed
+        id: b_reset
+        if: ${{ !cancelled() && steps.fase_b.outcome == 'success' }}
         run: npx supabase db reset --no-seed
 
       # La clave secreta es la del propio stack local (efímero), no la de ningún proyecto. Igual se enmascara
       # en los logs, y de supabase status solo se imprimen los NOMBRES de las variables.
-      - name: URL y clave secreta del Supabase local
+      - name: B · URL y clave secreta del Supabase local
+        id: b_claves
+        if: ${{ !cancelled() && steps.b_reset.outcome == 'success' }}
         run: |
           set -euo pipefail
           estado="$(npx supabase status -o env)"
@@ -142,34 +158,50 @@ jobs:
 
       # Dos fixtures con valores inventados y la misma forma que src/datos/datos.json: el base y el mismo con
       # novedades (5 personas nuevas, 2 cambiadas, 1 despacho más...). Los datos reales no entran nunca a la CI.
-      - name: Generar el fixture sintético
+      - name: B · Generar el fixture sintético
+        id: b_fixture
+        if: ${{ !cancelled() && steps.b_claves.outcome == 'success' }}
         run: |
           node importador/fixtures/generar.js "$RUNNER_TEMP/fixture-0.json"
           node importador/fixtures/generar.js "$RUNNER_TEMP/fixture-1.json" --variante 1
           { echo "FIXTURE=$RUNNER_TEMP/fixture-0.json"; echo "FIXTURE_NOVEDADES=$RUNNER_TEMP/fixture-1.json"; } >> "$GITHUB_ENV"
 
-      - name: Antes de cargar, la base está vacía
+      - name: B · Antes de cargar, la base está vacía
+        id: b_vacia
+        if: ${{ !cancelled() && steps.b_fixture.outcome == 'success' }}
         run: node importador/prueba-ci.mjs contar vacio
 
-      - name: Importar con --dry-run (no escribe nada)
+      - name: B · Importar con --dry-run (no escribe nada)
+        id: b_dry_run
+        if: ${{ !cancelled() && steps.b_vacia.outcome == 'success' }}
         run: |
           npm run importar -- --archivo "$FIXTURE" --dry-run
           node importador/prueba-ci.mjs contar vacio
 
-      - name: Primera corrida (carga el fixture y verifica)
+      - name: B · Primera corrida (carga el fixture y verifica)
+        id: b_primera
+        if: ${{ !cancelled() && steps.b_dry_run.outcome == 'success' }}
         run: npm run importar -- --archivo "$FIXTURE"
 
-      - name: Conteos de la base tras la primera corrida
+      - name: B · Conteos de la base tras la primera corrida
+        id: b_conteos_1
+        if: ${{ !cancelled() && steps.b_primera.outcome == 'success' }}
         run: node importador/prueba-ci.mjs contar esperado
 
-      - name: Segunda corrida (reporta 0 cambios)
+      - name: B · Segunda corrida (reporta 0 cambios)
+        id: b_segunda
+        if: ${{ !cancelled() && steps.b_conteos_1.outcome == 'success' }}
         run: npm run importar -- --archivo "$FIXTURE" --sin-cambios
 
-      - name: Conteos de la base tras la segunda corrida
+      - name: B · Conteos de la base tras la segunda corrida
+        id: b_conteos_2
+        if: ${{ !cancelled() && steps.b_segunda.outcome == 'success' }}
         run: node importador/prueba-ci.mjs contar esperado
 
       # La clave que el usuario va a usar en el proyecto real es la nueva (sb_secret_…), no la service_role legacy.
-      - name: Otra corrida con la clave sb_secret_ (0 cambios)
+      - name: B · Otra corrida con la clave sb_secret_ (0 cambios)
+        id: b_secreta_nueva
+        if: ${{ !cancelled() && steps.b_conteos_2.outcome == 'success' }}
         run: |
           if [ -z "${SUPABASE_SECRET_KEY_NUEVA:-}" ]; then
             echo "El Supabase local no trae una clave sb_secret_: se omite."
@@ -177,63 +209,34 @@ jobs:
           fi
           SUPABASE_SECRET_KEY="$SUPABASE_SECRET_KEY_NUEVA" npm run importar -- --archivo "$FIXTURE" --sin-cambios
 
-      - name: Barreras de seguridad (la CI no carga datos reales ni nada fuera del Supabase local)
+      - name: B · Barreras de seguridad (la CI no carga datos reales ni nada fuera del Supabase local)
+        id: b_barreras
+        if: ${{ !cancelled() && steps.b_secreta_nueva.outcome == 'success' }}
         run: node importador/prueba-ci.mjs barreras "$FIXTURE"
 
-      - name: El importador no toca el trabajo del equipo (--dry-run y carga con novedades)
+      - name: B · El importador no toca el trabajo del equipo (--dry-run y carga con novedades)
+        id: b_equipo
+        if: ${{ !cancelled() && steps.b_barreras.outcome == 'success' }}
         run: node importador/prueba-ci.mjs equipo "$FIXTURE" "$FIXTURE_NOVEDADES"
 
-      # S24: el servidor de imágenes y el export de Lefty son sintéticos y viven en el runner. Va al final porque
-      # deja fotos en la base (personas.foto) que las pruebas de arriba no esperan.
-      - name: Fotos de Lefty (export sintético y servidor de imágenes local)
+      # S24: el servidor de imágenes y el export de Lefty son sintéticos y viven en el runner. Va al final de la fase
+      # porque deja fotos en la base (personas.foto) que las pruebas de arriba no esperan.
+      - name: B · Fotos de Lefty (export sintético y servidor de imágenes local)
+        id: b_fotos
+        if: ${{ !cancelled() && steps.b_equipo.outcome == 'success' }}
         run: node importador/prueba-ci-fotos.mjs
 
-      - name: Logs de la API si algo falló
-        if: failure()
-        run: |
-          docker logs supabase_rest_von-radar --tail 60 || true
-          docker logs supabase_kong_von-radar --tail 30 || true
-
-      - name: Apagar Supabase
-        if: always()
-        run: npx supabase stop --no-backup
-
-  respaldo:
-    name: Respaldo y restauración
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Instalar dependencias
-        run: npm ci
-
-      # El mismo cliente que usa respaldo-semanal.yml (Postgres 17, PGDG).
-      - name: Instalar el cliente de Postgres 17
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-common gnupg
-          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y -qq postgresql-client-17
-          /usr/lib/postgresql/17/bin/pg_dump --version
-
-      - name: Levantar Supabase local
-        shell: bash
-        run: |
-          npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta 2>&1 \
-            | sed -E 's/(sb_(secret|publishable)_)[A-Za-z0-9_-]+/\1***/g; s/(│ (Access Key|Secret Key) +│ )[0-9a-f]+/\1***/g'
+      # ── Fase C ─────────────────────────────────────────────────────────────────────────────────────────────────
+      - name: Fase C · Respaldo y restauración
+        id: fase_c
+        if: ${{ !cancelled() && steps.arrancar.outcome == 'success' }}
+        run: echo "Fase C · respaldo cifrado y restauración en una base limpia."
 
       # Migraciones + seed (usuarios de Auth por rol y 50 personas) + el fixture sintético del importador (campañas,
       # piezas, despachos): un respaldo con la forma del real. La URL de la base es la de siempre del stack local.
-      - name: Base con datos sintéticos
+      - name: C · Base con datos sintéticos
+        id: c_base
+        if: ${{ !cancelled() && steps.fase_c.outcome == 'success' }}
         run: |
           set -euo pipefail
           npx supabase db reset
@@ -256,7 +259,9 @@ jobs:
           node importador/fixtures/generar.js "$RUNNER_TEMP/fixture.json"
           SUPABASE_URL="$url" SUPABASE_SECRET_KEY="$secreta" npm run importar -- --archivo "$RUNNER_TEMP/fixture.json"
 
-      - name: Conteos antes del respaldo
+      - name: C · Conteos antes del respaldo
+        id: c_antes
+        if: ${{ !cancelled() && steps.c_base.outcome == 'success' }}
         run: |
           set -euo pipefail
           bash scripts/respaldo.sh contar "$DB_URL" > "$RUNNER_TEMP/antes.txt"
@@ -265,7 +270,9 @@ jobs:
           awk '$1 == "auth.users" && $2 > 0 { u = 1 } $1 == "public.personas" && $2 > 0 { p = 1 } END { exit !(u && p) }' "$RUNNER_TEMP/antes.txt"
 
       # Lo mismo que corre cada domingo contra producción.
-      - name: Respaldar y verificar (el mismo comando del workflow semanal)
+      - name: C · Respaldar y verificar (el mismo comando del workflow semanal)
+        id: c_respaldar
+        if: ${{ !cancelled() && steps.c_antes.outcome == 'success' }}
         run: |
           set -euo pipefail
           umask 077
@@ -274,23 +281,31 @@ jobs:
           bash scripts/respaldo.sh verificar "$RUNNER_TEMP/respaldo/radar-prueba.dump.gpg"
           test "$(ls -A "$RUNNER_TEMP/respaldo")" = "radar-prueba.dump.gpg"
 
-      - name: Sin la frase, el respaldo no se abre
+      - name: C · Sin la frase, el respaldo no se abre
+        id: c_sin_frase
+        if: ${{ !cancelled() && steps.c_respaldar.outcome == 'success' }}
         run: |
           if RESPALDO_CLAVE=otra-frase bash scripts/respaldo.sh verificar "$RUNNER_TEMP/respaldo/radar-prueba.dump.gpg" > /dev/null 2>&1; then
             echo "::error::El respaldo se abrió con otra frase."
             exit 1
           fi
 
-      - name: Base limpia (solo migraciones)
+      - name: C · Base limpia (solo migraciones)
+        id: c_limpia
+        if: ${{ !cancelled() && steps.c_sin_frase.outcome == 'success' }}
         run: |
           set -euo pipefail
           npx supabase db reset --no-seed
           bash scripts/respaldo.sh contar "$DB_URL" | awk '$1 == "auth.users" || $1 == "public.personas"'
 
-      - name: Restaurar con scripts/restaurar-respaldo.sh
+      - name: C · Restaurar con scripts/restaurar-respaldo.sh
+        id: c_restaurar
+        if: ${{ !cancelled() && steps.c_limpia.outcome == 'success' }}
         run: bash scripts/restaurar-respaldo.sh "$RUNNER_TEMP/respaldo/radar-prueba.dump.gpg" "$DB_URL"
 
-      - name: Los conteos son los mismos
+      - name: C · Los conteos son los mismos
+        id: c_mismos
+        if: ${{ !cancelled() && steps.c_restaurar.outcome == 'success' }}
         run: |
           set -euo pipefail
           bash scripts/respaldo.sh contar "$DB_URL" > "$RUNNER_TEMP/despues.txt"
@@ -299,7 +314,9 @@ jobs:
 
       # Los usuarios restaurados entran (el hash de la contraseña viajó en auth.users) y, con su membresía, la Data API
       # les muestra los mismos creadores. La clave es la sintética del seed (pruebas/sesiones.mjs).
-      - name: Un usuario del seed entra en la base restaurada y ve lo mismo
+      - name: C · Un usuario del seed entra en la base restaurada y ve lo mismo
+        id: c_entra
+        if: ${{ !cancelled() && steps.c_mismos.outcome == 'success' }}
         run: |
           set -euo pipefail
           token="$(curl -sS --fail -X POST -H "apikey: $CLAVE_PUBLICA" -H 'Content-Type: application/json' \
@@ -307,6 +324,16 @@ jobs:
             "$API_URL/auth/v1/token?grant_type=password" | jq -r '.access_token')"
           test -n "$token" && test "$token" != null
           echo "::add-mask::$token"
+          # La Data API (PostgREST) cargó su caché del esquema durante el último db reset, con la base todavía vacía
+          # ("Schema cache loaded 0 Relations"), y el aviso de las migraciones puede no alcanzar: personas daba 404
+          # (PGRST205). Se le pide recargar y se espera a que conteste, como mucho 30 s.
+          /usr/lib/postgresql/17/bin/psql "$DB_URL" -X -q -c "notify pgrst, 'reload schema'"
+          for _ in $(seq 1 30); do
+            codigo="$(curl -sS -o /dev/null -w '%{http_code}' -H "apikey: $CLAVE_PUBLICA" -H "Authorization: Bearer $token" \
+              "$API_URL/rest/v1/personas?select=id&limit=1")"
+            [ "$codigo" = 200 ] && break
+            sleep 1
+          done
           rango="$(curl -sS --fail -o /dev/null -D - -H "apikey: $CLAVE_PUBLICA" -H "Authorization: Bearer $token" \
             -H 'Prefer: count=exact' -H 'Range: 0-0' "$API_URL/rest/v1/personas?select=id" \
             | tr -d '\r' | awk -F/ 'tolower($0) ~ /^content-range:/ { print $2 }')"
@@ -314,16 +341,23 @@ jobs:
           echo "La Data API muestra $rango creadores; el respaldo traía $esperado."
           test "$rango" = "$esperado"
 
-      - name: No pisa una base con datos
+      - name: C · No pisa una base con datos
+        id: c_no_pisa
+        if: ${{ !cancelled() && steps.c_entra.outcome == 'success' }}
         run: |
           if bash scripts/restaurar-respaldo.sh "$RUNNER_TEMP/respaldo/radar-prueba.dump.gpg" "$DB_URL"; then
             echo "::error::restaurar-respaldo.sh cargó encima de una base con datos."
             exit 1
           fi
 
-      - name: Logs de la base si algo falló
+      # ── Cierre ─────────────────────────────────────────────────────────────────────────────────────────────────
+      - name: Logs del Supabase local si algo falló
         if: failure()
-        run: docker logs supabase_db_von-radar --tail 40 || true
+        run: |
+          docker logs supabase_auth_von-radar --tail 80 || true
+          docker logs supabase_rest_von-radar --tail 60 || true
+          docker logs supabase_kong_von-radar --tail 30 || true
+          docker logs supabase_db_von-radar --tail 40 || true
 
       - name: Apagar Supabase
         if: always()

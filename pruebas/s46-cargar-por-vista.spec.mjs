@@ -74,6 +74,9 @@ test('46.1 · en B, al entrar no se bajan Kal.AI ni Reportes; al abrirlas se baj
   expect(pedidos).not.toContain('kalai');
   expect(pedidos).not.toContain('reportes');
   expect(pedidos).not.toContain('pptxgen');
+  // 2026-11-18: comprimir el .pptx usa jszip, que es CommonJS; el runtime de Rolldown no tiene que dejar
+  // exportar-google.js en el camino de main.js (por eso ui/pptx-libs.js va en el archivo de pptxgenjs)
+  expect(pedidos).not.toContain('exportar-google');
   // La carita de Kal en el botón ya está (ui/kal-cara.js viene con el Radar).
   await expect(page.locator('#bTut .pt')).toHaveAttribute('style', /data:image\/webp;base64/);
 

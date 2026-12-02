@@ -87,7 +87,9 @@ escribe cada vez que entra con su contraseña.
 **En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Creadores**,
 **Campañas**, **Clientes**, **Scouting** y **Mi cuenta** (tu menú). A un admin la barra le muestra **Home**,
 **Creadores**, **Campañas**, **Scouting** y **Más**; **Más** despliega **Clientes**, **Audiencia**, **Estadística** y
-**Reportes**, y el menú con el resto.
+**Reportes**, y el menú con el resto. Los botones, el estado de cada creador, su nombre y los filtros tienen el
+tamaño de un dedo. Las tablas de **Clientes** se deslizan de lado con el nombre del cliente siempre a la vista; una
+sombra en el borde derecho avisa que hay más columnas.
 
 **Mensajes que puedes ver al entrar:**
 
@@ -100,6 +102,10 @@ escribe cada vez que entra con su contraseña.
 | "Cerramos tu sesión por inactividad…" | Entraste sin mantener la sesión y pasaron muchas horas sin usar el Radar en ese aparato | Vuelve a entrar |
 | "Pasaron 30 días: vuelve a entrar." | La sesión que mantenías en ese aparato cumplió sus días | Vuelve a entrar |
 | "No pudimos conectar con el servidor…" | Sin internet, o el servicio no responde | Revisa tu conexión; si a todos les pasa, avísale a un admin (runbook §3) |
+| "El Radar no está respondiendo…" | Tienes internet, pero la base no contesta (puede estar en pausa) | Toca **Reintentar** en un rato; si sigue, avísale a un admin (runbook §4) |
+| "La base tardó más de 15 segundos en responder." | La base o tu conexión están muy lentas | Toca **Reintentar**; si a todos les pasa, avísale a un admin |
+| "No pudimos revisar tu acceso…" | La base contestó con un error al revisar tu cuenta | Toca **Reintentar**; si sigue, avísale a un admin |
+| "No pudimos conectar con la base. Revisa tu conexión." | Tu aparato está sin internet | Conéctate y toca **Reintentar** |
 | "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
 
 Para cerrar tu sesión: abre tu menú (el botón **Mi cuenta**; para un admin se llama **Más**) y aprieta **Salir**. Para
@@ -183,7 +189,8 @@ flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
 **El "?" (Atajos y ayuda):** el botón **?** (en el computador), la tecla **?** o **Atajos y ayuda** en tu menú
 (la forma de abrirlo en el celular) abre la lista de atajos,
 el enlace a este manual (**Manual del Radar**, se abre en otra pestaña) y el botón **Ver el tutorial guiado**. El
-manual también está directo en tu menú: **Manual del Radar**.
+manual también está directo en tu menú: **Manual del Radar**. En el celular, arriba de la lista dice que los atajos
+son para el teclado: ahí se busca con la lupa de arriba y lo demás está en tu menú.
 
 | Atajo | Qué hace |
 |---|---|
@@ -209,12 +216,25 @@ Las teclas **/** y **?** no hacen nada mientras escribes en un campo.
 
 **Kal.AI:** el botón **Kal.AI** (arriba a la derecha; en el celular, solo su carita) abre al asistente. Tiene dos pestañas: **Tutorial** (un
 recorrido de 8 pasos por el Home, el buscador, Scouting, crear campaña, el formulario para creadores, las
-publicaciones, el reporte final y Clientes) y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con
-**Tutorial guiado**, en tu menú.
+publicaciones, el reporte final y Clientes; en el celular, el paso del buscador habla de la lupa en vez de los atajos)
+y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con **Tutorial guiado**, en tu menú.
 
 **El indicador de guardado** (arriba, junto a tu nombre) dice **Guardando…**, **Guardado**, **Sin conexión** o
-"No se guardó …" con el motivo (en el celular, **Guardando…** y **Guardado** son un punto gris y uno verde). Ver
-capítulo 11.
+"No se guardó …" con el motivo (en el celular, **Guardando…** y **Guardado** son un punto gris y uno verde). Si la
+base no contesta, a los 20 segundos deja de decir **Guardando…** y dice **Sin conexión: no se guardó … Vuelve a
+intentarlo**; lo siguiente que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Cuando vuelve
+internet, si algo quedó sin guardar dice **Sin guardar: … Vuelve a intentarlo** (nunca **Guardado** sin haberlo
+guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que no se guardó es una propuesta de
+Scouting, el aviso dice **Haz clic aquí para reintentar**: un clic en el aviso la vuelve a guardar. Cuando lo que
+falló se guarda bien, vuelve a decir **Guardado**. Si cierras o recargas la pestaña mientras algo se está guardando
+**o mientras la barra dice que algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve a
+intentarlo. Si ya lo viste y no lo vas a guardar, haz clic en el aviso de la barra para descartarlo (si hay más de
+uno, aparece el anterior). **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
+
+**"No se pudo cargar esta pantalla."** Algunas pantallas (Clientes, Reportes, Estadística, Ajustes…) se bajan la
+primera vez que las abres. Si tenías el Radar abierto desde antes de una actualización, o se cortó internet, puede
+salir este aviso con **Reintentar**. Con internet, **Reintentar** recarga la página (si algo se está guardando, el
+navegador te pregunta antes) y te deja en la misma pantalla; sin internet, la vuelve a pedir sin recargar.
 
 ## 4. Buscar y comparar creadores
 
@@ -244,7 +264,8 @@ Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** 
 1. En la plantilla de un creador, aprieta **Comparar con otro** (o el botón **⇄ Comparar** de Creadores).
 2. Elige al segundo (y al tercero, si quieres).
 3. Aprieta **Ver el duelo**: compara fila por fila con medidas reales, y el veredicto sale de los indicadores por
-   seguidor, no de quién tiene más audiencia. **Limpiar** empieza de nuevo.
+   seguidor, no de quién tiene más audiencia. Con tres creadores, el veredicto habla de los tres; si ninguna fila
+   por seguidor tiene dato para comparar, lo dice en vez de dar un empate. **Limpiar** empieza de nuevo.
 
 **Ver su audiencia:** en la plantilla, aprieta **Analizar audiencia**. Se abre **Audiencia** con el informe de ese
 creador: lo medido (género, edad, países y ciudades de su público) sale solo, y lo que falta se completa a mano y queda
@@ -252,7 +273,10 @@ guardado para todo el equipo con **Guardar y actualizar**. En **Cuenta** eliges 
 **Elegir creador…** cambia de creador.
 
 **Qué significan los números:** el número grande es la suma de seguidores de todas sus redes; la categoría (nano,
-micro, macro, celebrity) sale de ese total. Un engagement con asterisco (sobre 25 %) hay que mirarlo con lupa. Las
+micro, macro, celebrity) sale de ese total. Un engagement con asterisco (sobre 25 %) hay que mirarlo con lupa. Uno de
+100 % o más no es posible (casi siempre es un porcentaje que se guardó sin dividir por 100): en vez de la cifra dice
+**a revisar**, y el porqué aparece al pasar el mouse y en su ficha. No se borra, pero no entra en promedios ni
+rankings, y el cliente ve «—» en su lista, el Excel y la propuesta. Se corrige en la fuente de donde vino. Las
 plantillas **solo ficha** traen datos declarados, no medidos. El detalle está al pie de la pantalla Creadores y, para un admin, en
 **Ajustes y fórmulas → Glosario**.
 
@@ -265,6 +289,8 @@ plantillas **solo ficha** traen datos declarados, no medidos. El detalle está a
    etiquetas.
 3. Aprieta **Guardar creador**. Queda en la base del equipo, a tu nombre. Si falta el usuario o los seguidores (los
    dos obligatorios, que llevan un asterisco), lo dice bajo el formulario y te deja en el campo que falta.
+   Los seguidores y la tarifa van con punto de miles (`12.000`, `150.000`), igual en **Editar plantilla**. Si
+   escribes `150,000`, el Radar pregunta (**¿Son miles? Escríbelos con punto: 150.000.**) en vez de guardar 150.
 
 **Corregir uno que ya existe:**
 
@@ -282,9 +308,11 @@ Solo un admin puede corregir el **usuario** de una red (para que la próxima car
 **Celular**, **Mail**, **Instagram** y **TikTok**; debajo, la **Ficha de envío** (**RUT**, que dice si el dígito
 verificador calza, **Dirección**, **Comuna**, **Ciudad** y, si están, depto, región, código postal y país) con lo que
 falta para enviar producto, y **Más datos** (tarifa declarada, agente, nota del equipo y lo demás que haya). Lo que
-falta es una raya: el RUT, la dirección, la comuna y el celular se completan con **Editar plantilla**. Si el Radar
-recién se abrió con la copia guardada en tu aparato (abajo dice "Datos de hace… · actualizando…"), los datos de
-contacto aparecen apenas termina la actualización: no se guardan en el aparato.
+falta es una raya: el RUT, la dirección, la comuna y el celular se completan con **Editar plantilla**. El celular, el
+mail, el RUT y la dirección no se bajan de todos al entrar: se piden a la base al abrir la plantilla de ese creador.
+Mientras llegan dice "Cargando el celular, el mail, el RUT y la dirección…" (un instante); si no se pudieron traer
+(sin conexión, por ejemplo), lo dice y ofrece **Reintentar**. En **Editar plantilla**, lo que tiene la base aparece
+apenas llega ("Buscando lo que tiene la base…" mientras tanto). Nunca se guardan en el aparato.
 
 **Copiar datos:** en la plantilla, **Copiar los datos de contacto** (todo lo de Contacto que haya) o **Copiar ficha**.
 
@@ -305,7 +333,8 @@ Una propuesta es la lista de creadores que se le presenta a un cliente, con el a
    cliente** junto a su tarjeta.
 5. Paso 3, **Entregarla:** **Guardar propuesta**. Desde ese momento cada cambio se guarda solo. **Ver la propuesta**
    abre la versión para imprimir a PDF (una lámina por creador) y **Copiar para PPT** deja el texto listo para la
-   plantilla de PowerPoint.
+   plantilla de PowerPoint. Con una propuesta abierta, **Guardar propuesta** la guarda a ella (si algo no se había
+   guardado, lo vuelve a intentar): no crea otra. Para empezar otra, aprieta **Limpiar**.
 
 **Abrir una guardada:** **Propuestas guardadas** (arriba a la derecha) muestra las tuyas y las que te asignaron, la
 más nueva primero (un admin ve las de todos).
@@ -329,7 +358,7 @@ Si otra persona edita la misma propuesta mientras la tienes abierta, sale "Algui
 
 **Qué ve el cliente:** una página "Selección de creadores", sin entrar al Radar, pensada para el celular. Ve a cada
 creador con sus iniciales (sin foto), su usuario, red, seguidores, engagement, categoría y audiencia, y tu "¿Por qué…?". **No ve** datos de contacto ni
-tarifas. Marca **Sí**, **No** o **Duda** en cada uno, puede dejar un comentario y, cuando respondió a todos, aprieta
+tarifas, ni un engagement de 100 % o más (ve «—»: ver "Qué significan los números"). Marca **Sí**, **No** o **Duda** en cada uno, puede dejar un comentario y, cuando respondió a todos, aprieta
 **Confirmar selección**.
 
 **Ver lo que respondió:** el mismo recuadro **Lista para el cliente** muestra por creador su respuesta y comentario,
@@ -363,6 +392,13 @@ disponible" y ya no puede responder ni confirmar.
    - **Busca** con los filtros (categoría, ciudad, engagement, estado, canje, género y edad de la audiencia,
      personalidad) y agrega con el botón **+** de cada fila.
 4. **Paso 3, La campaña armada:** aprieta **Calcular proyección** para ver la proyección estimada.
+   La nota **Cómo se calcula** y el pie de la pantalla citan los valores con que se calculó (los de Ajustes). Si un
+   admin cambió alguno, lo dice al lado: "(ajustado por el equipo; medido: …)".
+   Debajo, **Referencia de alcance** dice de dónde sale el alcance por pieza para los creadores elegidos: medido (con
+   cuántas piezas y de qué tamaño: hasta hoy, solo Nano y Micro), prestado a los tamaños que no tienen medición propia
+   (por ejemplo, "Macro no tiene medición propia: usa la de Nano y Micro"), o ajustado por un admin. La misma línea va
+   en el pie, en el brief copiable, en la nota de **Comparar** y en la propuesta de scouting (ahí, para el cliente,
+   dice "ajustada por la agencia").
 5. **Paso 4, Poner en marcha:** aprieta **Crear campaña**. Sale "Armando tu campaña…" mientras se guarda y luego se
    abre la vista de la campaña (capítulo 8), con dos tareas a mano ya creadas.
 
@@ -386,10 +422,11 @@ los 30 días; nunca más de 90).
 
 Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
 
-- **La cabecera:** nombre, estado (**Borrador**, **En curso**, **Terminada** o **Archivada**), cliente, fechas,
+- **La cabecera:** nombre, estado (**Borrador**, **En curso**, **Terminada**, **Cerrada** o **Archivada**), cliente, fechas,
   plataformas, formatos, keywords y el **Qué sí / Qué no**. A la derecha: **Copiar las N cuentas para Lefty**,
   **Copiar el brief** y **Reporte final**.
-- **Gestionar:** **Editar campaña**, **Agregar creadores** y **Archivar** (o **Desarchivar**).
+- **Gestionar:** **Editar campaña**, **Agregar creadores**, **Cerrar campaña** (o **Reabrir**) y **Archivar** (o
+  **Desarchivar**).
 - **Responsables:** las personas que tienen la campaña a cargo; quien la creó va primero ("la creó"). Solo ellas y
   los admins ven y editan la campaña, sus creadores, publicaciones, tareas, enlaces y respuestas. Quien la creó (o un
   admin) suma a alguien con **Agregar a alguien…** y lo saca con la **×** junto a su nombre (hay **Deshacer**); el
@@ -424,10 +461,16 @@ las respuestas del formulario ni sus enlaces.
 2. El Radar reconoce la red y, si el link lo trae, de quién es. Si no lo sabe (pasa con Instagram), elige al creador
    en la lista.
 3. Aprieta **Guardar N publicaciones** (si falta elegir a alguien, el botón dice "Elige el creador de cada link"). La primera publicación de un creador lo deja en **Publicó** y suma sus cifras. Hay
-   **Deshacer**.
+   **Deshacer**. Si se corta la conexión a mitad de camino, la tabla muestra las que sí quedaron (sus creadores pasan
+   a **Publicó**) y lo pegado queda con el botón para guardar las que faltan.
 4. Las cifras de cada publicación (impresiones, alcance, likes, comentarios, compartidos) se escriben en la tabla, o
    se cargan de una vez con **Importar cifras (CSV o Excel)** con esas columnas. El ER y el EMV se recalculan solos.
-5. La **×** de una fila borra esa publicación.
+   Si alguna fila no se guarda (sin conexión o un error), el resultado dice cuántas y cuáles: vuelve a importar el
+   mismo archivo. La importación entera se deshace con un solo **Deshacer** (no toca lo que otra persona cambió
+   después).
+5. La **×** de una fila borra esa publicación. Si era la única de ese creador y él está en **Publicó**, el aviso lo
+   dice y ofrece **Volver a Aceptó** (no se cambia solo, porque "Publicó" también se pone a mano, por ejemplo por
+   una historia sin link).
 
 Si un creador ya viene medido en el export de la agencia, sus publicaciones registradas a mano no se suman (para no
 contarlas dos veces); una nota bajo las cifras lo dice.
@@ -437,6 +480,14 @@ qué sí / qué no). Aprieta **Guardar cambios** o **Cancelar**. Solo se pueden 
 Radar**; las que llegan con la carga de datos no, porque la próxima carga las volvería a pisar (la vista lo dice:
 "Viene del export de Lefty: se actualiza al importar."). **Agregar creadores**
 abre la búsqueda para sumar invitados a la campaña.
+
+**Cerrar una campaña:** cuando una campaña armada en el Radar terminó (o se cortó antes), aprieta **Cerrar campaña**
+en su vista, o en la alerta "… terminó hace N días y sigue sin cerrar" del Home (despliega las alertas). Sale
+"Campaña cerrada" con **Deshacer**. Una campaña cerrada deja de dar alertas (tampoco las de sus tareas a mano), en el
+calendario se ve **Cerrada** en gris y no en rojo, y en la lista cuenta en **Finalizadas**. Sigue en el Home, en
+Clientes y en los reportes: cerrar no es archivar. **Reabrir** la devuelve a su estado por fechas. Las campañas que
+vienen del export de Lefty no traen el botón: se cierran solas cuando llegan sus resultados. Puede cerrar quien puede
+editarla (un admin, quien la creó o un responsable).
 
 **Archivar:** **Archivar → Archivar** (pide confirmación). La campaña deja de salir en el Home, las alertas, el
 calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con el filtro **Archivadas**, y
@@ -456,9 +507,14 @@ calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con 
    pieza: quien vio dos piezas cuenta dos veces, así que no son personas únicas. El **ER** es el promedio de las
    piezas medidas.
 3. Para entregarlo:
-   - **Imprimir / PDF:** la impresión del navegador; elige "Guardar como PDF".
+   - **Imprimir / PDF:** la impresión del navegador; elige "Guardar como PDF". La tabla por creador sigue en la
+     página siguiente si no cabe, con su encabezado repetido, y el **Total** sale una sola vez, al final.
+   - En el celular, la tabla por creador se desliza hacia el costado: el nombre del creador queda fijo y una sombra
+     en el borde derecho avisa que hay más columnas.
    - **Excel:** baja un archivo que también abre Google Sheets (**Archivo → Abrir**).
-   - **Google Slides:** baja una presentación que se abre en Google Slides (**Archivo → Abrir**).
+   - **Google Slides:** baja una presentación que se abre en Google Slides (**Archivo → Abrir**). La portada dice
+     "Reporte final · (campaña)"; la tabla por creador va de a 9 por lámina y, en los mejores contenidos, el link
+     es **Ver publicación** (en el Excel va completo).
    - **Compartir reporte → Crear enlace → Copiar:** un enlace de solo lectura para el cliente (capítulo 10).
 4. **← (nombre de la campaña)** vuelve a la campaña.
 
@@ -497,6 +553,9 @@ Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar a
 - **Revocar** (dos toques: **Revocar** y después **Sí, desactivar el enlace**) lo corta al instante: quien lo tenga
   ya no podrá abrirlo. **No se puede deshacer**: si hace falta, se crea otro. Solo quien lo creó o un admin puede
   revocarlo.
+- Si el enlace lo creó otra persona (pasa cuando te dejan a cargo de una propuesta de otra persona), no ves
+  **Renovar** ni **Revocar**: en su lugar dice quién lo creó y que solo esa persona o un admin puede renovarlo o
+  desactivarlo. Pídeselo a ella o a un admin, o crea un enlace tuyo con **Crear enlace**.
 - Si alguien abre un enlace que ya no sirve, ve "Este enlace venció", "Enlace no válido", "Este enlace ya se usó"
   (el formulario) o "Este reporte ya no está disponible" (el reporte con sus 200 visitas gastadas), con la
   indicación de pedirle uno nuevo a su contacto en Von Raab.
@@ -529,8 +588,10 @@ abrir más rápido, una copia de la última carga sin datos de contacto. Esa cop
 Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo que corresponda); si no se pudo actualizar, aparece **Reintentar**.
 
 **El indicador de guardado** (arriba): **Guardando…** mientras sube, **Guardado** cuando la base lo aceptó, **Sin
-conexión** si se cortó internet (no se guardó: vuelve a hacerlo cuando vuelva la conexión) y "No se guardó …" con el
-motivo si la base lo rechazó.
+conexión** si se cortó internet, **Sin guardar: …** si al volver la conexión algo quedó sin guardar (vuelve a hacerlo;
+la propuesta de Scouting se guarda sola) y "No se guardó …" con el motivo si la base lo rechazó. Con una propuesta de
+Scouting dice **Haz clic aquí para reintentar**, y el clic en el aviso la vuelve a guardar. Cerrar la pestaña con algo
+guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
 
 **Quién ve qué:**
 
@@ -576,7 +637,7 @@ propuesta…** o por su @ en Scouting), cambiar el estado de un creador (tambié
 una campaña, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
 alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
-usuario, y archivar o desarchivar una campaña.
+usuario, archivar o desarchivar una campaña, y cerrarla o reabrirla.
 
 **Qué no se deshace así:** crear o editar una campaña y **Agregar a campaña…** (se vuelve a editar o se saca a mano
 con **Quitar**), la foto y las redes de un creador (se vuelven a editar), importar cifras o datos, y revocar un enlace.
@@ -670,10 +731,16 @@ administrar usuarios").
 2. **Guardar y aplicar**. **Volver a los valores medidos** restablece los de referencia.
 3. En **Fórmulas** se editan las fórmulas (**Guardar fórmulas** / **Volver a las fórmulas originales**). Una fórmula
    mal escrita se marca en rojo y el Radar sigue usando la original hasta que la corrijas.
-4. El **Glosario** explica cómo se calcula cada métrica.
+4. **Alcance por pieza según tamaño**: el alcance de Instagram y de TikTok se midió con piezas de creadores Nano y
+   Micro, y sin ajuste vale para todos los tamaños. Escribe un porcentaje en la fila de un tamaño (Nano, Micro, Macro,
+   Celebrity) para que ese tamaño use el suyo; deja el campo vacío para que use el alcance general de arriba. Se guarda
+   con el mismo **Guardar y aplicar**, y **Volver a los valores medidos** también lo vacía. Solo el admin lo cambia;
+   el equipo lo lee en Crear campaña ("Referencia de alcance").
+5. El **Glosario** explica cómo se calcula cada métrica.
 
 **Auditoría:** quién tiene acceso, **Salud de la base** (qué tan completos están los datos: métricas, teléfono, RUT,
-dirección, ficha de envío) y **Uso de la plataforma** por persona y período. Solo guarda ids y tipos de acción, nunca
+dirección, ficha de envío; el teléfono, el RUT y la dirección se cuentan en la base al abrirla —"Contando…" un
+instante— con lo que corrigió el equipo incluido) y **Uso de la plataforma** por persona y período. Solo guarda ids y tipos de acción, nunca
 lo que se escribió. Si la persona elegida es admin, debajo aparecen sus **Acciones de admin** del período: a quién
 creó, a quién le cambió la contraseña o el rol, a quién eliminó y a quién le quitó el código (solo el nombre de
 usuario; nunca una contraseña).

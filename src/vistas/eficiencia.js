@@ -5,7 +5,7 @@
 // Desde S48, también los errores de la app de los últimos 7 días (errores_cliente), agrupados por mensaje; se leen
 // aparte, y si fallan (por ejemplo, la tabla aún no existe) el resto de la pestaña sigue igual.
 // esB() se decide acá, al pintar: al cambiar A ↔ B main.js vuelve a llamar a pintarEficiencia() (S30).
-import { esc, nf } from '../ui/formato.js';
+import { esc, nf, fechaHora } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
@@ -20,7 +20,6 @@ import { METRICAS, semanasDe, usoPorPersona, duracionSeg, fmtDuracion, resumirCa
 
 const FUENTE_LBL = { json: 'Export (JSON)', 'lefty-fotos': 'Fotos de Lefty', apify: 'Scraping (Apify)' };
 const fuenteLbl = f => FUENTE_LBL[f] || f;
-const fechaCorta = iso => new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const SEMANAS_MAX = 26;
 
 // El período y la cifra elegidos, lo último leído y el número del último pedido: si llega una respuesta vieja (se
@@ -62,7 +61,7 @@ const tablaCargas = (cargas, r) => {
       <th>Fecha</th><th>Fuente</th><th class="num">Filas</th><th class="num">Cuentas</th><th class="num">Duración</th><th>Estado</th>
     </tr></thead><tbody>
     ${cargas.map(c => `<tr data-id="${esc(String(c.id))}" data-ok="${c.ok ? '1' : '0'}">
-      <td>${esc(fechaCorta(c.inicio))}</td>
+      <td>${esc(fechaHora(c.inicio))}</td>
       <td>${esc(fuenteLbl(c.fuente))}</td>
       <td class="num">${nf(c.filas)}</td>
       <td class="num">${nf(c.cuentas)}</td>
@@ -100,7 +99,7 @@ const tablaErrores = grupos => {
       <td class="num">${nf(g.n)}</td>
       <td>${esc(g.vistas.map(vistaLbl).join(', ') || '—')}</td>
       <td>${esc(g.versiones.join(', ') || '—')}</td>
-      <td>${esc(fechaCorta(g.ultimo))}</td>
+      <td>${esc(fechaHora(g.ultimo))}</td>
     </tr>`).join('')}
     </tbody></table></div>`;
 };

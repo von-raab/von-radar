@@ -20,7 +20,7 @@
 :root[data-diseno="b"] #acceso p b{color:var(--b-text);font-weight:600;overflow-wrap:anywhere}
 :root[data-diseno="b"] #acceso label{gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
 :root[data-diseno="b"] #acceso input{min-height:44px;padding:0 12px;font-size:16px;color:var(--b-text);
-  background:var(--b-surface);border:1px solid var(--b-control);border-radius:var(--b-r-control)}
+  background:var(--b-surface);border:1px solid var(--b-control-borde);border-radius:var(--b-r-control)}
 /* S82: la casilla "Mantener mi sesión iniciada": 44 px para el dedo, la ayuda alineada con su texto */
 :root[data-diseno="b"] #acceso .accmantener label{gap:10px;min-height:44px;font-size:14px;color:var(--b-text)}
 :root[data-diseno="b"] #acceso .accmantener input{width:18px;height:18px;min-height:0;padding:0;border-radius:4px;
@@ -358,7 +358,7 @@
 :root[data-diseno="b"] #cfgSalida .vchip{border:0;color:var(--b-muted)}
 /* lo que alguien cambió queda marcado en amarillo (lo dice el pie de la vista): el campo en el tinte pálido */
 :root[data-diseno="b"] #cfgSalida .cfitem.cambiado{border-color:var(--b-rule);box-shadow:none}
-:root[data-diseno="b"] #cfgSalida .cfitem.cambiado input{background:var(--b-am-50);border-color:var(--b-am-200)}
+:root[data-diseno="b"] #cfgSalida .cfitem.cambiado input{background:var(--b-am-50);border-color:var(--b-am-borde)}
 :root[data-diseno="b"] #cfgSalida .cfitem.cambiado .orig b + b{color:var(--b-am-tinta)}
 :root[data-diseno="b"] #cfgSalida .cfitem.malo{border-color:var(--b-rule);box-shadow:none}
 :root[data-diseno="b"] #cfgSalida .cfitem.malo input{border-color:var(--b-neg)}
@@ -727,3 +727,30 @@
   border-bottom:1px solid var(--b-rule);font-size:13.5px;color:var(--b-text)}
 :root[data-diseno="b"] .aud-admin time{flex:none;color:var(--b-muted);font-variant-numeric:tabular-nums}
 @media (max-width:560px){ :root[data-diseno="b"] .aud-admin li{flex-direction:column;gap:2px} }
+
+/* Alcance por pieza según tamaño (hallazgo datos-y-calculos-4, 2026-11-18): una tabla chica bajo los valores, tamaño
+   por fila y red por columna. Un campo con valor propio queda en el tinte de "modificado", como los de arriba. */
+:root[data-diseno="b"] #cfgSalida .cfgref{margin-top:24px;padding:20px 24px;background:var(--b-surface);
+  border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #cfgSalida .cfgref h3{margin:0 0 4px;font-family:var(--b-letra);font-weight:600;font-size:15px;
+  line-height:1.4;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #cfgSalida .cfgref .de{margin:0 0 8px;max-width:72ch;font-size:13px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgSalida .cfgreft-marco{max-width:100%;overflow-x:auto}
+:root[data-diseno="b"] #cfgSalida .cfgreft{border-collapse:collapse;margin-top:8px;font-size:14px}
+:root[data-diseno="b"] #cfgSalida .cfgreft :is(th,td){padding:10px 16px 10px 0;text-align:left;vertical-align:top;
+  border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #cfgSalida .cfgreft thead th{border-top:0;font-size:12.5px;font-weight:600;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgSalida .cfgreft tbody th{font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #cfgSalida .cfgreft tbody th .orig{display:block;font-size:12.5px;font-weight:400;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgSalida .cfref .fila{display:flex;align-items:center;gap:8px}
+:root[data-diseno="b"] #cfgSalida .cfref input{width:6.5rem;min-height:44px;padding:0 12px;font-family:var(--b-letra);
+  font-size:15px;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #cfgSalida .cfref .un{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgSalida .cfref.cambiado input{background:var(--b-am-50);border-color:var(--b-am-borde)}
+:root[data-diseno="b"] #cfgSalida .cfref.malo input{border-color:var(--b-neg)}
+:root[data-diseno="b"] #cfgSalida .cfref input:disabled{background:var(--b-raised);border-color:var(--b-border);
+  color:var(--b-text);-webkit-text-fill-color:var(--b-text);opacity:1;cursor:not-allowed}
+@media (max-width:700px){
+  :root[data-diseno="b"] #cfgSalida .cfgref{padding:16px}
+  :root[data-diseno="b"] #cfgSalida .cfref input{width:5.5rem}
+}

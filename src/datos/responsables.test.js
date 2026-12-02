@@ -21,7 +21,7 @@ vi.mock('./cliente.js', () => ({
 }));
 
 import { fijarFilas, filasActuales } from './memoria.js';
-import { leerEquipo, olvidarEquipo, agregarResponsable, quitarResponsable } from './responsables.js';
+import { leerEquipo, olvidarEquipo, equipoYaLeido, agregarResponsable, quitarResponsable } from './responsables.js';
 
 const fila = (id, o = {}) => ({ id, campana_id: 'c1', propuesta_id: null, user_id: 'u-b', agregado_por: 'u-a', created_at: '2026-11-16T10:00:00Z', ...o });
 
@@ -46,6 +46,25 @@ describe('leerEquipo', () => {
     red.respuestas.push({ data: [], error: null });
     expect(await leerEquipo()).toEqual([]);
     expect(red.llamadas).toHaveLength(2);
+  });
+});
+
+describe('equipoYaLeido', () => {
+  it('es null mientras no llegó la lista, sin pedirla; después, la lista', async () => {
+    expect(equipoYaLeido()).toBeNull();
+    expect(red.llamadas).toEqual([]);
+    red.respuestas.push({ data: [{ user_id: 'u-a', nombre: 'Ana' }], error: null });
+    await leerEquipo();
+    expect(equipoYaLeido()).toEqual([{ user_id: 'u-a', nombre: 'Ana' }]);
+  });
+  it('si falló sigue en null, y olvidarEquipo la olvida', async () => {
+    red.respuestas.push({ data: null, error: { code: '42501', message: 'permission denied' } });
+    await leerEquipo().catch(() => {});
+    expect(equipoYaLeido()).toBeNull();
+    red.respuestas.push({ data: [{ user_id: 'u-a', nombre: 'Ana' }], error: null });
+    await leerEquipo();
+    olvidarEquipo();
+    expect(equipoYaLeido()).toBeNull();
   });
 });
 

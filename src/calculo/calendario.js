@@ -5,6 +5,10 @@
 import { estadoPropio, estaArchivada } from './campanas.js';
 
 /** @typedef {{anio: number, mes: number}} Mes */
+/**
+ * @typedef {{id: string, nombre?: string | null, cliente?: string | null, tipo?: string | null,
+ *   desde?: string | null, hasta?: string | null}} CampCal
+ */
 /** @typedef {{dia: number, iso: string, finde: boolean, dow: number}} DiaCal dow: 0 = domingo */
 /**
  * @typedef {{id: string, nombre: string, cliente: string | null, ini: number, fin: number, sigueAntes: boolean,
@@ -50,8 +54,7 @@ export const diasDelMes = ({ anio, mes }) => {
  * dicen si la barra viene de antes o sigue después. Una campaña sin término sigue hasta el final del mes.
  * Las alertas de la campaña cuyo día cae en el mes quedan como marcas; `alerta` dice si tiene alguna
  * (de cualquier fecha), para pintarla en rojo.
- * @param {{campanas: {id: string, nombre?: string | null, cliente?: string | null, tipo?: string | null,
- *   desde?: string | null, hasta?: string | null}[], alertas?: import('./alertas.js').Alerta[], mes: Mes, hoy: string}} entrada
+ * @param {{campanas: CampCal[], alertas?: import('./alertas.js').Alerta[], mes: Mes, hoy: string}} entrada
  * @returns {FilaCal[]}
  */
 export const filasCalendario = ({ campanas, alertas = [], mes, hoy }) => {
@@ -59,8 +62,9 @@ export const filasCalendario = ({ campanas, alertas = [], mes, hoy }) => {
   const primero = dias[0].iso, ultimo = dias[dias.length - 1].iso;
   const diaDe = iso => Number(iso.slice(8, 10));
   const enMes = iso => iso >= primero && iso <= ultimo;
-  return campanas
-    .filter(c => c.tipo !== 'pool_scouting' && c.desde && !estaArchivada(c))   // S68: sin las archivadas
+  // El primer filtro deja solo las que tienen `desde`.
+  return /** @type {(CampCal & {desde: string})[]} */ (campanas
+    .filter(c => c.tipo !== 'pool_scouting' && c.desde && !estaArchivada(c)))   // S68: sin las archivadas
     .filter(c => c.desde <= ultimo && (!c.hasta || c.hasta >= primero))
     .sort((a, b) => a.desde.localeCompare(b.desde) || String(a.nombre || '').localeCompare(String(b.nombre || '')))
     .map(c => {

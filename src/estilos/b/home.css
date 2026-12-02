@@ -123,6 +123,7 @@
 :root[data-diseno="b"] #vHome .hmia:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
 :root[data-diseno="b"] #vHome .hmia .est{justify-self:start;border-radius:var(--b-r-chip);padding:1px 8px;font-size:12px;
   font-weight:500;line-height:1.6;white-space:nowrap;background:var(--b-raised);color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hmia .est.cerrada{color:var(--b-text)}
 :root[data-diseno="b"] #vHome .hmia .est.en_curso{background:var(--b-am-100);color:var(--b-am-tinta)}
 :root[data-diseno="b"] #vHome .hmia .est.borrador{background:var(--b-surface);box-shadow:inset 0 0 0 1px var(--b-control)} /* taste-skill-ignore: es el borde del chip, no una sombra */
 :root[data-diseno="b"] #vHome .hmia .nm{display:flex;align-items:baseline;gap:8px;min-width:0;padding:6px 0}

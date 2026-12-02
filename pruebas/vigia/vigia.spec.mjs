@@ -6,18 +6,22 @@
 // S75: si la pantalla de entrar muestra el CAPTCHA (#accCaptcha), no intenta entrar (Supabase no exime a nadie):
 // comprueba que la página cargó sin errores y que la API responde (como supabase-sin-pausas) y deja `captcha: true`
 // en el resultado; el workflow lo dice con una ::notice (scripts/vigia.js aviso).
+// Mejoras · operacion-4: antes de entrar, y sin sesión, abre lo que abren los clientes y el manual
+// (PAGINAS_SIN_SESION de scripts/vigia.js): una página pública con un enlace inventado tiene que decir "Enlace no
+// válido" (Vercel la sirve, baja su JS y la base contesta) y el manual tiene que cargar, sin errores de consola ni de
+// la CSP. Se revisan también con el CAPTCHA activo.
 //
 // Corre solo con su config (pruebas/vigia/playwright.vigia.config.mjs), desde .github/workflows/vigilancia-produccion.yml.
 // Deja el resultado (ya limpio de datos personales) en $VIGIA_RESULTADO para que el workflow arme el issue.
 // Producción tiene datos reales: no se imprime nada de la pantalla, solo vistas, tipos de fallo y mensajes limpios.
 import { test, expect } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { AVISO_CAPTCHA, VISTAS_VIGIA, comprobarApi, esEscritura, limpiarTexto, secretosFaltantes } from '../../scripts/vigia.js';
+import { AVISO_CAPTCHA, PAGINAS_SIN_SESION, VISTAS_VIGIA, comprobarApi, esEscritura, limpiarTexto, secretosFaltantes } from '../../scripts/vigia.js';
 
 const NECESARIOS = ['RADAR_PROD_URL', 'VIGIA_USUARIO', 'VIGIA_CLAVE'];
 const RESULTADO = process.env.VIGIA_RESULTADO || '';
 
-test('producción, versión B: las vistas del equipo cargan sin errores ni violaciones de la CSP', async ({ page }) => {
+test('producción: las páginas públicas, el manual y, en B, las vistas del equipo cargan sin errores ni violaciones de la CSP', async ({ page }) => {
   const faltan = secretosFaltantes(process.env, NECESARIOS);
   test.skip(faltan.length > 0, `faltan ${faltan.join(', ')}`);
 
@@ -64,6 +68,29 @@ test('producción, versión B: las vistas del equipo cargan sin errores ni viola
   };
 
   try {
+    // Mejoras · operacion-4: lo que abren los clientes y el manual, sin sesión (antes de entrar)
+    for (const p of PAGINAS_SIN_SESION) {
+      vista = p.nombre;
+      const r = await page.goto(base + p.ruta).catch(() => null);
+      if (!r || r.status() !== 200) { fallo('vista', `respondió ${r ? r.status() : 'sin respuesta'}`); continue; }
+      if (new URL(page.url()).origin !== origen) { fallo('vista', `mandó a ${new URL(page.url()).hostname}`); continue; }
+      const titulo = async () => (p.titulo ? (await page.locator(p.titulo).first().textContent({ timeout: 2000 })
+        .catch(() => '') || '').trim() : '');
+      try {
+        await page.waitForSelector(p.listo, { timeout: 30_000 });
+        if (p.texto && await titulo() !== p.texto) fallo('vista', `dice "${await titulo()}" en vez de "${p.texto}"`);
+      } catch {
+        // la página pública que no llega a "no válido" dice lo que mostró (un texto propio: "No pudimos abrir el enlace"
+        // si la base no contestó, "Abriendo el enlace…" si se quedó esperando)
+        const visto = await titulo();
+        fallo('vista', visto ? `mostró "${visto}" en vez de "${p.texto}" en 30 s (¿la base?)` : 'no cargó en 30 s');
+      }
+      // un respiro para que lleguen los errores tardíos de la página
+      await page.waitForTimeout(1500);
+      await violaciones();
+    }
+
+    vista = 'Entrar';
     const r = await page.goto(base + '/');
     if (!r || r.status() !== 200) fallo('vista', `producción respondió ${r ? r.status() : 'sin respuesta'}`);
     if (new URL(page.url()).origin !== origen) {

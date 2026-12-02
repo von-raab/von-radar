@@ -56,6 +56,11 @@ describe('los filtros', () => {
     expect(coincideBusqueda(ana, 'beto')).toBe(false);
     expect(coincideBusqueda(beto, '')).toBe(true);
   });
+  test('coincideBusqueda no mira el nombre para la ficha de `contactos`: en B la carga no lo trae (contactos a pedido)', () => {
+    const soloFicha = { id: 'p-f', u: 'usuario_f', nom: null, contacto: { nombre_ficha: 'Nombre De Ficha' }, cuentas: [] };
+    expect(coincideBusqueda(soloFicha, 'nombre de ficha')).toBe(false);
+    expect(coincideBusqueda(soloFicha, 'usuario_f')).toBe(true);
+  });
   test('pasaFiltrosB junta todo: ciudades (varias), canje, género, edad, personalidad y búsqueda', () => {
     const persDe = id => (id === 'p-ana' ? ['Cercano', 'Educativo'] : []);
     expect(pasaFiltrosB(ana, {}, persDe)).toBe(true);

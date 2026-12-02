@@ -10,7 +10,9 @@ import { ve, preguntaQueVe, pasosQueVe, nombreMenu } from '../ui/permisos.js';
 import { KAL, poseLista, precargarPoses } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
-import { M, B, P, CFG, F, fitER, erEsperado } from '../estado.js';
+import { M, B, P, CFG, F, T, fitER, erEsperado } from '../estado.js';
+import { contarConDato } from '../datos/contactos.js';
+import { editadosCon } from '../calculo/contacto.js';
 import { universo, Z } from './estadistica.js';
 import { render, primeraPagina, sincronizarTags } from './creadores.js';
 
@@ -19,49 +21,75 @@ import { render, primeraPagina, sincronizarTags } from './creadores.js';
 /* ---------- Kal.AI también responde preguntas ---------- */
 // No es un chat: son las preguntas que el equipo hace de verdad, respondidas con los datos que
 // hay cargados en este momento. Cada respuesta se calcula al abrirla, así que nunca queda vieja.
+// Mejoras después de la v4 (contactos a pedido): en B la carga no trae el teléfono, el RUT ni la dirección de nadie.
+// "¿Qué me falta para poder despachar?" los cuenta con la base al mostrarse (contarConDato: count=exact, sin filas;
+// lo editado por el equipo se suma una vez, editadosCon): "…" y después el número, o una raya si no contesta. En A,
+// como siempre, de lo que hay en memoria. Devuelve, por campo, la cifra en negrita.
+const CAMPOS_DESPACHO = ['telefono', 'rut', 'direccion'];
+let KAL_CONTEO = 0;
+const cuentaContactos = () => {
+  if (!esB()) return k => `<b>${nf(P.filter(p => p.contacto?.[k]).length)}</b>`;
+  const yo = ++KAL_CONTEO;
+  const llenar = n => {
+    if (yo !== KAL_CONTEO) return;   // otra respuesta ya pidió la suya
+    $('tutCard')?.querySelectorAll('[data-kalcont]')
+      .forEach(el => { el.textContent = n ? nf(n[el.dataset.kalcont] ?? 0) : '—'; });
+  };
+  contarConDato(CAMPOS_DESPACHO, editadosCon(P, T.ediciones, CAMPOS_DESPACHO)).then(llenar, () => llenar(null));
+  return k => `<b data-kalcont="${k}">…</b>`;
+};
+
 export const PREG = [
 
   // ---------- cómo se usa la plataforma ----------
   {q:'¿Dónde veo mis campañas?', t:'uso', pose:'senala', ir:'camps',
    r: () => { const n = (M.campanas||[]).length;
-     return `En <b>Campañas</b>, en la barra de arriba. Ahí está todo lo que la agencia ya midió:
-       ${n ? `<b>${nf(n)}</b> ${n===1?'campaña cargada':'campañas cargadas'}` : 'por ahora está vacío'},
-       con cliente, fechas, cuántos creadores participaron, cuántas piezas salieron y el EMV que
-       generó cada una.
-       <br><br>Al abrir una campaña ves el detalle por creador: sus publicaciones, el engagement
-       que tuvo <b>en esa campaña</b> —no el de su perfil— y quién rindió sobre y bajo lo esperado.
-       <br><br>Si una campaña no aparece, es que su export de Lefty todavía no se cargó a la base.`; }},
+     return `En <b>Campañas</b>, en el menú de la izquierda (en el celular, en la barra de abajo). Ahí están
+       las que armaste en el Radar y las que la agencia ya midió con Lefty
+       (${n ? `<b>${nf(n)}</b> ${n===1?'cargada':'cargadas'}` : 'por ahora, ninguna cargada'}), con cliente,
+       fechas, creadores, piezas y EMV. Tus campañas también están en el <b>Home</b>.
+       <br><br>Al abrir una campaña ves el detalle por creador: su estado, su formulario, sus publicaciones
+       y el engagement que tuvo <b>en esa campaña</b> —no el de su perfil—.
+       <br><br>Si una campaña no aparece: las que se arman en el Radar las ven sus <b>Responsables</b> y los
+       admins, así que pídele a quien la creó que te sume. Las de Lefty aparecen cuando su export se carga a la
+       base.`; }},
 
   {q:'¿Cómo creo una campaña?', t:'uso', pose:'pantalla', ir:'camps',
-   r: () => `En <b>Campañas</b> → <b>+ Crear campaña</b>. Son cuatro pasos y te los voy mostrando:
-     <br><br><b>1 · El brief.</b> Nombre, cliente, red y cuántas piezas por creador. Si tienes el
-     costo por creador, ponlo: con eso puedo calcularte el CPM y decirte si el precio conviene.
-     <br><b>2 · A quién invitamos.</b> Filtras por categoría, comuna, tipo de contenido y si tiene
-     ficha de envío, y vas eligiendo. Te sugiero candidatos según el brief.
-     <br><b>3 · La campaña armada.</b> Aprieto <b>Calcular proyección</b> y te devuelvo alcance,
-     impresiones, EMV estimado y el costo por mil.
-     <br><b>4 · Poner en marcha.</b> Queda guardada con su lista de invitados y su proyección.
-     <br><br>Ojo con una cosa: acá <b>proyectas</b>. Los resultados reales entran después, cuando se
-     carga el export de Lefty de esa campaña a la base.`},
+   r: () => `En <b>Campañas</b> → <b>+ Crear campaña</b> (o en el Home, <b>Nuevo</b> → <b>Nueva campaña</b>).
+     Son cuatro pasos:
+     <br><br><b>1 · El brief.</b> Nombre, cliente, plataformas, formatos, fechas de inicio y de término,
+     keywords y el <b>Qué sí / Qué no</b> que el creador verá en su formulario. Si tienes las piezas y el
+     costo por creador, ponlos: con eso calculo la proyección.
+     <br><b>2 · A quién invitamos.</b> <b>Pega una lista de cuentas</b> (@usuarios o links) o búscalos con
+     los filtros y agrégalos con el <b>+</b> de cada fila. Se pueden combinar.
+     <br><b>3 · La campaña armada.</b> Aprieta <b>Calcular proyección</b> y te muestro el alcance, las
+     impresiones, el EMV estimado y el costo por mil.
+     <br><b>4 · Poner en marcha.</b> Aprieta <b>Crear campaña</b>: se guarda y se abre la campaña, contigo
+     como responsable.
+     <br><br>Ojo con una cosa: acá <b>proyectas</b>. Los resultados reales entran después, cuando pegas los
+     links de lo que publicaron en <b>Publicaciones</b>, dentro de la campaña.`},
 
   {q:'¿Cómo busco un creador?', t:'uso', pose:'lupa', ir:'busca',
-   r: () => `En <b>Creadores</b>. El buscador de arriba encuentra por <b>@usuario o nombre</b>, sin
-     importar los acentos ni las mayúsculas, y responde mientras escribes.
-     <br><br>Debajo están las <b>etiquetas</b> —red, categoría, si ya trabajó con nosotros, si tiene
-     ficha de envío— y dos selectores para <b>comuna</b> y <b>tipo de contenido</b>. Se combinan:
-     puedes pedir micro de TikTok en Providencia con dirección cargada.
-     <br><br>Muestro <b>40 plantillas por página</b> para que no se te ponga lento el computador. El
-     orden lo cambias arriba a la derecha, y con <b>Ver como lista</b> pasas a tabla si prefieres
-     comparar en columnas.`},
+   r: () => `En <b>Creadores</b>, en el menú de la izquierda (o con la tecla <b>/</b> en el computador). El
+     buscador encuentra por <b>@usuario, nombre o ciudad</b>, sin importar los acentos ni las mayúsculas.
+     <br><br>Debajo están las <b>etiquetas</b> de las redes, <b>Seguidores desde / hasta</b> con los atajos de
+     categoría —Nano, Micro, Macro, Celebrity—, y <b>Comuna</b>, <b>Contenido</b> y <b>Ordenar</b>. Se
+     combinan: puedes pedir micro de TikTok en Providencia.
+     <br><br>Muestro <b>40 plantillas por página</b> para que no se te ponga lento el computador. Con
+     <b>Vista lista</b>, arriba, pasas a una tabla para marcar varios y agregarlos a una campaña o una
+     propuesta.`},
 
   {q:'¿Cómo comparo dos creadores?', t:'uso', pose:'idea', ir:'busca',
-   r: () => `En cada plantilla hay un botón <b>Comparar</b>. Aprietas el de uno, después el del
-     otro, y abajo se arma el <b>duelo</b>: seguidores, engagement, alcance por publicación,
-     impresiones, EMV proyectado, costo por mil y si tienen ficha de envío, lado a lado.
-     <br><br>Marco quién gana cada fila. Al final te digo quién rinde mejor <b>por peso</b>, que no
-     siempre es el más grande: un micro con buen engagement suele dejar más EMV por peso que un
-     macro caro.
-     <br><br>Para salir del duelo, aprieta la ✕ del panel de abajo.`},
+   r: () => `En cada plantilla hay un chip <b>⇄ comparar</b> (y en la plantilla abierta, <b>Comparar con
+     otro</b>). Marca a dos o tres creadores y aprieta <b>Ver el duelo</b> en la barra de abajo: seguidores,
+     engagement, likes y comentarios por cada mil seguidores, alcance y EMV esperados, e historial con
+     nosotros, lado a lado. Si escribes lo que cobraría cada uno, suma el costo por mil impresiones y el
+     retorno esperado.
+     <br><br>Marco quién gana cada fila. El veredicto lo decido con los indicadores <b>por seguidor</b>, así
+     que no siempre gana el más grande: un micro con buen engagement suele rendir más por seguidor que un
+     macro.
+     <br><br>El duelo se cierra con la ✕ o con Esc, y <b>Limpiar</b> deja la comparación vacía para empezar de
+     nuevo.`},
 
   {q:'¿Cómo saco un reporte para el cliente?', t:'uso', pose:'pantalla', ir:'rep', de:'rep',
    r: () => `En <b>Reportes</b>. Eliges el tipo y lo armo con lo que hay en la base <b>en ese
@@ -76,7 +104,8 @@ export const PREG = [
   {q:'¿Dónde está el seguimiento de los despachos?', t:'uso', pose:'dato', ir:'desp', de:'desp',
    r: () => { const d = M.despachos || {};
      const nc = (d.por_comuna || []).length;
-     return `En el menú <b>Más</b> → <b>Seguimiento de despacho</b>. Ahí cargué las planillas que le
+     return `En <b>Seguimiento de despacho</b>, en el menú de la izquierda (en el celular, dentro de
+       <b>Más</b>). Ahí cargué las planillas que le
        pasamos al courier: <b>${nf(d.n||0)}</b> envíos, ${nf(d.bultos||0)} bultos, repartidos en
        ${nf(nc)} comunas.
        <br><br>Cruzo cada envío contra la base por <b>RUT</b> y, si no hay, por nombre exacto:
@@ -95,7 +124,8 @@ export const PREG = [
      aparece, es que todavía no lo tenemos: hay que pedírselo o sacarlo de Lefty.`},
 
   {q:'¿Dónde veo qué datos nos faltan?', t:'uso', pose:'alerta', ir:'audit', de:'audit',
-   r: () => `En el menú <b>Más</b> → <b>Auditoría</b>. Te muestro campo por campo qué porcentaje de
+   r: () => `En <b>Auditoría</b>, en el menú de la izquierda (en el celular, dentro de <b>Más</b>). Te muestro
+     campo por campo qué porcentaje de
      la base está completo: email, teléfono, RUT, dirección, comuna, tarifa, informe de audiencia.
      <br><br>Sirve para saber en qué vale la pena que el equipo invierta media hora. Hoy lo más
      urgente es el <b>contacto</b>: sin RUT ni dirección no se puede despachar, y eso frena
@@ -186,8 +216,9 @@ export const PREG = [
        <br><br>Por eso los perfiles de scouting <b>no entran en ninguna estadística</b> y su
        engagement aparece marcado como declarado. El que sí medimos nosotros lleva un asterisco
        cuando pasa de ${pf(CFG.er_tope,0)}, que es el punto donde una viralización lo distorsiona.
-       <br><br>Si ves uno absurdo, edita la plantilla y corrígelo: queda marcado como dato del
-       equipo.`; }},
+       <br><br>Desde 100 % ya no es posible: el Radar no lo muestra como cifra sino como <b>a revisar</b>
+       (el porqué aparece al pasar el mouse y en su ficha), no entra en promedios ni rankings, y el
+       cliente ve «—» en su lista, el Excel y la propuesta. Se corrige en la fuente de donde vino.`; }},
 
   {q:'¿Qué es exactamente el EMV?', t:'uso', pose:'explica', ir:'cfg',
    r: () => `<b>Earned Media Value</b>: cuánto habría costado comprar en publicidad el alcance que
@@ -219,10 +250,10 @@ export const PREG = [
      seguimiento. Es la palanca más barata que tiene la agencia.`},
 
   {q:'¿Qué me falta para poder despachar?', pose:'piensa', ir:'audit',
-   r: () => { const T = P.length || 1;
-     const c = k => P.filter(p => p.contacto?.[k]).length;
-     return `Sobre ${nf(T)} creadores: <b>${nf(c('telefono'))}</b> con teléfono,
-       <b>${nf(c('rut'))}</b> con RUT y <b>${nf(c('direccion'))}</b> con dirección. Con los tres
+   r: () => { const total = P.length || 1;
+     const c = cuentaContactos();
+     return `Sobre ${nf(total)} creadores: ${c('telefono')} con teléfono,
+       ${c('rut')} con RUT y ${c('direccion')} con dirección. Con los tres
        juntos quedan <b>${nf(P.filter(p=>p.ficha_envio).length)}</b> despachables.
        <br><br>El trabajo con mejor retorno son los <b>${nf(P.filter(p=>p.activado).length)}</b>
        que ya trabajaron con nosotros: gente que ya dijo que sí y a la que hoy no le podemos
@@ -333,7 +364,10 @@ export const TUT_B = [
         una propuesta o agregas un creador sin moverte de acá.`},
   {pose:'lupa', ir:'home', sel:'#bPaleta', tit:'Busca lo que sea con {ATAJO}',
    txt:`Creadores, campañas, propuestas o una vista: escribe y elige con Enter. La tecla <b>/</b> te
-        lleva al buscador de Creadores y <b>?</b> te muestra todos los atajos.`},
+        lleva al buscador de Creadores y <b>?</b> te muestra todos los atajos.`,
+   // en el celular no hay teclado (textoPaso): la lupa es lo que se ve arriba
+   titTactil:'Busca lo que sea con la lupa de arriba',
+   txtTactil:`Creadores, campañas, propuestas o una vista: escribe y toca el que buscas.`},
   {pose:'pantalla', ir:'scout', sel:'#vScout .titfila', tit:'Una propuesta para el cliente',
    txt:`En <b>Scouting</b> llenas el brief y te propongo creadores que calzan con el presupuesto.
         Después, <b>Compartir con el cliente</b> le manda un enlace donde marca sí, no o duda por cada
@@ -352,13 +386,28 @@ export const TUT_B = [
         Excel o Google Slides, o compártelo con un enlace.`},
   {pose:'celebra', ir:'clientes', sel:'#navClientes', tit:'Clientes, y listo',
    txt:`Acá ves cada cliente con sus campañas, el EMV por mes y sus mejores creadores. Vuelve a
-        abrirme con <b>Kal.AI</b> o con <b>?</b> cuando quieras. ¡A trabajar!`},
+        abrirme con <b>Kal.AI</b> o con <b>?</b> cuando quieras. ¡A trabajar!`,
+   txtTactil:`Acá ves cada cliente con sus campañas, el EMV por mes y sus mejores creadores. Vuelve a
+        abrirme con mi carita de arriba cuando quieras. ¡A trabajar!`},
 ];
 // Los pasos de la versión que se ve. Se decide al pintar (esB), no al cargar el módulo.
 // S79: sin los pasos de vistas que quien entró no tiene.
 const pasos = () => pasosQueVe(esB() ? TUT_B : TUT);
 // "Ctrl K" o "⌘ K", lo mismo que muestra el botón Buscar… (ui/paleta.js lo escribe al montar).
 const atajoBuscar = () => document.querySelector('[data-atajo-paleta]')?.textContent?.trim() || 'Ctrl K';
+// Auditoría 2026-11-17 (hueco-rol-equipo-y-celular-6): una pantalla táctil sin mouse (el celular) no tiene teclado
+// para los atajos. Un iPad con teclado también da hover:none: ahí el recorrido habla de la lupa, que también tiene.
+const esTactil = () => typeof matchMedia === 'function' && matchMedia('(hover:none) and (pointer:coarse)').matches;
+/**
+ * El título y el texto de un paso del recorrido, listos para pintar: en táctil, su versión sin teclas (titTactil,
+ * txtTactil) si la tiene; {ATAJO} es el atajo del buscador (escapado acá) y {N}, cuántos creadores hay.
+ * @param {{tit: string, txt: string, titTactil?: string, txtTactil?: string}} p
+ * @param {{tactil: boolean, atajo: string, n: number}} o
+ */
+export const textoPaso = (p, { tactil, atajo, n }) => ({
+  tit: ((tactil && p.titTactil) || p.tit).replace('{ATAJO}', esc(atajo)),
+  txt: ((tactil && p.txtTactil) || p.txt).replace('{N}', nf(n)),
+});
 let TUT_I = 0, TUT_MODO = 'recorrido';
 const tutTabs = () => `<div class="tuttabs">
   <button class="ttab${TUT_MODO==='recorrido'?' on':''}" data-tutmodo="recorrido">Tutorial</button>
@@ -367,6 +416,7 @@ const tutTabs = () => `<div class="tuttabs">
 const tutPintar = () => {
   if (TUT_MODO === 'pregunta') return pregPintar();
   const TUT_V = pasos(), p = TUT_V[TUT_I];
+  const { tit, txt } = textoPaso(p, { tactil: esTactil(), atajo: atajoBuscar(), n: P.length });
   $('tutCard').innerHTML = `
     <div class="tutprog"><i style="width:${(TUT_I+1)/TUT_V.length*100}%"></i></div>
     <div class="tutin">
@@ -374,8 +424,8 @@ const tutPintar = () => {
       <div class="tutcont">
         ${tutTabs()}
         <span class="eyebrow" style="display:block;margin:2px 0 6px">Paso ${TUT_I+1} de ${TUT_V.length}</span>
-        <h3>${p.tit.replace('{ATAJO}', esc(atajoBuscar()))}</h3>
-        <p>${p.txt.replace('{N}', nf(P.length))}</p>
+        <h3>${tit}</h3>
+        <p>${txt}</p>
         <div class="tutpies">
           <div class="tutpts">${TUT_V.map((_,i) =>
             `<button class="pt${i===TUT_I?' on':''}${i<TUT_I?' hecho':''}" data-tutir="${i}"

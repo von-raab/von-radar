@@ -2,7 +2,8 @@
 // `responsables`: asigna y quita quien creó el recurso o un admin, y solo a gente del equipo); acá solo se pide.
 //
 // - `leerEquipo`: la lista para el selector, por la RPC `equipo_asignable` (id y nombre para mostrar; un miembro
-//   equipo no puede leer las filas ajenas de `miembros`). Se pide una vez por sesión.
+//   equipo no puede leer las filas ajenas de `miembros`). Se pide una vez por sesión; `equipoYaLeido` la da sin
+//   pedirla, si ya llegó.
 // - Agregar y quitar dejan las filas crudas en memoria al día (S62: anotarFilas / quitarFilas), para que un rearmado
 //   por un cambio en vivo no deshaga lo recién hecho y la copia local quede igual.
 // - Quién asignó y cuándo los pone la base: nunca se mandan.
@@ -15,6 +16,8 @@ import { anotarFilas, quitarFilas } from './memoria.js';
 
 /** @type {Promise<{user_id: string, nombre: string}[]> | null} */
 let equipoPedido = null;
+/** @type {{user_id: string, nombre: string}[] | null} */
+let equipoListo = null;
 
 /**
  * Las personas del equipo que se pueden asignar: `{user_id, nombre}`. Se recuerda; si falla, lanza (ErrorGuardado)
@@ -23,13 +26,20 @@ let equipoPedido = null;
  */
 export const leerEquipo = () => {
   if (!equipoPedido) {
-    equipoPedido = pedir(supabase.rpc('equipo_asignable')).then(l => l || []);
-    equipoPedido.catch(() => { equipoPedido = null; });
+    const pedido = pedir(supabase.rpc('equipo_asignable')).then(l => l || []);
+    equipoPedido = pedido;
+    pedido.then(l => { if (equipoPedido === pedido) equipoListo = l; }, () => { if (equipoPedido === pedido) equipoPedido = null; });
   }
   return equipoPedido;
 };
+/**
+ * La lista del equipo si ya llegó (o null), sin pedirla: para poner un nombre donde no vale la pena un pedido solo
+ * para eso (quién creó un enlace público, ui/enlace-publico.js).
+ * @returns {{user_id: string, nombre: string}[] | null}
+ */
+export const equipoYaLeido = () => equipoListo;
 /** Olvida la lista del equipo (alguien nuevo que no estaba: se vuelve a pedir). */
-export const olvidarEquipo = () => { equipoPedido = null; };
+export const olvidarEquipo = () => { equipoPedido = null; equipoListo = null; };
 
 /**
  * Deja a alguien a cargo de una campaña o de una propuesta. Devuelve la fila como quedó.

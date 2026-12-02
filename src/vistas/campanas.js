@@ -1,6 +1,6 @@
 // Campañas: la lista (activas, finalizadas y pools) y Crear campaña, que proyecta alcance y EMV de
 // los creadores elegidos y deja armado el flujo de la campaña.
-import { esc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { esc, nf, kf, pf, p0, clp, clpk, fechaTxt, listaY, erHtml, erCopia } from '../ui/formato.js';
 import { diaMas, isoMas, hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { cargar } from '../ui/cargar.js';
@@ -14,13 +14,15 @@ import { combobox } from '../ui/combobox.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { proyectar as proyectarCon, hayBench } from '../calculo/proyeccion.js';
+import { proyectar as proyectarCon } from '../calculo/proyeccion.js';
 import { PLATAFORMAS, PLATAFORMAS_DEF, FORMATOS, validarFechas, agregarKeyword, keywordsUsadas,
   extraBrief, validarQue, textoQue } from '../calculo/brief.js';
 import { resolverHandles } from '../calculo/handles.js';
 import { pasaFiltrosB, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas,
   extraInvitado } from '../calculo/invitados.js';
-import { M, B, P, PID, CFG, T, erRank, cpsAgregar, cpsCambiar, estadoCamp,
+import { notaComoSeCalcula, msgsProyectar, pieProyeccion } from './proyeccion-textos.js';
+import { referenciaDe, notaReferencia } from './referencia.js';
+import { M, B, P, PID, CFG, CFG_DEF, T, erRank, cpsAgregar, cpsCambiar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { crearCampanaCreadores, crearPasos, editarCampana } from '../datos/trabajo.js';
@@ -76,8 +78,7 @@ let ultimoAgregado = null;    // la fila recién agregada, para destacarla al pi
 const redesBrief = () => esB() ? [...BRIEF.plataformas] : ($('cRed').value ? [$('cRed').value] : []);
 // Las ciudades del paso 2: en B, las chips del desplegable buscable (varias, S37); en A, el select.
 const ciudadesFiltro = () => esB() ? FIL.ciudades : new Set($('fCiudad').value ? [$('fCiudad').value] : []);
-// "Instagram, TikTok y YouTube" (o el texto de siempre en A sin red elegida)
-const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+// "Instagram, TikTok y YouTube" (o el texto de siempre en A sin red elegida); listaY y fechaTxt viven en ui/formato.js
 const redesTxt = redes => redes.length ? listaY(redes.map(r => RED[r] || r)) : 'Instagram y TikTok';
 
 // El aviso del brief (fechas o plataformas que faltan): bajo los campos, con el foco en el que falla.
@@ -261,7 +262,7 @@ export const pintarSug = () => {
   $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow${SEL.has(p.id) ? ' ya' : ''}" data-accion="ficha" data-id="${esc(p.id)}"${comoBoton}>
       <span class="av trchip ${p.tier}">${esc(p.ini)}</span>
       <span class="nm"><b class="abrir">${esc(p.u)}</b><span>${p.cuentas.map(c2=>RED[c2.red]).join(' + ')} ·
-        ${kf(p.seg)} seg · ${pf(p.er)} ER · ${p0(p.muj)} muj</span></span>
+        ${kf(p.seg)} seg · ${erHtml(p.er)} ER · ${p0(p.muj)} muj</span></span>
       ${SEL.has(p.id) ? `<button class="addb ok" data-add="${esc(p.id)}" aria-disabled="true" aria-pressed="true">Agregado</button>`
         : `<button class="addb" data-add="${esc(p.id)}" title="Agregar">+</button>`}</div>`).join('')
     : `<div class="vacia">Nadie calza con esos filtros. Suelta alguno${esB() && $('fBusca').value ? ' o borra la búsqueda' : ''}.</div>`;
@@ -371,7 +372,7 @@ const pintarSelB = ids => {
     <th class="r">Canje (CLP)</th><th></th></tr></thead><tbody>
     ${ids.map(id => { const p = PID.get(id), inv = INV.get(id); return `<tr${id === ultimoAgregado ? ' class="nueva"' : ''}>
       <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(id)}">${esc(p.u)}</b>
-        <span class="dato">${p.nom && p.nom !== p.u ? esc(p.nom) + ' · ' : ''}${kf(p.seg)} seg · ${pf(p.er)} ER</span></td>
+        <span class="dato">${p.nom && p.nom !== p.u ? esc(p.nom) + ' · ' : ''}${kf(p.seg)} seg · ${erHtml(p.er)} ER</span></td>
       <td><div class="rrss">${p.cuentas.map(c => `<label class="rs"><input type="checkbox" data-rs="${esc(id)}"
           value="${esc(c.red)}"${inv.redes_seguir.includes(c.red) ? ' checked' : ''}>${logo(c.red)}<span>${esc(RED[c.red] || c.red)}</span></label>`).join('')
         || '<span class="dato">sin cuentas</span>'}</div></td>
@@ -484,14 +485,9 @@ const clicEnPegaRes = e => {
 // red) y el costo del paso 1, la configuración y las fórmulas vigentes.
 export const proyectar = () => proyectarCon(SEL, PID,
   {redes: redesBrief(), costo: leerCampoNum($('cCosto')) || 0}, CFG, formCalc);
-const MSGS = [
-  ['Leyendo la base de creadores', `${nf(P.length)} personas · ${nf(M.n_cuentas)} cuentas`],
-  ['Cruzando audiencias por red', 'Instagram y TikTok se comportan distinto'],
-  ['Aplicando el benchmark propio', `medido en ${M.bench.campana_base}`],
-  ['Estimando impresiones', `IG ${p0(B.imp_seg_INSTA)} de los seguidores · TikTok ${p0(B.imp_seg_TIK_TOK)}`],
-  ['Calculando EMV', `${clp(B.emv_imp)} por impresión`],
-  ['Ajustando por activación real', `${p0(B.activacion)} de los invitados publica`],
-];
+// Los mensajes del cargador al proyectar: se arman al mostrarse, con los valores de Ajustes de ese momento (CFG, lo
+// que usa proyectar), no con el benchmark medido (2026-11-18, vistas/proyeccion-textos.js).
+const msgs = () => msgsProyectar({ n: P.length, cuentas: M.n_cuentas, b: B, cfg: CFG, def: CFG_DEF });
 const MSGS_CREAR = [
   ['Creando la campaña',        'nombre, cliente, periodo y redes'],
   ['Armando la lista de invitados', 'con sus cuentas y sus links'],
@@ -502,8 +498,6 @@ const MSGS_CREAR = [
 ];
 // hoyISO, diaMas e isoMas (fechas locales, sin el salto de día de toISOString) viven en ui/fechas.js.
 export const fecha = n => diaMas(n).toLocaleDateString('es-CL', {day:'numeric', month:'long'});
-// una fecha AAAA-MM-DD como "2 de noviembre" (al mediodía, lejos de los cambios de hora)
-export const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', {day:'numeric', month:'long'});
 const slugCamp = t => (t||'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
 
@@ -549,12 +543,13 @@ const textoBrief = ({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzI
         ] : [`Red: ${enRedes}`]),
         `Piezas por creador: ${pzIgual != null ? pzIgual : 'distintas por creador (ver INVITADOS)'}`,
         '', `INVITADOS (${gente.length})`,
-        ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
+        ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${erCopia(p.er)} · ` +
           `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}` +
           `${pzIgual != null ? '' : ` · ${piezasDeId(p.id)} ${piezasDeId(p.id) === 1 ? 'pieza' : 'piezas'}`}` +
           detalle(p.id)),   // S37 (B): qué se sigue y las piezas por formato
         ...(extra ? [...lineasQue('QUÉ SÍ', extra.dos), ...lineasQue('QUÉ NO', extra.donts)] : []),
-        '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
+        // 2026-11-18, en B: de dónde sale la referencia de alcance para estos invitados (vistas/referencia.js)
+        ...(extra ? ['', 'PROYECCIÓN', '  ' + referenciaDe(gente)] : ['', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')']),
         `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
         `  Impresiones esperadas: ${nf(r.impR)}`,
         `  EMV esperado: ${clp(r.emvR)}`,
@@ -616,7 +611,7 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta, que }) => {
       perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null, carga: hoy, ...extra });
     if (!g.ok) { fallo = g.error; return; }
     marcar(0);
-    const inv = await guardando(crearCampanaCreadores(filasInv), 'los invitados');
+    const inv = await guardando(crearCampanaCreadores(filasInv), 'los invitados', { id: cod });
     if (inv.ok) {
       filasInv.forEach(f => {
         const p = PID.get(f.persona_id); if (!p) return;
@@ -624,7 +619,7 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta, que }) => {
       });
       marcar(1);
     } else aviso = 'Los invitados no quedaron guardados en la base: la tabla de creadores queda vacía.';
-    const ps = await guardando(crearPasos(cod, pasos), 'las tareas');
+    const ps = await guardando(crearPasos(cod, pasos), 'las tareas', { id: cod });
     if (ps.ok) { sumarPasos(ps.valor); marcar(2); }
     else aviso = (aviso ? aviso + ' ' : '') + 'Las tareas a mano no quedaron guardadas.';
   });
@@ -705,7 +700,7 @@ const guardarEdicion = async () => {
   const cambios = { nombre, cliente: $('cCli').value.trim() || 'Sin cliente', desde: fechas.desde, hasta: fechas.hasta,
     redes: redes.map(x => RED[x] || x).join(', '), extra: { ...extraBrief(BRIEF), dos: que.dos, donts: que.donts } };
   btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Guardando…';
-  const r = await guardando(editarCampana(e.id, cambios, e.version), 'la campaña');
+  const r = await guardando(editarCampana(e.id, cambios, e.version), 'la campaña', { id: e.id });
   btn.removeAttribute('aria-busy'); btn.textContent = 'Guardar cambios';
   if (r.ok) cpsCambiar(r.valor);
   if (EDITANDO !== e) return;        // se fue a otra vista mientras guardaba: lo guardado igual queda en memoria
@@ -791,7 +786,7 @@ export const montarCampanas = () => {
   $('bArmar').onclick = async () => {
     if (!SEL.size) { $('proyVacia').innerHTML = 'Primero agrega creadores en el paso 2.'; return; }
     volarPlantillas([...SEL.keys()]);      // la animación corre sola; los números no la esperan
-    const r = await cargar(MSGS, proyectar);
+    const r = await cargar(msgs(), proyectar);
     $('proyVacia').classList.add('oculto');
     $('proyKpis').classList.remove('oculto');
     $('proyNota').classList.remove('oculto');
@@ -804,16 +799,10 @@ export const montarCampanas = () => {
       ${r.costoTot ? `<div class="kpi"><b>${clpk(r.costoTot)}</b><span>costo total</span></div>
         <div class="kpi"><b>${r.roi ? r.roi.toLocaleString('es-CL',{maximumFractionDigits:1})+'x' : '—'}</b>
         <span>retorno en EMV</span></div>` : ''}`;
-    $('proyNota').innerHTML = `<p class="nota" style="margin:0">
-      <b>Cómo se calcula.</b> No es una promesa: es lo que dicen nuestros propios datos.
-      Cada pieza de Instagram alcanzó el <b>${p0(B.imp_seg_INSTA)}</b> de los seguidores y cada
-      pieza de TikTok el <b>${p0(B.imp_seg_TIK_TOK)}</b> (medianas de ${B.n_posts} publicaciones en
-      ${esc(B.campana_base)}). El EMV sale de <b>${clp(B.emv_imp)} por impresión</b>, la tarifa que
-      aplica la industria. Y el resultado se ajusta por la <b>tasa de activación real de
-      ${p0(B.activacion)}</b>: de cada 10 invitados, ${Math.round(B.activacion*10)} publican.
-      <br>Si todos publicaran: ${kf(r.imp)} impresiones y ${clpk(r.emv)} de EMV.
-      <br><b>Ojo:</b> los seguidores alcanzables se suman entre cuentas, así que hay superposición —
-      no son personas únicas.</p>`;
+    // Con los valores que usó el cálculo (CFG); si alguno es de Ajustes, lo dice con el medido al lado. En B, debajo, de
+    // dónde sale la referencia de alcance para estos creadores (hallazgo datos-y-calculos-4, 2026-11-18).
+    const gente = [...SEL.keys()].map(id => PID.get(id)).filter(Boolean);
+    $('proyNota').innerHTML = notaComoSeCalcula(B, CFG, CFG_DEF, r, { kf, clpk }) + (esB() ? notaReferencia(gente) : '');
   };
   ['cRed','cPiezas','fTramo','fCiudad','fMuj','fEr','fEstado'].forEach(id =>
     $(id).addEventListener('change', pintarSug));
@@ -896,7 +885,7 @@ export const montarCampanas = () => {
         redes: redes.length ? redes.map(x => RED[x] || x).join(', ') : 'Instagram, TikTok', influencers: gente.length,
         perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
         carga: hoyISO(), ...(extra || {})}).then(g => {
-        if (g.ok && filasInv) guardando(crearCampanaCreadores(filasInv), 'los invitados');
+        if (g.ok && filasInv) guardando(crearCampanaCreadores(filasInv), 'los invitados', { id: cod });
         if (g.ok || !$('flujo')) return;
         $('flujo').insertAdjacentHTML('afterbegin', `<p class="nota aviso-guardado" role="alert">
           <b style="color:var(--bad)">La campaña no quedó guardada en la base.</b> ${esc(g.error?.message || '')}
@@ -1011,13 +1000,12 @@ export const montarCampanas = () => {
 
 // El pie de Crear campaña: de dónde salen los creadores sugeridos y los números de la proyección. Cita la campaña
 // medida del benchmark solo si la carga la trae (hayBench); sin ella decía "undefined publicaciones". 2026-11-17: sin
-// el lema del prototipo (src/textos.test.js lo vigila).
+// el lema del prototipo (src/textos.test.js lo vigila). 2026-11-18: los valores son los de Ajustes (CFG), los que usa
+// el cálculo, con el medido al lado si un admin cambió alguno (vistas/proyeccion-textos.js); en B, también de dónde
+// sale la referencia de alcance de cada tamaño (vistas/referencia.js).
 const pintarPieCamp = () => {
-  $('pieCamp').innerHTML = `Los creadores que sugiere salen de la base. ${hayBench(B)
-    ? `La proyección usa lo medido en ${esc(B.campana_base)}: ${nf(B.n_posts)} publicaciones, alcance por pieza de
-    ${p0(B.imp_seg_INSTA)} de los seguidores en Instagram y ${p0(B.imp_seg_TIK_TOK)} en TikTok,
-    ${clp(B.emv_imp)} de EMV por impresión y una tasa de activación de ${p0(B.activacion)}.`
-    : 'La proyección usa los valores de Ajustes mientras no haya una campaña medida en la base.'}
+  $('pieCamp').innerHTML = `Los creadores que sugiere salen de la base. ${pieProyeccion(B, CFG, CFG_DEF)}
+    ${esB() ? `<br><span data-ref-alcance>${esc(referenciaDe([]))}</span>` : ''}
     <br>Con más campañas cargadas, estos números se afinan solos: cada medición que entra a la base
     recalcula las medianas.`;
 };

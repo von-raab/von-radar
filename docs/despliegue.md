@@ -21,12 +21,16 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 
   ```
   default-src 'self'; script-src 'self' https://challenges.cloudflare.com;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://fxnohhtyhchxvjhpedzd.supabase.co;
+  style-src 'self' 'unsafe-inline';
+  font-src 'self'; img-src 'self' data: blob: https://fxnohhtyhchxvjhpedzd.supabase.co;
   connect-src 'self' https://fxnohhtyhchxvjhpedzd.supabase.co wss://fxnohhtyhchxvjhpedzd.supabase.co;
   frame-src https://challenges.cloudflare.com;
   frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
   ```
+
+  - **2026-11-18:** las fuentes (Archivo y Barlow Condensed) se sirven desde el propio sitio (`src/estilos/fuentes.css`
+    y sus woff2 en `/assets`): sin `https://fonts.googleapis.com` en `style-src` y con `font-src 'self'`. Ninguna
+    página manda la IP de quien la abre a Google.
 
   - **S71:** `https://challenges.cloudflare.com` en `script-src` y `frame-src` es Cloudflare Turnstile, el CAPTCHA del
     login (lo que pide su doc; `connect-src` no hace falta). `vercel.json` no puede depender de una variable de
@@ -54,8 +58,8 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
   Supabase local en lugar del real): la CSP bloquea scripts en línea, `onclick`, `eval` y otros dominios, y la
   pantalla de entrar, el login, las 8 vistas y una foto firmada de Storage no dejan ninguna violación. Para mirarlo
   a mano: `npm run build && npm run preview` sirve `dist/` con las cabeceras de producción.
-- **`.github/dependabot.yml`:** PRs semanales (lunes) con versiones nuevas de npm y de GitHub Actions, 7 días después
-  de publicadas.
+- **`.github/dependabot.yml`:** PRs mensuales (el día 1) con versiones nuevas de npm y de GitHub Actions, 7 días
+  después de publicadas: un PR con los menores y parches de npm, uno por cada versión mayor y uno con las actions.
 - **`public/robots.txt`** con `Disallow: /`.
 
 ## Checklist para el usuario
@@ -205,8 +209,9 @@ en `CLAUDE.md`).
 - [ ] En el repo → **Settings → Advanced Security** (en algunas cuentas se llama **Code security**): activa
   **Dependency graph**, **Dependabot alerts** y **Dependabot security updates**. Están en el plan gratis también para
   repos privados.
-- `.github/dependabot.yml` (S22) abre los PRs de versiones nuevas cada lunes. Se revisan como cualquier PR: CI en
-  verde antes de mergear.
+- `.github/dependabot.yml` (S22) abre los PRs de versiones nuevas una vez al mes, agrupados (cada PR gasta minutos
+  de Actions en la CI y en `supabase.yml`). Se revisan como cualquier PR: CI en verde antes de mergear. Las alertas y
+  los arreglos de seguridad de arriba no esperan a ese calendario.
 
 **4c. Secret scanning**
 

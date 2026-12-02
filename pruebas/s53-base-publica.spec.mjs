@@ -205,15 +205,18 @@ test('53.4 · la sesión del equipo no se usa en la página pública, y anon no 
 test('53.5 · equipo no revoca el enlace que creó un admin; en A el componente no aparece', async ({ page }) => {
   const pid = await crearPropuesta();
   try {
-    await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid }, 'admin');
+    const { id } = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid }, 'admin');
     await enB(page);
     await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
-    await comp.locator('[data-accion="enlace-revocar"]').click();
-    await comp.locator('[data-accion="enlace-revocar"]').click();
-    await expect(comp.locator('.ep-error')).toHaveText('Solo quien lo creó o un admin puede revocarlo.');
-    await enRadar(page, () => guardadosPendientes());
+    // desde mejoras (2026-11-18) el botón ni se ofrece: en su lugar, quién lo creó y quién puede desactivarlo
+    const item = comp.locator(`.ep-item[data-enlace-id="${id}"]`);
+    await expect(item.locator('[data-enlace-otro]')).toHaveText(/^Lo creó .+: solo .+ o un admin puede desactivarlo\.$/);
+    await expect(comp.locator('[data-accion="enlace-revocar"]')).toHaveCount(0);
+    // y la base tampoco lo deja: lo que mandaba "Revocar" (datos/enlaces.js), con la sesión del equipo, no cambia nada
+    const r = await escribirBase(`enlaces_publicos?id=eq.${id}`, { metodo: 'PATCH', cuerpo: { revocado_en: new Date().toISOString() } });
+    expect(r.filas ?? []).toEqual([]);
     const [fila] = await leerBase(`enlaces_publicos?select=revocado_en&propuesta_id=eq.${pid}`);
     expect(fila.revocado_en).toBeNull();
 

@@ -175,6 +175,13 @@ describe('docReporte (Excel, Google Sheets y Slides)', () => {
     const emv = filas.find(f => f[0]?.value === 'EMV');
     expect(emv[1]).toMatchObject({ value: 715000, type: Number });
     expect(laminas(d)[0]).toMatchObject({ tipo: 'portada', titulo: d.titulo });
+    // para las láminas: cada tabla reparte todo el ancho, '#' angosta, y el link de Mejores contenidos es un vínculo
+    for (const s of d.secciones.filter(x => x.tabla)) {
+      expect(s.tabla.anchos).toHaveLength(s.tabla.cols.length);
+      expect(s.tabla.anchos.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+    }
+    expect(d.secciones[1].tabla.anchos[0]).toBeLessThan(0.1);
+    expect(d.secciones[1].tabla.vinculos).toEqual(d.secciones[1].tabla.cols.map(c => c === 'Link'));
   });
 });
 

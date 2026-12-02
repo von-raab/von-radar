@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { FILAS_POR_LAMINA, celda, columnasSheet, filasSheet, laminas, nombreArchivo } from './exportar-reporte.js';
+import { FILAS_POR_LAMINA, FILAS_POR_LAMINA_ANCHA, celda, columnasSheet, filasSheet, laminas, nombreArchivo } from './exportar-reporte.js';
 
 const DOC = {
   titulo: 'Campaña Sintética Uno',
@@ -130,5 +130,18 @@ describe('laminas', () => {
     expect(ls.map(l => l.filas.length)).toEqual([FILAS_POR_LAMINA, FILAS_POR_LAMINA, 1]);
     expect(ls[2].filas[0]).toEqual([`fila ${FILAS_POR_LAMINA * 2 + 1}`, String(FILAS_POR_LAMINA * 2)]);
     expect(ls.every(l => l.cols === doc.secciones[0].tabla.cols)).toBe(true);
+  });
+  test('una tabla de 8 columnas o más va con menos filas por lámina, y lleva sus anchos y vínculos', () => {
+    const cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    const filas = Array.from({ length: FILAS_POR_LAMINA_ANCHA + 1 }, (_, i) => cols.map(c => c + i));
+    const anchos = cols.map(() => 1 / 8), vinculos = cols.map((_, i) => i === 7);
+    const doc = { titulo: 'T', sub: '', cifras: [],
+      secciones: [{ titulo: 'Ancha', tabla: { cols, filas, der: cols.map(() => false), anchos, vinculos }, parrafos: [] }] };
+    const ls = laminas(doc).filter(l => l.tipo === 'tabla');
+    expect(FILAS_POR_LAMINA_ANCHA).toBeLessThan(FILAS_POR_LAMINA);
+    expect(ls.map(l => l.filas.length)).toEqual([FILAS_POR_LAMINA_ANCHA, 1]);
+    expect(ls.every(l => l.anchos === anchos && l.vinculos === vinculos)).toBe(true);
+    // sin anchos ni vínculos (los reportes de Reportes) la lámina no los trae
+    expect(laminas(DOC).find(l => l.tipo === 'tabla')).not.toHaveProperty('anchos');
   });
 });

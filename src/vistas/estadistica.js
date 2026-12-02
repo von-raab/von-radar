@@ -7,7 +7,7 @@ import { copiarBtn } from '../ui/copiar.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
-import { percentilEmp } from '../calculo/engagement.js';
+import { percentilEmp, erConfiable } from '../calculo/engagement.js';
 import { tramoDe, TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { Phi, mediana, logStats, ajusteLineal, porSeguidor } from '../calculo/estadistica.js';
 import { B, M, P, CFG, versionP } from '../estado.js';
@@ -45,7 +45,8 @@ const pctCL = c => { const h = (c.paises||[]).find(x => x && x[0] === 'CL'); ret
 export const VARS = {
   base: {
     er:    {lbl:'Engagement de la cuenta', fmt:fmtPct, un:'de engagement',
-            f: () => filasBase(c => (c.er != null && c.er <= CFG.er_tope) ? c.er : null)},
+            // bajo el tope y bajo 100 % (erConfiable): un engagement imposible no entra en la distribución
+            f: () => filasBase(c => erConfiable(c.er, CFG.er_tope) ? c.er : null)},
     seg:   {lbl:'Seguidores por cuenta', fmt:fmtNum, un:'seguidores', tauto:1,
             f: () => filasBase(c => c.seg)},
     likes: {lbl:'Likes promedio por publicación', fmt:fmtNum, un:'likes',
@@ -451,7 +452,7 @@ export const pintarEst = () => {
 
   const dispPts = [];
   P.filter(p => !p.sc).forEach(pp => pp.cuentas.forEach(c => {
-    if (!c.seg || !c.er || c.er > CFG.er_tope) return;
+    if (!c.seg || !c.er || !erConfiable(c.er, CFG.er_tope)) return;
     if (red && c.red !== red) return;
     const t = tramoDe(c.seg);
     if (tramo && t !== tramo) return;

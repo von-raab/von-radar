@@ -38,6 +38,8 @@
 :root[data-diseno="b"] #vClientes .cl-per button[aria-pressed="true"]{background:var(--b-surface);color:var(--b-text);font-weight:600}
 :root[data-diseno="b"] #vClientes .cl-per button:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
 :root[data-diseno="b"] #vClientes .pbtn:disabled{opacity:.55;cursor:not-allowed}
+/* al tacto, el período y "← Clientes" miden 44 px */
+@media (pointer:coarse){:root[data-diseno="b"] #vClientes :is(.cl-per button,.cl-volver){min-height:44px}}
 
 :root[data-diseno="b"] #vClientes .cl-msg{margin:0;font-size:13.5px;line-height:1.5;color:var(--b-muted)}
 :root[data-diseno="b"] #vClientes .cl-msg:empty{display:none}
@@ -105,6 +107,26 @@
 :root[data-diseno="b"] #vClientes .clt .abrir:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
 @media (prefers-reduced-motion:no-preference){
   :root[data-diseno="b"] #vClientes .clt tr[role="link"]{transition:background-color .12s ease}
+}
+/* angosto: la tabla se desliza con el cliente (o la campaña) fijo a la izquierda, como la lista de Creadores y la
+   tabla del Reporte final. La celda fija lleva el fondo de la tabla y una línea a su derecha (box-shadow: el borde
+   colapsado no acompaña a una celda sticky); al señalar la fila se pinta con ella. Una sombra quieta en el borde
+   derecho (scroll) avisa que hay más columnas y una tapa del color de la tabla, pegada al final (local), la cubre al
+   llegar a la última. Solo en pantalla: al imprimir la tabla va entera. */
+@media screen and (max-width:700px){
+  :root[data-diseno="b"] #vClientes .cl-tabla{background:
+    linear-gradient(to left, var(--b-surface) 40%, transparent) 100% 0 / 32px 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--b-text) 22%, transparent), transparent) 100% 0 / 16px 100% no-repeat scroll,
+    var(--b-surface)}
+  :root[data-diseno="b"] #vClientes .clt :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--b-surface);
+    box-shadow:inset -1px 0 var(--b-rule)}
+  :root[data-diseno="b"] #vClientes .clt tr[role="link"]:hover > td:first-child{background:var(--b-raised)}
+  /* el contorno del foco de la fila queda debajo de la celda fija: la celda lo repite en sus tres lados */
+  :root[data-diseno="b"] #vClientes .clt tr[role="link"]:focus-visible > td:first-child{
+    box-shadow:inset 2px 0 var(--b-text),inset 0 2px var(--b-text),inset 0 -2px var(--b-text),inset -1px 0 var(--b-rule)}
+}
+@media screen and (max-width:700px) and (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #vClientes .clt tr[role="link"] > td:first-child{transition:background-color .12s ease}
 }
 
 /* el gráfico: columnas de hasta 24 px desde una base, la punta redondeada y la base recta; la mayor con su

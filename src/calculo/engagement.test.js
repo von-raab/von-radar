@@ -1,7 +1,8 @@
 // Engagement: la regla de "confiable", la lectura del porcentaje que escribe el equipo, el
 // percentil contra la base y las barras del histograma. Valores inventados.
 import { describe, test, expect } from 'vitest';
-import { erOkDe, erDesdePct, percentilEmp, erBin } from './engagement.js';
+import { erOkDe, erDesdePct, percentilEmp, erBin, ER_IMPOSIBLE, erImposible, erConfiable, erParaCliente, ER_A_REVISAR,
+  porQueErImposible, erFueraDeRango } from './engagement.js';
 
 describe('erOkDe', () => {
   const cfg = { er_tope: 0.25 };
@@ -19,6 +20,55 @@ describe('erOkDe', () => {
   test('usa el tope que recibe, no uno fijo', () => {
     expect(erOkDe({ er: 0.3 }, { er_tope: 0.5 })).toBe(true);
     expect(erOkDe({ er: 0.03 }, { er_tope: 0.02 })).toBe(false);
+  });
+  test('un engagement de 100 % o más nunca es confiable, aunque un admin suba el tope (Ajustes deja hasta 500 %)', () => {
+    expect(erOkDe({ er: 1 }, { er_tope: 5 })).toBe(false);
+    expect(erOkDe({ er: 30.75 }, { er_tope: 5 })).toBe(false);
+    expect(erOkDe({ er: 0.99 }, { er_tope: 5 })).toBe(true);
+  });
+});
+
+// Mejoras (er-imposible-a-revisar): 72 personas tienen guardado un engagement de 100 % o más (hasta 3.075 %), casi
+// siempre un porcentaje que se guardó sin dividir por 100. No se borra: el Radar lo marca "a revisar", el cliente no
+// lo ve y no entra en promedios ni proyecciones.
+describe('el engagement imposible (100 % o más)', () => {
+  test('el corte es 100 %, incluido', () => {
+    expect(ER_IMPOSIBLE).toBe(1);
+    expect([1, 1.0001, 2.23, 30.75, Infinity].map(erImposible)).toEqual([true, true, true, true, true]);
+    expect([0.9999, 0.5, 0.25, 0, -1].map(erImposible)).toEqual([false, false, false, false, false]);
+  });
+  test('sin dato o algo que no es número no es imposible: es otra cosa', () => {
+    expect([null, undefined, NaN, '30.75', {}].map(erImposible)).toEqual([false, false, false, false, false]);
+  });
+
+  test('erConfiable: un número desde 0, hasta el tope (incluido) y bajo 100 %', () => {
+    expect(erConfiable(0, 0.25)).toBe(true);
+    expect(erConfiable(0.25, 0.25)).toBe(true);
+    expect(erConfiable(0.2501, 0.25)).toBe(false);
+    expect(erConfiable(0.6, 5)).toBe(true);
+    expect(erConfiable(1, 5)).toBe(false);
+    expect(erConfiable(30.75, 50)).toBe(false);
+    expect([null, undefined, NaN, -0.01, '0.05'].map(v => erConfiable(v, 0.25))).toEqual([false, false, false, false, false]);
+  });
+
+  test('erParaCliente: lo que ve el cliente es el engagement posible; desde 100 %, null (se escribe «—»)', () => {
+    expect(erParaCliente(0.0345)).toBe(0.0345);
+    expect(erParaCliente(0)).toBe(0);
+    expect(erParaCliente(0.62)).toBe(0.62);          // sobre el tope del Radar, pero posible: el cliente lo ve
+    expect(erParaCliente(0.9999)).toBe(0.9999);
+    expect(erParaCliente(1)).toBeNull();
+    expect(erParaCliente(30.75)).toBeNull();
+    expect([null, undefined, NaN, -0.2, '0.05'].map(erParaCliente)).toEqual([null, null, null, null, null]);
+  });
+
+  test('la marca del Radar dice "a revisar" y el porqué trae lo guardado, la causa probable y qué pasa mientras', () => {
+    expect(ER_A_REVISAR).toBe('a revisar');
+    const t = porQueErImposible('3.075,0%');
+    expect(t).toMatch(/^Guardado: 3\.075,0%\. /);
+    expect(t).toContain('100 % o más no es posible');
+    expect(t).toContain('sin dividir por 100');
+    expect(t).toContain('no entra en promedios ni rankings');
+    expect(t).toContain('el cliente ve «—»');
   });
 });
 
@@ -88,5 +138,23 @@ describe('erBin', () => {
   });
   test('sin valor, o negativo, no cae en ninguna barra', () => {
     expect([null, undefined, -0.01].map(erBin)).toEqual([-1, -1, -1]);
+  });
+});
+
+describe('erFueraDeRango: la observación "Engagement … fuera de rango" del Home', () => {
+  test('el más alto de los que no son confiables, y si es imposible, cuántos imposibles hay', () => {
+    const P = [{ u: 'a', er: 0.04, erOk: true }, { u: 'b', er: 0.3, erOk: false }, { u: 'c', er: 30.75, erOk: false },
+      { u: 'd', er: 2.23, erOk: false }, { u: 'e', er: null, erOk: false }];
+    const r = erFueraDeRango(P);
+    expect(r?.p.u).toBe('c');
+    expect(r?.imposible).toBe(true);
+    expect(r?.cuantos).toBe(2);
+  });
+  test('sin imposibles, el más alto sobre el tope, como antes', () => {
+    const r = erFueraDeRango([{ u: 'b', er: 0.3, erOk: false }, { u: 'f', er: 0.45, erOk: false }]);
+    expect(r).toEqual({ p: { u: 'f', er: 0.45, erOk: false }, imposible: false, cuantos: 0 });
+  });
+  test('sin ninguno fuera de rango, null', () => {
+    expect(erFueraDeRango([{ u: 'a', er: 0.04, erOk: true }, { u: 'e', er: null }])).toBeNull();
   });
 });

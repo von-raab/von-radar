@@ -1,6 +1,7 @@
 // S54 · Listas para el cliente (docs/PRD-v3-tipo-lefty.md §2 fila 2). Lógica pura, sin DOM ni red: la usan la
 // página pública /p/lista/<token> (src/publico/lista.js) y el panel de respuestas del Radar
 // (vistas/lista-cliente.js).
+import { erParaCliente } from './engagement.js';
 
 /** Lo que puede marcar el cliente por creador, como lo guarda la base (respuestas_cliente.decision). */
 export const DECISIONES = Object.freeze(['si', 'no', 'duda']);
@@ -89,7 +90,7 @@ export const redesDe = c => {
 };
 
 /**
- * Las iniciales de un creador en la lista pública (S64: ahí no va foto). Las dos primeras letras del usuario, sin @,
+ * Las iniciales de un creador en la lista pública (S64: ahí no va foto). Las dos primeras letras del usuario, sin `@`,
  * en mayúscula; sin usuario, "?".
  * @param {unknown} usuario
  * @returns {string}
@@ -97,9 +98,15 @@ export const redesDe = c => {
 export const inicialesDe = usuario => (typeof usuario === 'string' ? usuario.replace(/^@+/, '') : '')
   .slice(0, 2).toUpperCase() || '?';
 
-/** El engagement (fracción) como "3,5 %". @param {unknown} er */
-export const erTexto = er => (typeof er === 'number' && Number.isFinite(er)
-  ? `${(er * 100).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %` : '—');
+/**
+ * El engagement (fracción) como "3,5 %". Uno imposible (100 % o más, erParaCliente) es «—», como sin dato: desde las
+ * mejoras lista_publica ya no lo manda, y si llega (una base todavía sin esa migración) la página tampoco lo escribe.
+ * @param {unknown} er
+ */
+export const erTexto = er => {
+  const v = erParaCliente(er);
+  return v == null ? '—' : `${(v * 100).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+};
 
 /**
  * Para el panel del Radar: la última respuesta de cada creador de la selección (entre todos los enlaces de la

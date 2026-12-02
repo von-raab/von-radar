@@ -1,10 +1,10 @@
 // Scouting: el brief del cliente, la propuesta de creadores que arma la plataforma (quiénes entran
 // y en qué orden lo decide seleccionar, en calculo/scouting.js) y de ahí la propuesta imprimible.
 // Todo el cálculo usa nuestros propios benchmarks.
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { esc, urlSegura, sinAc, nf, kf, p0, clp, clpk, erCopia } from '../ui/formato.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { imgFoto } from '../ui/fotos.js';
-import { guardando, conPausa } from '../ui/guardado.js';
+import { guardando, conPausa, yaNoFaltaGuardar } from '../ui/guardado.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
@@ -15,12 +15,14 @@ import { avisar } from '../ui/avisos.js';
 import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
+import { erParaCliente } from '../calculo/engagement.js';
 import { mismoBrief } from '../calculo/trabajo.js';
 import { juntarPorque, PORQUE_MAX } from '../calculo/brief.js';
 import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
 import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin, versionP } from '../estado.js';
 import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
 import { abrirModal, cerrarDuelo } from './duelo.js';
+import { referenciaDe } from './referencia.js';
 import { persDe } from './alta-editor.js';
 import { pintarListaCliente } from './lista-cliente.js';
 import { pintarResponsables } from './responsables.js';
@@ -60,22 +62,75 @@ const scGuardarActual = () => {
   if (!x || x._conflicto) return Promise.resolve({ ok: true, valor: null });
   // S63: lo de la pantalla se toma ahora, antes de esperar nada: mientras se crea o se guarda lo anterior la
   // persona puede abrir otra propuesta, y esa pantalla no es de esta (H-bug 20).
-  const c = scCambios();
-  // Los guardados van en fila: cada uno espera al anterior y usa la versión que ese dejó. Si salieran a la vez,
-  // con red lenta el segundo llevaría la versión vieja y la base diría "Alguien más editó" sin que nadie lo hiciera
-  // (H-bug 4).
+  return scGuardarEn(x, scCambios());
+};
+// Guarda `c` (nombre, brief y selección) en la propuesta `x`. Los guardados van en fila: cada uno espera al anterior y
+// usa la versión que ese dejó. Si salieran a la vez, con red lenta el segundo llevaría la versión vieja y la base diría
+// "Alguien más editó" sin que nadie lo hiciera (H-bug 4).
+const scGuardarEn = (x, c) => {
   scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
     if (x._creando) await x._creando;           // recién guardada: primero tiene que existir
     if (!x.id || x._conflicto) return { ok: true, valor: null };
-    if (scIgualA(x, c)) return { ok: true, valor: x };
-    const r = await guardando(guardarPropuesta(x.id, x.version, c), 'la propuesta');
-    if (r.ok) Object.assign(x, r.valor);
-    else if (r.error?.tipo === 'conflicto') { x._conflicto = true; scAvisoConflicto(x); }
+    if (scIgualA(x, c) && !x._cortado) {
+      // Mejoras (2026-11-18): lo que no se pudo guardar volvió a estar como en la base (la persona lo deshizo): la
+      // barra deja de decir "No se guardó la propuesta" y cerrar la pestaña deja de preguntar.
+      if (x._fallo) { x._fallo = null; yaNoFaltaGuardar('la propuesta', x.id); }
+      return { ok: true, valor: x };
+    }
+    // La barra de guardado lo puede reintentar (mejoras): "Haz clic aquí para reintentar" llama a scReintentar(x).
+    const r = await guardando(scGuardarTrasCorte(x, c), 'la propuesta', { id: x.id, reintentar: () => scReintentar(x) });
+    // _fallo: lo último que no se pudo guardar de esta propuesta (scSinGuardar; si ya no está abierta, el reintento de
+    // la barra lo vuelve a mandar). Un conflicto no: lo resuelve "Recargar la propuesta".
+    x._fallo = !r.ok && r.error?.tipo !== 'conflicto' ? c : null;
+    if (r.ok) { Object.assign(x, r.valor); x._cortado = null; }
+    else if (r.error?.tipo === 'red') x._cortado = x._cortado || c;
+    else if (r.error?.tipo === 'conflicto') { x._cortado = null; x._conflicto = true; scAvisoConflicto(x); }
     return r;
   });
   return scEnCurso;
 };
+// Auditoría de fiabilidad (2026-11-18): un PATCH que se cortó por la red (o por el tope de tiempo de cliente.js) pudo
+// entrar igual en la base, y entonces la versión ya avanzó. Antes del siguiente se relee la propuesta: si avanzó y
+// tiene justo lo que se mandó, era el propio cambio y se toma como guardado (no es "Alguien más editó"). Si tiene otra
+// cosa, otra persona la cambió: el PATCH va con la versión vieja y la base lo rechaza como conflicto, sin pisar nada.
+// Si la relectura también falla, se intenta el PATCH igual (dirá de nuevo "Sin conexión").
+const scGuardarTrasCorte = async (x, c) => {
+  const enviado = x._cortado;
+  if (enviado) {
+    const fila = await leerPropuesta(x.id).catch(() => null);
+    if (fila && fila.version > x.version && scIgualA(fila, enviado)) Object.assign(x, fila);
+    if (fila) x._cortado = null;
+    if (scIgualA(x, c)) return x;
+  }
+  return guardarPropuesta(x.id, x.version, c);
+};
 const scAutoguardado = conPausa(scGuardarActual, 1000);
+/**
+ * Mejoras (2026-11-18): reintentar a mano lo que no se guardó de la propuesta `x` (el clic en la barra de guardado y
+ * "Guardar propuesta" con ella abierta). Si sigue abierta, guarda ya lo de la pantalla, sin esperar el segundo del
+ * autoguardado; si no (Limpiar, abrir otra), lo que no salió, en esa propuesta y sin tocar la pantalla.
+ * @returns {Promise<{ok: boolean, valor?: any, error?: any}>}
+ */
+const scReintentar = x => {
+  if (SC_ACTUAL === x) { scAutoguardado.cancelar(); return scGuardarActual(); }
+  if (x._fallo) return scGuardarEn(x, x._fallo);
+  yaNoFaltaGuardar('la propuesta', x.id);       // nada que mandar: que la barra no lo siga ofreciendo
+  return Promise.resolve({ ok: true, valor: null });
+};
+// "Guardar propuesta" con una propuesta abierta: la guarda a ella (lo reintenta si había fallado) y dice cómo empezar
+// otra. Antes creaba otra con lo mismo.
+const scGuardarAbierta = async x => {
+  const r = await scReintentar(x);
+  if (SC_ACTUAL !== x) return r;
+  if (r.ok && x.id) {
+    sfx('listo');
+    $('scNota').innerHTML = `<b>Guardada.</b> Es la propuesta abierta: sus cambios se guardan solos. Para empezar otra,
+      aprieta <b>Limpiar</b>.`;
+  } else if (!r.ok && r.error?.tipo !== 'conflicto') {
+    $('scNota').innerHTML = `<b style="color:var(--bad)">La propuesta no quedó guardada.</b> ${esc(r.error?.message || '')}`;
+  }
+  return r;
+};
 // "Deshacer" de sacar a alguien de una propuesta que ya no está abierta: se guarda directo en esa (en la fila de
 // guardados, con la versión que dejó el anterior), sin tocar la pantalla. Sin id o si la base no lo acepta, no se
 // deshace (devuelve false y el aviso no dice "Deshecho"); un conflicto se ve al volver a abrirla y editarla.
@@ -85,7 +140,7 @@ const scDevolverA = (x, id, pos) => {
     if (x._creando) await x._creando;
     if (!x.id || x._conflicto) return { ok: false };
     const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: reinsertar(x.seleccion || [], id, pos) }),
-      'la propuesta');
+      'la propuesta', { id: x.id });
     if (r.ok) Object.assign(x, r.valor);
     return r;
   });
@@ -99,7 +154,7 @@ const scSacarDe = (x, id) => {
     if (x._creando) await x._creando;
     if (!x.id || x._conflicto) return { ok: false };
     const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: (x.seleccion || []).filter(y => y !== id) }),
-      'la propuesta');
+      'la propuesta', { id: x.id });
     if (r.ok) Object.assign(x, r.valor);
     return r;
   });
@@ -108,6 +163,27 @@ const scSacarDe = (x, id) => {
 const scProgramarGuardado = () => { if (SC_ACTUAL && !SC_ACTUAL._conflicto) scAutoguardado.programar(); };
 /** Guarda ya lo que esté esperando (lo usan abrir otra propuesta, limpiar y los E2E). */
 export const scGuardarYa = () => scAutoguardado.ya() || scEnCurso || Promise.resolve({ ok: true, valor: null });
+/**
+ * ¿Hay un cambio de la propuesta abierta esperando el segundo del autoguardado? Lo usa el aviso al cerrar la pestaña
+ * (main.js). Repintar Scouting programa el guardado aunque nada haya cambiado: eso no cuenta, o el navegador
+ * preguntaría al cerrar sin que haya nada que perder.
+ */
+export const scGuardadoProgramado = () => {
+  const x = SC_ACTUAL;
+  if (!scAutoguardado.programado() || !x || x._conflicto) return false;
+  return Boolean(x._cortado) || !scIgualA(x, scCambios());
+};
+/**
+ * Mejoras (2026-11-18): ¿la propuesta abierta tiene un cambio que no se pudo guardar (sin red, el tope de tiempo, un
+ * 5xx) y sigue en la pantalla, sin nada programado ni en curso? Lo usa el aviso al cerrar la pestaña (main.js), aunque
+ * la persona haya cerrado el error de la barra. Deja de contar cuando se guarda bien, cuando la pantalla vuelve a estar
+ * como en la base, con Limpiar o al abrir otra. Un conflicto no cuenta: lo resuelve "Recargar la propuesta".
+ */
+export const scSinGuardar = () => {
+  const x = SC_ACTUAL;
+  if (!x || !x._fallo || x._conflicto) return false;
+  return Boolean(x._cortado) || !scIgualA(x, scCambios());
+};
 
 const scAvisoConflicto = x => {
   $('scConflicto').innerHTML = `<b>Alguien más editó esta propuesta</b> («${esc(x.nombre || 'sin nombre')}»)
@@ -379,13 +455,16 @@ const scTexto = () => {
     ...ps.map((p,i) => [
       `${i+1}. @${p.u}${p.nom ? ' — '+p.nom : ''}`,
       `   ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seguidores · ${p.redes.map(r=>RED[r]).join(' + ')}`,
-      `   Engagement ${pf(p.er)}${p.er_decl ? ' (declarado)' : ''}${p.muj != null ? ' · '+p0(p.muj)+' mujeres' : ''}${p.comuna ? ' · '+p.comuna : ''}`,
+      // mejoras (er-imposible-a-revisar): la propuesta va al cliente, así que un engagement imposible es «—», sin marca
+      `   Engagement ${erCopia(p.er)}${p.er_decl && erParaCliente(p.er) != null ? ' (declarado)' : ''}${p.muj != null ? ' · '+p0(p.muj)+' mujeres' : ''}${p.comuna ? ' · '+p.comuna : ''}`,
       `   Alcance esperado ${kf(scAlcance(p)*B2.pz)} · EMV esperado ${clp(scEmv(p, B2.pz))}`,
       p.contacto?.nicho ? `   Contenido: ${p.contacto.nicho}` : '',
       persDe(p.id).length ? `   Personalidad: ${persDe(p.id).join(', ')}` : '',
       p.cuentas.filter(c=>c.link).map(c=>'   '+c.link).join('\n'),
     ].filter(Boolean).join('\n')),
-    '', `Alcance y EMV proyectados con los benchmarks medidos por la agencia: ${p0(CFG.imp_seg_INSTA)} de los seguidores por pieza en Instagram, ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.`,
+    // 2026-11-18, en B: de dónde sale la referencia de alcance de estos creadores, dicho para el cliente
+    '', esB() ? `${referenciaDe(ps, { paraCliente: true })} EMV: ${clp(CFG.emv_imp)} por impresión.`
+      : `Alcance y EMV proyectados con los benchmarks medidos por la agencia: ${p0(CFG.imp_seg_INSTA)} de los seguidores por pieza en Instagram, ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.`,
   ].join('\n');
 };
 export const scVerPropuesta = () => {
@@ -410,9 +489,10 @@ export const scVerPropuesta = () => {
           <div><b>${kf(alc)}</b><span>alcance esperado</span></div>
           <div><b>${clpk(emv)}</b><span>EMV esperado</span></div>
         </div>
-        <p class="propnota">Alcance y EMV proyectados con los números que la agencia midió en sus
+        <p class="propnota">${esB() ? `${esc(referenciaDe(ps, { paraCliente: true }))} EMV: ${clp(CFG.emv_imp)} por
+          impresión.` : `Alcance y EMV proyectados con los números que la agencia midió en sus
           propias campañas: ${p0(CFG.imp_seg_INSTA)} de los seguidores por pieza en Instagram,
-          ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.
+          ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.`}
           ${B2.pz} ${B2.pz===1?'pieza':'piezas'} por creador.</p>
         <p class="propfecha">${new Date().toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'})}</p>
       </div>
@@ -426,7 +506,7 @@ export const scVerPropuesta = () => {
             : `<span class="ini">${esc(p.ini)}</span>`}</div>
           <div class="propdatos">
             <div class="pd"><b>${nf(p.seg)}</b><span>seguidores</span></div>
-            <div class="pd"><b>${pf(p.er)}${p.er_decl?'*':''}</b><span>engagement</span></div>
+            <div class="pd"><b>${erCopia(p.er)}${p.er_decl && erParaCliente(p.er) != null ? '*' : ''}</b><span>engagement</span></div>
             <div class="pd"><b>${p.muj != null ? p0(p.muj) : '—'}</b><span>mujeres</span></div>
             <div class="pd"><b>${p.edad_top ? esc(p.edad_top) : '—'}</b><span>edad principal</span></div>
             <div class="pd"><b>${kf(scAlcance(p)*B2.pz)}</b><span>alcance esperado</span></div>
@@ -503,7 +583,12 @@ export const montarScouting = () => {
   };
   // Guardar crea una propuesta nueva en la base, a nombre de quien la guarda, y la deja abierta: desde
   // ahí cada cambio se guarda solo. Entra al tiro a la lista; si la base no la acepta, sale y se dice.
+  // Mejoras (2026-11-18, solo en B): con una propuesta abierta, Guardar guarda esa (y reintenta lo que no se pudo
+  // guardar), no crea otra igual; otra se empieza con Limpiar. En conflicto (alguien más la editó) guardar en esa
+  // pisaría lo suyo: crea una nueva con lo de la pantalla, y la nota lo dice. En A, como antes.
   $('scSalvar').onclick = () => {
+    const abierta = esB() ? SC_ACTUAL : null;
+    if (abierta && !abierta._conflicto) return scGuardarAbierta(abierta);
     if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
     scAutoguardado.ya();
     const c = scCambios();
@@ -518,8 +603,15 @@ export const montarScouting = () => {
       return r;
     });
     sfx('listo');
-    $('scNota').innerHTML = `<b>Guardada</b> a tu nombre. Desde ahora los cambios se guardan solos y la
-      encuentras en <b>Propuestas guardadas</b>.`;
+    if (abierta) {
+      // la de antes queda como la dejó la otra persona: su aviso de conflicto ya no es de lo que está abierto
+      $('scConflicto').classList.add('oculto'); $('scConflicto').innerHTML = '';
+      $('scNota').innerHTML = `<b>Guardada como una propuesta nueva</b>, a tu nombre. La otra queda como la dejó quien
+        la editó; desde ahora los cambios se guardan solos en esta.`;
+    } else {
+      $('scNota').innerHTML = `<b>Guardada</b> a tu nombre. Desde ahora los cambios se guardan solos y la
+        encuentras en <b>Propuestas guardadas</b>.`;
+    }
   };
   $('scGuardadas').onclick = () => {
     const l = SC_LISTA;
@@ -564,4 +656,7 @@ export const montarScouting = () => {
   // Un cambio en el brief de una propuesta abierta también se guarda solo.
   ['scCli','scCamp','scComuna','scNicho','scRed','scMin','scPres','scPz','scSoloDesp'].forEach(id =>
     $(id).addEventListener('input', scProgramarGuardado));
+  // Auditoría de fiabilidad (2026-11-18): al volver la red, lo que no se guardó de la propuesta abierta se guarda solo.
+  // Es seguro: va en la fila, manda la versión (un cambio de otra persona es conflicto) y si nada cambió no manda nada.
+  window.addEventListener('online', scProgramarGuardado);
 };

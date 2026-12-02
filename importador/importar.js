@@ -20,6 +20,7 @@ import { jsonActual } from './fuentes/json-actual.js';
 import { lefty, leerExportFotos } from './fuentes/lefty.js';
 import { cargarFotos } from './fotos-lefty.js';
 import { registrarCorrida } from './bitacora.js';
+import { lineasAvisos } from './revision.js';
 
 const FUENTES = { json: jsonActual, lefty };
 
@@ -53,6 +54,13 @@ export const resumir = (resultado, { dryRun = false } = {}) => {
   const { piezas_sin_link: sinLink, piezas_repetidas: repetidas } = resultado.avisos;
   if (sinLink) lineas.push(`Aviso: ${sinLink} piezas sin link no se cargan (la clave de piezas es persona + link).`);
   if (repetidas) lineas.push(`Aviso: ${repetidas} piezas repetidas (misma persona y mismo link) se cargan una sola vez.`);
+  const repartidas = resultado.avisos.fusiones_repartidas;
+  if (repartidas) lineas.push(`Aviso: ${repartidas} personas fundidas tienen sus cuentas repartidas entre varias personas ya importadas. No se elige una sola: esas cuentas cuentan como choque y hay que revisarlas a mano.`);
+  lineas.push(...lineasAvisos(resultado.avisos));
+  // Piezas nuevas: la campaña se asigna solo cuando no hay duda (campana-de-pieza.js); el resto queda para el equipo.
+  const asignadas = resultado.avisos.piezas_asignadas || 0;
+  const sinCampana = resultado.avisos.piezas_sin_campana || 0;
+  if (asignadas || sinCampana) lineas.push(`Piezas nuevas: ${miles(asignadas)} con su campaña y ${miles(sinCampana)} sin asignar (sin una sola campaña del creador cuyo período incluya la fecha de la pieza). Las sin asignar se asignan desde "Publicaciones" de la campaña.`);
   if (resultado.verificacion) {
     lineas.push('', 'Verificación contra la base (cada fila del JSON, ya en la base y igual)');
     lineas.push(tabla(['tabla', 'JSON', 'en base', 'total en la tabla', ''],
@@ -173,7 +181,8 @@ export const main = async (argv, {
     salida.log('');
 
     if (resultado.choques) {
-      salida.error(`No se escribió nada: ${resultado.choques} filas del JSON chocan con trabajo del equipo (una persona o campaña manual con el mismo id, o una cuenta que ya es de otra persona). Revísalas a mano.`);
+      const donde = TABLAS_EN_ORDEN.filter(n => resultado.plan[n].choques).map(n => `${n} ${miles(resultado.plan[n].choques)}`);
+      salida.error(`No se escribió nada: ${resultado.choques} filas del JSON chocan con trabajo del equipo (${donde.join(', ')}): una persona o campaña manual con el mismo id, o una cuenta que ya es de otra persona. Revísalas a mano.`);
       return 1;
     }
     if (!resultado.ok) {

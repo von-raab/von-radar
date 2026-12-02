@@ -267,7 +267,7 @@ Despacho con número de seguimiento (si el usuario no lo pide en §13); recordat
   `microinteractions`; a 1440 y a 390 px; teclado completo y lector de pantalla (`role`, `aria-*`, foco que vuelve).
   Sin `localStorage` fuera de `store`.
 - **Manual y runbook** al día en el mismo PR (regla de CLAUDE.md: un botón o pantalla nueva de B actualiza el manual).
-  `CLAUDE.md` solo en lo que cambió; "Notas de ejecución" en el doc del slice.
+  `CLAUDE.md` describe el presente (solo lo que dejó de ser cierto); la historia va a "Notas de ejecución" del slice.
 - Sin datos personales en tests, logs, commits ni PR. Ninguna clave en el repo ni en el chat.
 
 ## 13. Preguntas para el usuario

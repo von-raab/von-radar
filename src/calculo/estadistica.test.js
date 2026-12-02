@@ -136,6 +136,14 @@ describe('fitER', () => {
     expect(f.b).toBeCloseTo(-0.5, 9);
   });
 
+  test('un engagement de 100 % o más no entra aunque el tope de Ajustes sea más alto (er-imposible-a-revisar)', () => {
+    const ps = [...base(), { id: 'raro', sc: 0, cuentas: [{ red: 'INSTA', seg: 2000, er: 30.75 },
+      { red: 'TIK_TOK', seg: 900, er: 1 }] }];
+    const f = fitER(ps, { er_tope: 5 });
+    expect(f.n).toBe(7);
+    expect(f.b).toBeCloseTo(-0.5, 9);
+  });
+
   test('el tope sale de la configuración que recibe', () => {
     // con tope 5 % queda fuera la cuenta de 100 seguidores (10 %); la de 400 (5 % justo) entra
     expect(fitER(base(), { er_tope: 0.05 }).n).toBe(6);

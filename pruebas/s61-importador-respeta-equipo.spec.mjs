@@ -1,5 +1,5 @@
-// S61 · Registrar en "Publicaciones" (B) un link que ya estaba en `piezas` (H-bug 9). El importador carga las piezas
-// del export sin campaña (campana_id null): registrar ese link en una campaña ahora se la asigna, y suma. Si el link
+// S61 · Registrar en "Publicaciones" (B) un link que ya estaba en `piezas` (H-bug 9). El importador carga sin campaña
+// las piezas del export cuya campaña no es clara (campana_id null): registrar ese link en una campaña se la asigna, y suma. Si el link
 // ya es de otra campaña no se mueve, y el aviso dice en cuál. Links sintéticos, con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';

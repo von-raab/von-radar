@@ -6,11 +6,12 @@
 // Lo que los E2E usan por el puente de pruebas (al final) se importa con su mismo nombre: un
 // import con `as` no llega al eval con el nombre nuevo.
 
-import { esc, urlSegura, sinAc, nf, pf, p0, clp } from './ui/formato.js';
+import { esc, urlSegura, sinAc, nf, pf, p0 } from './ui/formato.js';
 import { hoyISO } from './ui/fechas.js';
 import { store } from './ui/store.js';
 import { montarAtajosB, montarBarraB, elegirDiseno } from './diseno.js';
 import { $ } from './ui/dom.js';
+import { conservarFoco } from './ui/foco.js';
 import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
 import { fijarIrA } from './ui/navegacion.js';
@@ -20,22 +21,23 @@ import { montarAyuda } from './ui/ayuda.js';
 import { crearMenu } from './ui/menu.js';
 import { montarCapas } from './ui/capa.js';
 import { vistaQueAbre, vistasQueVe, modulosQueVe, marcarPermisos, rotularMenu } from './ui/permisos.js';
-import { buscarPaleta } from './calculo/paleta.js';
 import { montarSinDato } from './ui/sindato.js';
-import { montarAvisos, avisar, duracionAvisos, entradasDeshacer, deshacerUltimo } from './ui/avisos.js';
+import { montarAvisos, avisar, duracionAvisos, entradasDeshacer } from './ui/avisos.js';
 import { montarBotonDeshacer } from './ui/deshacer.js';
 import { montarCamposNum } from './ui/campos-num.js';
 import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
+import { recargaAProposito } from './salida.js';
+import { reintentarVista, vistaTrasRecarga } from './ui/recarga-vista.js';
 import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
 import { SC_TOPE_CANJE } from './calculo/scouting.js';
 import { vistaAfectada } from './calculo/vivo.js';
-import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
+import { D, M, B, P, PID, CFG, F, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
   cpsLeer, todasCampanas, esAdmin, reemplazarDatos, actualizarVivo, invalidarFitER, YO } from './estado.js';
 import { registrar, iniciarActividad, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
-import { alActualizarDatos } from './datos/memoria.js';
+import { alActualizarDatos, antesDeSalir } from './datos/memoria.js';
 import { montarVivo, vivoPendiente, avisosRecientes, suscripcionVivo } from './vistas/vivo.js';
 import { VERSION, esB } from './ui/version.js';
 import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
@@ -43,7 +45,7 @@ import { abrir, fichaAbierta, cerrarFicha, montarFicha } from './vistas/ficha.js
 import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
 import { manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
 import { pintarHome, montarHome } from './vistas/home.js';
-import { cargarVista, vistaCargada, vistasPedidas, precargarEnReposo, VISTAS_PEREZOSAS } from './vistas/perezosas.js';
+import { cargarVista, vistaCargada, precargarEnReposo, VISTAS_PEREZOSAS } from './vistas/perezosas.js';
 import { esqueleto, barra, errorBloque } from './ui/esqueleto.js';
 import { KAL_CARA } from './ui/kal-cara.js';
 import { montarMiClave, abrirMiClave } from './vistas/mi-clave.js';
@@ -52,11 +54,10 @@ import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas, term
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
 import { montarResponsables } from './vistas/responsables.js';
 import { VISTA_EQUIPO } from './calculo/responsables.js';
-// S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llegan para el puente de pruebas.
+// S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llega para el puente de pruebas.
 import { montarEnlacePublico } from './ui/enlace-publico.js';
-import { crearEnlace, listarEnlaces, revocarEnlace } from './datos/enlaces.js';
 import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
-  scVerPropuesta, scGuardarYa, pintarScout, montarScouting, scActual, scFundir } from './vistas/scouting.js';
+  scVerPropuesta, scGuardarYa, scGuardadoProgramado, scSinGuardar, pintarScout, montarScouting, scActual, scFundir } from './vistas/scouting.js';
 
 /* ================= LAS VISTAS DE vistas/ =================
    Cada una engancha sus listeners y pinta lo fijo en su montar…(), igual que el sonido (en
@@ -65,7 +66,9 @@ import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidato
    que Crear campaña llene sus selectores, y el Home y Creadores se montan más abajo, donde
    estaban. */
 montarSonido();
-montarGuardado();
+// El aviso al cerrar la pestaña (solo en B) pregunta también con un guardado de Scouting programado o con un cambio de
+// la propuesta abierta que no se pudo guardar (mejoras, 2026-11-18), y no cuando recarga el propio Radar.
+montarGuardado({ programado: scGuardadoProgramado, sinGuardar: scSinGuardar, aProposito: recargaAProposito, activo: esB });
 montarAcciones();
 montarSinDato();
 montarAvisos();        // S44: los avisos breves de B
@@ -87,6 +90,9 @@ montarHome();
 
 /* ================= SCOUTING ================= */
 montarScouting();
+// Auditoría de fiabilidad (2026-11-18): "Salir" guarda ya lo programado de la propuesta y espera lo que se está
+// guardando, mientras todavía hay sesión (arranque.js lo corre con tope, antes de signOut).
+antesDeSalir(() => Promise.all([scGuardarYa(), guardadosPendientes()]));
 
 /* ================= LAS VISTAS QUE CARGAN APARTE (S46) =================
    Audiencia, Estadística, Reportes, Más (Ajustes, Despacho, Auditoría), Eficiencia y Kal.AI no vienen con este
@@ -159,7 +165,8 @@ const mostrarVista = v => {
 const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', equipo: 'equipo', clientes: 'clientes',
   repfinal: 'repfinal' };   // S57
 // La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código, en B lleva un esqueleto
-// (S44). Si no llega (sin conexión), en B lo dice ahí mismo con "Reintentar". Devuelve false si no se pudo.
+// (S44). Si no llega (sin conexión, o un deploy nuevo borró el archivo viejo), en B lo dice ahí mismo con
+// "Reintentar": con red recarga la página y vuelve a esta vista (ui/recarga-vista.js). Devuelve false si no se pudo.
 const traerVista = async v => {
   const nombre = VISTA_MODULO[v];
   if (!nombre || vistaCargada(nombre)) return true;
@@ -182,7 +189,7 @@ const traerVista = async v => {
     return false;
   }
 };
-acciones({ 'vista-reintentar': () => irA(vistaActual) });
+acciones({ 'vista-reintentar': () => reintentarVista(vistaActual, { irA }) });
 let navegando = false;
 let silencioso = false;     // S47: repintar por un cambio en vivo no cuenta como abrir la vista
 let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cambiar A ↔ B
@@ -258,7 +265,8 @@ montarBarraB(irA);
 const repintarVista = async ({ registrarVista = true } = {}) => {
   const scroll = window.scrollY, ficha = fichaAbierta();
   silencioso = !registrarVista;
-  try { await irA(vistaActual); } finally { silencioso = false; }
+  // E2E cerrar-campana (mejoras) y s38 (v5): los nodos se reemplazan; el foco vuelve al mismo elemento, no cae al <body>
+  try { await conservarFoco(() => irA(vistaActual)); } finally { silencioso = false; }
   if (vistaActual === 'busca') render();
   if (ficha && PID.has(ficha)) abrir(ficha, { repintar: true });
   window.scrollTo({ top: scroll, behavior: 'instant' });
@@ -519,6 +527,9 @@ const salirIntro = (() => { let hecho = false; return () => {
 // montan todas al tiro, como antes de S46, para que el puente de pruebas las encuentre listas.
 if (import.meta.env.MODE === 'test') VISTAS_PEREZOSAS.forEach(cargarVista);
 else precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo, en B, solo Audiencia (2026-11-16)
+// "Reintentar" de una vista que no llegó recargó la página (ui/recarga-vista.js): se vuelve a esa vista.
+const volverA = vistaTrasRecarga({ validas: Object.keys(VISTA_MODULO) });
+if (volverA) void irA(volverA.vista, volverA.quien);
 
 // Puente de pruebas: solo existe en el build de test (vite build --mode test). Es un eval
 // directo, así que ve las variables de este módulo y lo que importa de estado.js, vistas/,
@@ -528,13 +539,15 @@ else precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo
 // __radar ni eval(. Ver "Cómo probar" en CLAUDE.md.
 // Lo que usan los E2E y nadie más en este módulo también se importa, y se nombra en la línea de
 // abajo para que ESLint no lo cuente como sin usar. En producción desaparece igual.
-if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores, actividadDeSesion, actividadTiempo, carta, filtrar, CMP, abrirDuelo,
+// scripts/puente-libres.test.js exige que cada nombre de esa línea lo use algún E2E, y scripts/puente-libres.mjs (en la
+// CI) que cada nombre que usan los E2E esté declarado tal cual en el build de test.
+if (import.meta.env.MODE === 'test') void [D, vaciarActividad, vaciarErrores, actividadDeSesion, actividadTiempo, carta, filtrar, CMP, abrirDuelo,
   manAPersona, guardadosPendientes, scGuardarYa, prepararPersona, agregarPersona, abrirAlta, editLeer, EDITS,
   aplicarEdit, abrirEditor, erDesdePct, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance,
-  scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, clp, tramoDe, ER_BINS, erBin,
+  scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, tramoDe, ER_BINS, erBin,
   percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
-  cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos, entradasDeshacer, deshacerUltimo, suscripcionVivo, vivoPendiente,
-  avisosRecientes, vistasPedidas, montarEnlacePublico, crearEnlace, listarEnlaces, revocarEnlace];
+  cargar, abrirCampanaVista, avisar, duracionAvisos, entradasDeshacer, suscripcionVivo, vivoPendiente,
+  avisosRecientes, montarEnlacePublico];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);
 // 2026-11-16: sin el interruptor "Diseño clásico" de Ajustes, cambiarDiseno (pruebas/radar.mjs) cambia A ↔ B a mitad de
 // un test con elegirDiseno, que vive en el archivo de entrada (con arranque.js). Nombrarla en el void de arriba no

@@ -1,8 +1,9 @@
 // La sección Contacto de la ficha en B. S35: arriba, los cinco datos para escribirle (nombre, celular, mail, Instagram y
 // TikTok; lo que falta es una raya). 2026-11-17: con solo B, también lo que antes mostraba solo A —la ficha de envío
 // (RUT, dirección, comuna, ciudad…) y los demás datos de `contactos`—, para todos los que ven la ficha, como en A (sin
-// otro clic ni otro registro que abrir la ficha). Qué va en cada grupo lo decide calculo/contacto.js. Con la copia local
-// abierta (S45, que nunca trae contactos) lo dice en vez de mostrar rayas: llegan con la carga de fondo.
+// otro clic ni otro registro que abrir la ficha). Qué va en cada grupo lo decide calculo/contacto.js. Desde las mejoras
+// después de la v4, la carga no trae esos datos de nadie: la ficha pide la fila de la persona al abrirse (`estado`
+// 'cargando' mientras llega, 'error' si no se pudo, con "Reintentar"), y lo dice en vez de mostrar rayas.
 import { esc, urlSegura, clp } from './formato.js';
 import { fichaContacto, estadoRut, faltaTexto } from '../calculo/contacto.js';
 
@@ -38,16 +39,22 @@ const textoDe = f => (f.tipo === 'clp' ? clp(f.valor) : typeof f.valor === 'bool
 const lista = (clase, filas, c) => `<div class="cont ${clase}">${filas.map(f =>
   `<div class="cfil"><span class="k">${esc(f.lbl)}</span><span class="v">${valor(f, c)}</span></div>`).join('')}</div>`;
 
+// Mientras llega la fila, el celular y el mail no son una raya: todavía no se sabe si los tiene.
+const ESPERA = '<span class="svacio" title="Cargando">…</span>';
+const LOS_CUATRO = 'el celular, el mail, el RUT y la dirección';
+
 /**
- * La sección Contacto de B. `pendientes`: se abrió con la copia local y los contactos todavía no llegan.
+ * La sección Contacto de B. `estado`: 'listo' (la fila de la persona ya llegó), 'cargando' (se está pidiendo) o
+ * 'error' (no se pudo leer: "Reintentar").
  * @param {any} p la persona
- * @param {{pendientes?: boolean}} [o]
+ * @param {{estado?: 'listo' | 'cargando' | 'error'}} [o]
  */
-export const contactoBHTML = (p, { pendientes = false } = {}) => {
+export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
   const c = p.contacto || {};
   const v = contactoBValores(p);
+  const listo = estado === 'listo';
   const pinta = (k, x) => {
-    if (!x) return RAYA;
+    if (!x) return estado === 'cargando' && (k === 'telefono' || k === 'email') ? ESPERA : RAYA;
     if (k === 'email') return `<a href="mailto:${esc(x)}">${esc(x)}</a>`;
     if (k === 'telefono') return `<a href="tel:${esc(String(x).replace(/[^0-9+]/g,''))}">${esc(x)}</a>`;
     if (k === 'INSTA' || k === 'TIK_TOK') return x.link
@@ -55,11 +62,16 @@ export const contactoBHTML = (p, { pendientes = false } = {}) => {
     return esc(x);
   };
   const { envio, otros, faltan } = ficha(p);
-  const hay = Object.values(v).some(Boolean) || envio.some(f => f.valor != null) || otros.length > 0;
+  // sin la fila completa no se ofrece copiar: saldría a medias
+  const hay = listo && (Object.values(v).some(Boolean) || envio.some(f => f.valor != null) || otros.length > 0);
   const editables = faltan.filter(k => EDITABLES.includes(k));
-  const resto = pendientes
-    ? `<p class="nota contpend" style="margin:12px 0 0">Los datos de contacto (celular, mail, RUT y dirección) no se
-        guardan en este aparato: aparecen apenas termine la actualización de abajo.</p>`
+  const resto = estado === 'cargando'
+    ? `<p class="nota contpend" role="status" style="margin:12px 0 0">Cargando ${LOS_CUATRO}…</p>`
+    : estado === 'error'
+    ? `<div class="contpend" style="margin:12px 0 0"><p class="nota" role="status" style="margin:0">No se pudieron cargar
+        ${LOS_CUATRO}. Revisa tu conexión y vuelve a intentarlo.</p>
+      <div class="fbtns" style="margin:10px 0 0"><button class="pbtn sec" data-accion="contacto-reintentar"
+        data-id="${esc(p.id)}">Reintentar</button></div></div>`
     : `<span class="eyebrow conttit">Ficha de envío</span>
     ${lista('contenvio', envio, c)}
     <p class="nota" style="margin:10px 0 0">${faltan.length

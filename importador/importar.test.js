@@ -96,6 +96,17 @@ describe('la carga', () => {
     expect(r.texto).toMatch(/No se escribió nada: 1 filas del JSON chocan con trabajo del equipo/);
     expect(base.escrituras.filas).toBe(0);
   });
+
+  test('un choque dice en qué tablas está, solo con conteos', async () => {
+    const base = crearBaseMemoria();
+    base.tablas.personas.push({ id: 'sint-sc-0000', usuario: 'x', usuario_norm: 'x', origen: 'manual', extra: {} });
+    base.tablas.cuentas.push({ id: 1, persona_id: 'man:otra', red: 'INSTA', usuario: 'medida_0000', usuario_norm: 'medida_0000',
+      link: null, seg: 1, er: null, tramo: 'Nano', audiencia: {}, audiencia_manual: {}, extra: {} });
+    const r = await correr(['--archivo', fixture], { base });
+    expect(r.codigo).toBe(1);
+    expect(r.texto).toMatch(/2 filas del JSON chocan con trabajo del equipo \(personas 1, cuentas 1\)/);
+    expect(r.texto).not.toMatch(/sint-|medida_/);
+  });
 });
 
 describe('lo que imprime', () => {
@@ -123,6 +134,48 @@ describe('lo que imprime', () => {
     expect(texto).toMatch(/Plan \(dry-run/);
     expect(texto).toMatch(/personas\s+6\.504\s+6\.504\s+0\s+0/);
     expect(texto).toMatch(/Aviso: 2 piezas sin link no se cargan/);
+  });
+
+  test('resumir: avisa de las personas fundidas con las cuentas repartidas, solo con el conteo', () => {
+    const plan = { json: 1, crea: 0, actualiza: 0, igual: 1, choques: 0, enBase: 1 };
+    const nombres = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas', 'despachos', 'config_equipo'];
+    const texto = resumir({ plan: Object.fromEntries(nombres.map(n => [n, plan])),
+      avisos: { piezas_sin_link: 0, piezas_repetidas: 0, fusiones_repartidas: 3 }, verificacion: null }, { dryRun: true });
+    expect(texto).toMatch(/Aviso: 3 personas fundidas tienen sus cuentas repartidas entre varias personas ya importadas/);
+  });
+
+  test('resumir: los avisos de la revisión previa (ER, seguidores, números como texto y fechas), solo con conteos', () => {
+    const plan = { json: 1, crea: 1, actualiza: 0, igual: 0, choques: 0, enBase: 0 };
+    const nombres = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas', 'despachos', 'config_equipo'];
+    const texto = resumir({ plan: Object.fromEntries(nombres.map(n => [n, plan])),
+      avisos: { piezas_sin_link: 0, piezas_repetidas: 0, er_100: 4, seguidores_0: 2, numeros_texto: 1, fechas_raras: 3 },
+      verificacion: null }, { dryRun: true });
+    expect(texto).toMatch(/Aviso: 4 ER de 100 % o más/);
+    expect(texto).toMatch(/Aviso: 2 personas o cuentas con 0 seguidores/);
+    expect(texto).toMatch(/Aviso: 1 número escrito como texto/);
+    expect(texto).toMatch(/Aviso: 3 fechas raras/);
+  });
+
+  test('resumir: cuántas piezas nuevas quedaron con su campaña y cuántas sin asignar', () => {
+    const plan = { json: 1, crea: 1, actualiza: 0, igual: 0, choques: 0, enBase: 0 };
+    const nombres = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas', 'despachos', 'config_equipo'];
+    const resumen = avisos => resumir({ plan: Object.fromEntries(nombres.map(n => [n, plan])),
+      avisos: { piezas_sin_link: 0, piezas_repetidas: 0, ...avisos }, verificacion: null }, { dryRun: true });
+    expect(resumen({ piezas_asignadas: 28, piezas_sin_campana: 2 }))
+      .toMatch(/Piezas nuevas: 28 con su campaña y 2 sin asignar/);
+    expect(resumen({ piezas_asignadas: 0, piezas_sin_campana: 0 })).not.toMatch(/Piezas nuevas/);
+  });
+
+  test('un JSON con una persona sin id se detiene también con --dry-run, sin escribir nada', async () => {
+    const { meta, personas } = crearFixture();
+    delete personas[0].id;
+    const archivo = join(dir, 'sin-id.json');
+    writeFileSync(archivo, JSON.stringify({ meta, personas }));
+    const { codigo, texto, base } = await correr(['--archivo', archivo, '--dry-run']);
+    expect(codigo).toBe(1);
+    expect(texto).toMatch(/falta lo esencial en 1 persona sin id/);
+    expect(texto).not.toMatch(/Plan \(dry-run/);
+    expect(base.escrituras.upsert + base.escrituras.insertar + base.escrituras.actualizar).toBe(0);
   });
 });
 

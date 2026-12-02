@@ -1,6 +1,6 @@
 // S75 · Qué mensaje ve la persona cuando la carga de los datos falla.
-import { describe, test, expect } from 'vitest';
-import { errorDeCarga, MSJ_SIN_RESPUESTA, faltaLaTabla, desdesDePaginas, claveDeOrden, juntarPaginas } from './carga.js';
+import { describe, test, expect, vi, afterEach } from 'vitest';
+import { errorDeCarga, errorDeAcceso, limitarTiempo, TOPE_ACCESO_MS, MSJ_ACCESO, MSJ_SIN_RESPUESTA, faltaLaTabla, desdesDePaginas, claveDeOrden, juntarPaginas } from './carga.js';
 
 describe('errorDeCarga', () => {
   test('por tiempo: la base tardó', () => {
@@ -29,6 +29,69 @@ describe('errorDeCarga', () => {
   test('un error de la base (4xx): la base respondió con un error', () => {
     const r = errorDeCarga({ porTiempo: false, enLinea: true, error: { message: 'permission denied', status: 403 } });
     expect(r).toEqual({ tipo: 'base', mensaje: 'La base respondió con un error al cargar los datos.' });
+  });
+});
+
+// Auditoría de fiabilidad (fiabilidad-4): con Supabase en pausa o con 5xx, revisar el acceso al entrar decía "Revisa tu
+// conexión" aunque el aparato tuviera red, y el mensaje de base en pausa de S75 no se veía nunca (la membresía es lo
+// primero que se le pide a la base). Ahora el arranque pasa por errorDeAcceso: lo mismo que la carga, salvo el error
+// propio de la base (un permiso), que sigue siendo "No pudimos revisar tu acceso".
+describe('errorDeAcceso', () => {
+  const enLinea = true;
+  test('con red y la base en pausa (503) o sin contestar: el Radar no está respondiendo', () => {
+    expect(errorDeAcceso({ porTiempo: false, enLinea, error: { message: 'Service Unavailable', status: 503 } }))
+      .toEqual({ tipo: 'sin-respuesta', mensaje: MSJ_SIN_RESPUESTA });
+    expect(errorDeAcceso({ porTiempo: false, enLinea, error: new TypeError('Failed to fetch') }).mensaje).toBe(MSJ_SIN_RESPUESTA);
+    // Auth con 502/503/504 (auth-js lo lanza como AuthRetryableFetchError)
+    expect(errorDeAcceso({ porTiempo: false, enLinea, error: { name: 'AuthRetryableFetchError', message: '', status: 503 } }).mensaje)
+      .toBe(MSJ_SIN_RESPUESTA);
+    // un pedido cortado por el tope del cliente (AbortError)
+    expect(errorDeAcceso({ porTiempo: false, enLinea, error: { message: 'AbortError: This operation was aborted' } }).mensaje)
+      .toBe(MSJ_SIN_RESPUESTA);
+  });
+
+  test('sin red en el aparato: revisa tu conexión', () => {
+    const r = errorDeAcceso({ porTiempo: false, enLinea: false, error: { message: 'x', status: 503 } });
+    expect(r.tipo).toBe('red');
+    expect(r.mensaje).toContain('Revisa tu conexión');
+  });
+
+  test('pasó el tope del arranque: la base tardó', () => {
+    expect(errorDeAcceso({ porTiempo: true, enLinea, error: new Error('tope') }))
+      .toEqual({ tipo: 'tiempo', mensaje: `La base tardó más de ${TOPE_ACCESO_MS / 1000} segundos en responder.` });
+  });
+
+  test('la base contestó con un error propio (un permiso): no pudimos revisar tu acceso, sin culpar a la red', () => {
+    const r = errorDeAcceso({ porTiempo: false, enLinea, error: { message: 'permission denied for table miembros', status: 403 } });
+    expect(r).toEqual({ tipo: 'base', mensaje: MSJ_ACCESO });
+    expect(MSJ_ACCESO).toMatch(/^No pudimos revisar tu acceso\./);
+    expect(MSJ_ACCESO).not.toContain('conexión');
+  });
+});
+
+describe('limitarTiempo', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('si la promesa no termina a tiempo, rechaza con TopeDeTiempo (sin cancelar nada)', async () => {
+    vi.useFakeTimers();
+    let r = 'esperando';
+    limitarTiempo(new Promise(() => {}), 15_000).catch(e => { r = e.name; });
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(r).toBe('esperando');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(r).toBe('TopeDeTiempo');
+  });
+
+  test('lo que termina a tiempo pasa tal cual, y el temporizador se limpia', async () => {
+    vi.useFakeTimers();
+    await expect(limitarTiempo(Promise.resolve(7), 15_000)).resolves.toBe(7);
+    const e = Object.assign(new Error('x'), { status: 503 });
+    await expect(limitarTiempo(Promise.reject(e), 15_000)).rejects.toBe(e);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('el tope del arranque es de 15 s, como la carga', () => {
+    expect(TOPE_ACCESO_MS).toBe(15_000);
   });
 });
 

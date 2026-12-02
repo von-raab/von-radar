@@ -105,11 +105,12 @@ test('44.2 · borrar un filtro guardado avisa con "Deshacer", que lo vuelve a gu
     await enRadar(page, () => avisar('Guardado'));
     await expect(caja.locator('.aviso-b', { hasText: 'Guardado' })).toBeHidden({ timeout: 5000 });
     await enRadar(page, () => avisar('Guardado'));
-    await caja.locator('.aviso-b').hover();
+    // el de "Guardado": con la suite en paralelo puede haber otros avisos a la vista (cambios en vivo de otros tests)
+    await caja.locator('.aviso-b', { hasText: /^\s*Guardado/ }).hover();
     await page.waitForTimeout(2000);
     await expect(caja.locator('.aviso-b', { hasText: 'Guardado' })).toBeVisible();
     await page.mouse.move(900, 100);
-    await expect(caja.locator('.aviso-b')).toHaveCount(0, { timeout: 5000 });
+    await expect(caja.locator('.aviso-b', { hasText: /^\s*Guardado/ })).toHaveCount(0, { timeout: 5000 });
     expect(errores).toEqual([]);
   } finally {
     await escribirBase(`filtros_guardados?nombre=eq.${q(nombre)}`, { metodo: 'DELETE' });

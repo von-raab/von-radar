@@ -1,15 +1,11 @@
 // Formato y escape de lo que se pinta: texto seguro para HTML, links seguros y números a la
 // chilena (punto de miles, coma decimal).
 import { esB } from './version.js';
+import { esc } from './escape.js';
+import { erImposible, erParaCliente, porQueErImposible, ER_A_REVISAR } from '../calculo/engagement.js';
 
-// Escapa también la comilla simple: hay atributos armados entre comillas simples (data-graf,
-// data-pto), y un apóstrofe en el texto los cortaba y dejaba colar otros atributos.
-/**
- * Escapa un texto para meterlo en HTML, también entre comillas de un atributo.
- * @param {unknown} s
- * @returns {string}
- */
-export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// esc vive en ui/escape.js (sin imports, para que lo usen también las páginas públicas); acá se reexporta.
+export { esc };
 // esc() cuida las comillas de un atributo, no el esquema del link: un href="javascript:…" se
 // ejecuta al hacer clic aunque esté bien escapado. Un link que viene de los datos (planillas,
 // campos que alguien pegó a mano) solo se pinta si es http, https o mailto; con cualquier otro
@@ -65,6 +61,24 @@ export const kf = n => {
 export const pf = (n,d=1) => nada(n) ? '—' : (n*100).toLocaleString('es-CL',
   {minimumFractionDigits:d, maximumFractionDigits:d})+'%';
 /**
+ * El engagement de una persona o una cuenta dentro del Radar, en HTML: como pf y, si es imposible (100 % o más,
+ * mejoras er-imposible-a-revisar), "a revisar" con el porqué en el title. Lo que ve el cliente va con erParaCliente
+ * (calculo/engagement.js): «—», sin marca.
+ * @param {number|null|undefined} n
+ * @param {number} [d]
+ * @returns {string}
+ */
+export const erHtml = (n, d = 1) => erImposible(n)
+  ? `<span class="er-revisar" title="${esc(porQueErImposible(pf(n, d)))}">${ER_A_REVISAR}</span>` : pf(n, d);
+/**
+ * El engagement en lo que sale del Radar como texto (copiar una ficha, un informe o un brief; imprimir la propuesta),
+ * que puede terminar en manos del cliente: como pf y, si es imposible, «—» sin marca (erParaCliente).
+ * @param {number|null|undefined} n
+ * @param {number} [d]
+ * @returns {string}
+ */
+export const erCopia = (n, d = 1) => pf(erParaCliente(n), d);
+/**
  * Fracción como porcentaje entero: 0,456 → 46%.
  * @param {number|null|undefined} n
  * @returns {string}
@@ -105,6 +119,7 @@ export const numCL = (s, { decimal = false } = {}) => {
  * porcentaje o una fracción, S67) lleva punto decimal, "0.230" es 0,23.
  */
 export const TIPOS_NUM = /** @type {const} */ (['monto', 'cantidad', 'fraccion']);
+const MILES_COMA = /^-?\d{1,3}(,\d{3}){2,}$/, MILES_COMA_DUDA = /^-?\d{1,3},\d{3}$/;
 /**
  * Lo escrito en un campo numérico, leído según su tipo (TIPOS_NUM). Un monto puede traer "$" adelante y una fracción
  * "%" al final; fuera de eso, solo dígitos, puntos, comas, espacios y el signo. NaN si está vacío o no se entiende
@@ -117,6 +132,12 @@ export const leerNumero = (texto, tipo) => {
   let t = String(texto ?? '').replace(/\s/g, '');
   if (tipo === 'monto') t = t.replace(/^\$/, '');
   if (tipo === 'fraccion') t = t.replace(/%$/, '');
+  if (tipo === 'monto' || tipo === 'cantidad') {
+    // la coma de miles a la inglesa: con dos grupos o más no hay duda ("3,000,000"); con uno solo ("150,000") podría
+    // ser 150 con decimales, y el campo pregunta (avisoNumero) en vez de adivinar. numCL no cambia (S67).
+    if (MILES_COMA.test(t)) return parseFloat(t.replace(/,/g, ''));
+    if (MILES_COMA_DUDA.test(t)) return NaN;
+  }
   return /^-?[\d.,]*\d[\d.,]*$/.test(t) ? numCL(t, { decimal: tipo === 'fraccion' }) : NaN;
 };
 const EJEMPLO_NUM = /** @type {Record<string, string>} */ ({ monto: '50.000', cantidad: '10.000', fraccion: '0,5' });
@@ -129,7 +150,31 @@ const EJEMPLO_NUM = /** @type {Record<string, string>} */ ({ monto: '50.000', ca
  */
 export const avisoNumero = (texto, tipo) => {
   if (!String(texto ?? '').trim()) return null;
+  const t = String(texto).replace(/\s/g, '').replace(/^\$/, '');
+  if ((tipo === 'monto' || tipo === 'cantidad') && MILES_COMA_DUDA.test(t))
+    return `¿Son miles? Escríbelos con punto: ${t.replace(',', '.')}.`;
   const v = leerNumero(texto, tipo);
   if (Number.isNaN(v)) return `No es un número: escríbelo como ${EJEMPLO_NUM[tipo || ''] || EJEMPLO_NUM.monto}.`;
   return v < 0 ? 'Tiene que ser 0 o más.' : null;
 };
+
+// Fechas y listas que se pintan igual en varias vistas (antes copiadas en cada una). Las que tienen otro formato a
+// propósito (con año, con día de la semana…) siguen en su vista.
+/**
+ * Una fecha AAAA-MM-DD como "2 de noviembre" (al mediodía local, lejos de los cambios de hora).
+ * @param {string} iso
+ * @returns {string}
+ */
+export const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
+/**
+ * Un momento (timestamptz) como "5 nov, 03:30 p. m.": día, mes corto y hora.
+ * @param {string} iso
+ * @returns {string}
+ */
+export const fechaHora = iso => new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/**
+ * "a", "a y b", "a, b y c" (una lista vacía da '').
+ * @param {string[]} l
+ * @returns {string}
+ */
+export const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];

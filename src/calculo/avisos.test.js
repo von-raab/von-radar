@@ -122,7 +122,9 @@ describe('admiteDeshacer', () => {
       'renombrar-filtro', 'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol',
       'registrar-piezas', 'editar-cifra', 'borrar-pieza'])
       expect(admiteDeshacer(a)).toBe(true);
-    expect(ACCIONES_DESHACER.size).toBe(21);
+    // 2026-11-18: cerrar y reabrir una campaña armada en el Radar
+    for (const a of ['cerrar-campana', 'reabrir-campana']) expect(admiteDeshacer(a)).toBe(true);
+    expect(ACCIONES_DESHACER.size).toBe(23);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora
@@ -144,6 +146,8 @@ describe('textoAviso', () => {
     expect(textoAviso('editar-campana', 'Verano')).toBe('Campaña guardada: Verano');
     expect(textoAviso('archivar-campana', 'Verano')).toBe('Campaña archivada: Verano');
     expect(textoAviso('desarchivar-campana', 'Verano')).toBe('Campaña de vuelta: Verano');
+    expect(textoAviso('cerrar-campana', 'Verano')).toBe('Campaña cerrada: Verano');
+    expect(textoAviso('reabrir-campana', 'Verano')).toBe('Campaña reabierta: Verano');
   });
 });
 
@@ -153,6 +157,18 @@ describe('fraseError', () => {
   });
   test('sin una lectura buena antes, solo qué falló', () => {
     expect(fraseError('los errores de la app', null)).toBe('No se pudieron cargar los errores de la app.');
+  });
+  // Auditoría de fiabilidad (2026-11-18): el error de una vista que carga aparte decía "No se pudieron cargar esta
+  // pantalla". El verbo concuerda con lo que falló: singular o plural según el determinante.
+  test('en singular cuando lo que falló es una sola cosa', () => {
+    expect(fraseError('esta pantalla', null)).toBe('No se pudo cargar esta pantalla.');
+    expect(fraseError('el equipo', '09:05')).toBe('No se pudo cargar el equipo. Última vez bien: 09:05.');
+    expect(fraseError('la actividad del equipo', null)).toBe('No se pudo cargar la actividad del equipo.');
+    expect(fraseError('la respuesta', null)).toBe('No se pudo cargar la respuesta.');
+  });
+  test('en plural cuando son varias, aunque después venga un singular', () => {
+    expect(fraseError('tus filtros', null)).toBe('No se pudieron cargar tus filtros.');
+    expect(fraseError('las tareas a mano', null)).toBe('No se pudieron cargar las tareas a mano.');
   });
 });
 

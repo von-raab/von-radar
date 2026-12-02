@@ -5,8 +5,12 @@ import { readFileSync } from 'node:fs';
 import {
   UMBRAL_ERRORES, contarErrores, cuerpoErrores, esEscritura, hayQueAvisar, limpiarTexto, resumenIssue, secretosFaltantes,
   CaptchaActivo, AVISO_CAPTCHA, apiResponde, comprobarApi, avisoCaptcha, VISTAS_VIGIA,
+  PAGINAS_SIN_SESION, TOKEN_INVENTADO,
 } from './vigia.js';
 import { puedeVer } from '../src/calculo/permisos.js';
+import { esTokenValido, leerRutaPublica } from '../src/calculo/enlaces.js';
+import { contenidoEstado } from '../src/publico/estados.js';
+import { conManual } from './manual.js';
 
 const SB = 'https://abc.supabase.co';
 
@@ -30,6 +34,13 @@ describe('esEscritura', () => {
     expect(esEscritura('POST', `${SB}/storage/v1/object/fotos/x.webp`)).toBe(true);
     expect(esEscritura('PUT', `${SB}/auth/v1/user`)).toBe(true);
     expect(esEscritura('post', 'https://von-radar.vercel.app/algo')).toBe(true);
+  });
+
+  test('la página pública pregunta por su enlace (enlace_publico_estado, solo lee); las RPC que responden se cortan', () => {
+    expect(esEscritura('POST', `${SB}/rest/v1/rpc/enlace_publico_estado`)).toBe(false);
+    expect(esEscritura('POST', `${SB}/rest/v1/rpc/enlace_publico_estado_x`)).toBe(true);
+    expect(esEscritura('POST', `${SB}/rest/v1/rpc/responder_lista`)).toBe(true);
+    expect(esEscritura('POST', `${SB}/rest/v1/rpc/enviar_formulario`)).toBe(true);
   });
 });
 
@@ -72,6 +83,14 @@ describe('resumenIssue', () => {
     expect(cuerpo).toContain('**Campañas** · vista: no cargó en 30 s');
     expect(cuerpo.match(/TypeError/g)).toHaveLength(1);
     expect(cuerpo).toContain('**Reportes** · CSP: img-src https://otro.example/x.png');
+  });
+
+  test('una falla de la página pública no se presenta como de la versión B (la abren los clientes)', () => {
+    const cuerpo = resumenIssue({ fallos: [{ tipo: 'vista', vista: 'Página pública', detalle: 'respondió 404' }],
+      enlace: 'e', fecha: '2026-11-18' });
+    expect(cuerpo).toMatch(/^La vigilancia de producción del 2026-11-18 encontró problemas en producción\./);
+    expect(cuerpo).not.toMatch(/versión B/);
+    expect(cuerpo).toContain('**Página pública** · vista: respondió 404');
   });
 
   test('los detalles se limpian también acá', () => {
@@ -225,5 +244,46 @@ describe('VISTAS_VIGIA: lo que recorre la vigía', () => {
     expect(spec).toMatch(/VISTAS_VIGIA/);
     expect(spec).not.toMatch(/^const VISTAS = /m);
     expect(spec).not.toMatch(/#navEst|#navRep/);
+  });
+});
+
+// Mejoras · operacion-4: la vigía también abre, sin sesión, lo que abren los clientes (una página pública con un
+// enlace inventado) y el manual. Si producción no las sirve o la base no contesta, el cliente lo ve antes que nadie.
+describe('PAGINAS_SIN_SESION: lo que la vigía abre antes de entrar', () => {
+  const porNombre = Object.fromEntries(PAGINAS_SIN_SESION.map((p) => [p.nombre, p]));
+
+  test('la página pública con un enlace inventado y el manual, en ese orden', () => {
+    expect(PAGINAS_SIN_SESION.map((p) => p.nombre)).toEqual(['Página pública', 'Manual']);
+    for (const p of PAGINAS_SIN_SESION) {
+      expect(p.ruta, p.nombre).toMatch(/^\//);
+      expect(p.listo, p.nombre).toBeTruthy();
+    }
+  });
+
+  test('el enlace inventado tiene forma de token: la página le pregunta a la base (no corta antes por la forma)', () => {
+    expect(esTokenValido(TOKEN_INVENTADO)).toBe(true);
+    expect(TOKEN_INVENTADO).toMatch(/vigia/);
+    expect(leerRutaPublica(porNombre['Página pública'].ruta)).toEqual({ tipo: 'lista', token: TOKEN_INVENTADO });
+  });
+
+  test('espera el estado "no válido" y el mismo título que pinta la página (src/publico/estados.js)', () => {
+    const pub = porNombre['Página pública'];
+    expect(pub.listo).toBe('#pub[data-estado="no_valido"]');
+    expect(pub.texto).toBe(contenidoEstado({ estado: 'no_valido' }).titulo);
+  });
+
+  test('el manual es /manual.html y espera un capítulo dentro de #manual (lo que arma scripts/manual.js)', () => {
+    const man = porNombre.Manual;
+    expect(man.ruta).toBe('/manual.html');
+    expect(man.listo).toBe('#manual h2');
+    const html = conManual(readFileSync(new URL('../manual.html', import.meta.url), 'utf8'), '# Manual\n\n## Entrar\n\nTexto.');
+    expect(html).toMatch(/<main[^>]*id="manual"[^>]*>[\s\S]*<h2 id="entrar">/);
+  });
+
+  test('el spec de la vigía abre PAGINAS_SIN_SESION sin sesión, antes de entrar', () => {
+    const spec = readFileSync(new URL('../pruebas/vigia/vigia.spec.mjs', import.meta.url), 'utf8');
+    const recorrido = spec.indexOf('for (const p of PAGINAS_SIN_SESION)');
+    expect(recorrido).toBeGreaterThan(-1);
+    expect(recorrido).toBeLessThan(spec.indexOf("page.fill('#accEmail'"));
   });
 });

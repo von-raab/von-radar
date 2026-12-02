@@ -27,7 +27,7 @@ const filas = (o = {}) => ({
   contactos: [], campana_creadores: [], piezas: [], despachos: [], ediciones: [],
   campanas: [campana('c1'), campana('c2')],
   propuestas: [propuesta(1), propuesta(2)],
-  config_equipo: [{ bench: BENCH, cfg: {}, formulas: {}, noticias: [], equipo: [], version: 3 }],
+  config_equipo: [{ bench: { ...BENCH }, cfg: {}, formulas: {}, noticias: [], equipo: [], version: 3 }],
   ...o,
 });
 
@@ -97,6 +97,22 @@ describe('reemplazarDatos', () => {
   });
 });
 
+describe('rearmar con las filas en memoria', () => {
+  // E2E s56 (el EMV de una pieza en "—") con la suite en paralelo: el rearmado de lo que ya está en memoria (vivo,
+  // "Actualizar", la vuelta tras un corte: adaptar(filasActuales())) trae el mismo objeto bench que B, y vaciarEn lo
+  // borraba antes de copiarlo: sin benchmark, el EMV por impresión quedaba en nada y el EMV de cada pieza en $0.
+  it('no vacía el benchmark ni lo que sale de él', () => {
+    E.reemplazarDatos(adaptar(filas()));
+    const f = filasActuales();
+    E.reemplazarDatos(adaptar(f));
+    expect(f.config_equipo[0].bench).toBe(E.B);   // el adaptador no copia: es el mismo objeto
+    E.reemplazarDatos(adaptar(f));
+    expect(E.B).toEqual(BENCH);
+    expect(E.CFG.emv_imp).toBe(E.CFG_DEF.emv_imp);
+    expect(E.CFG.emv_imp).toBeGreaterThan(0);
+  });
+});
+
 describe('configGuardar', () => {
   it('H-bug 3: deja la fila cruda de config_equipo al día, así un rearmado no vuelve a la versión vieja', async () => {
     base.guardarConfig = async () => ({ version: 4 });
@@ -111,11 +127,42 @@ describe('configGuardar', () => {
   });
 });
 
+// Hallazgo datos-y-calculos-4 (2026-11-18): la referencia de alcance por tamaño vive en cfg.ref_tramo.
+describe('la referencia por tamaño (cfg.ref_tramo)', () => {
+  it('llega a CFG saneada: lo fuera de rango o desconocido no entra', () => {
+    E.reemplazarDatos(adaptar(filas({ config_equipo: [{ bench: BENCH, version: 5,
+      cfg: { ref_tramo: { Macro: { imp_seg_INSTA: 0.05, imp_seg_TIK_TOK: 80 }, Otro: { imp_seg_INSTA: 0.1 } } } }] })));
+    expect(E.CFG.ref_tramo).toEqual({ Macro: { imp_seg_INSTA: 0.05 } });
+  });
+  it('guardar los valores generales no borra los ajustes por tamaño', async () => {
+    let guardado;
+    base.guardarConfig = async c => { guardado = c; return { version: 6 }; };
+    E.reemplazarDatos(adaptar(filas({ config_equipo: [{ bench: BENCH, version: 5,
+      cfg: { ref_tramo: { Celebrity: { imp_seg_TIK_TOK: 0.02 } } } }] })));
+    E.CFG.emv_imp = 12;
+    expect((await E.cfgGuardar()).ok).toBe(true);
+    expect(guardado.cfg).toEqual({ emv_imp: 12, ref_tramo: { Celebrity: { imp_seg_TIK_TOK: 0.02 } } });
+  });
+  it('sin ajustes por tamaño no guarda un ref_tramo vacío', async () => {
+    let guardado;
+    base.guardarConfig = async c => { guardado = c; return { version: 7 }; };
+    E.reemplazarDatos(adaptar(filas({ config_equipo: [{ bench: BENCH, version: 6, cfg: {} }] })));
+    E.CFG.er_tope = 0.4;
+    await E.cfgGuardar();
+    expect(guardado.cfg).toEqual({ er_tope: 0.4 });
+  });
+});
+
 describe('estadoCamp', () => {
   it('H-bug 13: "hoy" es el de cada llamada: pasada la medianoche, la que terminó ayer ya es finalizada', () => {
     const c = { tipo: 'campana', hasta: '2026-11-09' };
     expect(E.estadoCamp(c)).toBe('activa');
     vi.setSystemTime(new Date('2026-11-10T00:30:00'));
     expect(E.estadoCamp(c)).toBe('fin');
+  });
+  it('2026-11-18: una campaña cerrada a mano es finalizada aunque su fecha de término no haya llegado', () => {
+    vi.setSystemTime(new Date('2026-11-10T12:00:00'));
+    expect(E.estadoCamp({ tipo: 'campana', hasta: '2026-12-01', cerrada: true })).toBe('fin');
+    expect(E.estadoCamp({ tipo: 'campana', hasta: '2026-12-01', cerrada: false })).toBe('activa');
   });
 });

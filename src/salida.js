@@ -11,6 +11,13 @@
 // refresh token en Auth); si el aviso recargara, la recarga cortaría ese pedido y la sesión quedaría viva en el
 // servidor. Con 2.118 el aviso llegaba después de `/logout` y solo recargaba dos veces.
 
+// Auditoría de fiabilidad (2026-11-18): el aviso al cerrar la pestaña (beforeunload, ui/guardado.js) pregunta mientras
+// algo se está guardando. Cuando recarga el propio Radar (Salir, la sesión cerrada) no pregunta: lo pendiente ya tuvo
+// su tiempo antes de salir, y sin sesión la base lo rechazaría igual.
+let aProposito = false;
+/** ¿La recarga que viene la pidió el Radar (salirYRecargar, alCerrarse)? */
+export const recargaAProposito = () => aProposito;
+
 /**
  * @param {{
  *   salir: () => Promise<unknown>,
@@ -21,11 +28,12 @@
  */
 export const crearSalida = ({ salir, limpiar, radarAbierto, recargar }) => {
   let saliendo = false;   // no vuelve a false: al terminar, la página se recarga
+  const recargarAProposito = () => { aProposito = true; recargar(); };
   return {
     salirYRecargar: async () => {
       saliendo = true;
-      try { await salir(); } finally { recargar(); }
+      try { await salir(); } finally { recargarAProposito(); }
     },
-    alCerrarse: () => limpiar().finally(() => { if (radarAbierto() && !saliendo) recargar(); }),
+    alCerrarse: () => limpiar().finally(() => { if (radarAbierto() && !saliendo) recargarAProposito(); }),
   };
 };

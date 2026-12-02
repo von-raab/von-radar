@@ -84,7 +84,8 @@ export const calzaCanje = (p, min, max) => {
 export const coincideBusqueda = (p, texto) => {
   const q = sinAcentos(texto).replace(/^@/, '').trim();
   if (!q) return true;
-  const campos = [p.u, p.nom, p?.contacto?.nombre_ficha, ...(p.cuentas || []).map(c => c.u)];
+  // Sin el nombre para la ficha (`contactos.extra`): en B la carga ya no lo trae, y era igual al nombre en casi todos.
+  const campos = [p.u, p.nom, ...(p.cuentas || []).map(c => c.u)];
   return campos.some(v => v && sinAcentos(v).includes(q));
 };
 

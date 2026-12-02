@@ -110,7 +110,14 @@ describe('adaptar: meta', () => {
     expect(meta.despachos.por_planilla).toEqual(d.por_planilla);
     expect(meta.despachos.por_producto).toEqual(d.por_producto);
     expect(meta.despachos.archivos).toEqual(d.archivos);
-    expect(normal(meta.despachos.filas.map(f => { const c = { ...f }; delete c.persona_id; return c; }))).toEqual(normal(d.filas));
+    // 2026-11-18: el teléfono de quien recibe no se carga ni se muestra (datos/cargar.js): no queda en memoria.
+    const sinTelefono = d.filas.map(f => { const c = { ...f }; delete c.telefono; return c; });
+    expect(normal(meta.despachos.filas.map(f => { const c = { ...f }; delete c.persona_id; return c; }))).toEqual(normal(sinTelefono));
+  });
+
+  test('las filas de Despacho no traen el teléfono aunque la fila lo tenga (2026-11-18)', () => {
+    expect(tablas.despachos.some(f => f.telefono)).toBe(true);   // el fixture sí lo trae
+    expect(meta.despachos.filas.some(f => 'telefono' in f)).toBe(false);
   });
 
   test('el universo de Estadística tiene una entrada por pieza medida', () => {

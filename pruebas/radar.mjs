@@ -4,21 +4,15 @@ import { CLAVE_SESION, sesionDe } from './sesiones.mjs';
 // Desde S18 el Radar pide login y lee sus datos del Supabase local (127.0.0.1): esas peticiones son
 // locales y pasan. La sesión de cada rol la deja el globalSetup (pruebas/sesiones.mjs).
 
-// Los tests no dependen de internet. La página pide a propósito un solo recurso externo: las
-// fuentes de Google. Acá se responden vacías (la página cae a sus fuentes de respaldo), así un
-// corte de red no ensucia la consola ni rompe un E2E. Cualquier otro dominio externo se
-// bloquea y queda anotado en `errores`, así que todo test que exige errores == [] lo atrapa.
-const FUENTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+// Los tests no dependen de internet. Desde 2026-11-18 la página no pide nada fuera de su propio origen: las
+// fuentes se sirven desde el sitio (src/estilos/fuentes.css), ya no desde Google. Toda petición a un dominio
+// externo se bloquea y queda anotada en `errores`, así que todo test que exige errores == [] la atrapa.
 const LOCALES = ['127.0.0.1', 'localhost'];
 
 export const bloquearRedExterna = (page, errores) => page.route(
   (url) => /^https?:$/.test(url.protocol) && !LOCALES.includes(url.hostname),
   (route) => {
     const { hostname } = new URL(route.request().url());
-    if (FUENTES.includes(hostname)) {
-      const contentType = hostname === 'fonts.googleapis.com' ? 'text/css' : 'font/woff2';
-      return route.fulfill({ status: 200, contentType, body: '' });
-    }
     errores.push(`petición a un dominio externo no previsto: ${hostname}`);
     return route.abort('blockedbyclient');
   },
@@ -90,7 +84,9 @@ export const cambiarDiseno = async (page, d) => {
 
 // S45: en B, recargar abre con la copia local y la carga real llega detrás. Un test que recarga para leer lo que
 // guardó en la base espera a que esa carga termine (el aviso "actualizando…" se va). En A no hay aviso.
+// Antes de recargar espera lo que falte por guardar (esperarGuardados, abajo).
 export const recargarAlDia = async (page) => {
+  await esperarGuardados(page);
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
   await page.waitForSelector('#copiaAviso', { state: 'hidden', timeout: 20000 });
@@ -101,6 +97,15 @@ export const recargarAlDia = async (page) => {
 // como args, que deben ser serializables a JSON.
 export const enRadar = (page, fn, ...args) =>
   page.evaluate(([src, a]) => window.__radar('(' + src + ')')(...a), [fn.toString(), args]);
+
+// Antes de recargar o de ir a otra página, que no quede nada por guardar: el autoguardado de Scouting que esperaba su
+// segundo sale ya (como al apretar "Salir") y se espera todo lo que va en camino. Es lo que hace una persona (mira que
+// diga "Guardado") y lo que el test quiere probar: que quedó en la base. En B, además, el Radar pide confirmar la salida
+// mientras algo se guarda o quedó algo que no se pudo guardar (beforeunload, ui/guardado.js): sin oyente de 'dialog',
+// Playwright acepta solo ese aviso y la recarga corta el guardado; con un oyente que no lo acepta (un page.once pensado
+// para otro diálogo), la recarga se queda esperando hasta el tope del test. No usa timers: sirve también con
+// page.clock.install.
+export const esperarGuardados = (page) => enRadar(page, async () => { await scGuardarYa(); await guardadosPendientes(); });
 
 // S20: la configuración es del equipo (config_equipo, una sola fila) y solo un admin la guarda. Un test que prueba
 // lo que pasa al guardar, sin querer cambiarla para el resto de la corrida, contesta el guardado acá: la app sigue

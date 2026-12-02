@@ -98,7 +98,8 @@ importa el JSON. Mientras tanto, S74 documenta la importación por terminal paso
 - Por cada bug: primero el test que lo muestra (unitario o E2E), después el arreglo. Las migraciones con
   `npx supabase migration new`, con RLS y pgTAP, sin `select *` hacia afuera.
 - Sin datos personales en tests, logs ni commits; fixtures sintéticos. Ninguna clave en el repo ni en el chat.
-- Cada slice actualiza `CLAUDE.md` solo en lo que cambió y agrega "Notas de ejecución" a su propio doc.
+- `CLAUDE.md` describe el presente: cada slice lo corrige solo en lo que dejó de ser cierto, y la historia (qué se hizo
+  y por qué) va a "Notas de ejecución" de su propio doc.
 - Skills: `superpowers:test-driven-development` siempre; `superpowers:systematic-debugging` en los de bugs;
   `supabase` y `supabase-postgres-best-practices` en lo de base; `design-taste-frontend` (`lint.mjs --app` sin FAIL),
   `ux-heuristics`, `design:ux-copy` y `microinteractions` en lo de pantalla; `engineering:documentation` en S74;

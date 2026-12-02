@@ -40,11 +40,17 @@ insert into public.propuestas (id, nombre, estado, brief, seleccion) overriding 
   -- una selección vieja con el id de la otra fila de ana, y una con los dos ids de ana
   (990842, 'Prueba 84 otra fila', 'enviada', '{}', '["prueba84:ana_ig"]'),
   (990843, 'Prueba 84 dos filas', 'enviada', '{}', '["prueba84:ana_ig","prueba84:otro","prueba84:ana_tt"]');
+-- mejoras (lista-publica-fecha-chile): creadas de noche en Chile, cuando en UTC ya es el día siguiente. 01:30 UTC del
+-- 17-11 son las 22:30 del 16-11 en Santiago (verano, UTC-3); 23:30 UTC del 15-06 son las 19:30 del 15-06 (invierno,
+-- UTC-4) y 00:30 UTC del 16-06 son las 20:30 del 15-06.
+insert into public.propuestas (id, nombre, estado, brief, seleccion, created_at) overriding system value values
+  (990844, 'Prueba 84 de noche', 'enviada', '{}', '["prueba84:otro"]', '2026-11-17 01:30+00'),
+  (990845, 'Prueba 84 de invierno', 'enviada', '{}', '["prueba84:otro"]', '2026-06-16 00:30+00');
 
 -- S81: el equipo de esta prueba queda a cargo de sus propuestas (quién ve qué: 16_responsables.test.sql)
 insert into public.responsables (propuesta_id, user_id)
   select p.id, m.user_id from public.propuestas p cross join public.miembros m
-   where p.id in (990841, 990842, 990843) and m.email like 'prueba84.lista@%' and m.user_id is not null;
+   where p.id in (990841, 990842, 990843, 990844, 990845) and m.email like 'prueba84.lista@%' and m.user_id is not null;
 
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"e8400000-0000-4000-8000-000000000001","role":"authenticated"}';
@@ -53,6 +59,8 @@ begin
   perform set_config('prueba.base', public.crear_enlace_publico('lista', 990841)->>'token', true);
   perform set_config('prueba.otra', public.crear_enlace_publico('lista', 990842)->>'token', true);
   perform set_config('prueba.dos', public.crear_enlace_publico('lista', 990843)->>'token', true);
+  perform set_config('prueba.noche', public.crear_enlace_publico('lista', 990844)->>'token', true);
+  perform set_config('prueba.invierno', public.crear_enlace_publico('lista', 990845)->>'token', true);
 end $$;
 reset role;
 
@@ -111,7 +119,25 @@ select is(
   'y con las cifras de la persona fundida');
 
 -- =======================================================================================
--- 3. Lo demás no cambia
+-- 3. La fecha de la propuesta es la de Chile, sea cual sea la zona de la sesión (Supabase corre en UTC)
+-- =======================================================================================
+set local role anon;
+set local request.jwt.claims to '{"role":"anon"}';
+set local timezone to 'UTC';
+select is(public.lista_publica(current_setting('prueba.noche')) ->> 'fecha', '2026-11-16',
+  'creada a las 22:30 de Chile (01:30 UTC del día siguiente): la fecha es la de Chile');
+select is(public.lista_publica(current_setting('prueba.invierno')) ->> 'fecha', '2026-06-15',
+  'en invierno (UTC-4) también: 20:30 de Chile es el mismo día');
+set local timezone to 'Asia/Tokyo';
+select is(public.lista_publica(current_setting('prueba.noche')) ->> 'fecha', '2026-11-16',
+  'no depende de la zona de la sesión');
+reset role;
+select is(current_setting('prueba.l1')::jsonb ->> 'fecha',
+  (select (created_at at time zone 'America/Santiago')::date::text from public.propuestas where id = 990841),
+  'una creada ahora: su día en Chile');
+
+-- =======================================================================================
+-- 4. Lo demás no cambia
 -- =======================================================================================
 select ok(current_setting('prueba.l1') !~ 'prueba84:ana_ig', 'la otra fila de ana no aparece en la lista de la base');
 select is_definer('public', 'lista_publica', array['text'], 'sigue siendo security definer');

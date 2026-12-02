@@ -16,8 +16,8 @@ export const NOMBRE_MAXIMO = 80;
 export const ROLES = Object.freeze(['equipo', 'admin']);
 
 /**
- * Usuario o correo → el correo de la cuenta. La misma regla que src/calculo/usuario.js (el login): sin @ se agrega
- * @vonraab.com; con @, se usa tal cual. En minúsculas y sin espacios alrededor.
+ * Usuario o correo → el correo de la cuenta. La misma regla que src/calculo/usuario.js (el login): sin `@` se agrega
+ * `@vonraab.com`; con `@`, se usa tal cual. En minúsculas y sin espacios alrededor.
  * @param {unknown} texto
  * @returns {string}
  */

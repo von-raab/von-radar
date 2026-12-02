@@ -3,7 +3,7 @@
 // como texto y se compara como texto).
 import { describe, test, expect } from 'vitest';
 import { alertasDe, resumenAlertas, diasEntre, enDias, estaCerrada, DIAS_AVISO, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt,
-  queTareaHecha, MOTIVO_TAREA_CAMBIADA } from './alertas.js';
+  queTareaHecha, MOTIVO_TAREA_CAMBIADA, ofreceCerrar } from './alertas.js';
 
 const HOY = '2026-10-29';   // jueves
 const camp = (id, desde, hasta, extra = {}) => ({ id, nombre: `Campaña ${id}`, tipo: 'campana', desde, hasta, piezas: null, ...extra });
@@ -60,6 +60,23 @@ describe('campañas vencidas sin cerrar', () => {
     expect(al[0].texto).toBe('Campaña a terminó ayer y sigue sin cerrar');
     expect(estaCerrada({ id: 'x', piezas: 0 })).toBe(true);
     expect(estaCerrada({ id: 'x', piezas: null })).toBe(false);
+  });
+  test('2026-11-18: una campaña cerrada a mano deja de alertar del todo (tampoco "termina" ni "empieza")', () => {
+    const L = [camp('t', '2026-10-01', '2026-10-30', { cerrada: true }), camp('e', '2026-10-30', '2026-11-20', { cerrada: true }),
+      camp('v', '2026-10-01', '2026-10-20', { cerrada: true })];
+    expect(alertasDe({ campanas: L, hoy: HOY })).toEqual([]);
+  });
+  test('reabierta (`cerrada: false`, lo que deja Reabrir en extra) vuelve a alertar', () => {
+    const al = alertasDe({ campanas: [camp('a', '2026-10-01', '2026-10-28', { cerrada: false })], hoy: HOY });
+    expect(tipos(al)).toEqual(['vencida']);
+  });
+  test('ofreceCerrar: la alerta "sigue sin cerrar" de una campaña armada en el Radar trae "Cerrar campaña"', () => {
+    const radar = camp('a', '2026-10-01', '2026-10-28', { origen: 'radar' }), importada = { ...radar, id: 'b', origen: 'base' };
+    const [v] = alertasDe({ campanas: [radar], hoy: HOY });
+    expect(ofreceCerrar(v, radar)).toBe(true);
+    expect(ofreceCerrar({ ...v, campanaId: 'b' }, importada)).toBe(false);   // la del export se cierra con sus resultados
+    expect(ofreceCerrar({ ...v, tipo: 'termina' }, radar)).toBe(false);      // todavía no termina: se cierra desde su vista
+    expect(ofreceCerrar(v, undefined)).toBe(false);
   });
   test('el último día (hasta == hoy) todavía no está vencida: termina hoy', () => {
     expect(tipos(alertasDe({ campanas: [camp('a', '2026-10-01', HOY)], hoy: HOY }))).toEqual(['termina']);

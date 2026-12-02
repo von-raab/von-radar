@@ -26,16 +26,24 @@ const PAGINAS_A_LA_VEZ = 6;
 // tabla cambia justo mientras se lee, y lo que falte lo trae la carga siguiente (o los cambios en vivo, en B).
 const INTENTOS = 3;
 
-// Qué se pide de cada tabla y en qué orden (el orden fija el de las listas en memoria). `contactos` y
-// `despachos` (datos personales) se cargan para cualquier miembro: la RLS ya deja fuera a quien no lo es.
+// Qué se pide de cada tabla y en qué orden (el orden fija el de las listas en memoria); el cuarto elemento, si está,
+// filtra las filas. `contactos` (datos personales), desde las mejoras después de la v4, solo trae la tarifa de quien la
+// declaró: es lo único que se usa fuera de la ficha y el editor (el costo en Scouting y el canje de invitados). La fila
+// completa de un creador (COLUMNAS_CONTACTO) se pide al abrir su ficha o su editor (datos/contactos.js); en A (build de
+// pruebas), con `contactosCompletos: true`, se carga entera como antes. `despachos`, desde el 2026-11-18, solo si
+// quien llama lo pide (`despachos: true`: quien puede abrir Despacho, cargaDespachos de calculo/permisos.js) y sin el
+// teléfono, que no se muestra en ninguna parte (el RUT sí: Despacho cuenta los que no validan).
+/** Las columnas de la fila completa de `contactos` (la ficha, el editor, el alta y A). */
+export const COLUMNAS_CONTACTO = 'persona_id, rut, telefono, direccion, email, tarifa, extra';
+const CONTACTOS_COMPLETOS = ['contactos', COLUMNAS_CONTACTO, 'persona_id'];
 const TABLAS = [
   ['personas', 'id, usuario, nombre, tramo, seg, er, comuna, nicho, origen, personalidad, foto, extra, updated_at', 'id'],
   ['cuentas', 'id, persona_id, red, usuario, link, seg, er, tramo, audiencia, audiencia_manual, extra', 'id'],
-  ['contactos', 'persona_id, rut, telefono, direccion, email, tarifa, extra', 'persona_id'],
+  ['contactos', 'persona_id, tarifa', 'persona_id', q => q.not('tarifa', 'is', null)],
   ['campanas', 'id, nombre, tipo, cliente, desde, hasta, redes, origen, influencers, perfiles, activos, piezas, impresiones, emv, archivo, carga, extra, version, updated_at, created_by, updated_by, archivada_en', 'id'],
   ['campana_creadores', 'campana_id, persona_id, piezas, activado, publico, impresiones, emv, extra', 'campana_id,persona_id'],
   ['piezas', 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra', 'id'],
-  ['despachos', 'id, persona_id, archivo, hoja, lote, nombre, rut, telefono, comuna, producto, bultos, extra', 'id'],
+  ['despachos', 'id, persona_id, archivo, hoja, lote, nombre, rut, comuna, producto, bultos, extra', 'id'],
   // S20: la configuración del equipo (valores, fórmulas, noticias, la lista del equipo) con su versión.
   ['config_equipo', 'bench, cfg, formulas, noticias, equipo, version', 'id'],
   // S19: el trabajo del equipo. Las ediciones son el historial entero (la vigente de cada campo es la última).
@@ -61,9 +69,9 @@ export class ErrorCarga extends Error {
 const conOrden = (q, orden) => orden.split(',').reduce((q2, col) => q2.order(col, { ascending: true }), q);
 
 /** Una página de una tabla: `POR_PAGINA` filas desde `desde`, con sus columnas y su orden. Lanza si la base da error. */
-const pedirPagina = ([tabla, columnas, orden], desde, { contar = false, signal } = {}) => {
-  let q = conOrden(supabase.from(tabla).select(columnas, contar ? { count: 'exact' } : undefined), orden)
-    .range(desde, desde + POR_PAGINA - 1);
+const pedirPagina = ([tabla, columnas, orden, filtro], desde, { contar = false, signal } = {}) => {
+  const sel = supabase.from(tabla).select(columnas, contar ? { count: 'exact' } : undefined);
+  let q = conOrden(filtro ? filtro(sel) : sel, orden).range(desde, desde + POR_PAGINA - 1);
   if (signal) q = q.abortSignal(signal);
   return q.then(({ data, error, count, status }) => {
     if (error) throw Object.assign(error, { status }); // S75: un 5xx es la base sin responder (errorDeCarga)
@@ -128,16 +136,22 @@ const leerVarias = (defs, control, alAvanzar = () => {}) => Promise.all(defs.map
 
 /**
  * Trae todas las tablas y devuelve sus filas tal como llegan, por tabla (S45: la copia local de B guarda estas,
- * sin los datos de contacto; ver calculo/cache.js).
- * @param {{alProgreso?: (hecho: number, total: number, tabla: string) => void, timeoutMs?: number}} [opciones]
+ * sin los datos de contacto; ver calculo/cache.js). Sin `despachos: true` no pide esa tabla y la deja vacía. De
+ * `contactos` trae solo persona_id y tarifa de las filas con tarifa; con `contactosCompletos: true` (A), las filas
+ * enteras.
+ * @param {{alProgreso?: (hecho: number, total: number, tabla: string) => void, timeoutMs?: number,
+ *   despachos?: boolean, contactosCompletos?: boolean}} [opciones]
  * @returns {Promise<import('./adaptador.js').Filas>}
  */
-export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIMEOUT_MS } = {}) => {
+export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIMEOUT_MS, despachos = false,
+  contactosCompletos = false } = {}) => {
   const control = new AbortController();
   let porTiempo = false;
   const reloj = setTimeout(() => { porTiempo = true; control.abort(); }, timeoutMs);
-  const totales = new Map(TABLAS.map(([t]) => [t, 0]));
-  const recibidas = new Map(TABLAS.map(([t]) => [t, 0]));
+  const tablas = (despachos ? TABLAS : TABLAS.filter(([t]) => t !== 'despachos'))
+    .map(def => (contactosCompletos && def[0] === 'contactos' ? CONTACTOS_COMPLETOS : def));
+  const totales = new Map(tablas.map(([t]) => [t, 0]));
+  const recibidas = new Map(tablas.map(([t]) => [t, 0]));
   const avisar = (tabla, total, hechas) => {
     // Si entraron filas después del conteo, el total de esa tabla sube: el progreso nunca pasa del 100 %.
     totales.set(tabla, Math.max(total, hechas));
@@ -147,7 +161,7 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
   };
 
   try {
-    return /** @type {any} */ (Object.fromEntries(await leerVarias(TABLAS, control, avisar)));
+    return /** @type {any} */ ({ despachos: [], ...Object.fromEntries(await leerVarias(tablas, control, avisar)) });
   } catch (e) {
     const { tipo, mensaje } = errorDeCarga({ porTiempo, enLinea: navigator.onLine !== false, error: e });
     throw new ErrorCarga(mensaje, tipo);

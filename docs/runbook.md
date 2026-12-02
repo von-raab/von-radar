@@ -46,6 +46,7 @@ Llena esta tabla el día de la entrega y guárdala junto a las claves (no en el 
 | Supabase (proyecto `von-radar`) | La base de datos y los usuarios | | | | |
 | Cloudflare (solo si se activa el CAPTCHA) | El CAPTCHA del login | | | | |
 | Dominio (solo si se compra) | La dirección propia | | | | |
+| Monitor externo (UptimeRobot o Better Stack, §7) | Avisar si el Radar o las páginas de clientes no abren | | | | |
 | Gestor de contraseñas | Las claves de todo lo anterior | | | | |
 
 **Estado al 2026-11-09:** el repositorio es de una **cuenta personal** de GitHub en plan gratis, con un solo
@@ -126,7 +127,14 @@ creador (**Analizar audiencia**) o con Ctrl K. Si alguien del equipo dice "no en
 Reportes" o "no me aparece Ajustes", no es una falla: o se lo pide a un admin, o un admin le cambia el rol con **Hacer
 admin** (y vuelve a **Pasar a equipo** cuando termine); el cambio se ve al recargar. Es una regla de lo que se muestra,
 no de los datos: creadores y campañas los lee cualquier miembro, y lo que sí es solo de admin en la base (actividad,
-errores, usuarios, guardar la configuración) lo cierra la base. La regla está en `src/calculo/permisos.js`.
+errores, usuarios, guardar la configuración) lo cierra la base. La regla está en `src/calculo/permisos.js`. Una
+excepción desde el 2026-11-18: los **despachos** (nombre, RUT y comuna de quien recibe) el navegador de alguien del
+equipo ya no los baja, porque solo los usa Seguimiento de despacho; si un admin pasa a alguien a `equipo`, al recargar
+deja de bajarlos (y al revés). La base sigue dejando leer la tabla a cualquier miembro. Y, desde las mejoras después
+de la v4, los **contactos** (celular, mail, RUT, dirección) nadie los baja de todos al entrar: llegan solo las tarifas,
+y la plantilla de un creador pide los suyos al abrirse. Si alguien dice "la plantilla dice que no se pudieron cargar
+los datos de contacto", es la conexión o la base: **Reintentar** en la misma plantilla; si sigue, revisar que la base
+responda (la carga de los demás datos también fallaría).
 
 **Código de verificación (S76).** Con **Ajustes → Seguridad → Exigir código a los admins** encendido (lo normal una vez
 desplegado), un admin entra con su clave y un código de 6 números (TOTP de Supabase Auth, gratis) y solo con esa sesión
@@ -254,7 +262,7 @@ Primero, ¿es una persona o son todos? Si es una sola, casi siempre es la clave 
 | # | Qué revisar | Síntoma | Arreglo |
 |---|---|---|---|
 | 1 | **Vercel caído o protegido.** Abre la dirección del Radar en una ventana privada | No carga, error de Vercel, o pide iniciar sesión **en Vercel** (no en el Radar) | Vercel → el proyecto → **Deployments**: ¿el último de producción está **Ready**? Si falló, §9 (volver atrás). Si pide sesión de Vercel: **Settings → Deployment Protection** → **Standard Protection** (`docs/despliegue.md`, paso 3) |
-| 2 | **Supabase pausado o caído.** Supabase → el proyecto | El Radar dice "No pudimos conectar con el servidor…" o "No pudimos revisar tu acceso…"; el panel dice **Paused** | §4 |
+| 2 | **Supabase pausado o caído.** Supabase → el proyecto | El Radar dice "El Radar no está respondiendo… (puede que la base esté en pausa)", "La base tardó más de 15 segundos en responder." o "No pudimos conectar con el servidor…" (desde el 2026-11-18 ya no dice "Revisa tu conexión" si el aparato tiene red); el panel dice **Paused** | §4 |
 | 3 | **Una variable borrada.** | El Radar dice **"El Radar no está bien instalado"** | Vercel → **Settings → Environment Variables**: tienen que estar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (y `VITE_TURNSTILE_SITE_KEY` solo si el CAPTCHA está activo). Corrígelas y haz **Redeploy** (`docs/despliegue.md`, paso 1) |
 | 4 | **El CAPTCHA.** | La verificación no aparece ("No se pudo cargar la verificación…") o "No pudimos completar la verificación" | Si se activó hace poco, probablemente el orden quedó al revés: apágalo en Supabase (**Authentication → Attack Protection**) y revisa `docs/despliegue.md`, paso 6 |
 | 5 | **Sin ningún admin.** | Todos entran pero nadie puede crear usuarios ni cambiar claves | §2, "Desde Supabase" |
@@ -285,7 +293,8 @@ están evitando la pausa.
 (`npm run importar`). No hay una pantalla de importar en el Radar para esto (el botón **Importar un archivo** del menú
 Más es otra cosa: la migración desde la versión sin login).
 
-**Qué lee el importador:** un archivo **JSON con la forma de los datos del Radar** (`{meta, personas}`). Ese archivo
+**Qué lee el importador:** un archivo **JSON con la forma de los datos del Radar** (`{meta, personas}`; el formato
+exacto, con un ejemplo sintético, está en `docs/formato-json.md`). Ese archivo
 hoy lo produce quien entregó el proyecto, fuera del repositorio. **Leer directo un export completo de Lefty no está
 implementado:** `--fuente lefty` se detiene con un aviso. Las únicas fuentes que funcionan son `json` (la de siempre)
 y `lefty-fotos` (solo las fotos de perfil, desde un export de Lefty). Si la agencia necesita cargar exports de Lefty
@@ -316,7 +325,12 @@ y el archivo JSON.
    npm run importar -- --dry-run
    ```
 
-   Imprime por tabla cuántas filas crearía, actualizaría y dejaría igual.
+   Imprime por tabla cuántas filas crearía, actualizaría y dejaría igual. Antes revisa el archivo: **se detiene** si a
+   una persona le falta el id o el usuario, o a una cuenta la red (corrige el archivo y vuelve a correr), y **avisa sin
+   detenerse** de ER de 100 % o más, 0 seguidores, números escritos como texto (`"15.000"`) y fechas raras. Los avisos de
+   ER sobre 100 % son normales con los datos actuales (piezas virales); los demás conviene corregirlos en el archivo.
+   También dice cuántas piezas nuevas quedarán con su campaña (solo cuando el creador está en una sola campaña cuyo
+   período incluye la fecha) y cuántas sin asignar: esas se asignan desde "Publicaciones" de la campaña.
 6. **Cárgalo:**
 
    ```bash
@@ -326,7 +340,8 @@ y el archivo JSON.
    Tiene que terminar con `Listo: la base coincide con el JSON en las 8 tablas.` Si se corta, vuelve a correrlo: no
    duplica nada. El importador nunca pisa el trabajo del equipo (estados, ediciones, propuestas, campañas armadas en
    el Radar) y no borra lo que el JSON dejó de traer. Si una fila del JSON chocaría con algo del equipo, no escribe
-   nada y sale con error: hay que revisarlo a mano.
+   nada y sale con error, con cuántas filas chocan en cada tabla: hay que revisarlo a mano. Que en el export nuevo
+   cambie cuál de las cuentas de un creador tiene más seguidores ya no es un choque: el creador sigue siendo el mismo.
 7. **Fotos de perfil (opcional):** exporta desde Lefty las cuentas con su foto (xlsx o csv), pon la ruta en
    `LEFTY_EXPORT=` del `.env` y corre `npm run importar -- --fuente lefty-fotos --dry-run` y luego sin `--dry-run`.
    Las URLs de foto de Lefty vencen en horas: exporta justo antes.
@@ -351,6 +366,11 @@ no hay un respaldo real**: la corrida del 2026-11-10 no llegó a partir porque G
 mes; ver §7 y `docs/operacion.md`). Cuando Actions vuelva, corre **Respaldo semanal** a mano y revisa que termine en
 verde. La frase `RESPALDO_CLAVE` tiene que estar en el gestor de contraseñas: sin ella los respaldos no se pueden
 abrir.
+
+**Con qué usuario lee** (segundo despliegue, `docs/salida-mejoras.md`): `SUPABASE_DB_URL` debe tener el rol propio
+`respaldo` (usuario `respaldo.<ref>`), que solo lee, y no `postgres`, que lo puede todo. Cómo crearlo y verificarlo:
+`docs/operacion.md`, "Un rol propio para el respaldo". Ese rol igual lee todos los datos personales: el secreto se
+cuida igual. Para restaurar se usa la URI de `postgres` del proyecto nuevo, nunca la del respaldo.
 
 **Bajar uno:**
 
@@ -383,13 +403,15 @@ contratar]**.
 
 ## 7. La vigía y los issues automáticos
 
-**Qué es:** el workflow **Vigilancia de producción** entra todos los días (11:00 UTC) al Radar de producción con un
-usuario de prueba de rol `equipo`, recorre las 5 pantallas que ve el equipo (Creadores, Campañas, Clientes, Scouting y
-Home; desde S79 Estadística y Reportes son solo de admin) sin escribir nada y cuenta los errores de la app de las
-últimas 24 horas.
+**Qué es:** el workflow **Vigilancia de producción** corre todos los días (11:00 UTC). Primero, **sin sesión**, abre
+lo que abren los clientes: una página pública con un enlace inventado (tiene que decir **"Enlace no válido"**, lo que
+prueba que Vercel sirve la página y que la base contesta) y el **manual** (`/manual.html`, que tiene que cargar), las
+dos sin errores. Después entra al Radar de producción con un usuario de prueba de rol `equipo`, recorre las 5
+pantallas que ve el equipo (Creadores, Campañas, Clientes, Scouting y Home; desde S79 Estadística y Reportes son solo
+de admin) sin escribir nada y cuenta los errores de la app de las últimas 24 horas.
 
 **Qué hace si algo falla:** abre un **issue** en GitHub con la etiqueta `vigia` (o comenta el que ya está abierto)
-con la pantalla, el tipo de falla y el mensaje, sin datos personales. Si los errores de la app pasan de 20 en un día,
+con la pantalla (o **Página pública** / **Manual**), el tipo de falla y el mensaje, sin datos personales. Si los errores de la app pasan de 20 en un día,
 avisa con la etiqueta `errores`. Una corrida en rojo llega por correo a quien tenga activadas las notificaciones de
 Actions en GitHub (cada dueño: github.com → **Settings → Notifications → Actions**).
 
@@ -400,15 +422,22 @@ Actions en GitHub (cada dueño: github.com → **Settings → Notifications → 
 3. Si es un error de la app, un admin ve el detalle en **Eficiencia → Errores de la app**.
 4. Cuando quede arreglado, **cierra el issue**. La próxima falla abre otro.
 
-**Pendiente al 2026-11-17:** el issue `vigia` **#89** ("Vigilancia de producción: algo falla en la versión B") lo
-abrió la corrida `42701609557` del **2026-11-09**: al entrar, **producción mandaba a vercel.com** (la protección de
-Vercel; el workflow no tenía `VERCEL_BYPASS`). Eso se resolvió el **2026-11-12** al pasar Vercel a **Standard
-Protection** (anexo A, paso 3: producción responde `200` sin sesión de Vercel). El issue sigue abierto porque desde
-el **2026-11-10** GitHub Actions está en pausa (cuota del mes agotada: las corridas terminan en rojo en segundos, sin
-llegar a partir, con el mensaje "The job was not started because recent account payments have failed or your
-spending limit needs to be increased"), así que la vigía no ha vuelto a correr. Cuando Actions vuelva (GitHub →
-**Settings → Billing**, o el mes nuevo), corre **Vigilancia de producción** a mano y, si termina en verde, **cierra
-el #89**.
+**La vigía todavía no ha tenido una corrida verde de verdad (al 2026-11-18).** En la lista de Actions se ven corridas
+verdes del 4 al 8 de noviembre, pero **ninguna vigiló nada**: faltaban los secretos (`RADAR_PROD_URL`,
+`VIGIA_USUARIO`, `VIGIA_CLAVE`) y el workflow de entonces terminaba en verde con el aviso "Faltan los secretos… No se
+vigiló producción" (desde S69 eso es rojo). La **única corrida real**, la `42701609557` del **2026-11-09**, **falló**:
+al entrar, **producción mandaba a vercel.com** (la protección de Vercel; el workflow no tenía `VERCEL_BYPASS`) y abrió
+el issue `vigia` **#89** ("Vigilancia de producción: algo falla en la versión B"). La protección se resolvió el
+**2026-11-12** al pasar Vercel a **Standard Protection** (anexo A, paso 3: producción responde `200` sin sesión de
+Vercel), pero desde el **2026-11-10** GitHub Actions está en pausa (cuota del mes agotada: las corridas terminan en
+rojo en segundos, sin llegar a partir, con el mensaje "The job was not started because recent account payments have
+failed or your spending limit needs to be increased"), así que la vigía no ha vuelto a correr.
+
+**La primera corrida verde hay que lanzarla a mano** cuando Actions vuelva (GitHub → **Settings → Billing**, o el mes
+nuevo): GitHub → **Actions → Vigilancia de producción → Run workflow**. No esperes a la corrida de las 11:00 UTC: si
+algo falla, mejor saberlo con alguien mirando. Abre la corrida y revisa que diga `vigía: 0 fallo(s)` en el paso
+"Recorrer producción" (un verde con el aviso del CAPTCHA no recorrió las pantallas con sesión: ver más abajo). Si
+termina en verde, **cierra el #89** y anota la fecha y el número de la corrida acá, en lugar de este párrafo.
 
 **Lo que necesita:** secretos `RADAR_PROD_URL`, `VIGIA_USUARIO`, `VIGIA_CLAVE` (cargados), más las variables
 `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas). `VERCEL_BYPASS` es **opcional** y hoy no hace
@@ -419,6 +448,42 @@ solo avisa y sigue. `VIGIA_USUARIO` es una cuenta de rol **equipo** creada solo 
 no queda en rojo por eso: revisa sin sesión que la página carga y que la base responde, y la corrida lo dice con el
 aviso "CAPTCHA activo: la vigía no entra con sesión". Lo que ya no revisa (las vistas con sesión y los errores de la
 app) míralo a mano en **Eficiencia** de vez en cuando. Ver `docs/despliegue.md`, paso 6.
+
+### Un monitor externo (gratis): que alguien avise aunque GitHub esté en pausa
+
+La vigía corre en GitHub Actions: si Actions se queda sin minutos (como desde el 2026-11-10), **nadie vigila**. Un
+monitor externo gratuito revisa desde afuera, cada pocos minutos, que el Radar y las páginas de los clientes
+respondan, y avisa por correo. No reemplaza a la vigía (no entra con sesión ni ve errores de la app): avisa si el sitio
+se cae. **La cuenta la crea el titular de las cuentas (§1), a nombre de la agencia**: nadie la ha creado todavía.
+
+1. Crea una cuenta gratis en **UptimeRobot** (uptimerobot.com) o en **Better Stack** (betterstack.com, producto
+   *Uptime*). Usa la casilla de la agencia donde llegan las alertas (columna "Dónde llegan las alertas" del §1), no un correo
+   personal.
+2. Crea **dos monitores de tipo HTTP(S)** (en Better Stack, "URL becomes unavailable"):
+
+   | Nombre | URL | Qué revisa |
+   |---|---|---|
+   | Radar: portada | `https://von-radar.vercel.app/` | Que Vercel sirva el Radar (pantalla de entrar) |
+   | Radar: enlace de cliente | `https://von-radar.vercel.app/p/lista/vigia-enlace-inventado-no-existe-en-la-base` | Que Vercel sirva las páginas `/p/…` que abren los clientes |
+
+   El enlace es **inventado a propósito** (el mismo que usa la vigía, `TOKEN_INVENTADO` de `scripts/vigia.js`): no
+   abre nada de ningún cliente. Si cambia la dirección del Radar (dominio propio, §10), cambia también estas dos URL.
+3. **Cada cuánto:** cada **5 minutos** (el mínimo del plan gratis de UptimeRobot; en Better Stack, 3 minutos)
+   **[confirmar el vigente en cada sitio]**. Que avise después de **2 fallos seguidos** si el sitio lo permite, para
+   no despertar a nadie por un tropiezo de un minuto.
+4. **Qué cuenta como caído:** cualquier respuesta que no sea `200`, o no responder en 30 s. No uses la opción de
+   "palabra clave" con "Enlace no válido": ese texto lo pinta el navegador después de preguntarle a la base, y el
+   monitor solo lee el HTML inicial (que dice "Abriendo el enlace…"). Si quieres palabra clave, usa `Von Raab`, que
+   está en el HTML de las dos páginas.
+5. **A quién avisa:** a la casilla de alertas de la agencia y a los **dos dueños** de las cuentas (§1). Si el plan
+   gratis deja una sola casilla, que sea la de alertas y que reenvíe a los dos.
+6. Prueba el aviso: en el monitor, usa **"Test notification"** (o pausa y reanuda) y confirma que el correo llega.
+7. Llena la fila **Monitor externo** de la tabla del §1: quién la administra y la casilla de aviso.
+
+**Qué hacer si avisa:** abre la URL que falló. Si la portada no abre, sigue el §3. Si la portada abre y el enlace de
+cliente no, revisa en Vercel que el `rewrites` de `/p/(.*)` siga en `vercel.json` y que el último despliegue esté en
+verde. El monitor **no** sabe si la base está en pausa (las dos URL responden `200` igual): eso lo avisa la vigía
+("Página pública: mostró "No pudimos abrir el enlace"…") y lo evita **Supabase sin pausas** (§4).
 
 ### Logins fallidos: se miran a mano (S78)
 
@@ -447,7 +512,8 @@ token de acceso a la cuenta en GitHub: más riesgo que el que cubre.
 1. En el Radar, abre donde se creó: Scouting → la propuesta → **Compartir con el cliente**; la campaña → **Enviar
    formulario** del creador; o **Reporte final → Compartir reporte**.
 2. En la lista de enlaces, **Revocar → Sí, desactivar el enlace**. Deja de abrir al instante y no se puede deshacer.
-3. Solo quien lo creó o un admin puede revocarlo.
+3. Solo quien lo creó o un admin puede revocarlo. A cualquier otra persona del equipo el Radar no le muestra el
+   botón: ve "Lo creó …: solo … o un admin puede desactivarlo". Si quien lo creó no está, que lo haga un admin.
 
 **"El cliente dice que el link no abre":** pregúntale qué ve.
 
@@ -522,6 +588,22 @@ campañas, dio de alta creadores o marcó tareas. Comprobación después del pus
 **antes** del merge, como siempre: el Radar nuevo marca y quita etiquetas con ella, y sin la función esas etiquetas no
 se guardan ("No se guardó la personalidad… código PGRST202"). Comprobación después del push, en el SQL Editor:
 `select proname, prosecdef from pg_proc where proname = 'cambiar_personalidad';` (una fila, `prosecdef` en false).
+
+**Permisos mínimos (mejoras, después de la v4):** la migración `permisos_minimos` solo quita permisos que ninguna
+pantalla usa: el equipo deja de poder editar y borrar `contactos` y `despachos` (y de agregar despachos; agregar el
+contacto de un alta sigue), `cuentas` queda con una política por comando y las funciones, tablas y secuencias nuevas
+ya no nacen abiertas a `anon` ni a `authenticated`. Se aplica antes del merge, como siempre; el paso a paso, el
+prevuelo y las comprobaciones están en `docs/salida-mejoras.md`. **Desde ella, quien escriba una función nueva le
+pone su `grant execute … to …`**, y un helper nuevo de `private` que use una política RLS necesita
+`grant execute … to authenticated`: si falta, la pantalla que lo usa falla con "permission denied for function"
+(42501) y el arreglo es una migración con ese GRANT, no un rollback.
+
+**ER imposible (mejoras, er-imposible-a-revisar):** la migración `lista_publica_er_imposible` solo cambia lo que
+devuelve `lista_publica`: un ER de 100 % o más sale `null` (la tarjeta del cliente dice «—») y el ER de una persona
+fundida se pondera sin esas cuentas. No borra nada: en producción quedan 72 personas con ER de 1 o más (hasta 30,75),
+que el Radar muestra como "a revisar" con el porqué. Se corrigen en la fuente de donde vinieron; mientras, no entran en
+promedios, rankings ni ajustes. Se aplica antes del merge, como siempre (`docs/salida-mejoras.md`, "Lista pública sin
+ER imposible"). Para contarlas (solo lectura): `select count(*) from public.personas where er >= 1;`.
 
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes
@@ -619,8 +701,9 @@ la app**.
 - Vercel: vercel.com/help. Estado: vercel-status.com.
 - GitHub: support.github.com. Estado: githubstatus.com.
 
-**Para un desarrollador nuevo:** `CLAUDE.md` explica cómo está armado el código, los comandos y cómo probar; los
-`docs/slices/` cuentan qué se hizo en cada etapa y por qué.
+**Para un desarrollador nuevo:** el `README.md` ("Para desarrollar") dice cómo instalar, probar y abrir la app;
+`CLAUDE.md` explica cómo está armado el código, los comandos y cómo probar (el detalle, en `docs/arquitectura.md`); los
+`docs/slices/` y `docs/historia-por-slice.md` cuentan qué se hizo en cada etapa y por qué.
 
 ---
 
@@ -661,7 +744,9 @@ estado comprobado el 2026-11-09.
    - [ ] `VERCEL_BYPASS`: no está y no hace falta (paso 3 hecho: producción responde `200`).
    - [ ] Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas).
    - [ ] Corre a mano **Respaldo semanal**, **Vigilancia de producción** y **Supabase sin pausas** (GitHub → Actions →
-     el workflow → **Run workflow**) y verifica que terminen en verde.
+     el workflow → **Run workflow**) y verifica que terminen en verde. La vigía nunca ha tenido una corrida verde
+     real (§7): esa primera corrida a mano es la que cuenta; si termina en verde, cierra el issue #89.
+   - [ ] **Monitor externo** (§7, "Un monitor externo"): créalo, con la portada y el enlace inventado, y prueba el aviso.
 6. [ ] **Supabase → Realtime, "Private channels only":** **no lo actives todavía**: con el código de hoy apagaría las
    actualizaciones en vivo. Ver `docs/operacion.md`, "Realtime".
 7. [ ] **Planes:** Supabase **Pro**; plan de Vercel acorde a uso comercial; GitHub Pro u organización con Team, y
@@ -687,8 +772,15 @@ mismo día.
   Supabase (y de Cloudflare, si aplica).
 - [ ] **Secret key de Supabase** (la del importador u otras): **Project Settings → API Keys → Secret keys**, crea una
   nueva si hace falta y **borra** las que conocía.
-- [ ] **Clave de la base de datos:** **Project Settings → Database → Reset database password**. Después actualiza el
-  secreto **`SUPABASE_DB_URL`** de GitHub con la clave nueva (si no, el respaldo queda en rojo).
+- [ ] **Clave de la base de datos** (la de `postgres`): **Project Settings → Database → Reset database password**.
+  Si `SUPABASE_DB_URL` todavía tiene el usuario `postgres.<ref>`, actualiza ese secreto con la clave nueva (si no, el
+  respaldo queda en rojo). Si ya usa el rol propio (`respaldo.<ref>`; `docs/operacion.md`,
+  "Un rol propio para el respaldo"), el respaldo no se entera: no hay que tocarlo.
+- [ ] **Clave del rol `respaldo`** (si existe; es la que va en `SUPABASE_DB_URL`): desde tu terminal, conectado como
+  `postgres`, `\password respaldo` con una clave nueva del gestor, y actualiza `SUPABASE_DB_URL` con
+  `gh secret set SUPABASE_DB_URL -R von-raab/von-radar` (misma URI con usuario `respaldo.<ref>`, solo cambia la clave).
+  Después corre **Respaldo semanal** a mano y revisa que termine en verde. El rol solo lee, pero lee todo (datos
+  personales y sesiones abiertas): su clave se rota igual que las demás.
 - [ ] **`RESPALDO_CLAVE`:** crea una frase nueva, guárdala en el gestor y cámbiala en GitHub. Los respaldos viejos
   siguen abriéndose solo con la frase vieja: guárdala también, marcada con la fecha, mientras existan (90 días).
 - [ ] **Contraseña de aplicación del buzón que manda los correos (S80):** si la persona la conocía o tenía acceso a ese

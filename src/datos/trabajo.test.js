@@ -24,9 +24,9 @@ vi.mock('./cliente.js', () => ({
   supabase: { from: t => red.consulta(t), rpc: n => red.consulta('rpc:' + n) },
 }));
 
-import { fijarFilas, filasActuales, avisoFilas } from './memoria.js';
+import { fijarFilas, filasActuales, avisoFilas, contactoLeido } from './memoria.js';
 import { adaptar } from './adaptador.js';
-import { COLUMNAS_CARGA } from './cargar.js';
+import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
   restaurarCreadores, leerEdiciones, desmarcarPaso } from './trabajo.js';
@@ -104,11 +104,22 @@ describe('cada guardado deja al día filasActuales()', () => {
     const n = await guardarAltas([{ persona: { id: 'm1' }, cuentas: [{ persona_id: 'm1' }], contacto: { persona_id: 'm1' } }]);
     expect(n).toBe(1);
     expect(red.llamadas.map(q => [q.destino, select(q)])).toEqual([
-      ['personas', COLUMNAS_CARGA.personas], ['cuentas', COLUMNAS_CARGA.cuentas], ['contactos', COLUMNAS_CARGA.contactos]]);
+      ['personas', COLUMNAS_CARGA.personas], ['cuentas', COLUMNAS_CARGA.cuentas], ['contactos', COLUMNAS_CONTACTO]]);
     const datos = adaptar(filasActuales());
     expect(datos.personas.map(p => p.id)).toEqual(['p1', 'm1']);
     expect(datos.personas[1].manual).toBe(1);
     expect(datos.personas[1].contacto.telefono).toBe('S62-tel');
+    // contactos a pedido: lo recién dado de alta ya está leído (la ficha no lo vuelve a pedir) y una carga nueva, que
+    // de contactos trae solo las tarifas, no lo pierde
+    expect(contactoLeido('m1')).toBe(true);
+    fijarFilas({ ...filasBase(), personas: [persona('p1'), persona('m1', { origen: 'manual' })] });
+    expect(adaptar(filasActuales()).personas[1].contacto.telefono).toBe('S62-tel');
+  });
+
+  it('un alta sin contacto igual queda leída: no tiene nada que pedir', async () => {
+    contesta([persona('m3', { origen: 'manual' })], [cuenta(3, 'm3')]);
+    await guardarAltas([{ persona: { id: 'm3' }, cuentas: [{ persona_id: 'm3' }], contacto: null }]);
+    expect(contactoLeido('m3')).toBe(true);
   });
 
   it('un alta que falla a mitad no deja nada en las filas', async () => {

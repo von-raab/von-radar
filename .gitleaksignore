@@ -1,0 +1,13 @@
+# Huellas de gitleaks ya revisadas: valores inventados de tests que quedaron en la historia, no claves.
+# Formato: commit completo:archivo:regla:línea (el campo Fingerprint del reporte JSON). Solo tapan ese hallazgo en
+# ese commit; uno nuevo, aunque sea en el mismo archivo, sigue saliendo. No agregues regex ni rutas sueltas.
+# Escaneo completo y qué hacer con un hallazgo nuevo: docs/operacion.md, "Detector de claves".
+
+# Clave sb_secret_ "…CLAVE_DE_PRUEBA…" del importador
+db293ba2bc39314c7b5d4805199755a2f5ee7a96:importador/entorno.test.js:supabase-clave-secreta:11
+db293ba2bc39314c7b5d4805199755a2f5ee7a96:importador/importar.test.js:supabase-clave-secreta:11
+# Clave sb_secret_FALSA_… del importador
+71112caac5fd9d7490d28210833547b7b0716499:importador/entorno.test.js:generic-api-key:11
+71112caac5fd9d7490d28210833547b7b0716499:importador/importar.test.js:generic-api-key:11
+# Token base64url de 43 caracteres que el test de limpiarMensaje usa como dato
+a6e0502b9b68a6430eccce8a6458c5e2f8aca2f9:src/calculo/errores.test.js:generic-api-key:51

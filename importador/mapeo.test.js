@@ -2,7 +2,7 @@
 // (fixtures/sintetico.js) y personas de ficción ("ana", "beto", correos de example.com). Ningún dato real.
 import { describe, test, expect } from 'vitest';
 import { agruparPersonas, filaCampana, filaContacto, filaPersona, filasCuentas, filasDespachos, filasHist, filasPiezas,
-  limpiar, mapear } from './mapeo.js';
+  idsEstables, limpiar, mapear } from './mapeo.js';
 import { ErrorImportador } from './errores.js';
 import { crearFixture, ESPERADO } from './fixtures/sintetico.js';
 
@@ -98,7 +98,8 @@ describe('mapear el fixture entero', () => {
 
   test('da los conteos esperados por tabla', () => {
     expect(Object.fromEntries(Object.entries(tablas).map(([n, f]) => [n, f.length]))).toEqual(ESPERADO);
-    expect(avisos).toEqual({ piezas_sin_link: 0, piezas_repetidas: 0 });
+    // El fixture trae ER sobre 1 a propósito (en la persona y en su cuenta): son avisos, no detienen la carga.
+    expect(avisos).toEqual({ piezas_sin_link: 0, piezas_repetidas: 0, er_100: 22, seguidores_0: 0, numeros_texto: 0, fechas_raras: 0 });
   });
 
   test('cada tabla lleva siempre las mismas columnas en todas sus filas (un upsert en lote pone en null las que falten)', () => {
@@ -307,10 +308,9 @@ describe('mapear: lo demás', () => {
     try { mapear({ personas: [a, b] }); } catch (e) { expect(e.message).not.toMatch(/ana|beto/); }
   });
 
-  test('una persona sin usuario se agrupa por su id, como hace main.js', () => {
+  test('una persona sin usuario detiene la carga (revision.js): antes se agrupaba por su id y entraba sin usuario', () => {
     const sin = { ...plantilla({ id: 'sin-u', u: '', cuentas: [{ red: 'INSTA', u: 'cuenta1', seg: 1 }] }) };
-    const otra = { ...plantilla({ id: 'sin-u-2', u: '', cuentas: [{ red: 'INSTA', u: 'cuenta2', seg: 1 }] }) };
-    expect(mapear({ personas: [sin, otra] }).tablas.personas).toHaveLength(2);
+    expect(() => mapear({ personas: [sin] })).toThrow(/1 persona sin usuario/);
   });
 });
 
@@ -328,5 +328,46 @@ describe('filaCampana: tipos', () => {
   test('un tipo vacío es "campana" y las fechas que no son AAAA-MM-DD quedan en null', () => {
     const f = filaCampana({ id: 'c', nombre: 'C', tipo: undefined, desde: 'ayer', hasta: '2026-09-30T00:00:00Z', carga: 20260101 });
     expect(f).toMatchObject({ tipo: 'campana', desde: null, hasta: '2026-09-30', carga: null });
+  });
+});
+
+describe('idsEstables: el id de una persona fundida no cambia entre exports', () => {
+  // Una persona fundida de ficción: la base de la fusión es 'b' (más seguidores), y 'a' fue la base en la carga anterior.
+  const fundida = () => ({ id: 'b', ids: ['b', 'a'], u: 'ana', cuentas: [{ red: 'TIK_TOK', u: 'ana' }, { red: 'INSTA', u: '@Ana' }] });
+  const persona = (id, origen = 'import') => ({ id, origen });
+  const cuenta = (persona_id, red, usuario_norm, extra = {}) => ({ persona_id, red, usuario_norm, extra });
+
+  test('sin nada en la base, queda el id de la fusión', () => {
+    const p = fundida();
+    const r = idsEstables([p]);
+    expect(r.personas[0]).toBe(p);
+    expect(r).toMatchObject({ adoptadas: 0, repartidas: 0 });
+  });
+
+  test('si una de sus plantillas ya es una persona importada, se usa ese id, sin tocar la persona que recibe', () => {
+    const p = fundida();
+    const r = idsEstables([p], { personas: [persona('a')], cuentas: [] });
+    expect(r.personas[0]).toMatchObject({ id: 'a', ids: ['b', 'a'], u: 'ana' });
+    expect(p.id).toBe('b');
+    expect(r.adoptadas).toBe(1);
+  });
+
+  test('una persona manual no se adopta', () => {
+    const r = idsEstables([fundida()], { personas: [persona('a', 'manual')], cuentas: [] });
+    expect(r.personas[0].id).toBe('b');
+  });
+
+  test('con dos importadas, manda la dueña de las cuentas, también por un usuario que corrigió un admin (alias)', () => {
+    const r = idsEstables([fundida()], { personas: [persona('a'), persona('b')],
+      cuentas: [cuenta('a', 'INSTA', 'corregida', { alias: ['ana'] })] });
+    expect(r.personas[0].id).toBe('a');
+    expect(r.repartidas).toBe(0);
+  });
+
+  test('con dos importadas y las cuentas repartidas, no elige: queda el id de la fusión y lo cuenta', () => {
+    const r = idsEstables([fundida()], { personas: [persona('a'), persona('b')],
+      cuentas: [cuenta('a', 'INSTA', 'ana'), cuenta('b', 'TIK_TOK', 'ana')] });
+    expect(r.personas[0].id).toBe('b');
+    expect(r).toMatchObject({ adoptadas: 0, repartidas: 1 });
   });
 });

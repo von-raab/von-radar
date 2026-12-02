@@ -22,6 +22,8 @@ import {
   CAMPOS_CIFRA, candidatosPieza, numeroCifra, leerCsv, filasImportacion, cruzarImportacion, derivadas,
   totalesPiezas, filaNueva,
 } from '../calculo/piezas.js';
+import { enTandas, TANDA, resumenImportacion, restaurables } from '../calculo/importar-cifras.js';
+import { estadoDe } from '../calculo/seguimiento.js';
 import { leerPiezas, crearPiezas, registrarPiezas, soltarPiezas, editarPieza, borrarPiezas } from '../datos/piezas.js';
 import { fuenteActiva } from '../datos/fuentes/fuente.js';
 import { formCalc } from './formulas.js';
@@ -99,6 +101,8 @@ const leer = async cid => {
 const linkCorto = l => l.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 const quienTxt = p => '@' + (p?.u || '—');
 const personaDe = pid => CTX.creadores().find(f => f.p.id === pid)?.p || null;
+/** La fila {p, h} del creador de una pieza en la campaña a la vista (también si la pieza es de un id fundido). */
+const filaCreadorDe = pid => CTX.creadores().find(f => f.p.id === pid || (Array.isArray(f.p.ids) && f.p.ids.includes(pid))) || null;
 const seguidoresDe = (p, red) => {
   const k = (p?.cuentas || []).find(x => x.red === red);
   return Number(k?.seg) || Number(p?.seg) || null;
@@ -107,6 +111,14 @@ const emvDe = imp => formCalc('emv', { impresiones: imp, emv_imp: CFG.emv_imp ||
 
 /* ---------- pegar links ---------- */
 const pegadoDe = cid => PEGADO.get(cid) || { texto: '', links: [], ignorados: [], repetidos: 0 };
+// El resultado de la última importación de cifras de cada campaña. La vista se repinta con cualquier cambio en vivo de un
+// compañero (o la carga real): si el resultado solo viviera en el <p> de ese momento, se perdía o caía en uno que ya no
+// está en la página (E2E s56 con la suite en paralelo). Se escribe en el que esté a la vista y se pinta con la sección.
+const RES_CSV = new Map();
+const ponerResCsv = (cid, texto) => {
+  RES_CSV.set(cid, texto);
+  if (CTX.campana()?.id === cid) $('cvCsvRes').textContent = texto;
+};
 
 /** Recalcula lo pegado y a quién va cada link (conserva lo que el equipo ya eligió para un link). */
 const reconocer = texto => {
@@ -232,11 +244,39 @@ export const publicacionesHTML = () => {
       <span>Columnas: link, impresiones, alcance, likes, comentarios, compartidos.${fuente.nombre === 'manual'
         ? ' Las cifras se escriben a mano: no hay captura automática activada.' : ''}</span>
     </div>
-    <p class="cv-pz-res" id="cvCsvRes" role="status"></p>
+    <p class="cv-pz-res" id="cvCsvRes" role="status">${esc(RES_CSV.get(c.id) || '')}</p>
     <div id="cvPzTabla">${tablaHTML()}</div>`;
 };
 
 /* ---------- guardar lo pegado ---------- */
+/**
+ * Deja en "Publicó" a los creadores de piezas recién registradas en la campaña `cid` (aunque ya no esté a la vista):
+ * de a TANDA a la vez, con el guardado del estado de la tabla de creadores (ponerEstado de vistas/campana.js, que
+ * lleva VERSIONES, GUARDANDO, los ids fundidos y el estado de antes). Devuelve [pid, antes] de los que cambiaron,
+ * para "Deshacer". @param {string} cid @param {string[]} pids
+ */
+const marcarPublicados = async (cid, pids) => {
+  const unicos = [...new Set(pids)];
+  const r = await enTandas(unicos, TANDA, pid => CTX.marcarPublico(cid, pid));
+  return unicos.flatMap((pid, i) => (r[i]?.ok && r[i].antes && r[i].antes !== 'publico' ? [[pid, r[i].antes]] : []));
+};
+
+/**
+ * hv-1: registrarPiezas no es atómico. Si falló a mitad (después del upsert), lo creado ya está en la base: se relee
+ * la campaña para que la tabla lo muestre, lo pegado que ya quedó pasa a "Ya registrada" (el botón ofrece guardar
+ * solo lo que falta) y sus creadores pasan a "Publicó". @param {{id: string}} c @param {any[]} listos
+ */
+const rescatar = async (c, listos) => {
+  await leer(c.id);
+  const clave = (pid, link) => `${pid}\u001f${link}`;
+  const quedaron = new Set(piezasDeCampana(c.id).map(f => clave(f.persona_id, f.link)));
+  const links = new Set(piezasDeCampana(c.id).map(f => f.link));
+  const g = PEGADO.get(c.id);
+  if (g) for (const x of g.links) if (links.has(x.link.linkNormalizado)) x.ya = true;
+  if (CTX.campana()?.id === c.id && $('cvPrev')) $('cvPrev').innerHTML = prevHTML();
+  await marcarPublicados(c.id, listos.filter(x => quedaron.has(clave(x.elegido, x.link.linkNormalizado))).map(x => x.elegido));
+};
+
 const guardarPegado = async () => {
   const c = CTX.campana(); if (!c) return;
   const g = pegadoDe(c.id);
@@ -245,14 +285,18 @@ const guardarPegado = async () => {
   const btn = $('cvPzGuardar'); if (btn) { btn.setAttribute('disabled', ''); btn.textContent = 'Guardando…'; }
   const hoy = hoyISO();
   // S61: un link que ya estaba sin campaña (lo trajo el importador) se asigna a esta; uno de otra campaña, no.
-  const r = await guardando(registrarPiezas(listos.map(x => filaNueva(x.link, x.elegido, c.id, hoy)), c.id), 'las publicaciones');
+  const r = await guardando(registrarPiezas(listos.map(x => filaNueva(x.link, x.elegido, c.id, hoy)), c.id), 'las publicaciones', { id: c.id });
   // Mientras la red contesta se pudo abrir otra campaña: la pantalla se toca solo si sigue siendo esta.
   const aLaVista = () => CTX.campana()?.id === c.id;
-  if (!r.ok) { if (aLaVista()) $('cvPrev').innerHTML = prevHTML(); return; }
-  const { creadas, asignadas, previas, enOtra, yaAqui, ocultas } = r.valor;
+  if (!r.ok) { await rescatar(c, listos); return; }
+  const { creadas, asignadas, previas, enOtra, yaAqui, aqui = [], ocultas } = r.valor;
   const nuevas = [...creadas, ...asignadas];
   const est = PZ.get(c.id) || { estado: 'ok', filas: [] };
-  est.filas = [...est.filas, ...nuevas].sort((a, b) => a.id - b.id);
+  // hv-1: las que ya estaban en la campaña y esta pantalla no conocía (un intento anterior que falló a mitad, otra
+  // persona) se agregan; las que ya se veían no vuelven a marcar a su creador.
+  const conocidas = new Set(est.filas.map(f => f.id));
+  const desconocidas = aqui.filter(f => !conocidas.has(f.id));
+  est.filas = [...est.filas, ...nuevas, ...desconocidas].sort((a, b) => a.id - b.id);
   PZ.set(c.id, est);
   PEGADO.delete(c.id);
   if (aLaVista()) {
@@ -261,28 +305,28 @@ const guardarPegado = async () => {
     repintarTabla();
   }
   alCambiar(c.id);
-  sfx(nuevas.length ? 'listo' : 'tick');
-  // la primera pieza de un creador lo deja en "Publicó" (en esta campaña, aunque ya no esté a la vista)
-  const cambiados = [];
-  for (const pid of new Set(nuevas.map(f => f.persona_id))) {
-    const e = await CTX.marcarPublico(c.id, pid);
-    if (e?.ok && e.antes && e.antes !== 'publico') cambiados.push([pid, e.antes]);
-  }
-  avisar(textoRegistro(nuevas.length, yaAqui, enOtra, ocultas), { deshacer: nuevas.length ? async () => {
-    const r2 = await guardando((async () => {
+  // la primera pieza de un creador lo deja en "Publicó" (en esta campaña, aunque ya no esté a la vista). Los estados
+  // van en paralelo y el aviso no los espera: "Deshacer" sí. Cada estado que cambia suena (ponerEstado); este
+  // sonido, solo si no hay estados que cambiar.
+  const marcar = [...nuevas, ...desconocidas].map(f => f.persona_id);
+  if (!marcar.length) sfx('tick');
+  const cambiados = marcarPublicados(c.id, marcar);
+  avisar(textoRegistro(nuevas.length, yaAqui, enOtra, ocultas), { deshacer: marcar.length ? async () => {
+    const r2 = nuevas.length ? await guardando((async () => {
       await borrarPiezas(creadas.map(f => f.id));
       await soltarPiezas(previas, c.id);
-    })(), 'las publicaciones');
+    })(), 'las publicaciones', { id: c.id }) : { ok: true };
     if (!r2.ok) return false;
     const ids = new Set(nuevas.map(f => f.id));
     const e2 = PZ.get(c.id); if (e2) e2.filas = e2.filas.filter(f => !ids.has(f.id));
-    for (const [pid, antes] of cambiados) await CTX.volverEstado(c.id, pid, antes);
+    for (const [pid, antes] of await cambiados) await CTX.volverEstado(c.id, pid, antes);
     // las asignadas vuelven a memoria sin campaña y con el extra que tenían, como quedaron en la base
     const extraDe = new Map(previas.map(x => [x.id, x.extra]));
     sincronizar(c.id, asignadas.map(f => ({ ...f, campana_id: null, extra: extraDe.get(f.id) ?? f.extra })));
     if (CTX.campana()?.id === c.id) { repintarTabla(); alCambiar(); }
     return true;
   } : null });
+  await cambiados;
 };
 
 /**
@@ -328,14 +372,21 @@ const aplicar = (pz, valores) => {
   alCambiar();
 };
 
-/** Guarda valores en una pieza (con lo de antes para volver si falla). */
-const guardarCifras = async (pz, valores) => {
+/**
+ * Guarda valores en una pieza: {antes} (lo de antes, para Deshacer) o, si falla, {error} y la pieza vuelve a como
+ * estaba. `o.id`: la pieza, para que el indicador cuente su falla aparte; la importación no lo pasa (sus fallas son
+ * una sola "la cifra", más el resumen "parte de la importación…", y no una por pieza que cerrar de a una).
+ * @param {any} pz @param {Record<string, number | null>} valores @param {{id?: number}} [o]
+ */
+const guardarCifrasR = async (pz, valores, o = {}) => {
   const antes = Object.fromEntries(Object.keys(valores).map(k => [k, pz[k] ?? null]));
   aplicar(pz, valores);
-  const r = await guardando(editarPieza(pz.id, valores), 'la cifra');
-  if (!r.ok) { aplicar(pz, antes); return null; }
-  return antes;
+  const r = await guardando(editarPieza(pz.id, valores), 'la cifra', o);
+  if (!r.ok) { aplicar(pz, antes); return { antes: null, error: r.error }; }
+  return { antes, error: null };
 };
+/** Guarda valores en una pieza (con lo de antes para volver si falla): lo de antes, o null si falló. */
+const guardarCifras = async (pz, valores) => (await guardarCifrasR(pz, valores, { id: pz.id })).antes;
 
 const editarCifra = async inp => {
   const pz = piezaPorId(Number(inp.dataset.pzId)); if (!pz) return;
@@ -362,20 +413,35 @@ const borrar = async id => {
   const c = CTX.campana(); if (!c) return;
   const est = PZ.get(c.id); const pz = est?.filas.find(f => f.id === id); if (!pz) return;
   const pos = est.filas.indexOf(pz);
+  const creador = filaCreadorDe(pz.persona_id);   // antes de esperar: después puede estar a la vista otra campaña
   est.filas = est.filas.filter(f => f !== pz);
   repintarTabla(); alCambiar();
   sfx('menos');
-  const r = await guardando(borrarPiezas([id]), 'el borrado');
+  const r = await guardando(borrarPiezas([id]), 'el borrado', { id });
   if (!r.ok) { est.filas.splice(pos, 0, pz); repintarTabla(); alCambiar(); return; }
-  avisar('Publicación borrada', { deshacer: async () => {
-    const fila = { ...pz }; delete fila.id;
-    const r2 = await guardando(crearPiezas([fila]), 'la publicación');
-    if (!r2.ok || !r2.valor?.length) return false;
-    const e2 = PZ.get(c.id); if (e2) e2.filas = [...e2.filas, ...r2.valor].sort((a, b) => a.id - b.id);
-    sincronizar(c.id);
-    if (CTX.campana()?.id === c.id) { repintarTabla(); alCambiar(); }
-    return true;
-  } });
+  // hv-5: sin piezas en la campaña, un "Publicó" puede ser falso (la pieza era de otro creador). No se cambia solo
+  // (el estado también se pone a mano, por una historia sin link): se dice y se ofrece volver a "Aceptó".
+  const esSuya = f => creador && (f.persona_id === creador.p.id || (Array.isArray(creador.p.ids) && creador.p.ids.includes(f.persona_id)));
+  const sigue = !!creador && estadoDe(creador.h) === 'publico' && !piezasDeCampana(c.id).some(esSuya);
+  let volvio = false;
+  avisar(sigue ? `Publicación borrada. ${quienTxt(creador.p)} sigue como «Publicó»` : 'Publicación borrada', {
+    que: 'publicación borrada',
+    accion: sigue ? { texto: 'Volver a Aceptó', hacer: async () => {
+      const e = /** @type {any} */ (await CTX.volverEstado(c.id, creador.p.id, 'acepto'));
+      volvio = !!e?.ok && e.antes === 'publico';
+    } } : null,
+    deshacer: async () => {
+      const fila = { ...pz }; delete fila.id;
+      const r2 = await guardando(crearPiezas([fila]), 'la publicación', { id });
+      if (!r2.ok || !r2.valor?.length) return false;
+      const e2 = PZ.get(c.id); if (e2) e2.filas = [...e2.filas, ...r2.valor].sort((a, b) => a.id - b.id);
+      sincronizar(c.id);
+      if (CTX.campana()?.id === c.id) { repintarTabla(); alCambiar(); }
+      // si se usó "Volver a Aceptó", la pieza vuelve con su "Publicó"
+      if (volvio) await CTX.volverEstado(c.id, creador.p.id, 'publico');
+      return true;
+    },
+  });
 };
 
 /* ---------- importar CSV o Excel ---------- */
@@ -387,24 +453,57 @@ const celdasDe = async archivo => {
   return leerCsv(await archivo.text());
 };
 
+/**
+ * hv-2: "Deshacer" de una importación. Vuelve a sus cifras de antes las piezas de la campaña `cid` (aunque ya no esté
+ * a la vista) que siguen con lo importado: lo que otra persona editó después no se pisa. De a TANDA a la vez; si
+ * alguna no se guarda, dice cuántas. @param {string} cid
+ * @param {{id: number, importado: Record<string, number | null>, antes: Record<string, number | null>}[]} buenos
+ */
+const deshacerImportacion = async (cid, buenos) => {
+  const volver = restaurables(buenos, piezasDeCampana(cid));
+  const r = await enTandas(volver, TANDA, ({ pieza, antes }) => guardarCifrasR(pieza, antes));
+  sincronizar(cid); CTX.repintarCifras();
+  const malas = r.filter(x => !x.antes).length;
+  return malas ? { ok: false, motivo: `${malas} de ${volver.length} publicaciones no volvieron a sus cifras de antes` } : true;
+};
+
 const importar = async archivo => {
   const c = CTX.campana(); if (!c) return;
-  const res = $('cvCsvRes');
+  const cid = c.id;
   let celdas;
-  try { celdas = await celdasDe(archivo); } catch { res.textContent = 'No se pudo leer el archivo: usa un CSV o un Excel (.xlsx).'; return; }
+  try { celdas = await celdasDe(archivo); } catch { ponerResCsv(cid, 'No se pudo leer el archivo: usa un CSV o un Excel (.xlsx).'); return; }
   const imp = filasImportacion(celdas);
-  const x = cruzarImportacion(imp.filas, piezasDeCampana(c.id));
-  const guardados = await Promise.all(x.actualizar.map(async ({ id, cambios }) => {
-    const pz = piezaPorId(id);
-    return pz ? !!(await guardarCifras(pz, conDerivadas(pz, cambios))) : false;
-  }));
-  const ok = guardados.filter(Boolean).length;
-  const partes = [`${ok} ${ok === 1 ? 'publicación actualizada' : 'publicaciones actualizadas'}`];
-  if (x.sinPieza.length) partes.push(`${x.sinPieza.length} ${x.sinPieza.length === 1 ? 'link no está registrado' : 'links no están registrados'} en esta campaña (pégalos arriba primero)`);
-  if (imp.errores.length) partes.push(`${imp.errores.length} ${imp.errores.length === 1 ? 'fila con problemas' : 'filas con problemas'}: ${
-    imp.errores.slice(0, 3).map(e => `fila ${e.fila}, ${e.motivo}`).join(' · ')}`);
-  res.textContent = partes.join('. ') + '.';
-  if (ok) { sfx('listo'); avisar(`Cifras importadas: ${ok}`); }
+  const piezas = piezasDeCampana(cid);
+  const linkDe = new Map(piezas.map(f => [f.id, f.link]));
+  const x = cruzarImportacion(imp.filas, piezas);
+  // de a TANDA, en orden: así se sabe cuáles fallaron (antes iban las 67 a la vez y las que fallaban no se decían)
+  const resultados = await enTandas(x.actualizar, TANDA, async ({ id, cambios }) => {
+    const pz = piezasDeCampana(cid).find(f => f.id === id);
+    const r = pz ? await guardarCifrasR(pz, conDerivadas(pz, cambios)) : { antes: null, error: null };
+    return { id, link: linkDe.get(id) || '', importado: cambios, ...r };
+  });
+  const buenos = resultados.filter(r => r.antes);
+  const fallidas = resultados.filter(r => !r.antes);
+  ponerResCsv(cid, resumenImportacion({ ok: buenos.length, fallidas, sinPieza: x.sinPieza, errores: imp.errores }));
+  if (fallidas.length) {
+    // El indicador termina en el error aunque la última respuesta haya sido buena (guardado.js borra "Sin conexión"
+    // con el primer guardado bueno): se le pasa la falla de esta importación, de red si alguna fue de red.
+    const error = (fallidas.find(f => f.error?.tipo === 'red') || fallidas.find(f => f.error))?.error
+      || new Error('esas publicaciones ya no están en la campaña');
+    void guardando(Promise.reject(error), `parte de la importación (${fallidas.length} ${fallidas.length === 1 ? 'publicación' : 'publicaciones'})`);
+    sfx('nada');
+  } else if (buenos.length) sfx('listo');
+  if (!buenos.length && !fallidas.length) return;
+  const n = fallidas.length;
+  const texto = !n ? `Cifras importadas: ${buenos.length}`
+    : buenos.length ? `Cifras importadas: ${buenos.length}; ${n} no se ${n === 1 ? 'guardó' : 'guardaron'} (vuelve a importar el mismo archivo)`
+      : `No se ${n === 1 ? 'guardó la cifra de 1 publicación' : `guardaron las cifras de ${n} publicaciones`}: vuelve a importar el mismo archivo`;
+  // un solo Deshacer para toda la importación (una entrada en el historial, no una por fila)
+  avisar(texto, {
+    que: `cifras importadas (${buenos.length})`,
+    deshacer: buenos.length ? () => deshacerImportacion(cid, buenos.map(({ id, importado, antes }) => ({ id, importado, antes }))) : null,
+    ...(n ? { duracion: 8000 } : {}),
+  });
 };
 
 /** Los clics y cambios de la sección. vistas/campana.js lo llama en su montarCampana(). */
