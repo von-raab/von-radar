@@ -154,12 +154,15 @@ test('el texto normalizado de cada persona se arma una sola vez', async ({ page 
 
 test('PID indexa a todas las personas por id', async ({ page }) => {
   const errores = await abrirRadar(page);
+  // desde S108 (C3) una persona fundida entra a PID con cada id de p.ids: el tamaño es el de todos los ids, no P.length
   const r = await enRadar(page, () => ({
-    tamano: PID.size, personas: P.length,
+    tamano: PID.size, ids: new Set(P.flatMap(p => [p.id, ...(p.ids || [])].map(String))).size,
+    todas: P.every(p => [p.id, ...(p.ids || [])].every(id => PID.get(String(id)) === p)),
     primera: PID.get(P[0].id) === P[0],
     ultima: PID.get(P[P.length-1].id) === P[P.length-1],
   }));
-  expect(r.tamano).toBe(r.personas);
+  expect(r.tamano).toBe(r.ids);
+  expect(r.todas).toBe(true);
   expect(r.primera).toBe(true);
   expect(r.ultima).toBe(true);
   expect(errores).toEqual([]);
@@ -173,7 +176,8 @@ test('el alta manual deja a la persona nueva en el índice', async ({ page }) =>
     $('ma_u').value = u; $('ma_seg').value = '12345';
     $('maGuardar').onclick();
     const p = P[P.length-1];
-    return {id: p.id, indexada: PID.get(p.id) === p, tamano: PID.size === P.length};
+    return {id: p.id, indexada: PID.get(p.id) === p,
+      tamano: PID.size === new Set(P.flatMap(x => [x.id, ...(x.ids || [])].map(String))).size};
   }, u);
   expect(r.id).toBe('man:' + u);
   expect(r.indexada).toBe(true);
