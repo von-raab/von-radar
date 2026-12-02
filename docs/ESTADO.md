@@ -1,7 +1,7 @@
 # Estado del Radar
 
-Una página: qué está en producción, qué falta subir y en qué orden, cómo se empuja hoy, qué no se ha probado, qué
-está apagado y qué espera una decisión del dueño. **Al 2026-12-02.** Quien cambie algo de esto, actualiza esta página.
+Una página: qué está en producción, qué falta subir y en qué orden, qué no se ha probado, qué está apagado y qué
+espera una decisión del dueño. **Al 2026-12-02.** Quien cambie algo de esto, actualiza esta página.
 
 ## En producción hoy
 
@@ -9,8 +9,8 @@ está apagado y qué espera una decisión del dueño. **Al 2026-12-02.** Quien c
 - **Base** (Supabase `fxnohhtyhchxvjhpedzd`, consultada de solo lectura el 2026-11-23): **27 migraciones**, la última
   `20261110140035`; un job de pg_cron (`limpiar-errores-cliente`); sin `pg_net`; cinco tablas en Realtime.
 - **Edge Functions:** solo `admin-usuarios` (versión 2).
-- **GitHub Actions en pausa desde el 2026-11-10** (sin minutos hasta el 2026-12-01): no corre la CI ni la operación.
-  **Cómo se empuja hoy:** sin PR, `git rebase origin/<rama> && git push origin HEAD:<rama>` (un arreglo suelto: `v5`).
+- **GitHub Actions funciona de nuevo desde el 2026-12-01.** CI por PR: #107 (`integracion-v4` → `main`) y los
+  borradores #111 (`mejoras`), #112 (`v5`) y #113 (`orden-archivos`), que solo corren la CI: no se mergean así.
 
 ## Qué falta subir, en este orden
 
@@ -26,20 +26,20 @@ mergea. Las ramas están apiladas: `main` → `integracion-v4` → `mejoras` →
 La v4 además despliega `admin-usuarios` y el correo de Auth; la v5, `captura` (apagada) y otra vez `admin-usuarios`.
 S114–S117 ([PRD v5.2](PRD-v5-2.md) §7) van en `orden-archivos`. La cuenta al día: "Datos fijos" de cada salida.
 
-## Mañana (1 de diciembre): paso a paso
+## Paso a paso para subir todo
 
 Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **[Dueño]** = no se sigue sin el dueño.
 
-1. **[Dueño] Supabase despierto ([runbook](runbook.md) §4) y un respaldo (SB-02):** desde el Mac (runbook §6, "Respaldo
-   sin GitHub Actions") o en el paso 6 de la v4, con Actions de vuelta. Sin respaldo no se toca la base.
-2. **La CI del PR #107.** `gh pr checks 107 -R von-raab/von-radar`; correr de nuevo, completas, las corridas de `ci` y
-   `supabase` del último commit ([salida-v4.md](salida-v4.md), paso 5). Lo que falle se arregla en una rama desde
-   `integracion-v4`, con PR hacia ella, hasta que todo esté en verde. Hecho el 2026-12-01: #107 en verde (446 E2E).
+1. **[Dueño] Supabase despierto ([runbook](runbook.md) §4) y un respaldo (SB-02).** Al 2026-12-02 está pausado y el
+   plan gratis ya tiene sus 2 proyectos activos: pausar otro o pasar el Radar a Pro. Respaldo: runbook §6 o v4 paso 6.
+2. **La CI de cada PR, en verde** (`gh pr checks <n>`; al 2026-12-02, los cuatro). Si algo falla: rama desde la suya.
 3. **Los tres despliegues**, cada uno con su doc entero (CI, respaldo, migraciones con `--dry-run`, funciones, merge a
    mano con merge commit, prueba de humo): [v4](salida-v4.md) (27 → 38 migraciones), [mejoras](salida-mejoras.md)
    (→ 41) y [v5](salida-v5.md) (→ 70). El paso 1 de mejoras y de v5 trae lo que haya entrado a `main` desde la rama
    anterior. Los "Documentos al día" de los tres cierres se anotan y van juntos en un PR de docs al final (paso 7).
-   **Antes de la v5:** S110–S113 ([v5.2](PRD-v5-2.md)) en `v5`. **[Dueño]** Paneles de Auth: [salida-v5](salida-v5.md) 9b.
+   **Antes de la v5**, tres arreglos de la revisión del 2026-12-02: el check `ediciones_sin_contacto` (S112) falla si
+   alguien corrige un contacto con la v4 o `mejoras` publicadas (mover esas filas a `contactos` antes); `guardar_contacto`
+   da la ficha sin tope ni registro (S119); `admin-usuarios`/`captura` no miran `sesion_dias` (S118). **[Dueño]** Auth: 9b.
 4. **`orden-archivos` → `main`** (archivos partidos, typecheck y S114–S117; sin base ni funciones), desde el repo:
    `gh pr create --base main --head orden-archivos`, `gh pr checks <n> --watch` en verde y `gh pr merge <n> --merge`.
    Vercel publica solo: entrar, Home, Creadores, una ficha y una campaña, sin errores en la consola.
@@ -56,7 +56,7 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
 
 ## Qué NO se ha probado
 
-- **Los E2E ya corrieron** (2026-12-01, CI de #111 y #112). A revisar: la línea de Mi día va bajo las alertas (S44).
+- **Los E2E ya corrieron** (2026-12-02, CI de los cuatro PRs). A revisar: la línea de Mi día va bajo las alertas (S44).
 - **La base contra un Supabase de verdad:** solo `scripts/base-local.sh`; el hook de registro, los advisors y la API,
   solo `supabase.yml`. **`captura`:** nunca pasó `deno check` ni habló con Supabase real ni con Apify.
 - **Con lo real:** un lector de pantalla en las páginas públicas (S105), Realtime, el CAPTCHA y el SMTP de Auth, el
