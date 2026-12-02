@@ -8,14 +8,15 @@
 //   aplica la RLS a los DELETE), así que no se sabe quién borró: es ajeno si la fila sigue en memoria.
 // - El aviso nombra a la persona (de `miembros`) y la campaña o propuesta, nunca datos de creadores.
 
-/** Las tablas que se escuchan. */
-export const TABLAS_VIVO = ['campanas', 'campana_creadores', 'campana_pasos', 'propuestas'];
+/** Las tablas que se escuchan. `responsables` desde S81 (quién está a cargo: "Te asignaron a «X»"). */
+export const TABLAS_VIVO = ['campanas', 'campana_creadores', 'campana_pasos', 'propuestas', 'responsables'];
 /** La clave primaria de cada una. @type {Record<string, string[]>} */
 export const CLAVES_VIVO = {
   campanas: ['id'],
   campana_creadores: ['campana_id', 'persona_id'],
   campana_pasos: ['id'],
   propuestas: ['id'],
+  responsables: ['id'],
 };
 const TIPOS = ['INSERT', 'UPDATE', 'DELETE'];
 /** Cuando no se puede leer el nombre (la RLS de `miembros` solo deja ver la propia fila a quien no es admin). */
@@ -73,20 +74,50 @@ export const esAjeno = (cambio, yo, filas) => {
   return autorDe(cambio.nueva, cambio.tipo) !== yo;
 };
 
+/** La fila con solo esas columnas (las que lee la carga), o una copia entera sin columnas. */
+const soloColumnas = (fila, columnas) => (columnas
+  ? Object.fromEntries(columnas.filter(c => c in fila).map(c => [c, fila[c]])) : { ...fila });
+/** Un valor como texto, con las llaves de los objetos ordenadas (un jsonb puede llegar con otro orden). */
+const textoEstable = v => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x));
+
+/**
+ * Bug #8: si un INSERT o UPDATE trae algo que memoria no tiene: la fila no está, trae una `version` más nueva o, en
+ * una tabla sin versión (`campana_creadores`), otro contenido en las columnas de la carga. Así lo propio hecho en otra
+ * pestaña u otro aparato se rearma, y el eco de un guardado de esta misma pestaña (que ya dejó su fila en memoria con
+ * anotarFilas, con la misma versión) no.
+ * @param {Cambio} cambio @param {any[] | undefined} filas las de esa tabla en memoria, antes de aplicar el cambio
+ * @param {string[]} [columnas] las que lee la carga
+ * @returns {boolean}
+ */
+export const traeAlgoNuevo = (cambio, filas, columnas) => {
+  if (cambio.tipo === 'DELETE' || !cambio.nueva) return false;
+  const k = claveDe(cambio.tabla, cambio.nueva);
+  const actual = (filas || []).find(f => claveDe(cambio.tabla, f) === k);
+  if (!actual) return true;
+  if (cambio.nueva.version != null && actual.version != null) return Number(cambio.nueva.version) > Number(actual.version);
+  const fila = soloColumnas(cambio.nueva, columnas);
+  return Object.keys(fila).some(c => textoEstable(fila[c]) !== textoEstable(actual[c]));
+};
+
 /**
  * La lista de filas con el cambio aplicado (una lista nueva; la que recibe no cambia). INSERT y UPDATE reemplazan
  * la fila con la misma clave o la agregan al final; DELETE la saca. Con `columnas`, deja solo esas (las que lee la
- * carga), para que la fila tenga la misma forma que las demás.
+ * carga), para que la fila tenga la misma forma que las demás. Con `noRetroceder` (bug #17: el cambio vuelve a
+ * aplicarse sobre una carga que pudo leer la fila después), no reemplaza una fila con una `version` más nueva.
  * @param {any[] | undefined} lista @param {Cambio} cambio @param {string[]} [columnas]
+ * @param {{noRetroceder?: boolean}} [opciones]
  * @returns {any[]}
  */
-export const aplicarCambio = (lista, cambio, columnas) => {
+export const aplicarCambio = (lista, cambio, columnas, { noRetroceder = false } = {}) => {
   const base = Array.isArray(lista) ? lista : [];
   const k = claveDe(cambio.tabla, filaDe(cambio));
   if (cambio.tipo === 'DELETE') return base.filter(f => claveDe(cambio.tabla, f) !== k);
-  const fila = columnas ? Object.fromEntries(columnas.filter(c => c in cambio.nueva).map(c => [c, cambio.nueva[c]])) : { ...cambio.nueva };
+  const fila = soloColumnas(cambio.nueva, columnas);
   const i = base.findIndex(f => claveDe(cambio.tabla, f) === k);
   if (i < 0) return [...base, fila];
+  if (noRetroceder && fila.version != null && base[i].version != null && Number(base[i].version) > Number(fila.version))
+    return [...base];
   const out = [...base];
   out[i] = fila;
   return out;
@@ -113,6 +144,14 @@ export const fundirFilas = (lista, nuevas, claves = ['id'], { noRetroceder = fal
   }
   return out;
 };
+
+/**
+ * Si dos listas de filas tienen lo mismo (en el mismo orden; las llaves de un objeto, en cualquiera). Bug #17: la
+ * relectura al quedar suscrito solo rearma si trae algo distinto de lo que hay en memoria.
+ * @param {any[] | undefined} a @param {any[] | undefined} b
+ * @returns {boolean}
+ */
+export const mismasFilas = (a, b) => Array.isArray(a) && Array.isArray(b) && textoEstable(a) === textoEstable(b);
 
 /** El id de la campaña a la que toca el cambio, o null. @param {Cambio} c @returns {string | null} */
 export const campanaDe = c => {
@@ -191,3 +230,57 @@ export const resumirAvisos = textos => {
 
 /** Las columnas de un select de PostgREST simple ("id, nombre, …"). @param {string} select @returns {string[]} */
 export const columnasDeSelect = select => select.split(',').map(s => s.trim()).filter(Boolean);
+
+/**
+ * 2026-11-17: qué tablas de las que llegan en vivo muestra cada vista. Un cambio ajeno solo repinta la vista abierta
+ * si le toca: así Creadores (que no muestra participaciones ni propuestas) no rearma su grilla cada vez que alguien
+ * cambia el estado de un creador en una campaña. Lo que no se repinta queda al día igual: cada vista se pinta entera
+ * al abrirla. `campana_pasos` no está: sus tareas las vuelve a leer y pintar `cargarPasos` (vistas/alertas.js).
+ * Una vista nueva que muestre algo de estas tablas se suma acá; la que no está se repinta siempre.
+ * @type {Record<string, string[]>}
+ */
+export const TABLAS_DE_VISTA = {
+  home: ['campanas', 'propuestas', 'responsables'],   // KPIs, "Tus campañas", alertas y "Seguir donde quedaste"
+  busca: ['campanas'],                                 // la barra de "Agregar creadores" a una campaña (S68)
+  camps: ['campanas', 'campana_creadores'],            // la lista (con las cifras de sus creadores) y el calendario
+  camp: ['campanas', 'campana_creadores'],             // Crear campaña: keywords usadas y a quién invitar
+  campana: ['campanas', 'campana_creadores', 'responsables'],
+  clientes: ['campanas', 'campana_creadores'],
+  repfinal: ['campanas', 'campana_creadores'],
+  rep: ['campanas', 'campana_creadores'],
+  est: ['campanas', 'campana_creadores'],              // Rendimiento sale de la campaña base
+  cfg: ['campanas'],                                   // las fuentes cargadas
+  scout: ['propuestas', 'responsables'],
+  equipo: ['campanas', 'propuestas', 'responsables'],
+  aud: [], desp: [], audit: [], efic: [],
+};
+
+/**
+ * Si la vista muestra algo de esas tablas (una vista que no está en TABLAS_DE_VISTA, siempre).
+ * @param {string} vista @param {Iterable<string>} tablas
+ * @returns {boolean}
+ */
+export const vistaAfectada = (vista, tablas) => {
+  const suyas = TABLAS_DE_VISTA[vista];
+  if (!suyas) return true;
+  return [...tablas].some(t => suyas.includes(t));
+};
+
+/**
+ * Las personas (`persona_id`, como texto) a las que un lote de cambios les cambia el historial de campañas (`hist`):
+ * las de cada participación y, por una campaña, todas las que están en ella (su nombre, cliente y tipo van en el
+ * historial de cada una). Propuestas y responsables no tocan a nadie.
+ * @param {Cambio[]} cambios
+ * @param {{campana_id: any, persona_id: any}[]} [campanaCreadores] las filas en memoria, ya con los cambios
+ * @returns {Set<string>}
+ */
+export const personasDeCambios = (cambios, campanaCreadores = []) => {
+  const ids = new Set(), campanas = new Set();
+  cambios.forEach(c => {
+    const f = filaDe(c);
+    if (c.tabla === 'campana_creadores' && f.persona_id != null) ids.add(String(f.persona_id));
+    if (c.tabla === 'campanas' && f.id != null) campanas.add(String(f.id));
+  });
+  if (campanas.size) (campanaCreadores || []).forEach(f => { if (campanas.has(String(f.campana_id))) ids.add(String(f.persona_id)); });
+  return ids;
+};

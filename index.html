@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="/src/estilos/b/indice.css">
 </head>
 <body class="bloqueado">
+<!-- 2026-11-17, solo en B: el primer Tab de la página; se ve con el foco y lleva al título de la vista que se ve
+     (main.js, saltarAlContenido). Con body.bloqueado no se ve, como el resto. -->
+<a class="saltar" id="saltar" href="#contenido" hidden>Saltar al contenido</a>
 <!-- ============ ACCESO (S18) ============
      Lo único visible hasta que hay sesión, membresía y datos (body.bloqueado). Lo maneja src/arranque.js. -->
 <div class="acceso" id="acceso">
@@ -25,15 +28,50 @@
 
     <form id="accEntrar" class="accp" novalidate hidden>
       <h1>Radar Von-Raab</h1>
-      <p>Entra con el usuario (o el correo) y la contraseña que te dio el admin.</p>
+      <p>Entra con tu usuario (o tu correo) y tu contraseña.</p>
       <label>Usuario o correo<input id="accEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <label>Contraseña<input id="accClave" type="password" autocomplete="current-password" required></label>
+      <!-- S82: marcada, la sesión queda en este aparato (hasta 30 días); sin marcar, se va al cerrar el navegador.
+           2026-11-17: "aparato", no "equipo" (que es el rol y el grupo de trabajo) -->
+      <div class="accmantener">
+        <label for="accMantener"><input id="accMantener" type="checkbox" checked aria-describedby="accMantenerDe">Mantener mi sesión iniciada en este aparato</label>
+        <p id="accMantenerDe">Desmárcala en un computador compartido.</p>
+      </div>
       <!-- S71: el CAPTCHA (Cloudflare Turnstile), solo si el build trae VITE_TURNSTILE_SITE_KEY (src/captcha.js) -->
       <div class="acccaptcha" id="accCaptcha" hidden></div>
       <p class="accmsg" id="accEntrarMsg" role="alert" hidden></p>
       <button class="pbtn" id="accEntrarBtn" type="submit">Entrar</button>
-      <!-- S65: sin recuperación por correo (las cuentas @vonraab.com no tienen buzón): la cambia un admin -->
-      <p class="accnota">¿Olvidaste tu contraseña? Pídele a un admin del equipo que te la cambie (Ajustes → Usuarios).</p>
+      <!-- S65/S80: sin botón de recuperación acá: el enlace para crear una contraseña nueva lo manda un admin -->
+      <p class="accnota">¿Olvidaste tu contraseña? Pídele a un admin que te reenvíe el enlace (Ajustes → Usuarios).</p>
+    </form>
+
+    <!-- S76: el código de verificación (TOTP). Con un código activo, después de la clave se pide el de 6 números. -->
+    <form id="accCodigo" class="accp" novalidate hidden>
+      <h1>Tu código de verificación</h1>
+      <p>Abre la app de códigos de tu teléfono (Google Authenticator, 1Password u otra) y escribe el código de
+        6 números de «Radar Von-Raab».</p>
+      <label>Código de 6 números<input id="accCodigoIn" type="text" inputmode="numeric" autocomplete="one-time-code"
+        maxlength="7" spellcheck="false" aria-describedby="accCodigoMsg" required></label>
+      <p class="accmsg" id="accCodigoMsg" role="alert" hidden></p>
+      <button class="pbtn" id="accCodigoBtn" type="submit">Confirmar</button>
+      <p class="accnota">¿Perdiste el teléfono? Pídele a un admin que te quite el código (Ajustes → Usuarios) y vuelve
+        a entrar.</p>
+      <button class="enlace" id="accSalirCodigo" type="button">Salir</button>
+    </form>
+
+    <!-- S76: un admin sin código, con "Exigir código a los admins" encendido, lo activa antes de entrar. -->
+    <form id="accActivar" class="accp" novalidate hidden>
+      <h1>Activa tu código de verificación</h1>
+      <p>Como admin, entras con tu contraseña y un código de 6 números que cambia cada 30 segundos. Escanea este QR
+        con una app de códigos (Google Authenticator, 1Password u otra) y escribe el código que te muestre.</p>
+      <div class="accqr" id="accActivarQrCaja" aria-busy="true"><img id="accActivarQr" alt="Código QR para agregar el Radar a tu app de códigos" width="176" height="176" hidden></div>
+      <p class="accclave">¿No puedes escanear? En la app, elige «Ingresar una clave de configuración» y escribe:
+        <code id="accActivarClave"></code></p>
+      <label>Código de 6 números<input id="accActivarIn" type="text" inputmode="numeric" autocomplete="one-time-code"
+        maxlength="7" spellcheck="false" aria-describedby="accActivarMsg" required></label>
+      <p class="accmsg" id="accActivarMsg" role="alert" hidden></p>
+      <button class="pbtn" id="accActivarBtn" type="submit">Activar y entrar</button>
+      <button class="enlace" id="accSalirActivar" type="button">Salir</button>
     </form>
 
     <div class="accp" id="accSinAcceso" hidden>
@@ -89,34 +127,43 @@
     aria-keyshortcuts="Control+K Meta+K" title="Buscar en todo el Radar (Ctrl + K)"><svg width="16" height="16" viewBox="0 0 24 24"
     fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg><span
     class="lbl">Buscar…</span><kbd class="atajo" data-atajo-paleta aria-hidden="true">Ctrl K</kbd></button>
-  <nav role="tablist" id="navPrincipal">
-    <button id="navHome" role="tab" aria-selected="true">
+  <!-- Solo en B (2026-11-17): deshace lo último de la sesión aunque su aviso ya se haya ido (ui/deshacer.js). Sin nada
+       que deshacer queda aria-disabled; su nombre dice qué deshace. Atajo: Ctrl o ⌘ + Z fuera de un campo de texto -->
+  <button class="bdeshacer" id="bDeshacer" type="button" hidden aria-disabled="true" aria-keyshortcuts="Control+Z Meta+Z"
+    aria-label="Deshacer: nada por ahora" title="Nada que deshacer por ahora" data-estado="vacio"><svg width="16" height="16"
+    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+    aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <nav id="navPrincipal" aria-label="Secciones">
+    <button id="navHome" aria-current="page">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H4a1 1 0 0 1-1-1z"/></svg>
       <span class="lbl">Home</span></button>
-    <button id="navBusca" role="tab" aria-selected="false">
+    <button id="navBusca">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>
       <span class="lbl">Creadores</span></button>
-    <button id="navCamps" role="tab" aria-selected="false">
+    <button id="navCamps">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h13l5 4v10H3z"/><path d="M3 10h18"/></svg>
       <span class="lbl">Campañas</span></button>
     <!-- Solo en la versión B (S58): el panel por cliente o marca (vistas/clientes.js, carga aparte). En A no se ve. -->
-    <button id="navClientes" role="tab" aria-selected="false" hidden>
+    <button id="navClientes" hidden>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg>
       <span class="lbl">Clientes</span></button>
-    <button id="navScout" role="tab" aria-selected="false">
+    <button id="navScout">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="9"/></svg>
       <span class="lbl">Scouting</span></button>
-    <button id="navAud" role="tab" aria-selected="false">
+    <button id="navAud">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 3.7"/></svg>
       <span class="lbl">Audiencia</span></button>
-    <button id="navEst" role="tab" aria-selected="false">
+    <button id="navEst">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 17c3.5 0 4-11 9-11s5.5 11 9 11"/><path d="M2 20h20"/></svg>
       <span class="lbl">Estadística</span></button>
-    <button id="navRep" role="tab" aria-selected="false">
+    <button id="navRep">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
       <span class="lbl">Reportes</span></button>
-    <button id="navMas" aria-expanded="false" aria-haspopup="true">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    <!-- S79: en B, para quien no es admin, este botón es su menú de sesión: se rotula "Mi cuenta" (ui/permisos.js,
+         rotularMenu) y lleva el segundo ícono, que el CSS de B muestra con body[data-menu-sesion]. -->
+    <button id="navMas" aria-expanded="false" aria-controls="menuMas">
+      <svg class="ico-mas" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg class="ico-sesion" hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
       <span class="lbl">Más</span></button>
   </nav>
   <!-- Solo en la versión B: Despacho, Auditoría y Ajustes a la vista en la barra lateral (en A están en "Más"). -->
@@ -124,13 +171,16 @@
     <button type="button" data-ir-b="desp">Seguimiento de despacho</button>
     <button type="button" data-ir-b="audit" data-solo-admin>Auditoría</button>
     <button type="button" data-ir-b="efic" data-solo-admin>Eficiencia</button>
+    <!-- S81: las responsabilidades de cada persona (vistas/equipo.js, carga aparte). Solo admin. -->
+    <button type="button" data-ir-b="equipo" data-solo-admin>Equipo</button>
     <button type="button" data-ir-b="cfg">Ajustes y fórmulas</button>
   </div>
   <div class="hcta">
     <button class="guardado" id="guardado" role="status" aria-live="polite" data-estado=""
       title="Estado del guardado en la base del equipo"></button>
-    <button class="tbtn" id="bLista" aria-pressed="false">Vista lista</button>
-    <button class="quien" id="quien" type="button" aria-haspopup="menu" aria-controls="menuMas"
+    <!-- nace oculto: el Radar abre en el Home sin pasar por mostrarVista (main.js), que lo muestra solo en Creadores -->
+    <button class="tbtn oculto" id="bLista" aria-pressed="false">Vista lista</button>
+    <button class="quien" id="quien" type="button" aria-expanded="false" aria-controls="menuMas"
       title="Sesión iniciada"><span class="qini" id="quienIni"></span><span class="qtxt"><b id="quienNom"></b><small id="quienRol"></small></span></button>
     <!-- Solo en B (S66): los atajos del teclado y el manual (ui/ayuda.js). Atajo: ? fuera de un campo -->
     <button class="bayuda" id="bAyuda" type="button" hidden aria-haspopup="dialog" aria-controls="ayuda"
@@ -140,13 +190,16 @@
       <span class="pt"></span> Kal.AI</button>
   </div>
 </header>
-<div class="menuw" id="menuMas" role="menu" aria-label="Más secciones">
+<!-- 2026-11-17: un panel que despliegan #navMas y #quien (aria-expanded); cerrado va inert. ui/menu.js -->
+<div class="menuw" id="menuMas" role="group" aria-label="Más secciones" inert>
   <div class="mgrupo">
     <span class="eyebrow">Secciones</span>
     <button class="mit" data-ir="desp"><b>Seguimiento de despacho</b><span>Qué se envió, a quién y a dónde</span></button>
     <button class="mit" data-ir="audit" data-solo-admin><b>Auditoría</b><span>Quién usa la plataforma y cómo</span></button>
     <!-- Solo en B (S40): Eficiencia también desde aquí, para la barra plegada y el celular. En A no existe. -->
     <button class="mit" data-ir="efic" data-solo-admin hidden><b>Eficiencia</b><span>Cuánto usa el equipo el Radar</span></button>
+    <!-- Solo en B y solo admin (S81): qué tiene a cargo cada persona. En A no existe. -->
+    <button class="mit" data-ir="equipo" data-solo-admin hidden><b>Equipo</b><span>Qué tiene a cargo cada persona</span></button>
     <button class="mit" data-ir="cfg"><b>Ajustes y fórmulas</b><span>Las constantes con las que se calcula todo</span></button>
   </div>
   <div class="mgrupo">
@@ -156,6 +209,8 @@
     <button class="mit fila" id="bTutM"><b>Tutorial guiado</b><span class="val">Kal.AI te muestra</span></button>
     <!-- Solo en B (S75): la ayuda también desde acá; en el celular #bAyuda no se ve -->
     <button class="mit fila" id="bAyudaM" hidden aria-haspopup="dialog" aria-controls="ayuda"><b>Atajos y ayuda</b><span class="val">y el manual</span></button>
+    <!-- Solo en B (S79): el manual, directo desde el menú (para el equipo es su menú de sesión) -->
+    <a class="mit fila" id="bManualM" hidden data-manual href="/manual.html" target="_blank" rel="noopener"><b>Manual del Radar</b><span class="val">en otra pestaña</span></a>
     <button class="mit fila" id="bIntroModo"><b>Entrada al abrir</b><span class="val" id="introVal">Siempre</span></button>
     <button class="mit fila" id="bIntro"><b>Ver la entrada ahora</b><span class="val">volver a reproducirla</span></button>
   </div>
@@ -167,6 +222,9 @@
   </div>
   <div class="mgrupo">
     <span class="eyebrow">Tu sesión</span>
+    <!-- S76: "Código y sesiones" (el código de verificación y "Cerrar mis otras sesiones"), en A y en B. Hasta el
+         2026-11-16 se llamaba "Mi cuenta", como el botón del menú del equipo. vistas/mi-cuenta.js -->
+    <button class="mit fila" id="bCuenta" aria-haspopup="dialog" aria-controls="dCuenta"><b>Código y sesiones</b><span class="val">verificación y otros aparatos</span></button>
     <button class="mit fila" id="bClave" aria-haspopup="dialog" aria-controls="dClave"><b>Cambiar mi contraseña</b><span class="val">pide la actual</span></button>
     <button class="mit fila" id="bSalir"><b>Salir</b><span class="val" id="salirVal"></span></button>
   </div>
@@ -227,9 +285,9 @@
   <div class="fseg" id="fSeg" hidden>
     <span class="lbl">Seguidores</span>
     <label class="fcampo"><span>desde</span>
-      <input id="fSegDesde" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Seguidores desde"></label>
+      <input id="fSegDesde" type="number" data-num="cantidad" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Seguidores desde"></label>
     <label class="fcampo"><span>hasta</span>
-      <input id="fSegHasta" type="number" min="0" step="1" inputmode="numeric" placeholder="sin tope" aria-label="Seguidores hasta"></label>
+      <input id="fSegHasta" type="number" data-num="cantidad" min="0" step="1" inputmode="numeric" placeholder="sin tope" aria-label="Seguidores hasta"></label>
     <span class="tsep"></span>
     <button class="tag" type="button" data-accion="segAtajo" data-tramo="Nano" aria-pressed="false">Nano</button>
     <button class="tag" type="button" data-accion="segAtajo" data-tramo="Micro" aria-pressed="false">Micro</button>
@@ -258,12 +316,13 @@
     <!-- armar una campaña desde la búsqueda (S34): solo en B -->
     <button class="pbtn sec" id="bArmarCamp" hidden aria-pressed="false"
       title="Marca creadores en la grilla y crea una campaña con ellos">Crear campaña</button>
+    <!-- 2026-11-17: cada rótulo es el <label> de su selector (antes un <span> suelto: el lector de pantalla no decía qué filtra) -->
     <div class="ord">
-      <span class="eyebrow">Comuna</span>
+      <label class="eyebrow" for="fComuna">Comuna</label>
       <select id="fComuna"><option value="">Todas</option></select>
-      <span class="eyebrow">Contenido</span>
+      <label class="eyebrow" for="fNicho">Contenido</label>
       <select id="fNicho"><option value="">Todo</option></select>
-      <span class="eyebrow">Ordenar</span>
+      <label class="eyebrow" for="orden">Ordenar</label>
       <select id="orden">
         <option value="seg">Más seguidores</option>
         <option value="er">Mejor engagement</option>
@@ -285,7 +344,7 @@
   </div>
   <div class="masw" id="masw"></div>
   <div class="nores oculto" id="nores"><b>Sin resultados</b>
-    Prueba con otro nombre o suelta una etiqueta.</div>
+    Prueba con otro nombre o quita un filtro.</div>
   <!-- la barra del modo "armar campaña" (S34, B): cuántos van y el botón para crearla -->
   <div class="armarbar" id="armarBarra" hidden role="region" aria-label="Armar campaña"></div>
   <!-- acciones en lote de la vista de lista (S43, B): el aviso de selección quitada y la barra de los elegidos -->
@@ -295,7 +354,7 @@
   <div class="pie">
     <b>Una plantilla por persona.</b> Si tiene Instagram y TikTok, los dos logos aparecen arriba
     y son el acceso directo a cada perfil. El número grande es la suma de seguidores de todas sus
-    redes, y la categoría (nano, micro, mid, macro, mega) sale de ese total.
+    redes, y la categoría (Nano, Micro, Macro o Celebrity) sale de ese total.
     <br><b>Los seis números son medidas reales</b>, no un puntaje inventado: engagement, likes y
     comentarios promedio por publicación, y la composición de su audiencia. Cuando alguien tiene
     dos cuentas, se ponderan por seguidores.
@@ -384,7 +443,7 @@
       <div class="campo"><label for="cPiezas">Piezas por creador</label>
         <input id="cPiezas" type="number" min="1" max="10" value="1"></div>
       <div class="campo"><label for="cCosto">Costo por creador (CLP)</label>
-        <input id="cCosto" type="number" min="0" step="10000" value="0"></div>
+        <input id="cCosto" type="number" data-num="monto" min="0" step="10000" value="0"></div>
     </div>
     <!-- S36, solo en B (hidden en A; lo muestra b/campanas.css): plataformas, formatos, fechas y keywords.
          Las chips y el campo de keywords los pinta pintarBrief() (vistas/campanas.js) con esB().
@@ -462,9 +521,9 @@
       <!-- S37, solo en B (hidden en A; lo muestra b/campanas.css): canje, género y edad de la audiencia,
            personalidad. Definiciones en docs/PRD-v2-opcion-b.md §5; la lógica en calculo/invitados.js. -->
       <div class="campo s37" hidden><label for="fCanjeMin">Canje mínimo (CLP)</label>
-        <input id="fCanjeMin" type="number" min="0" step="10000" placeholder="Sin mínimo"></div>
+        <input id="fCanjeMin" type="number" data-num="monto" min="0" step="10000" placeholder="Sin mínimo"></div>
       <div class="campo s37" hidden><label for="fCanjeMax">Canje máximo (CLP)</label>
-        <input id="fCanjeMax" type="number" min="0" step="10000" placeholder="Sin máximo"></div>
+        <input id="fCanjeMax" type="number" data-num="monto" min="0" step="10000" placeholder="Sin máximo"></div>
       <div class="campo s37" hidden><label for="fGenero">Género de la audiencia</label>
         <select id="fGenero"><option value="">Cualquiera</option>
           <option value="muj">Mayoría mujeres</option>
@@ -604,9 +663,9 @@
         <option value="">Cualquiera</option><option value="INSTA">Instagram</option>
         <option value="TIK_TOK">TikTok</option></select></label>
       <label><span class="eyebrow">Seguidores mínimos</span>
-        <input id="scMin" type="number" min="0" step="1000" value="5000"></label>
+        <input id="scMin" type="number" data-num="cantidad" min="0" step="1000" value="5000"></label>
       <label><span class="eyebrow">Presupuesto total (CLP)</span>
-        <input id="scPres" type="number" min="0" step="100000" value="3000000"></label>
+        <input id="scPres" type="number" data-num="monto" min="0" step="100000" value="3000000"></label>
       <label><span class="eyebrow">Piezas por creador</span>
         <input id="scPz" type="number" min="1" max="10" value="1"></label>
     </div>
@@ -619,6 +678,8 @@
     </div>
     <p class="nota" id="scNota" style="margin:14px 0 0"></p>
     <p class="nota oculto" id="scActual" style="margin:10px 0 0"></p>
+    <!-- S81 (solo B): quién está a cargo de la propuesta abierta (vistas/responsables.js) -->
+    <div class="oculto" id="scResp"></div>
     <div class="scconflicto oculto" id="scConflicto" role="alert"></div>
   </section>
 
@@ -640,8 +701,7 @@
     </div>
     <p class="nota" style="margin:14px 0 0">La vista de propuesta está armada para
       <b>imprimir a PDF</b> —una lámina por creador— y el botón de copiar deja el texto listo para
-      pegarlo en la plantilla de PowerPoint de la agencia. La generación directa del
-      <b>.pptx</b> es el paso que sigue.</p>
+      pegarlo en la plantilla de PowerPoint de la agencia.</p>
     <!-- S54 (solo B): compartir la propuesta con el cliente y ver lo que respondió (vistas/lista-cliente.js) -->
     <div class="lcliente oculto" id="scCliente"></div>
   </section>
@@ -708,6 +768,16 @@
   <div class="pie" id="pieAudit"></div>
 </main></div>
 
+<!-- ============ VISTA EQUIPO (S81: solo admin, solo en B; la pinta pintarEquipo() de vistas/equipo.js, carga aparte) ============ -->
+<div id="vEquipo" class="oculto" data-solo-admin><main>
+  <div class="titfila"><div>
+    <h1 class="tit1">Equipo</h1>
+    <p class="tit2">Qué tiene a cargo cada persona: sus campañas activas, sus propuestas abiertas y sus tareas
+      pendientes. Solo lo ve quien administra.</p>
+  </div></div>
+  <div id="eqCuerpo"></div>
+</main></div>
+
 <!-- ============ VISTA EFICIENCIA (S33: solo admin, solo en B; en A solo muestra el aviso) ============ -->
 <div id="vEfic" class="oculto" data-solo-admin><main>
   <div class="titfila"><div>
@@ -731,8 +801,8 @@
     </div>
     <div class="campana">
       <div class="chead"><h4>Recursos</h4></div>
-      <div class="de">Lo que costó cargar la base en el período. El costo del scraping se registra cuando exista
-        (fase 4).</div>
+      <div class="de">Lo que costó cargar la base en el período. El costo del scraping aparece acá cuando el Radar
+        capture las publicaciones solo; hoy se cargan a mano.</div>
       <div id="efRecursos"></div>
     </div>
     <div class="campana">
@@ -755,19 +825,8 @@
   <div id="cfgSalida"></div>
   <!-- Solo en B y solo para un admin (S59): crear usuarios, cambiar su clave o su rol y eliminarlos (vistas/usuarios.js). -->
   <section class="campana usr" id="cfgUsuarios" aria-labelledby="usrTit" hidden></section>
-  <!-- S60: B es la versión por defecto. Solo un admin puede pasar este navegador al diseño clásico (A), y el
-    interruptor se ve también en A, que es la única forma de volver. Lo engancha montarInterruptorDiseno (diseno.js). -->
-  <section class="campana cfgdiseno" id="cfgDiseno" data-solo-admin aria-labelledby="cfgDisenoTit">
-    <div class="cfgdiseno-fila">
-      <div class="cfgdiseno-txt">
-        <h4 id="cfgDisenoTit">Diseño clásico (la versión anterior)</h4>
-        <p class="de" id="cfgDisenoDe">El Radar como era antes, sin campañas nuevas, publicaciones, Clientes, listas,
-          formularios ni Usuarios. Cambia solo en este navegador.</p>
-      </div>
-      <button type="button" class="interruptor" id="cfgClasico" data-diseno-clasico role="switch" aria-checked="false"
-        aria-labelledby="cfgDisenoTit" aria-describedby="cfgDisenoDe"><span class="perilla" aria-hidden="true"></span></button>
-    </div>
-  </section>
+  <!-- Solo en B y solo para un admin (S76): "Exigir código a los admins" y las horas de inactividad (vistas/seguridad.js). -->
+  <section class="campana cfgseg" id="cfgSeguridad" aria-labelledby="segTit" hidden></section>
 
   <div class="campana" style="margin-top:26px">
     <div class="chead"><h4>Glosario: cómo se calcula cada métrica</h4></div>
@@ -782,9 +841,10 @@
   <div class="pie" id="pieCfg"></div>
 </main></div>
 
-<div class="nfow" id="nfow"><div class="nfobox" id="nfobox" role="dialog"
+<!-- Las capas que no son <dialog>: cerradas van inert (nada de adentro se alcanza); ui/capa.js las abre y las cierra -->
+<div class="nfow" id="nfow" inert><div class="nfobox" id="nfobox" role="dialog"
   aria-label="La lógica detrás del gráfico"></div></div>
-<div class="propw" id="propw" role="dialog" aria-label="Propuesta para el cliente">
+<div class="propw" id="propw" role="dialog" aria-label="Propuesta para el cliente" inert>
   <div class="propbox" id="propBox"></div>
 </div>
 <div class="tutw" id="tutw" role="dialog" aria-label="Tutorial con Kal.AI" inert>
@@ -792,7 +852,7 @@
   <div class="tutring" id="tutRing"></div>
   <div class="tutcard" id="tutCard"></div>
 </div>
-<div class="nfow" id="cmpw"><div class="nfobox" id="cmpbox" role="dialog"
+<div class="nfow" id="cmpw" inert><div class="nfobox" id="cmpbox" role="dialog"
   aria-label="Comparación entre creadores"></div></div>
 <div class="cmpdock" id="cmpdock">
   <div class="sel" id="cmpsel"></div>
@@ -802,7 +862,7 @@
 </div>
 <div class="tip" id="tip" role="tooltip" aria-hidden="true"></div>
 <div class="ovl" id="ovl"></div>
-<div class="ficha" id="ficha" role="dialog" aria-label="Plantilla del creador"></div>
+<div class="ficha" id="ficha" role="dialog" aria-label="Plantilla del creador" inert></div>
 <!-- S65: "Cambiar mi contraseña" (menú Más, en A y en B). Lo maneja vistas/mi-clave.js. -->
 <dialog class="miclave" id="dClave" aria-labelledby="mcTit">
   <form id="mcForm" novalidate>
@@ -822,6 +882,38 @@
       <button class="pbtn sec" id="mcCerrar" type="button">Cerrar</button>
     </div>
   </form>
+</dialog>
+<!-- S76: "Código y sesiones" (en el menú, en A y en B; hasta el 2026-11-16, "Mi cuenta"). Lo maneja vistas/mi-cuenta.js. -->
+<dialog class="miclave micuenta" id="dCuenta" aria-labelledby="cuTit">
+  <div class="cu-caja">
+    <h2 id="cuTit">Código y sesiones</h2>
+    <p class="mc-de" id="cuQuien"></p>
+    <section class="cu-sec" aria-labelledby="cuCodTit">
+      <h3 id="cuCodTit">Código de verificación</h3>
+      <p class="mc-de" id="cuCodEstado" aria-live="polite"></p>
+      <button class="pbtn sec" id="cuActivar" type="button" hidden>Activar código</button>
+      <form id="cuActivarForm" class="cu-activar" novalidate hidden>
+        <p class="mc-de">Escanea el QR con una app de códigos (Google Authenticator, 1Password u otra) y escribe el código
+          de 6 números que te muestre.</p>
+        <div class="cu-qr"><img id="cuQr" alt="Código QR para agregar el Radar a tu app de códigos" width="176" height="176"></div>
+        <p class="mc-de">¿No puedes escanear? Escribe esta clave de configuración en la app: <code id="cuClave"></code></p>
+        <label class="mc-campo"><span>Código de 6 números</span>
+          <input id="cuCodigoIn" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" spellcheck="false"></label>
+        <button class="pbtn" id="cuConfirmar" type="submit">Confirmar y activar</button>
+      </form>
+    </section>
+    <section class="cu-sec" aria-labelledby="cuSesTit">
+      <h3 id="cuSesTit">Sesiones</h3>
+      <p class="mc-de">¿Entraste en otro computador o teléfono y no saliste? Ciérralo desde acá. En este aparato sigues
+        adentro.</p>
+      <button class="pbtn sec" id="cuOtras" type="button">Cerrar mis otras sesiones</button>
+    </section>
+    <p class="mc-msg" id="cuMsg" role="status" aria-live="polite" hidden></p>
+    <div class="mc-botones">
+      <button class="pbtn sec" id="cuClaveBtn" type="button">Cambiar mi contraseña</button>
+      <button class="pbtn sec" id="cuCerrar" type="button">Cerrar</button>
+    </div>
+  </div>
 </dialog>
 <!-- Solo en B (S41): el buscador global. Lo abre ui/paleta.js con Ctrl o ⌘ + K o con "Buscar…"; en A nunca se abre. -->
 <dialog class="paleta" id="paleta" aria-labelledby="palTit">
@@ -851,6 +943,7 @@
       <div><dt><kbd data-atajo-paleta>Ctrl K</kbd></dt><dd>Buscar en todo el Radar: creadores, campañas, propuestas y vistas</dd></div>
       <div><dt><kbd>/</kbd></dt><dd>Ir al buscador de Creadores</dd></div>
       <div><dt><kbd data-atajo-mod>Ctrl</kbd> <kbd>\</kbd></dt><dd>Ocultar o mostrar el menú</dd></div>
+      <div><dt><kbd data-atajo-mod>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Deshacer lo último que hiciste en esta sesión, aunque su aviso ya se haya ido (fuera de un campo de texto). También con el botón de la flecha que está junto al buscador</dd></div>
       <div><dt><kbd>?</kbd></dt><dd>Esta ayuda</dd></div>
       <div><dt><kbd>Esc</kbd></dt><dd>Cerrar lo que esté abierto</dd></div>
     </dl>

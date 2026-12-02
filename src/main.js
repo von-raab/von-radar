@@ -9,7 +9,7 @@
 import { esc, urlSegura, sinAc, nf, pf, p0, clp } from './ui/formato.js';
 import { hoyISO } from './ui/fechas.js';
 import { store } from './ui/store.js';
-import { montarAtajosB, montarBarraB } from './diseno.js';
+import { montarAtajosB, montarBarraB, elegirDiseno } from './diseno.js';
 import { $ } from './ui/dom.js';
 import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
@@ -17,16 +17,22 @@ import { fijarIrA } from './ui/navegacion.js';
 import { montarAcciones, acciones } from './ui/acciones.js';
 import { montarPaleta } from './ui/paleta.js';
 import { montarAyuda } from './ui/ayuda.js';
+import { crearMenu } from './ui/menu.js';
+import { montarCapas } from './ui/capa.js';
+import { vistaQueAbre, vistasQueVe, modulosQueVe, marcarPermisos, rotularMenu } from './ui/permisos.js';
 import { buscarPaleta } from './calculo/paleta.js';
 import { montarSinDato } from './ui/sindato.js';
-import { montarAvisos, avisar, duracionAvisos } from './ui/avisos.js';
+import { montarAvisos, avisar, duracionAvisos, entradasDeshacer, deshacerUltimo } from './ui/avisos.js';
+import { montarBotonDeshacer } from './ui/deshacer.js';
+import { montarCamposNum } from './ui/campos-num.js';
 import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
 import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
 import { SC_TOPE_CANJE } from './calculo/scouting.js';
+import { vistaAfectada } from './calculo/vivo.js';
 import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
-  cpsLeer, todasCampanas, esAdmin, reemplazarDatos, invalidarFitER } from './estado.js';
+  cpsLeer, todasCampanas, esAdmin, reemplazarDatos, actualizarVivo, invalidarFitER, YO } from './estado.js';
 import { registrar, iniciarActividad, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
 import { alActualizarDatos } from './datos/memoria.js';
@@ -41,8 +47,11 @@ import { cargarVista, vistaCargada, vistasPedidas, precargarEnReposo, VISTAS_PER
 import { esqueleto, barra, errorBloque } from './ui/esqueleto.js';
 import { KAL_CARA } from './ui/kal-cara.js';
 import { montarMiClave, abrirMiClave } from './vistas/mi-clave.js';
+import { montarMiCuenta, abrirMiCuenta } from './vistas/mi-cuenta.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas, terminarEdicion } from './vistas/campanas.js';
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
+import { montarResponsables } from './vistas/responsables.js';
+import { VISTA_EQUIPO } from './calculo/responsables.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llegan para el puente de pruebas.
 import { montarEnlacePublico } from './ui/enlace-publico.js';
 import { crearEnlace, listarEnlaces, revocarEnlace } from './datos/enlaces.js';
@@ -60,13 +69,17 @@ montarGuardado();
 montarAcciones();
 montarSinDato();
 montarAvisos();        // S44: los avisos breves de B
+montarBotonDeshacer(); // 2026-11-17: "Deshacer" siempre a la vista en la barra de B (el historial de la sesión)
+montarCamposNum();     // revisión 2026-11-16 #6: en B, los montos y cantidades se leen con punto de miles
 montarFicha();
+montarCapas();        // 2026-11-17: Escape y Tab de la ficha, #cmpw, #nfow y #propw (ui/capa.js)
 montarDuelo();
 montarAltaEditor();
 
 /* ================= CAMPAÑAS ================= */
 montarCampanas();
 montarCampana();      // S38: la vista de una campaña, tipo Lefty (solo en B)
+montarResponsables(); // S81: el selector "Responsables" de la campaña y de la propuesta (solo en B)
 
 /* ================= HOME ================= */
 montarHome();
@@ -122,20 +135,28 @@ const VISTAS = [['home','navHome','vHome'],['camps','navCamps','vCamps'],
   ['rep','navRep','vRep'],['est','navEst','vEst'],['cfg','navMas','vCfg'],
   ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit'],
   ['efic','navMas','vEfic'],    // S33: Eficiencia (solo admin, solo en B)
+  ['equipo','navMas','vEquipo'],    // S81: las responsabilidades de cada persona (solo admin, solo en B)
   ['clientes','navClientes','vClientes'],    // S58: el panel por cliente (solo en B)
   ['repfinal','navCamps','vRepFinal']];      // S57: el reporte final de una campaña (solo en B)
 const mostrarVista = v => {
   VISTAS.forEach(([k,,vw]) => $(vw).classList.toggle('oculto', k !== v));
+  // 2026-11-17: la barra es navegación (no pestañas): la sección que se ve lleva aria-current="page". "Más" no es una
+  // sección: con una de las suyas abierta lleva data-actual (A lo marca; en B se marca el atajo de la barra)
   ['navHome','navCamps','navClientes','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
     const mio = VISTAS.filter(x => x[1] === nb).some(x => x[0] === v);
-    $(nb).setAttribute('aria-selected', String(mio));
+    if (nb === 'navMas') $(nb).toggleAttribute('data-actual', mio);
+    else if (mio) $(nb).setAttribute('aria-current', 'page');
+    else $(nb).removeAttribute('aria-current');
+  });
+  document.querySelectorAll('[data-ir-b]').forEach(b => {
+    if (b.dataset.irB === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   $('bLista').classList.toggle('oculto', v !== 'busca');
   $('masw').classList.toggle('oculto', v !== 'busca');
   window.scrollTo({top:0, behavior:'instant'});
 };
 // S46: qué módulo de vistas/cargadores.js necesita cada vista. Las que no están vienen con este archivo.
-const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', clientes: 'clientes',
+const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', equipo: 'equipo', clientes: 'clientes',
   repfinal: 'repfinal' };   // S57
 // La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código, en B lleva un esqueleto
 // (S44). Si no llega (sin conexión), en B lo dice ahí mismo con "Reintentar". Devuelve false si no se pudo.
@@ -168,7 +189,9 @@ let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cam
 const irA = async (v, quien) => {
   if (navegando) return;
   if (v === 'clientes' && !esB()) v = 'home';   // S58: Clientes solo existe en B
+  if (v === VISTA_EQUIPO.vista && !esB()) v = 'home';   // S81: Equipo solo existe en B (que sea de admin: permisos.js)
   if (v === 'repfinal' && !esB()) v = 'camps';  // S57: el reporte final solo existe en B
+  v = vistaQueAbre(v);                          // S79: en B, una vista de admin manda al equipo al Home
   // S46: si es la primera vez que se abre una vista que carga aparte, se espera su código. Mientras tanto se puede
   // ir a otra: si cuando llega ya se está en otra vista, no se pinta. Con el código ya cargado, todo sigue igual
   // que antes, sin esperar nada.
@@ -192,6 +215,7 @@ const irA = async (v, quien) => {
   if (v === 'desp')  mod.pintarDesp();
   if (v === 'audit') mod.pintarAudit();
   if (v === 'efic')  mod.pintarEficiencia();
+  if (v === 'equipo') mod.pintarEquipo();
   if (v === 'clientes') mod.pintarClientes(quien);
   if (v === 'repfinal') mod.pintarReporteFinal();
   if (v === 'scout') pintarScout();
@@ -207,8 +231,23 @@ const irA = async (v, quien) => {
 // Las vistas de vistas/ no importan main.js: cambian de vista con el irA de ui/navegacion.js,
 // que llama a este.
 fijarIrA(irA);
+// 2026-11-17 (B): "Saltar al contenido", el primer Tab de la página, deja el foco en el título de la vista que se ve
+// (o en su <main>): sin pasar por la barra lateral. Las vistas no se envuelven en nada (los E2E las buscan en el body).
+const saltarAlContenido = () => {
+  const vista = $(VISTAS.find(x => x[0] === vistaActual)?.[2] || 'vHome');
+  const visible = el => el.getClientRects().length > 0;
+  const destino = [...vista.querySelectorAll('h1, h2')].find(visible) || vista.querySelector('main') || vista;
+  if (!destino.hasAttribute('tabindex')) destino.setAttribute('tabindex', '-1');
+  destino.focus();
+};
+$('saltar').addEventListener('click', e => { e.preventDefault(); saltarAlContenido(); });
 // S48: cada error que se registre lleva la vista que se veía y la versión (1.0-a o 1.0-b).
 contextoErrores(() => ({ vista: vistaActual, version: `${VERSION}-${esB() ? 'b' : 'a'}` }));
+// S79: lo que este rol no tiene queda marcado (el CSS de B lo esconde) y el botón del menú toma su nombre: "Más" o,
+// para el equipo en B, "Mi cuenta". Antes de montarBarraB, que copia el nombre de cada sección a su título.
+marcarPermisos();
+rotularMenu();
+document.addEventListener('radar:diseno', rotularMenu);
 montarAtajosB(irA);
 montarBarraB(irA);
 
@@ -232,10 +271,22 @@ document.addEventListener('radar:diseno', repintarVista);
 // y, si hay un campo de esa campaña en foco, sin repintar (vistas/vivo.js).
 // `nuevos` puede ser una función que los arma (S62): se llama recién después de esperar lo que se está guardando,
 // que deja sus filas al día (datos/memoria.js, anotarFilas).
+// 2026-11-17: un cambio en vivo de otra persona trae solo lo que cambió (`vivo`, adaptarVivo): se aplica sobre las
+// mismas personas (actualizarVivo) y la vista abierta se repinta solo si muestra esas tablas (vistaAfectada); si no,
+// queda como está (se pinta entera al volver a abrirla), salvo la ficha abierta de una persona a la que le cambió el
+// historial.
 const aplicarDatos = async (nuevos, { repintar = true, registrarVista = true } = {}) => {
   await guardadosPendientes();
   const abierta = scActual();
-  reemplazarDatos(typeof nuevos === 'function' ? nuevos() : nuevos, new Set(abierta ? [abierta] : []));
+  const datos = typeof nuevos === 'function' ? nuevos() : nuevos;
+  if (datos.vivo) {
+    const tocadas = actualizarVivo(datos, new Set(abierta ? [abierta] : []));
+    scFundir();
+    if (repintar) await repintarSiToca(datos.tablas, tocadas);
+    document.dispatchEvent(new CustomEvent('radar:datos'));
+    return;
+  }
+  reemplazarDatos(datos, new Set(abierta ? [abierta] : []));
   P.forEach(aplicarEdit);
   scFundir();
   // S46: los cachés de Audiencia solo existen si ya se abrió; los de Estadística se botan solos (versionP).
@@ -244,13 +295,20 @@ const aplicarDatos = async (nuevos, { repintar = true, registrarVista = true } =
   if (repintar) await repintarVista({ registrarVista });
   document.dispatchEvent(new CustomEvent('radar:datos'));
 };
+/** @param {string[]} tablas @param {Set<string>} tocadas */
+const repintarSiToca = async (tablas, tocadas) => {
+  if (vistaAfectada(vistaActual, tablas)) { await repintarVista({ registrarVista: false }); return; }
+  const ficha = fichaAbierta();
+  if (ficha && tocadas.has(ficha) && PID.has(ficha)) abrir(ficha, { repintar: true });
+};
 alActualizarDatos(nuevos => aplicarDatos(nuevos));
 montarVivo((nuevos, o = {}) => aplicarDatos(nuevos, { ...o, registrarVista: false }));
 /* ---------- el buscador global de B (S41): Ctrl o ⌘ + K ----------
    ui/paleta.js pinta la paleta y maneja el teclado; acá está qué se busca y qué abre cada resultado. Las
    vistas y acciones son las secciones de la barra y los atajos del "+" del Home (Auditoría y Eficiencia,
-   solo para admin). `claves`: otras palabras con que alguien las buscaría. */
-const vistasPaleta = () => [
+   solo para admin). `claves`: otras palabras con que alguien las buscaría. S79: en B, cada quien ve las que su rol
+   puede abrir (vistasQueVe). */
+const vistasPaleta = () => vistasQueVe([
   { id: 'home', titulo: 'Home', sub: 'Tus campañas y las alertas', claves: 'inicio' },
   { id: 'busca', titulo: 'Creadores', sub: 'Buscar y filtrar la base', claves: 'influencers perfiles buscar' },
   { id: 'camps', titulo: 'Campañas', sub: 'La lista y el calendario', claves: 'calendario' },
@@ -267,7 +325,8 @@ const vistasPaleta = () => [
   ...(esAdmin() ? [
     { id: 'audit', titulo: 'Auditoría', sub: 'Quién usa la plataforma', claves: 'actividad uso' },
     { id: 'efic', titulo: 'Eficiencia', sub: 'El uso del equipo', claves: 'metricas' }] : []),
-];
+  ...(esB() ? [{ id: VISTA_EQUIPO.vista, titulo: 'Equipo', sub: 'Qué tiene a cargo cada persona', claves: 'responsables responsabilidades asignados tareas personas' }] : []),
+]);
 montarPaleta({
   fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta() }),
   alElegir: async e => {
@@ -296,23 +355,27 @@ $('navRep').onclick   = navSfx(() => irA('rep'));
 $('navEst').onclick   = navSfx(() => irA('est'));
 $('navScout').onclick = navSfx(() => irA('scout'));
 $('navAud').onclick   = navSfx(() => irA('aud'));
-// el menú "Más" agrupa lo secundario y las preferencias
-const cerrarMas = () => { $('menuMas').classList.remove('on');
-  $('navMas').setAttribute('aria-expanded','false'); };
+// el menú "Más" agrupa lo secundario y las preferencias. Desde el 2026-11-17, con el teclado (ui/menu.js): cerrado es
+// inert, al abrirlo el foco entra, Escape lo cierra y el foco vuelve a #navMas o a #quien (al que lo abrió). Una entrada
+// que lo cierra con el foco adentro deja el foco en ese botón antes de abrir su diálogo: al cerrarlo, vuelve ahí.
+const MENU = crearMenu({ doc: document, menu: $('menuMas'), botones: [$('navMas'), $('quien')], junto: [$('navPrincipal')] });
+const cerrarMas = () => { if (MENU.abierto()) MENU.cerrar(); };
 $('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirExportar()); };
 // S65: "Cambiar mi contraseña" (en A y en B)
 montarMiClave();
 $('bClave').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiClave(); };
+// S76: "Código y sesiones" (código de verificación y "Cerrar mis otras sesiones"), en A y en B
+montarMiCuenta();
+$('bCuenta').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiCuenta(YO.email); };
 $('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirImportar()); };
-$('quien').onclick = e => { e.stopPropagation(); if (!$('menuMas').classList.contains('on')) $('navMas').click(); };
+$('quien').onclick = e => { e.stopPropagation(); if (!MENU.abierto()) { MENU.abrir($('quien')); sfx('nav'); } };
 $('navMas').onclick = e => { e.stopPropagation();
-  const on = !$('menuMas').classList.contains('on');
-  $('menuMas').classList.toggle('on', on);
-  $('navMas').setAttribute('aria-expanded', String(on));
-  sfx(on ? 'nav' : 'click'); };
+  MENU.alternar($('navMas'));
+  sfx(MENU.abierto() ? 'nav' : 'click'); };
 document.addEventListener('click', e => {
   if (!e.target.closest('#menuMas') && !e.target.closest('#navMas') && !e.target.closest('#quien')) cerrarMas(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMas(); });
+document.addEventListener('keydown', MENU.tecla);
+$('menuMas').addEventListener('focusout', MENU.salida);
 $('menuMas').addEventListener('click', e => {
   const b = e.target.closest('[data-ir]');
   if (!b) return;
@@ -357,6 +420,8 @@ $('bTutM').onclick = e => { e.stopPropagation(); cerrarMas(); abrirKal('recorrid
 const abrirAyuda = montarAyuda({ abrirTutorial: () => abrirKal('recorrido') });   // S66: el "?" de B, con su "Ver el tutorial guiado"
 // S75: y desde el menú Más (en el celular, la única forma de abrirla)
 $('bAyudaM').onclick = e => { e.stopPropagation(); cerrarMas(); abrirAyuda(); };
+// S79: el manual también desde el menú (un enlace: se abre aparte y el menú se cierra)
+$('bManualM').addEventListener('click', () => cerrarMas());
 $('bIntro').onclick = e => { e.stopPropagation(); cerrarMas(); repetirIntro(); };
 $('bIntroModo').onclick = e => {
   e.stopPropagation();
@@ -453,7 +518,7 @@ const salirIntro = (() => { let hecho = false; return () => {
 // no: esperan a que alguien las abra). En el build de test ya vienen en este archivo (cargadores-test.js) y se
 // montan todas al tiro, como antes de S46, para que el puente de pruebas las encuentre listas.
 if (import.meta.env.MODE === 'test') VISTAS_PEREZOSAS.forEach(cargarVista);
-else precargarEnReposo(['est', 'aud', 'mas']);
+else precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo, en B, solo Audiencia (2026-11-16)
 
 // Puente de pruebas: solo existe en el build de test (vite build --mode test). Es un eval
 // directo, así que ve las variables de este módulo y lo que importa de estado.js, vistas/,
@@ -468,6 +533,11 @@ if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores,
   aplicarEdit, abrirEditor, erDesdePct, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance,
   scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, clp, tramoDe, ER_BINS, erBin,
   percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
-  cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos, suscripcionVivo, vivoPendiente,
+  cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos, entradasDeshacer, deshacerUltimo, suscripcionVivo, vivoPendiente,
   avisosRecientes, vistasPedidas, montarEnlacePublico, crearEnlace, listarEnlaces, revocarEnlace];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);
+// 2026-11-16: sin el interruptor "Diseño clásico" de Ajustes, cambiarDiseno (pruebas/radar.mjs) cambia A ↔ B a mitad de
+// un test con elegirDiseno, que vive en el archivo de entrada (con arranque.js). Nombrarla en el void de arriba no
+// alcanza: el bundler no trae de otro archivo lo que nadie usa. Por eso va pegada al puente, también solo en el build
+// de test (en producción la línea desaparece, como la de arriba).
+if (import.meta.env.MODE === 'test') window.__radar.elegirDiseno = elegirDiseno;

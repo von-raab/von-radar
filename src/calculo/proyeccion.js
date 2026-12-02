@@ -18,6 +18,15 @@
  *   impR: number, emvR: number, costoTot: number, roi: number|null, cpm: number|null}} Proyeccion
  */
 
+/**
+ * Si el benchmark de la carga (`M.bench`) trae la campaña medida de la que sale y cuántas publicaciones midió: lo que
+ * cita el pie de Crear campaña (2026-11-17; sin eso decía "undefined publicaciones").
+ * @param {{campana_base?: unknown, n_posts?: unknown} | null | undefined} b
+ * @returns {boolean}
+ */
+export const hayBench = b => !!(b && b.campana_base != null && String(b.campana_base).trim()
+  && Number(b.n_posts) > 0);
+
 // Con varias cuentas, el editor deja el total editado en p.seg y las cuentas con lo que trae
 // la base: no hay cómo saber qué red creció. Acá se reparte el total a prorrata de lo que cada
 // cuenta trae, para que el alcance use los seguidores que el equipo corrigió. Sin edición de

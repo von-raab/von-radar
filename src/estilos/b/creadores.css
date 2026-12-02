@@ -50,7 +50,7 @@
   grid-template-columns:repeat(3,auto minmax(140px,220px));justify-content:start;align-items:center;gap:8px 10px;
   margin:4px 0 0}
 :root[data-diseno="b"] #vBusca .rbar .ord select{width:100%;min-height:36px;padding:0 30px 0 10px;font-size:13.5px}
-:root[data-diseno="b"] #vBusca .rbar .ord select + span{margin-left:8px}
+:root[data-diseno="b"] #vBusca .rbar .ord select + label{margin-left:8px}
 /* sin espacio para todo en una fila (tableta): la cuenta baja a su propia línea, bajo el título y los botones */
 @media (min-width:701px) and (max-width:900px){
   :root[data-diseno="b"] #vBusca .rbar .c{order:1;flex-basis:100%;margin-top:-4px}
@@ -478,6 +478,16 @@
 :root[data-diseno="b"] #cmpbox .edprev .ini{font-family:var(--b-letra);font-weight:600;font-size:28px;letter-spacing:0;
   color:var(--b-am-tinta)}
 :root[data-diseno="b"] #cmpbox:has(#cmpbody, #maGuardar, #edGuardar) .fbtns{gap:8px}
+/* 2026-11-17: la confirmación de "Borrar todo lo editado", en el mismo editor (no otro diálogo), como la de Archivar
+   una campaña: cuántas y cuáles vuelven a la base, y que se puede deshacer */
+:root[data-diseno="b"] #cmpbox .edconf{margin:12px 0 0;padding:14px 16px;background:var(--b-raised);border-radius:var(--b-r-card);
+  max-width:640px}
+:root[data-diseno="b"] #cmpbox .edconf p{margin:0 0 12px;font-size:14px;line-height:1.55;color:var(--b-text)}
+:root[data-diseno="b"] #cmpbox .edconf p b{font-weight:600}
+:root[data-diseno="b"] #cmpbox .edconf .fbtns{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #cmpbox .edconf:not([hidden]){animation:cv-aparece .16s ease-out}
+}
 
 /* ---------- movimiento: solo respuesta a lo que se toca ---------- */
 @media (prefers-reduced-motion:no-preference){
@@ -517,7 +527,7 @@
   :root[data-diseno="b"] #vBusca .rbar #bAlta{margin-left:0}
   :root[data-diseno="b"] #vBusca .rbar .ord{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;width:100%}
   :root[data-diseno="b"] #vBusca .rbar .ord select{min-height:40px;width:100%}
-  :root[data-diseno="b"] #vBusca .rbar .ord select + span{margin-left:0}
+  :root[data-diseno="b"] #vBusca .rbar .ord select + label{margin-left:0}
   :root[data-diseno="b"] #vBusca .grid{grid-template-columns:minmax(0,1fr);gap:12px}
   :root[data-diseno="b"] .carta .credes :is(a,span){width:40px;height:40px;margin:-6px 0}
   :root[data-diseno="b"] .cmpchip{min-height:40px;padding:0 14px;font-size:13px}
@@ -671,8 +681,13 @@
 }
 
 /* ---------- Contacto: cinco filas, lo que falta es una raya gris ---------- */
-:root[data-diseno="b"] .ficha .contb .cfil{grid-template-columns:96px 1fr}
+/* 2026-11-17: debajo van la ficha de envío y los demás datos (lo que antes mostraba solo A), con rótulos más largos y
+   la grilla de siempre de .cfil (158 px; apilada bajo 520 px). Los cinco de arriba usan la misma columna para que los
+   valores queden alineados, y en el celular siguen en una fila de 96 px. */
+@media (max-width:519px){ :root[data-diseno="b"] .ficha .contb .cfil{grid-template-columns:96px 1fr} }
 :root[data-diseno="b"] .ficha .contb .svacio{color:var(--b-faint)}
+:root[data-diseno="b"] .ficha :is(.contenvio,.contmas) .svacio{color:var(--b-faint)}
+:root[data-diseno="b"] .ficha .conttit{display:block;margin:18px 0 8px}
 
 /* ---------- el editor: la lista de redes (red + usuario) y "+ otra red" ---------- */
 :root[data-diseno="b"] #cmpbox .edredes{margin-top:18px}

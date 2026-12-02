@@ -1,13 +1,14 @@
 // La sesión del Radar (S18): entrar con email y contraseña, salir y saber quién es y qué rol tiene. No hay registro:
 // las cuentas las crea un admin (docs/supabase.md).
 //
-// S65: ya no hay "¿Olvidaste tu contraseña?" por correo (las cuentas @vonraab.com no tienen buzón): si alguien la
-// olvida, un admin se la cambia en Ajustes → Usuarios, y eso cierra sus sesiones abiertas. Cada uno cambia la suya
+// S65: la pantalla de acceso no tiene "¿Olvidaste tu contraseña?". S80: si alguien la olvida, un admin le manda el
+// enlace para crear una nueva (Ajustes → Usuarios → Enviar enlace; la página es /crear-clave, datos/crear-clave.js) o
+// se la cambia a mano, y eso cierra sus sesiones abiertas. Cada uno cambia la suya
 // con cambiarMiClave ("Cambiar mi contraseña", en el menú Más).
 //
 // El rol se lee de `miembros` (nunca de user_metadata, que el propio usuario puede cambiar). La UI lo
 // usa solo para ocultar lo que el rol no permite; la seguridad de verdad la pone la RLS de la base.
-import { supabase } from './cliente.js';
+import { supabase, clienteDesechable, olvidarSesion } from './cliente.js';
 import { emailDeUsuario } from '../calculo/usuario.js';
 import { opcionesCaptcha } from '../calculo/captcha.js';
 
@@ -32,8 +33,8 @@ const mensajeDe = (error, contexto) => {
   // S71: Auth rechazó el token de Turnstile (vencido, ya usado o falso). También es un 400: va antes.
   if (codigo === 'captcha_failed') return 'No pudimos completar la verificación. Márcala otra vez y vuelve a entrar.';
   if (codigo === 'invalid_credentials' || (contexto === 'entrar' && estado === 400))
-    return 'El correo o la contraseña no coinciden.';
-  if (codigo === 'email_not_confirmed') return 'Esta cuenta todavía no está confirmada. Pídele al admin que la revise.';
+    return 'El usuario o la contraseña no coinciden.';   // el campo dice "Usuario o correo" (2026-11-17)
+  if (codigo === 'email_not_confirmed') return 'Todavía no creaste tu contraseña. Abre el enlace del correo de bienvenida, o pídele a un admin que te lo reenvíe.';
   if (codigo === 'weak_password') return `Esa contraseña no cumple la política: ${CLAVE_MINIMA} caracteres o más.`;
   if (codigo === 'same_password') return 'La contraseña nueva tiene que ser distinta de la anterior.';
   if (estado === 429 || codigo === 'over_request_rate_limit' || codigo === 'over_email_send_rate_limit')
@@ -98,6 +99,11 @@ export const cambiarClave = async clave => {
  * S71: esa verificación es un signInWithPassword, así que con el CAPTCHA encendido en Auth también lleva el token
  * de Turnstile (`captchaToken`, del widget del diálogo). No se usa `updateUser({currentPassword})`: Auth solo lo
  * revisa si el proyecto tiene encendido "Require current password", y si no, lo ignora en silencio.
+ * S76: la verificación va en un cliente desechable (clienteDesechable, sin persistencia), no en el de la pestaña:
+ * así la sesión en uso no se reemplaza por una aal1 (a quien tiene código Auth le rechazaría updateUser con
+ * insufficient_aal, y un admin perdería lo de admin hasta volver a entrar). La sesión de verificación se cierra al
+ * tiro (signOut local: solo esa); si no se pudo, Auth igual la cierra al cambiar la clave (cierra todas menos la de
+ * updateUser).
  * @param {string} actual
  * @param {string} nueva
  * @param {string} [captchaToken]
@@ -111,14 +117,26 @@ export const cambiarMiClave = async (actual, nueva, captchaToken) => {
   const { data } = await supabase.auth.getSession();
   const email = data.session?.user?.email;
   if (!email) return { ok: false, mensaje: 'Tu sesión se cerró. Vuelve a entrar y prueba otra vez.' };
-  const { error } = await supabase.auth.signInWithPassword({ email, password: actual, ...opcionesCaptcha(captchaToken) });
+  const verificador = clienteDesechable().auth;
+  const { error } = await verificador.signInWithPassword({ email, password: actual, ...opcionesCaptcha(captchaToken) });
   if (error) {
     const malActual = error.code === 'invalid_credentials' || (error.status === 400 && error.code !== 'captcha_failed');
     return { ok: false, campo: malActual ? 'actual' : undefined,
       mensaje: malActual ? 'La contraseña actual no es esa.' : mensajeDe(error, 'entrar') };
   }
+  await verificador.signOut({ scope: 'local' }).catch(() => null);
   const r = await cambiarClave(nueva);
   return r.ok ? r : { ...r, campo: 'nueva' };
+};
+
+/**
+ * S76 · "Cerrar mis otras sesiones" (Código y sesiones): cierra la sesión de la cuenta en los otros computadores y teléfonos
+ * (Auth revoca sus refresh tokens; al renovar o recargar vuelven a pedir entrar) y conserva la de este aparato.
+ * @returns {Promise<{ok: true} | {ok: false, mensaje: string}>}
+ */
+export const cerrarOtrasSesiones = async () => {
+  const { error } = await supabase.auth.signOut({ scope: 'others' });
+  return error ? { ok: false, mensaje: mensajeDe(error, 'cerrar') } : { ok: true };
 };
 
 /** Avisa cuando la sesión se cierra (también si se cerró en otra pestaña). */
@@ -126,9 +144,36 @@ export const alSalir = f => supabase.auth.onAuthStateChange(evento => {
   if (evento === 'SIGNED_OUT') f();
 });
 
-/** Cierra la sesión de este navegador (y la invalida en el servidor). */
+// Cuánto se espera a Auth al salir. Con red, cerrar la sesión tarda menos de un segundo.
+const TOPE_SALIR_MS = 3000;
+const conTope = (promesa, ms) => Promise.race([promesa, new Promise(listo => setTimeout(() => listo({ error: 'tope' }), ms))]);
+const sinRed = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+/**
+ * Antes de salir: manda lo pendiente (la actividad de S20, los errores de S48) mientras todavía hay sesión, y espera
+ * a que termine. Sin red no se intenta (con el token vencido, cada envío pasaría por unos 25 s de reintentos de la
+ * renovación); si el navegador cree que hay red pero no llega nada, se espera unos segundos como mucho. Si algo falla,
+ * se sale igual. @param {Array<() => Promise<unknown>>} tareas
+ */
+export const mandarPendiente = async (tareas) => {
+  if (sinRed()) return;
+  await conTope(Promise.all(tareas.map(t => Promise.resolve().then(t).catch(() => null))), TOPE_SALIR_MS);
+};
+
+/**
+ * Cierra la sesión de este navegador (y la invalida en el servidor). Si no se puede avisar a Auth, la borra igual de
+ * este navegador: sin red y con el token vencido (el computador estuvo suspendido), supabase-js intenta renovarlo
+ * unos 25 s y devuelve el error sin borrar nada, y la próxima persona que abriera el Radar en este aparato entraría
+ * sola con esta cuenta. Sin red no se espera; si el navegador cree que hay pero Auth no contesta, unos segundos.
+ */
 export const salir = async () => {
-  await supabase.auth.signOut({ scope: 'local' });
+  if (!sinRed()) {
+    const r = await conTope(supabase.auth.signOut({ scope: 'local' }).catch(error => ({ error })), TOPE_SALIR_MS);
+    if (!r?.error) return;
+  }
+  olvidarSesion();
+  // Ya sin sesión guardada, signOut no va a la red: solo avisa SIGNED_OUT (a esta pestaña y a las otras).
+  await conTope(supabase.auth.signOut({ scope: 'local' }).catch(() => null), TOPE_SALIR_MS);
 };
 
 /**

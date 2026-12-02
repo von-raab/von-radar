@@ -61,3 +61,42 @@ persona nueva ve el Radar viejo sin campañas, publicaciones, Clientes, listas, 
 - Texto de Eficiencia en A para admin: "elige B en el selector A | B" pasa a "apaga Diseño clásico en Ajustes".
 - **U21** queda cubierto por abrir B; el CSS de A (`radar.css`) no se tocó.
 - Sin Docker local: los E2E se validan en la CI. `lint.mjs --app` sin FAIL (los WARN son de antes: sombras, eyebrows).
+
+### 2026-11-16 · Solo B (decisión del usuario, sobre `integracion-v4`)
+
+- **Lo publicado abre siempre B.** En el build de producción (`npm run build`, lo de Vercel) y en `npm run dev`,
+  `disenoGuardado()` devuelve `'b'` y borra `radar_diseno_clasico`, y `aplicarDiseno`/`elegirDiseno` no ponen A. Un
+  navegador que tenía guardado el diseño clásico (`'1'`) vuelve solo a B y la clave se borra: nadie queda atrapado en
+  A. El modo lo fija Vite al armar (`hayClasico = () => import.meta.env.MODE === 'test'`; en `dist/` queda
+  `() => false`).
+- **El interruptor "Diseño clásico" se fue de Ajustes** (`#cfgDiseno`/`#cfgClasico`), con `montarInterruptorDiseno`,
+  su CSS (el bloque de `b/indice.css` y el de `b/admin.css`), el texto "apaga Diseño clásico en Ajustes" de Eficiencia y
+  Equipo en A y su mención en el manual. El interruptor de Ajustes → Seguridad (S76) reutilizaba esas clases: quedó con
+  las suyas en `b/admin.css` y con los mismos estilos calculados, en claro y en oscuro. El código de A (CSS, ramas
+  `esB()`) no se borró.
+- **Cómo siguen los E2E en A:** solo el build de pruebas (`vite build --mode test`, `dist-test/`, el que sirve el
+  webServer de `playwright.config.mjs`; la CI arma los dos builds y corre `npx playwright test`) respeta la clave, así
+  que `abrirRadar` sigue fijando `'1'` y los specs que corren en A no cambian. `cambiarDiseno` ya no aprieta el
+  interruptor: llama a `elegirDiseno`, que `main.js` cuelga del puente (`window.__radar.elegirDiseno`) solo en el build
+  de test. El `void [...]` de `main.js` no alcanzaba: el bundler lo descarta y no trae del archivo de entrada lo que
+  nadie usa (lo mismo que había visto la nota de arriba).
+- **Tests:** `src/diseno.test.js` (los dos modos, producción con `vi.stubEnv('MODE', 'production')`, y que no quede
+  interruptor en el HTML, el CSS ni el arranque). E2E: `s60-b-por-defecto` suma un bloque contra `dist/` con
+  `vite preview`, como s22 y s46 (la pantalla de entrar, el equipo y el admin con `'1'` guardado abren B, la clave se
+  borra y al recargar siguen en B) y comprueba que Ajustes no trae el interruptor (admin, en B y en A del build de
+  pruebas); `diseno-ab`, lo mismo; `s46-cargar-por-vista` deja sus casos "en A" contra `dist/`, que ya no tiene A.
+- **Verificación local, sin Docker:** unitarios, lint, los dos builds y `chequeo-datos` en verde. Los E2E corrieron
+  contra un Supabase de mentira (Node, solo 127.0.0.1, el fixture sintético; el mismo de S79): en verde s60 (y con la
+  clave respetada en producción, el bloque contra `dist/` falla, como debe), diseno-ab, s30, s40, s46, s79 y s72. Los
+  specs que cambian de versión a mitad de camino y además escriben en la base (crear campañas, piezas, cuentas por la
+  Edge Function) se caen ahí en las mismas líneas que en la rama base, antes de llegar a `cambiarDiseno`: quedan para
+  la CI.
+- **2026-11-17 (auditoría, con solo B):** ningún texto de la pantalla manda a A (la ficha de B decía que el RUT y la
+  dirección "se ven en la versión A"; `src/textos.test.js` lo vigila). Y como A ya no se abre, la sección Contacto de la
+  ficha de B suma lo que solo mostraba A: la **Ficha de envío** (RUT con su dígito verificador, dirección, comuna,
+  ciudad y, si están, depto, región, código postal y país, con lo que falta para enviar) y **Más datos** (tarifa
+  declarada, agente, nota del equipo…). Mismo permiso que en A: todo miembro que abre la ficha, sin otro clic ni otro
+  registro; sin cambios de RLS. "Copiar los datos de contacto" copia todo, como en A. Con la copia local abierta (S45,
+  sin contactos) dice que llegan con la actualización (`contactosPendientes` de `datos/memoria.js`, que marca
+  `arranque.js`) y la ficha se completa sola. Lo puro en `calculo/contacto.js`, el HTML en `ui/contacto.js`; tests
+  `calculo/contacto.test.js`, `ui/contacto.test.js`, `datos/memoria.test.js` y E2E `pruebas/solo-b-contacto.spec.mjs`.

@@ -9,11 +9,12 @@ import { RED, logo } from '../ui/redes.js';
 import { SON, sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { esB } from '../ui/version.js';
+import { leerCampoNum } from '../ui/campos-num.js';
 import { combobox } from '../ui/combobox.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { proyectar as proyectarCon } from '../calculo/proyeccion.js';
+import { proyectar as proyectarCon, hayBench } from '../calculo/proyeccion.js';
 import { PLATAFORMAS, PLATAFORMAS_DEF, FORMATOS, validarFechas, agregarKeyword, keywordsUsadas,
   extraBrief, validarQue, textoQue } from '../calculo/brief.js';
 import { resolverHandles } from '../calculo/handles.js';
@@ -23,7 +24,7 @@ import { M, B, P, PID, CFG, T, erRank, cpsAgregar, cpsCambiar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { crearCampanaCreadores, crearPasos, editarCampana } from '../datos/trabajo.js';
-import { pasosIniciales, cifrasDeCampana, creadoresDeCampana, piezasDe } from '../calculo/seguimiento.js';
+import { pasosIniciales, cifrasDeCampana, creadoresDeCampana, piezasDe, noAcepto } from '../calculo/seguimiento.js';
 import { FILTROS_LISTA, filtrarLista, estaArchivada } from '../calculo/campanas.js';
 import { guardando, conPausa } from '../ui/guardado.js';
 import { ciudadesTop } from './creadores.js';
@@ -205,7 +206,9 @@ const pintarFiltrosB = () => {
 };
 // Los filtros nuevos tal como los lee calculo/invitados.js (las ciudades las mira candidatos()).
 const numOpc = id => { const v = $(id).value.trim(); return v === '' ? null : +v; };
-const filtrosB = () => ({ canjeMin: numOpc('fCanjeMin'), canjeMax: numOpc('fCanjeMax'), genero: $('fGenero').value,
+// Los canjes son montos: "50.000" son cincuenta mil (leerCampoNum, revisión 2026-11-16 #6).
+const montoOpc = id => { const v = leerCampoNum($(id)); return Number.isFinite(v) ? v : null; };
+const filtrosB = () => ({ canjeMin: montoOpc('fCanjeMin'), canjeMax: montoOpc('fCanjeMax'), genero: $('fGenero').value,
   edadMin: numOpc('fEdadMin'), edadMax: numOpc('fEdadMax'), pers: FIL.pers, busca: $('fBusca').value });
 
 const candidatos = () => {
@@ -246,6 +249,7 @@ const pintarFlujoVacio = () => {
 export const pintarSug = () => {
   pintarBrief();     // el paso 1 según la versión (S36); antes de candidatos, que lee sus campos
   pintarFlujoVacio(); // S38
+  pintarPieCamp();    // con el benchmark de la última carga (S45: la copia local y la carga real pueden traer otro)
   const c = candidatos();
   // S37 (B): quien ya está invitado sigue a la vista con el botón en "Agregado"; en A sale de la lista
   const ver = (esB() ? c : c.filter(p => !SEL.has(p.id))).slice(0,12);
@@ -374,7 +378,7 @@ const pintarSelB = ids => {
       <td><div class="pzs">${fmts.length ? fmts.map(f => `<label class="pz"><input class="piezas" type="number" min="0" max="20"
           value="${inv.piezas_por_formato[f] || 0}" data-pzf="${esc(id)}" data-f="${esc(f)}" aria-label="${esc(f)} de ${esc(p.u)}"><span>${esc(f)}</span></label>`).join('')
         : `<input class="piezas" type="number" min="1" max="10" value="${SEL.get(id)}" data-pz="${esc(id)}" aria-label="Piezas de ${esc(p.u)}">`}</div></td>
-      <td class="r"><input class="canje" type="number" min="0" step="10000" value="${inv.canje ?? ''}" placeholder="—"
+      <td class="r"><input class="canje" type="text" inputmode="numeric" autocomplete="off" data-num="monto" value="${inv.canje ?? ''}" placeholder="—"
           data-canje="${esc(id)}" aria-label="Canje de ${esc(p.u)}"></td>
       <td class="r"><div class="acc">
         <button class="addb lapiz" data-edit="${esc(id)}" title="Editar la plantilla" aria-label="Editar la plantilla de ${esc(p.u)}">${LAPIZ}</button>
@@ -396,7 +400,7 @@ const pintarSelB = ids => {
   cuerpo.querySelectorAll('[data-pz]').forEach(i => i.onchange = () => {
     SEL.set(i.dataset.pz, Math.max(1, +i.value || 1)); });
   cuerpo.querySelectorAll('[data-canje]').forEach(i => i.onchange = () => {
-    const v = +i.value; INV.get(i.dataset.canje).canje = v > 0 ? v : null; });
+    const v = leerCampoNum(i); INV.get(i.dataset.canje).canje = v > 0 ? v : null; });
 };
 // Una línea por invitado para el brief copiable (solo en B): qué se sigue y cuántas piezas por formato.
 const detalleInvitado = id => {
@@ -421,6 +425,7 @@ const pintarPegaRes = (r, nuevos, yaEstaban) => {
   if (r.ambiguos.length) partes.push(`${r.ambiguos.length} por confirmar`);
   if (r.no.length) partes.push(`${r.no.length} no ${r.no.length === 1 ? 'está' : 'están'} en la base`);
   if (r.cortos.length) partes.push(`${r.cortos.length} ${r.cortos.length === 1 ? 'link corto' : 'links cortos'} sin usuario`);
+  if (r.sinPerfil.length) partes.push(`${r.sinPerfil.length} ${r.sinPerfil.length === 1 ? 'link' : 'links'} que no ${r.sinPerfil.length === 1 ? 'es' : 'son'} de un perfil`);
   $('pegaRes').innerHTML = `<p class="pegasum">${r.total
     ? `De ${r.total} ${r.total === 1 ? 'cuenta' : 'cuentas'}: ${partes.join(' · ')}.`
     : 'No se entendió ninguna cuenta en lo pegado: una por línea, coma o espacio, con o sin @.'}</p>
@@ -430,7 +435,9 @@ const pintarPegaRes = (r, nuevos, yaEstaban) => {
         <button type="button" class="tag" data-ninguna="${esc(a.handle)}" data-red="${esc(a.red || '')}">Ninguna de estas</button></div></div>`).join('')}
     ${r.no.map(n => filaNo(n.handle, n.red)).join('')}
     ${r.cortos.map(c => `<div class="pegaq corto"><span class="ph"><b>${esc(c.crudo)}</b>: ese link corto no trae el usuario.
-      Ábrelo y pega el link del perfil, o escribe el @.</span></div>`).join('')}`;
+      Ábrelo y pega el link del perfil, o escribe el @.</span></div>`).join('')}
+    ${r.sinPerfil.map(c => `<div class="pegaq sinperfil"><span class="ph"><b>${esc(c.crudo)}</b>: ese link no es de un perfil.
+      Pega el link del perfil o escribe el @.</span></div>`).join('')}`;
 };
 const pegarHandles = () => {
   const texto = $('pegaIn').value;
@@ -476,7 +483,7 @@ const clicEnPegaRes = e => {
 // Los números de la campaña que se está armando: los creadores elegidos, las plataformas (en A, la
 // red) y el costo del paso 1, la configuración y las fórmulas vigentes.
 export const proyectar = () => proyectarCon(SEL, PID,
-  {redes: redesBrief(), costo: +$('cCosto').value || 0}, CFG, formCalc);
+  {redes: redesBrief(), costo: leerCampoNum($('cCosto')) || 0}, CFG, formCalc);
 const MSGS = [
   ['Leyendo la base de creadores', `${nf(P.length)} personas · ${nf(M.n_cuentas)} cuentas`],
   ['Cruzando audiencias por red', 'Instagram y TikTok se comportan distinto'],
@@ -566,9 +573,9 @@ const detalleDe = h => {
   return `${x.redes_seguir.length ? ` · sigue ${x.redes_seguir.map(r => RED[r] || r).join(' y ')}` : ''}` +
     `${pz ? ` · ${pz}` : ''}${x.canje ? ` · canje ${clp(x.canje)}` : ''}`;
 };
-/** El texto de "Copiar el brief" de una campaña. @param {any} c */
+/** El texto de "Copiar el brief" de una campaña (2026-11-17: sin quienes no aceptaron). @param {any} c */
 export const briefDeCampana = c => {
-  const filas = creadoresDeCampana(P, c);
+  const filas = creadoresDeCampana(P, c).filter(f => !noAcepto(f.h));
   const gente = filas.map(f => f.p);
   const piezas = new Map(filas.map(({ p, h }) => [p.id, piezasDe(h).comprometidas ?? Math.floor(+h.pub || 0)]));
   const detalles = new Map(filas.map(({ p, h }) => [p.id, detalleDe(h)]));
@@ -999,11 +1006,18 @@ export const montarCampanas = () => {
   $('bGuardarCamp').onclick = guardarEdicion;
   $('bCancelarEd').onclick = () => { const id = EDITANDO?.id; terminarEdicion(); sfx('menos'); if (id) abrirCampanaVista(id); else irA('camps'); };
   $('bVolverCamps').onclick = () => { const id = EDITANDO?.id; terminarEdicion(); if (id) abrirCampanaVista(id); else irA('camps'); };
-  $('pieCamp').innerHTML = `<b>Esto es un ejemplo funcional, no una maqueta.</b> Los creadores que
-    sugiere salen de la base real y la proyección usa los números medidos en
-    ${esc(B.campana_base)}: ${B.n_posts} publicaciones, alcance por pieza de
+  pintarPieCamp();
+};
+
+// El pie de Crear campaña: de dónde salen los creadores sugeridos y los números de la proyección. Cita la campaña
+// medida del benchmark solo si la carga la trae (hayBench); sin ella decía "undefined publicaciones". 2026-11-17: sin
+// el lema del prototipo (src/textos.test.js lo vigila).
+const pintarPieCamp = () => {
+  $('pieCamp').innerHTML = `Los creadores que sugiere salen de la base. ${hayBench(B)
+    ? `La proyección usa lo medido en ${esc(B.campana_base)}: ${nf(B.n_posts)} publicaciones, alcance por pieza de
     ${p0(B.imp_seg_INSTA)} de los seguidores en Instagram y ${p0(B.imp_seg_TIK_TOK)} en TikTok,
-    ${clp(B.emv_imp)} de EMV por impresión y una tasa de activación de ${p0(B.activacion)}.
-    <br>Con más campañas cargadas, estos benchmarks se afinan solos: cada medición que
-    entre a la base recalcula las medianas.`;
+    ${clp(B.emv_imp)} de EMV por impresión y una tasa de activación de ${p0(B.activacion)}.`
+    : 'La proyección usa los valores de Ajustes mientras no haya una campaña medida en la base.'}
+    <br>Con más campañas cargadas, estos números se afinan solos: cada medición que entra a la base
+    recalcula las medianas.`;
 };

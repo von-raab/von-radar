@@ -12,7 +12,8 @@ import { TRAMO_LBL, TRAMO_ORDEN } from '../calculo/personas.js';
 
 /**
  * @typedef {{personas: any[], cuentas: any[], contactos: any[], campanas: any[], campana_creadores: any[],
- *   piezas: any[], despachos: any[], config_equipo: any[], propuestas?: any[], ediciones?: any[]}} Filas
+ *   piezas: any[], despachos: any[], config_equipo: any[], propuestas?: any[], ediciones?: any[],
+ *   responsables?: any[]}} Filas
  */
 
 /* ---------- helpers ---------- */
@@ -44,6 +45,8 @@ const contar = (lista, clave) => {
 const cuentaDe = c => ({
   ...(c.extra || {}),
   red: c.red, u: c.usuario, link: c.link ?? null, seg: num(c.seg) ?? 0, er: num(c.er), tramo: c.tramo ?? null,
+  // la fila de personas de esta cuenta: en un creador fundido no es la de la base (personaDeCuenta, revisión #3)
+  persona_id: c.persona_id ?? null,
   // la audiencia que trajo la exportación: edades, países, ciudades y % de mujeres (solo lo que hay)
   ...(c.audiencia || {}),
 });
@@ -127,7 +130,8 @@ const despachosDe = filas => {
 // Lo que antes vivía en el almacenamiento de cada navegador, ahora leído de la base con la forma que usan
 // las vistas: las ediciones vigentes por persona (la última de cada campo; un valor null es "lo borró"),
 // quién tocó cada plantilla por última vez, la personalidad, la audiencia manual por cuenta
-// (`<persona>|<red>`), las campañas armadas en el Radar y las propuestas de scouting con su versión.
+// (`<persona>|<red>`), las campañas armadas en el Radar, las propuestas de scouting con su versión y, desde S81,
+// los responsables de cada una.
 const trabajoDe = filas => {
   const ediciones = {}, firmas = {};
   [...(filas.ediciones || [])].sort((a, b) => a.id - b.id).forEach(e => {
@@ -143,10 +147,15 @@ const trabajoDe = filas => {
   (filas.cuentas || []).forEach(c => {
     if (c.audiencia_manual && Object.keys(c.audiencia_manual).length) aud[c.persona_id + '|' + c.red] = c.audiencia_manual;
   });
-  const campanas = (filas.campanas || []).filter(c => c.origen === 'radar').map(campanaDeFila);
-  const propuestas = (filas.propuestas || []).map(x => ({ ...x }));
-  return { ediciones, firmas, pers, aud, campanas, propuestas };
+  return { ediciones, firmas, pers, aud, ...trabajoVivoDe(filas) };
 };
+// Lo del trabajo que llega en vivo (S47): las campañas armadas en el Radar, las propuestas y, desde S81, quién está a
+// cargo de cada una (calculo/responsables.js las lee).
+const trabajoVivoDe = filas => ({
+  campanas: (filas.campanas || []).filter(c => c.origen === 'radar').map(campanaDeFila),
+  propuestas: (filas.propuestas || []).map(x => ({ ...x })),
+  responsables: (filas.responsables || []).map(x => ({ ...x })),
+});
 
 /**
  * Las filas de la base → `{meta, personas}` con la forma del JSON de antes.
@@ -158,7 +167,6 @@ export const adaptar = filas => {
   // Las campañas armadas en el Radar van en `trabajo`, no entre las cargadas (meta.campanas). Igual
   // cuentan para la historia de cada persona y para las fuentes: ahí van todas.
   const todas = (filas.campanas || []).map(campanaDe);
-  const campanas = todas.filter((c, i) => filas.campanas[i].origen !== 'radar');
   const campPorId = new Map(todas.map(c => [c.id, c]));
   const cuentasPor = agrupar(filas.cuentas, c => c.persona_id);
   const contactoPor = new Map((filas.contactos || []).map(k => [k.persona_id, k]));
@@ -206,19 +214,6 @@ export const adaptar = filas => {
 
   /* ---------- lo que el JSON traía calculado en meta ---------- */
   const bench = (filas.config_equipo || [])[0]?.bench || {};
-  const base = todas.find(c => c.nombre === bench.campana_base) || todas.find(c => c.id === bench.campana_base);
-
-  // Eficiencia por tramo en la campaña base: invitados, cuántos publicaron, piezas, impresiones y EMV.
-  const enBase = base ? (filas.campana_creadores || []).filter(f => f.campana_id === base.id) : [];
-  const porTramo = agrupar(enBase, f => personaPor.get(f.persona_id)?.tramo || '');
-  const eficiencia = TRAMO_ORDEN.filter(t => porTramo.has(t)).map(tramo => {
-    const l = porTramo.get(tramo);
-    return {
-      tramo, invitados: l.length, publicaron: l.filter(f => f.publico).length,
-      piezas: suma(l, f => num(f.piezas)), impresiones: suma(l, f => num(f.impresiones)), emv: suma(l, f => num(f.emv)),
-      seguidores: suma(l, f => personaPor.get(f.persona_id)?.seg),
-    };
-  });
 
   // Cada pieza medida, con los seguidores de la cuenta que la publicó (Estadística la usa como universo).
   const cuentaDeLaPieza = (p, red) => (p?.cuentas || []).find(c => c.red === red);
@@ -234,38 +229,96 @@ export const adaptar = filas => {
     seguidores: suma(l, x => x.followers),
   }));
 
+  const { generado, ...deCampanas } = metaDeCampanas(filas, todas);
+  const meta = {
+    generado,
+    capturas: 1,
+    historia: false,
+    bench,
+    ...deCampanas,
+    eficiencia_red,
+    universo,
+    despachos: despachosDe(filas.despachos),
+  };
+  return { meta, personas, trabajo: trabajoDe(filas), config: configDe((filas.config_equipo || [])[0]) };
+};
+
+/**
+ * Lo de `meta` que depende de las campañas y sus participaciones (lo que puede cambiar en vivo): las cargadas
+ * (no las del Radar), la eficiencia por tramo de la campaña base, cuántos invitados no publicaron, las fuentes y la
+ * fecha de la última carga. Los tramos y seguidores de la campaña base salen de las filas de `personas`, igual que
+ * las personas de adaptar.
+ * @param {Filas} filas @param {any[]} todas las campañas ya adaptadas (campanaDe), en el orden de las filas
+ */
+const metaDeCampanas = (filas, todas) => {
+  const campanas = todas.filter((c, i) => filas.campanas[i].origen !== 'radar');
+  const campPorId = new Map(todas.map(c => [c.id, c]));
+  const bench = (filas.config_equipo || [])[0]?.bench || {};
+  const base = todas.find(c => c.nombre === bench.campana_base) || todas.find(c => c.id === bench.campana_base);
+
+  // Eficiencia por tramo en la campaña base: invitados, cuántos publicaron, piezas, impresiones y EMV.
+  const enBase = base ? (filas.campana_creadores || []).filter(f => f.campana_id === base.id) : [];
+  const ids = new Set(enBase.map(f => f.persona_id));
+  const personaPor = new Map();
+  if (ids.size) (filas.personas || []).forEach(f => {
+    if (ids.has(f.id)) personaPor.set(f.id, { tramo: f.tramo ?? null, seg: num(f.seg) ?? 0 });
+  });
+  const porTramo = agrupar(enBase, f => personaPor.get(f.persona_id)?.tramo || '');
+  const eficiencia = TRAMO_ORDEN.filter(t => porTramo.has(t)).map(tramo => {
+    const l = porTramo.get(tramo);
+    return {
+      tramo, invitados: l.length, publicaron: l.filter(f => f.publico).length,
+      piezas: suma(l, f => num(f.piezas)), impresiones: suma(l, f => num(f.impresiones)), emv: suma(l, f => num(f.emv)),
+      seguidores: suma(l, f => personaPor.get(f.persona_id)?.seg),
+    };
+  });
+
   const enCampanas = (filas.campana_creadores || []).filter(f => campPorId.get(f.campana_id)?.tipo === 'campana');
   const sin_publicar = new Set(enCampanas.filter(f => !f.publico).map(f => f.persona_id)).size;
 
-  const despachos = despachosDe(filas.despachos);
+  const archivos = [...new Set((filas.despachos || []).map(d => d.archivo ?? null).filter(Boolean))];
   const fuentes = [
     ...todas.filter(c => c.archivo).map(c => ({
       archivo: c.archivo,
       tipo: c.tipo === 'pool_scouting' ? 'Export Lefty · pool de scouting' : 'Export Lefty · campaña',
       fecha_carga: c.carga || '' })),
-    ...despachos.archivos.map(a => ({ archivo: a, tipo: 'Planilla de despacho', fecha_carga: '' })),
+    ...archivos.map(a => ({ archivo: a, tipo: 'Planilla de despacho', fecha_carga: '' })),
   ];
 
   // "Última carga": lo más nuevo que hay en la base (una persona actualizada o una campaña cargada).
-  const fechas = [
-    ...(filas.personas || []).map(f => String(f.updated_at || '').slice(0, 10)),
-    ...todas.map(c => String(c.carga || '').slice(0, 10)),
-  ].filter(Boolean).sort();
+  let generado = '';
+  const masNueva = v => { const d = String(v || '').slice(0, 10); if (d > generado) generado = d; };
+  (filas.personas || []).forEach(f => masNueva(f.updated_at));
+  todas.forEach(c => masNueva(c.carga));
 
-  const meta = {
-    generado: fechas.length ? fechas[fechas.length - 1] : '',
-    capturas: 1,
-    historia: false,
-    bench,
-    campanas,
-    eficiencia,
-    eficiencia_red,
-    universo,
-    sin_publicar,
-    fuentes,
-    despachos,
-  };
-  return { meta, personas, trabajo: trabajoDe(filas), config: configDe((filas.config_equipo || [])[0]) };
+  return { generado, campanas, eficiencia, sin_publicar, fuentes };
+};
+
+/**
+ * 2026-11-17: lo que cambia en memoria con un cambio en vivo (S47) de campañas, participaciones, propuestas o
+ * responsables, sin volver a armar las 6.504 personas: el historial (`hist`) de las personas tocadas (las de
+ * `personasDeCambios`, calculo/vivo.js), lo de `meta` que sale de las campañas (solo si cambiaron campañas o
+ * participaciones) y lo del trabajo que llega en vivo. Es lo mismo que daría adaptar con esas filas; lo aplica
+ * `actualizarVivo` (estado.js) sobre los mismos objetos, así no se pierde lo guardado en cada persona (el texto de
+ * búsqueda, los cachés de la paleta).
+ * @param {Filas} filas
+ * @param {{tablas: string[], ids?: Iterable<string>}} o las tablas del lote y las personas tocadas (persona_id)
+ * @returns {{vivo: true, tablas: string[], hist: Map<string, any[]>, meta: ReturnType<typeof metaDeCampanas> | null,
+ *   trabajo: ReturnType<typeof trabajoVivoDe>}}
+ */
+export const adaptarVivo = (filas, { tablas, ids = [] }) => {
+  const conCampanas = tablas.includes('campanas') || tablas.includes('campana_creadores');
+  const todas = conCampanas ? (filas.campanas || []).map(campanaDe) : [];
+  const campPorId = new Map(todas.map(c => [c.id, c]));
+  const hist = new Map();
+  [...ids].forEach(id => hist.set(String(id), []));
+  if (hist.size) (filas.campana_creadores || []).forEach(f => {
+    const l = hist.get(String(f.persona_id));
+    const camp = campPorId.get(f.campana_id);
+    if (l && camp) l.push(histDe(f, camp));
+  });
+  return { vivo: true, tablas: [...tablas], hist, meta: conCampanas ? metaDeCampanas(filas, todas) : null,
+    trabajo: trabajoVivoDe(filas) };
 };
 
 // La configuración del equipo (S20): valores, fórmulas, noticias y la lista descriptiva del equipo, con la versión

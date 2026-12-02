@@ -63,12 +63,29 @@ export const textoAudiencia = a => {
 
 const dec1 = v => v.toLocaleString('es-CL', { maximumFractionDigits: 1 });
 
-/** Seguidores en corto: "950", "12,5 mil", "1,3 M". @param {unknown} n */
+/**
+ * Seguidores en corto: "950", "12,5 mil", "1,3 M". Como kf (S67), redondea antes de elegir la unidad: 999.950 son
+ * "1 M", no "1.000 mil".
+ * @param {unknown} n
+ */
 export const cifraCorta = n => {
   if (typeof n !== 'number' || !Number.isFinite(n)) return '—';
-  if (n >= 1e6) return `${dec1(n / 1e6)} M`;
-  if (n >= 1e4) return `${dec1(n / 1e3)} mil`;
-  return n.toLocaleString('es-CL');
+  if (n < 1e4) return n.toLocaleString('es-CL');
+  const miles = Math.round(n / 100) / 10;            // miles con un decimal
+  if (miles < 1e3) return `${dec1(miles)} mil`;
+  return `${dec1(Math.round(n / 1e5) / 10)} M`;
+};
+
+/**
+ * Las redes de un creador de la lista pública, la principal primero. lista_publica trae `redes` (una persona fundida,
+ * con una fila por red, tiene varias); una respuesta sin `redes` trae solo `red`.
+ * @param {{red?: unknown, redes?: unknown} | null | undefined} c
+ * @returns {string[]}
+ */
+export const redesDe = c => {
+  const redes = Array.isArray(c?.redes) ? c.redes.filter(r => typeof r === 'string' && r) : [];
+  if (redes.length) return [...new Set(redes)];
+  return typeof c?.red === 'string' && c.red ? [c.red] : [];
 };
 
 /**
@@ -105,4 +122,19 @@ export const respuestasPorCreador = (seleccion, filas) => {
       ? { persona_id: id, decision: f.decision ?? null, comentario: f.comentario ?? null, updated_at: f.updated_at ?? null }
       : { persona_id: id, decision: null, comentario: null, updated_at: null };
   });
+};
+
+/** Lo que dice el recuadro "Lista para el cliente" de Scouting mientras la propuesta no está guardada. */
+export const FALTA_GUARDAR = 'Guarda la propuesta para compartirla con el cliente.';
+
+/**
+ * Si la propuesta abierta en Scouting se puede compartir con el cliente (2026-11-17). El enlace va a la propuesta
+ * guardada (necesita su id): sin propuesta, o recién apretado Guardar y todavía sin id, el recuadro se ve igual, con
+ * "Compartir con el cliente" desactivado y `falta` a la vista.
+ * @param {{id?: unknown} | null | undefined} x la propuesta abierta (SC_ACTUAL) o null
+ * @returns {{puede: boolean, falta: string}}
+ */
+export const estadoCompartir = x => {
+  if (x && x.id != null) return { puede: true, falta: '' };
+  return { puede: false, falta: x ? 'Guardando la propuesta…' : FALTA_GUARDAR };
 };

@@ -1,10 +1,12 @@
 // S51 · La lógica de la vigilancia de producción (scripts/vigia.js): qué pedidos se cortan para no escribir nada,
 // cómo se limpia un mensaje antes de que salga del navegador y el texto del issue. Todo sintético.
 import { describe, expect, test } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   UMBRAL_ERRORES, contarErrores, cuerpoErrores, esEscritura, hayQueAvisar, limpiarTexto, resumenIssue, secretosFaltantes,
-  CaptchaActivo, AVISO_CAPTCHA, apiResponde, comprobarApi, avisoCaptcha,
+  CaptchaActivo, AVISO_CAPTCHA, apiResponde, comprobarApi, avisoCaptcha, VISTAS_VIGIA,
 } from './vigia.js';
+import { puedeVer } from '../src/calculo/permisos.js';
 
 const SB = 'https://abc.supabase.co';
 
@@ -198,5 +200,30 @@ describe('la vigía con el CAPTCHA activo', () => {
     expect(pedidos[0].opciones.headers.Authorization).toBeUndefined();
     const caida = async () => { throw new TypeError('fetch failed'); };
     expect(await comprobarApi({ url: SB, clave: 'pub', fetch: caida })).toEqual({ ok: false, status: 0 });
+  });
+});
+
+// Salida v4 · El usuario vigía es `equipo` (y sin código, S76). Desde S79, en B el equipo no ve Estadística, Reportes,
+// Audiencia ni lo de Más: si la vigía los pidiera, quedaría en rojo todos los días después de desplegar la v4.
+describe('VISTAS_VIGIA: lo que recorre la vigía', () => {
+  test('solo vistas que el rol equipo ve en B (calculo/permisos.js)', () => {
+    expect(VISTAS_VIGIA.length).toBeGreaterThan(0);
+    for (const v of VISTAS_VIGIA) expect(puedeVer(v.id, 'equipo'), v.nombre).toBe(true);
+    expect(VISTAS_VIGIA.map((v) => v.id)).not.toContain('est');
+    expect(VISTAS_VIGIA.map((v) => v.id)).not.toContain('rep');
+  });
+  test('cada una con su botón de la barra y su contenedor; el Home al final, con sus cifras', () => {
+    for (const v of VISTAS_VIGIA) {
+      expect(v.boton).toMatch(/^#nav[A-Z]\w+$/);
+      expect(v.visible).toMatch(/^#v[A-Z]\w+:not\(\.oculto\)$/);
+    }
+    expect(VISTAS_VIGIA.map((v) => v.id)).toEqual(['busca', 'camps', 'clientes', 'scout', 'home']);
+    expect(VISTAS_VIGIA.at(-1).listo).toBe('#hKpis .hk');
+  });
+  test('el spec de la vigía recorre VISTAS_VIGIA, no una lista propia', () => {
+    const spec = readFileSync(new URL('../pruebas/vigia/vigia.spec.mjs', import.meta.url), 'utf8');
+    expect(spec).toMatch(/VISTAS_VIGIA/);
+    expect(spec).not.toMatch(/^const VISTAS = /m);
+    expect(spec).not.toMatch(/#navEst|#navRep/);
   });
 });

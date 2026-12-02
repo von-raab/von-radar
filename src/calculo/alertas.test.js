@@ -2,7 +2,8 @@
 // de semana que cuentan como días, y todo en la fecha local de Chile (hoyISO ya la entrega así: acá llega
 // como texto y se compara como texto).
 import { describe, test, expect } from 'vitest';
-import { alertasDe, resumenAlertas, diasEntre, enDias, estaCerrada, DIAS_AVISO, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt } from './alertas.js';
+import { alertasDe, resumenAlertas, diasEntre, enDias, estaCerrada, DIAS_AVISO, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt,
+  queTareaHecha, MOTIVO_TAREA_CAMBIADA } from './alertas.js';
 
 const HOY = '2026-10-29';   // jueves
 const camp = (id, desde, hasta, extra = {}) => ({ id, nombre: `Campaña ${id}`, tipo: 'campana', desde, hasta, piezas: null, ...extra });
@@ -136,5 +137,17 @@ describe('S68: las campañas archivadas no avisan', () => {
       camp('b', '2026-10-01', '2026-10-20', { archivada_en: '2026-10-21T10:00:00Z' })];
     const pasos = [paso(1, 'a', '2026-10-20'), paso(2, 'b', '2026-10-10')];
     expect(alertasDe({ campanas: L, pasos, hoy: HOY })).toEqual([]);
+  });
+});
+
+// 2026-11-17: el nombre de "Marcar como hecha" en el historial de Deshacer, el mismo desde el banner y desde la campaña
+describe('queTareaHecha', () => {
+  test('la tarea entre comillas; sin texto, "sin nombre"', () => {
+    expect(queTareaHecha('Despachar los productos')).toBe('tarea «Despachar los productos» marcada como hecha');
+    expect(queTareaHecha('')).toBe('tarea «sin nombre» marcada como hecha');
+    expect(queTareaHecha(null)).toBe('tarea «sin nombre» marcada como hecha');
+  });
+  test('el motivo cuando otro la cambió después dice qué queda', () => {
+    expect(MOTIVO_TAREA_CAMBIADA).toBe('Alguien la cambió después: queda como esa persona la dejó.');
   });
 });

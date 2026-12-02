@@ -48,7 +48,7 @@ const leerPptx = async descarga => {
 
 test('39.1 · en B, el reporte de campaña baja un .xlsx y un .pptx válidos con el nombre de la campaña', async ({ page }) => {
   await enB(page);
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Reportes es solo de admin en B
   await irAReportes(page);
   await expect(page.locator('#pieRep')).toContainText('Google Slides y Google Sheets');
   await generar(page, 'cli');
@@ -90,7 +90,7 @@ test('39.1 · en B, el reporte de campaña baja un .xlsx y un .pptx válidos con
 
 test('39.2 · en B, los reportes de cartera y de costos se descargan con su título', async ({ page }) => {
   await enB(page);
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Reportes es solo de admin en B
   await irAReportes(page);
 
   await generar(page, 'car');
@@ -115,7 +115,7 @@ test('39.2 · en B, los reportes de cartera y de costos se descargan con su tít
 });
 
 test('39.3 · en A no están; al pasar a B con el reporte generado aparecen, y al volver a A se van', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: al pasar a B sigue en Reportes
   await irAReportes(page);
   await generar(page, 'cli');
   await expect(page.locator('#repSalida [data-accion="imprimir"]')).toBeVisible();
@@ -158,7 +158,7 @@ test.describe('39.4 · bajo la CSP de producción', () => {
       document.addEventListener('securitypolicyviolation',
         e => window.__violaciones.push(`${e.effectiveDirective} ${e.blockedURI}`), true);
     });
-    await ponerSesion(page);
+    await ponerSesion(page, 'admin');   // S79
     await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
     await enB(page);
     await page.goto(base + '/');

@@ -1,7 +1,8 @@
 // S30, cimientos de la v2: al cambiar A ↔ B (src/diseno.js despacha `radar:diseno`) main.js vuelve a
 // pintar la vista visible sin recargar, sin errores de consola, con la ficha abierta reabierta para el
-// mismo creador y el scroll de la página donde estaba. Desde S60 el selector A | B no está a la vista: los tests
-// cambian de versión con cambiarDiseno (radar.mjs), que aprieta el mismo interruptor "Diseño clásico" de Ajustes.
+// mismo creador y el scroll de la página donde estaba. Desde S60 el selector A | B no está a la vista y desde el
+// 2026-11-16 A existe solo en el build de pruebas, sin interruptor en Ajustes: los tests cambian de versión con
+// cambiarDiseno (radar.mjs), que llama a elegirDiseno por el puente.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, cambiarDiseno } from './radar.mjs';
 
@@ -21,7 +22,7 @@ test('con Campañas abierta, pasar a B y volver a A no da errores y la vista sig
   await expect(html(page)).not.toHaveAttribute('data-diseno', /./);
   await expect(page.locator('#vCamps')).toBeVisible();
   await expect(page.locator('#vHome')).toBeHidden();
-  await expect(page.locator('#navCamps')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#navCamps')).toHaveAttribute('aria-current', 'page');   // 2026-11-17: navegación, no pestañas
   expect(errores).toEqual([]);
 });
 
@@ -49,7 +50,7 @@ test('la ficha abierta se vuelve a abrir con el mismo creador y el scroll de Cre
   await page.waitForSelector('#ficha.on');
   const id = await page.evaluate(() => document.querySelector('#ficha .carta').dataset.id);
   const titulo = await page.locator('#ficha h2').textContent();
-  // S60: el selector A | B ya no está a la vista; se cambia con lo mismo que hace el interruptor de Ajustes
+  // S60: el selector A | B ya no está a la vista; se cambia con cambiarDiseno (radar.mjs)
   const elegir = d => cambiarDiseno(page, d);
   for (const d of ['b', 'a']) {
     await elegir(d);

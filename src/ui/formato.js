@@ -98,3 +98,38 @@ export const numCL = (s, { decimal = false } = {}) => {
   else if ((s.match(/\./g) || []).length > 1 || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   return parseFloat(s);
 };
+
+/**
+ * Los tipos de campo numérico (revisión 2026-11-16, #6). Cada campo dice el suyo en `data-num`:
+ * `monto` (pesos) y `cantidad` (seguidores) llevan punto de miles, "50.000" es cincuenta mil; `fraccion` (un
+ * porcentaje o una fracción, S67) lleva punto decimal, "0.230" es 0,23.
+ */
+export const TIPOS_NUM = /** @type {const} */ (['monto', 'cantidad', 'fraccion']);
+/**
+ * Lo escrito en un campo numérico, leído según su tipo (TIPOS_NUM). Un monto puede traer "$" adelante y una fracción
+ * "%" al final; fuera de eso, solo dígitos, puntos, comas, espacios y el signo. NaN si está vacío o no se entiende
+ * ("50.000abc" no es 50: el campo avisa en vez de adivinar).
+ * @param {unknown} texto
+ * @param {string | undefined} tipo
+ * @returns {number}
+ */
+export const leerNumero = (texto, tipo) => {
+  let t = String(texto ?? '').replace(/\s/g, '');
+  if (tipo === 'monto') t = t.replace(/^\$/, '');
+  if (tipo === 'fraccion') t = t.replace(/%$/, '');
+  return /^-?[\d.,]*\d[\d.,]*$/.test(t) ? numCL(t, { decimal: tipo === 'fraccion' }) : NaN;
+};
+const EJEMPLO_NUM = /** @type {Record<string, string>} */ ({ monto: '50.000', cantidad: '10.000', fraccion: '0,5' });
+/**
+ * Lo que dice un campo numérico cuando lo escrito no sirve (#6, como los avisos de Ajustes de S67); null si está vacío o
+ * es un número de 0 o más.
+ * @param {unknown} texto
+ * @param {string | undefined} tipo
+ * @returns {string | null}
+ */
+export const avisoNumero = (texto, tipo) => {
+  if (!String(texto ?? '').trim()) return null;
+  const v = leerNumero(texto, tipo);
+  if (Number.isNaN(v)) return `No es un número: escríbelo como ${EJEMPLO_NUM[tipo || ''] || EJEMPLO_NUM.monto}.`;
+  return v < 0 ? 'Tiene que ser 0 o más.' : null;
+};

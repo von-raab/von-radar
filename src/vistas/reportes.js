@@ -11,6 +11,7 @@ import { botonesGoogle, exportarSheets, exportarSlides, leerDoc } from '../ui/ex
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { mediana } from '../calculo/estadistica.js';
 import { segFactor } from '../calculo/proyeccion.js';
+import { creadoresDeCampana, piezasDelReporte } from '../calculo/seguimiento.js';
 import { B, M, P, CFG } from '../estado.js';
 import { homeTot } from './home.js';
 
@@ -31,16 +32,12 @@ export const tabla = (cols, filas) => `<div style="overflow-x:auto"><table class
 export const repCampana = id => {
   const c = M.campanas.find(x => x.id === id) || M.campanas.find(x => x.tipo==='campana' && x.piezas);
   if (!c) { $('repSalida').innerHTML = '<div class="doc"><p>No hay campañas con resultados cargados.</p></div>'; return; }
-  const gente = P.filter(p => (p.hist||[]).some(h => h.c === c.nombre));
-  const conH = gente.map(p => ({p, h: p.hist.find(h => h.c === c.nombre)}));
+  // Los creadores son los de ESTA campaña, por su id (dos campañas pueden llamarse igual), y las piezas, las suyas:
+  // las de esta campaña y las sin campaña de su período, nunca las de otra (revisión 2026-11-16, #13).
+  const conH = creadoresDeCampana(P, c);
   const pub = conH.filter(x => x.h.act);
   const topEmv = [...pub].sort((a,b) => (b.h.emv||0)-(a.h.emv||0)).slice(0,5);
-  // Las piezas son de ESTA campaña: solo de quienes participaron y, si la campaña declara
-  // periodo, publicadas dentro de él (inclusive). Las piezas no traen el nombre de la campaña.
-  const enPeriodo = t => { const f = (t.fecha||'').slice(0,10);
-    return (!c.desde || f >= c.desde) && (!c.hasta || f <= c.hasta); };
-  const posts = gente.flatMap(p => (p.top_posts||[]).map(t => ({...t, u:p.u})))
-    .filter(enPeriodo)
+  const posts = piezasDelReporte(conH, c)
     .sort((a,b) => (b.emv_clp||0)-(a.emv_clp||0)).slice(0,5);
   const cpm = c.impresiones ? c.emv/c.impresiones*1000 : null;
   $('repSalida').innerHTML = `<div class="doc">
@@ -207,7 +204,7 @@ export const montarReportes = () => {
   });
   $('repCards').innerHTML = REPS.map(([k,t,d]) => `<div class="repcard">
     <h4>${esc(t)}</h4><p>${esc(d)}</p>
-    ${k === 'cli' ? `<select id="repSel" style="margin-bottom:8px">${
+    ${k === 'cli' ? `<select id="repSel" aria-label="Campaña del reporte" style="margin-bottom:8px">${
         M.campanas.filter(c => c.tipo === 'campana' && c.piezas)
           .map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('')
         || '<option value="">sin campañas con resultados</option>'}</select>` : ''}

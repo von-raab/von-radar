@@ -93,6 +93,27 @@ describe('reporteFinal', () => {
     expect(r.creadores[2]).toMatchObject({ estado: 'publico', piezas: 2, comprometidas: 0, er: null });
   });
 
+  it('2026-11-17: quien no aceptó y no tiene nada medido no sale en la tabla ni cuenta como invitado', () => {
+    const P = personas();
+    P.push({ id: 'p5', u: 'dani_sint', seg: 8000, redes: ['INSTA'],
+      hist: [{ cid: 'c1', c: 'Campaña Prueba', act: 0, pub: 0, imp: 0, emv: 0, estado: 'rechazo', piezas_por_formato: { Reel: 4 } }] });
+    const r = armar(P);
+    expect(r.creadores.map(c => c.u)).not.toContain('dani_sint');
+    expect(r.kpis).toMatchObject({ invitados: 3, comprometidas: 3, aceptaron: 3, emv: 715000 });
+    expect(r.kpis.invitados).toBe(cifrasDeCampana(P, CAMP).invitados);
+  });
+
+  it('2026-11-17: quien quedó en "No aceptó" con algo medido sigue en la tabla (lo medido suma) con su estado', () => {
+    const P = personas();
+    P.push({ id: 'p5', u: 'dani_sint', seg: 8000, redes: ['INSTA'],
+      hist: [{ cid: 'c1', c: 'Campaña Prueba', act: 1, pub: 1, imp: 700, emv: 9000, estado: 'rechazo' }] });
+    const r = armar(P);
+    expect(r.creadores.find(c => c.u === 'dani_sint')).toMatchObject({ estado: 'rechazo', piezas: 1, emv: 9000 });
+    expect(r.kpis).toMatchObject({ invitados: 3, emv: 724000 });
+    const fila = docReporte(r).secciones[2].tabla.filas.find(f => f[0] === '@dani_sint');
+    expect(fila[2]).toBe('No aceptó');
+  });
+
   it('el brief: objetivo, fechas, cliente y listas limpias', () => {
     expect(armar().brief).toEqual({ nombre: 'Campaña Prueba', cliente: 'Marca X', desde: '2026-10-01', hasta: '2026-10-31',
       objetivo: 'Dar a conocer el producto', plataformas: ['INSTA', 'TIK_TOK'], formatos: ['Reel'], keywords: ['otoño'] });
@@ -125,6 +146,13 @@ describe('formatos', () => {
     expect(t.map(c => c.etiqueta)).toEqual(['EMV', 'Impresiones', 'Alcance', 'ER', 'Piezas publicadas', 'Creadores activos']);
     expect(t.find(c => c.clave === 'piezas')).toMatchObject({ valor: '5', nota: 'de 3 comprometidas' });
     expect(t.find(c => c.clave === 'creadores')).toMatchObject({ valor: '2', nota: 'de 3 invitados' });
+  });
+  // Auditoría (hueco-entregables-al-cliente-4): el alcance es la suma del de cada pieza (quien vio dos piezas cuenta
+  // dos veces). La nota sale en pantalla, en /p/reporte, en el PDF, el .xlsx y el .pptx: no puede prometer personas únicas.
+  it('kpisTexto: la nota del alcance dice que es una suma por pieza, no personas únicas', () => {
+    const nota = kpisTexto(armar().kpis).find(c => c.clave === 'alcance')?.nota;
+    expect(nota).toContain('no son personas únicas');
+    expect(nota).not.toContain('cuentas únicas');
   });
   it('avance: la parte cumplida, con tope', () => {
     expect(avance(2, 4)).toBe(0.5);

@@ -49,7 +49,8 @@ Llena esta tabla el día de la entrega y guárdala junto a las claves (no en el 
 | Gestor de contraseñas | Las claves de todo lo anterior | | | | |
 
 **Estado al 2026-11-09:** el repositorio es de una **cuenta personal** de GitHub en plan gratis, con un solo
-colaborador. Vercel y Supabase: **[confirmar]** a nombre de quién están.
+colaborador. Vercel y Supabase: **[confirmar con el usuario]** a nombre de quién están (no se ha verificado). En los
+tres servicios **falta un segundo dueño** (`docs/operacion.md`, "Colaboradores y 2FA").
 
 ### Transferir GitHub a una organización de la agencia
 
@@ -91,15 +92,83 @@ Después de transferir todo: anexo B, "Qué rotar cuando alguien se va", para la
 
 Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el manual, capítulo 12:
 
-- **Crear:** usuario, clave (6 o más), nombre y rol → **Crear usuario**.
-- **Cambiar la clave de alguien:** **Cambiar clave** → **Guardar clave**. Cierra todas sus sesiones.
+- **Crear:** usuario (su correo de la agencia), nombre y rol → **Crear y enviar correo**. A la persona le llega un
+  correo con un enlace para crear su contraseña (24 horas, un solo uso). Sin correo: **Sin correo: definir una
+  contraseña ahora** → contraseña (6 o más) → **Crear usuario**.
+- **Alguien olvidó su contraseña, o su enlace venció:** **Enviar enlace** en su fila. Hasta 5 por persona por hora.
+- **Cambiar la contraseña de alguien a mano:** **Cambiar contraseña** → **Guardar contraseña**. Cierra todas sus
+  sesiones.
 - **Cambiar rol:** **Hacer admin** / **Pasar a equipo**.
-- **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato.
+- **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato. **Antes** (S81): abre **Equipo**, mira
+  qué tiene a cargo y, en cada campaña y propuesta que deba seguir alguien, agrégale otro responsable. Lo que esa
+  persona creó y queda sin responsables no se pierde, pero lo ven solo los admins hasta que asignen a alguien.
+  Todo lo que creó, editó o marcó (campañas, propuestas, creadores, tareas, enlaces) se queda, sin su nombre: la base
+  borra su firma (migración `firmas_de_cuentas_borradas`; antes de ella, eliminar a quien había creado algo fallaba con
+  "No se pudo eliminar la cuenta"). Quien tenga el Radar abierto en ese momento puede ver avisos "Alguien cambió…" por
+  esas campañas y propuestas, y si alguien estaba editando una de ellas, su próximo guardado le pide recargar.
+- **Alguien perdió el teléfono con su código de verificación:** **Quitar código → Sí, quitar** en su fila (dice **Con
+  código**). Se borran sus códigos y se cierran todas sus sesiones (el teléfono perdido queda afuera); entra con su
+  clave y, si es admin, activa uno nuevo con el QR **en ese momento** (hasta que lo haga, cualquiera con su clave podría
+  activar uno en su lugar). El propio código no se quita desde acá: lo hace otro admin.
+- **Alguien ve "Tu código de verificación" sin haberlo activado, o no está seguro de haberlo hecho:** alguien con su
+  contraseña pudo activar un código en su lugar. Primero **Cambiar contraseña** (cierra todas sus sesiones y deja
+  afuera al intruso), después **Quitar código**, y la persona entra con la contraseña nueva y activa el suyo al tiro.
+  Solo "Quitar código" no basta: el intruso volvería a entrar con la contraseña de siempre y activaría otro.
 
 Siempre tiene que quedar al menos un admin: la base no deja quitar el último.
 
+**Qué ve cada rol (S79).** El rol decide también las pantallas: **Estadística**, **Reportes** y todo lo del menú
+**Más** (Seguimiento de despacho, Auditoría, Eficiencia, Ajustes y fórmulas, los efectos de sonido, la entrada al
+abrir y la migración) son solo de **admin**. Un `equipo` trabaja con Home, Creadores, Campañas, Clientes y Scouting, y
+su menú se llama **Mi cuenta** (tema, tutorial, ayuda, manual, **Código y sesiones**, su contraseña y Salir). **Audiencia** la usa
+también el equipo (decisión del 2026-11-16, como el tema): no está en su barra, se abre desde la plantilla de un
+creador (**Analizar audiencia**) o con Ctrl K. Si alguien del equipo dice "no encuentro
+Reportes" o "no me aparece Ajustes", no es una falla: o se lo pide a un admin, o un admin le cambia el rol con **Hacer
+admin** (y vuelve a **Pasar a equipo** cuando termine); el cambio se ve al recargar. Es una regla de lo que se muestra,
+no de los datos: creadores y campañas los lee cualquier miembro, y lo que sí es solo de admin en la base (actividad,
+errores, usuarios, guardar la configuración) lo cierra la base. La regla está en `src/calculo/permisos.js`.
+
+**Código de verificación (S76).** Con **Ajustes → Seguridad → Exigir código a los admins** encendido (lo normal una vez
+desplegado), un admin entra con su clave y un código de 6 números (TOTP de Supabase Auth, gratis) y solo con esa sesión
+(`aal2`) administra: la función `admin-usuarios` responde 403 "Confirma tu código de verificación…" a una sesión sin
+código, y la base cuenta a ese admin como `equipo` (no cambia la configuración, no lee la actividad ni a los demás
+miembros). Y para cualquiera que tenga su código activado (admin o equipo), **la clave sola no sirve para nada**: la
+base no lo cuenta como miembro (ni contactos, ni campañas, ni propuestas, ni fotos) hasta que confirma el código.
+Cada acción de Usuarios (crear, cambiar clave o rol, eliminar, quitar código) queda en **Auditoría → Acciones de
+admin**, con quién la hizo y a qué usuario. Para que nadie quede afuera conviene tener **siempre dos admins con su
+código activado**.
+**Al desplegar S76 la exigencia queda apagada** (la migración la deja así): ese mismo día **cada admin entra y activa su
+código en Más → Código y sesiones**, y cuando todos lo tengan, un admin enciende **Ajustes → Seguridad → Exigir código a los
+admins** (§9). Hasta que cada uno activa el suyo, cualquiera con su contraseña podría activar uno propio en su lugar (así
+funciona la primera activación de cualquier app de códigos); lo mismo pasa al crear un admin nuevo o al quitarle el
+código a alguien: que lo active apenas entre. Con un código ya activo, Auth no deja agregar otro sin el código.
+La cuenta de la vigía (`VIGIA_USUARIO`, §7) tiene que ser `equipo` y sin código: un admin, con la exigencia
+encendida, se queda en la pantalla del código.
+
 Si la pantalla **Usuarios** dice que no puede leer la lista, la función `admin-usuarios` no está desplegada o no
 está al día: anexo A, paso 2.
+
+### El correo de bienvenida (S80)
+
+Los correos **no los manda el Radar ni la función: los manda Supabase Auth** por el SMTP del proyecto, desde el buzón de
+la agencia (Google Workspace). La función `admin-usuarios` solo le pide a Auth la invitación (al crear) o la
+recuperación (**Enviar enlace** a quien ya tiene cuenta; a quien nunca usó su invitación se la manda de nuevo). El
+enlace del correo abre `/crear-clave` del Radar, que verifica el token recién cuando la persona aprieta **Crear
+contraseña** (un antivirus que abre el enlace no lo gasta). Cómo se configura: `docs/despliegue.md`, paso 7.
+
+| Lo que dice el Radar al admin | Qué pasa | Qué hacer |
+|---|---|---|
+| "El correo no está configurado en Supabase (falta el SMTP)" | El proyecto no tiene SMTP propio: el remitente por defecto de Supabase solo le escribe a los miembros de la organización | `docs/despliegue.md`, paso 7. Mientras tanto: **Sin correo: definir una contraseña ahora** |
+| "Supabase no deja mandar más correos por ahora (tope de envíos)" | Se llegó al tope de correos por hora de Auth (30 con SMTP propio; **Authentication → Rate Limits**), o pasó menos de un minuto desde el correo anterior a esa persona | Espera y reintenta; si pasa seguido, sube el tope en Rate Limits |
+| "Ya se enviaron 5 enlaces a … en la última hora" | El tope propio del Radar por persona | Espera, o **Cambiar contraseña** |
+| "No se pudo enviar el correo" | El SMTP rechazó el envío: contraseña de aplicación revocada o cambiada, Gmail llegó a su límite diario, o el buzón está bloqueado | Revisa **Authentication → Logs** en Supabase (busca `mail` o `smtp`) y el buzón remitente; renueva la contraseña de aplicación (paso 7). Mientras tanto, clave a mano |
+| La persona dice que no le llegó | Spam, o el dominio no tiene SPF/DKIM | Que revise spam; **Enviar enlace** de nuevo; revisa SPF y DKIM del dominio en Google Workspace |
+| "Este enlace ya no sirve" | Venció (24 h), ya se usó, o se pidió otro después (solo sirve el último) | **Enviar enlace** de nuevo |
+
+Si al crear un usuario el correo falla, **no queda nada creado** (ni la cuenta ni su fila). Cada envío queda en
+**Auditoría → Acciones de admin** ("Le envió a … el enlace para crear su contraseña"). El enlace nunca pasa por la
+función ni queda en sus logs. Quien tiene código de verificación lo necesita igual para cambiar la contraseña con el
+enlace; si además perdió el teléfono: **Quitar código** y después **Enviar enlace**.
 
 ### Desde Supabase (si no queda ningún admin que pueda entrar)
 
@@ -119,10 +188,63 @@ está al día: anexo A, paso 2.
    una contraseña temporal de 6 o más y **Auto Confirm User** marcado.
 3. Si tiene cuenta pero olvidó la clave: en **Authentication → Users**, la fila → menú **⋯** → cambiar la contraseña
    **[confirmar el nombre exacto de la opción en el panel]**.
-4. La persona entra al Radar y cambia la clave en **Más → Cambiar mi contraseña**.
+4. La persona entra al Radar y cambia la clave en su menú (**Más**, por ser admin) **→ Cambiar mi contraseña**.
 
 Para dar de baja a mano: borra su fila de `miembros` (deja de ver datos al instante) y después su usuario en
 **Authentication → Users**. Más detalle: `docs/supabase.md`, paso 5.
+
+### El único admin perdió el teléfono con su código (S76)
+
+Si no hay otro admin con código que pueda apretar **Quitar código**, quien administra Supabase lo hace en el **SQL
+Editor** (corre como dueño de la base, así que no le pide código):
+
+```sql
+-- 1. Quitarle los códigos (la próxima vez que entre activa uno nuevo con el QR)
+delete from auth.mfa_factors
+ where user_id = (select id from auth.users where email = 'nombre.apellido@vonraab.com');
+-- 2. Cerrar las sesiones que le queden abiertas
+select public.cerrar_sesiones((select id from auth.users where email = 'nombre.apellido@vonraab.com'));
+```
+
+Si hace falta entrar sin código mientras tanto (por ejemplo, nadie tiene el teléfono a mano), apaga la exigencia y
+vuelve a encenderla apenas se arregle, desde **Ajustes → Seguridad** o acá:
+
+```sql
+update public.config_equipo set exigir_codigo_admins = false where id;   -- apagar
+update public.config_equipo set exigir_codigo_admins = true where id;    -- volver a encender
+```
+
+Si los códigos no se pueden activar ("Los códigos de verificación no están activados en Supabase"): **Authentication
+→ Multi-Factor** (o **Sign In / Providers → Multi-Factor**) → **TOTP (App Authenticator)** habilitado para
+inscribir y verificar. Viene habilitado por defecto en los proyectos de Supabase.
+
+### Sesiones e inactividad (S76, S82)
+
+- **"Mantener mi sesión iniciada en este aparato" (S82)**, la casilla de la pantalla de entrar, viene marcada y cada
+  aparato recuerda cómo se dejó.
+  - **Marcada:** la sesión queda guardada en el navegador, no se cierra por inactividad y dura **Ajustes → Seguridad
+    → Pedir la contraseña de nuevo después de estos días** (30 por defecto, de 1 a 90) desde que se entró con la
+    clave; después se cierra en ese aparato con "Pasaron 30 días: vuelve a entrar.".
+  - **Sin marcar:** la sesión vive solo en esa pestaña (se va al cerrar el navegador) y corre el cierre por
+    inactividad de abajo. Tampoco deja la copia local de los datos.
+  - Lo hace el Radar en el navegador de cada aparato; no depende del plan de Supabase. Si alguien dice "me pide la
+    clave cada vez que abro el Radar": tiene la casilla desmarcada, o su navegador borra los datos del sitio al
+    cerrarse (modo privado, o "borrar cookies al salir").
+- Cada sesión **sin mantener**, sin clics ni teclas por más de **Ajustes → Seguridad → horas sin uso** (12 por
+  defecto, de 1 a 72), se cierra en ese aparato con "Cerramos tu sesión por inactividad". También si el computador
+  estuvo suspendido más que eso: el primer clic al volver cierra la sesión, no la renueva.
+- **Salir sin internet:** **Salir** borra la sesión de ese navegador aunque no haya red o Supabase no conteste (espera
+  unos segundos como mucho). En ese caso la sesión sigue viva en el servidor hasta que vence o la borra la limpieza de
+  abajo, pero en ese aparato ya no está: nadie entra sin la clave. Para cortarla también en el servidor, **Código y
+  sesiones → Cerrar mis otras sesiones** desde otro aparato, o un admin le cambia la clave.
+- **Limpieza en la base (S82):** cada día a las 03:40 UTC, `pg_cron` corre `private.limpiar_sesiones_viejas()`, que
+  borra de Auth las sesiones que nadie usa hace más de 30 días (o más de los días de arriba, si son más de 30), para
+  que no se acumulen. Una sesión en uso renueva su token cada hora y nunca cae ahí. Se ve en Supabase →
+  **Integrations → Cron** (job `limpiar-sesiones-viejas`). Para correrla a mano o ver cuántas borraría, en el SQL
+  Editor: `select private.limpiar_sesiones_viejas();` (devuelve cuántas borró).
+- **Código y sesiones → Cerrar mis otras sesiones** (en el menú de cada persona: el botón **Mi cuenta**, o **Más**
+  para un admin) cierra la cuenta en los otros aparatos de esa persona (por ejemplo,
+  un computador prestado). Cambiarle la clave desde Usuarios cierra **todas** sus sesiones.
 
 ## 3. Nadie puede entrar: diagnóstico en 5 minutos
 
@@ -216,12 +338,19 @@ Detalle de opciones y códigos de salida: `docs/supabase.md`, "Cargar los datos:
 
 **Dónde están:** el workflow **Respaldo semanal** corre cada domingo a las 06:00 UTC, saca una copia de la base y de
 los usuarios, la **cifra** con la frase `RESPALDO_CLAVE` y la guarda como archivo privado de la corrida en GitHub →
-**Actions → Respaldo semanal**, por **90 días**. No incluye las fotos (se vuelven a cargar con `lefty-fotos`, §5).
+**Actions → Respaldo semanal**, por **90 días**. **No incluye las fotos** (Storage): después de restaurar, los
+creadores salen con sus iniciales. Las que vinieron de Lefty se vuelven a subir desde un export nuevo con
+`npm run importar -- --fuente lefty-fotos --reemplazar` (§5, paso 7; **con `--reemplazar`**, si no el importador no
+sube ninguna porque todas "ya tienen foto"); las que el equipo subió a mano desde el editor no están en ningún
+export y se pierden. Si esas fotos importan, hay que bajarlas aparte del bucket `fotos` (Supabase → **Storage**) de
+vez en cuando.
 
 **Para que funcione** necesita los secretos `SUPABASE_DB_URL` y `RESPALDO_CLAVE`. Sin ellos termina en **rojo** a
-propósito. **Estado al 2026-11-09:** `RESPALDO_CLAVE` está cargado; **`SUPABASE_DB_URL` falta**, así que **todavía
-no hay respaldos reales** (anexo A, paso 5). La frase `RESPALDO_CLAVE` tiene que estar en el gestor de contraseñas: sin
-ella los respaldos no se pueden abrir.
+propósito. **Estado al 2026-11-12:** los dos están cargados (`SUPABASE_DB_URL` desde el 2026-11-10), pero **todavía
+no hay un respaldo real**: la corrida del 2026-11-10 no llegó a partir porque GitHub Actions está en pausa (cuota del
+mes; ver §7 y `docs/operacion.md`). Cuando Actions vuelva, corre **Respaldo semanal** a mano y revisa que termine en
+verde. La frase `RESPALDO_CLAVE` tiene que estar en el gestor de contraseñas: sin ella los respaldos no se pueden
+abrir.
 
 **Bajar uno:**
 
@@ -255,7 +384,9 @@ contratar]**.
 ## 7. La vigía y los issues automáticos
 
 **Qué es:** el workflow **Vigilancia de producción** entra todos los días (11:00 UTC) al Radar de producción con un
-usuario de prueba, recorre 6 pantallas sin escribir nada y cuenta los errores de la app de las últimas 24 horas.
+usuario de prueba de rol `equipo`, recorre las 5 pantallas que ve el equipo (Creadores, Campañas, Clientes, Scouting y
+Home; desde S79 Estadística y Reportes son solo de admin) sin escribir nada y cuenta los errores de la app de las
+últimas 24 horas.
 
 **Qué hace si algo falla:** abre un **issue** en GitHub con la etiqueta `vigia` (o comenta el que ya está abierto)
 con la pantalla, el tipo de falla y el mensaje, sin datos personales. Si los errores de la app pasan de 20 en un día,
@@ -269,15 +400,45 @@ Actions en GitHub (cada dueño: github.com → **Settings → Notifications → 
 3. Si es un error de la app, un admin ve el detalle en **Eficiencia → Errores de la app**.
 4. Cuando quede arreglado, **cierra el issue**. La próxima falla abre otro.
 
-**Lo que necesita:** secretos `RADAR_PROD_URL`, `VIGIA_USUARIO`, `VIGIA_CLAVE` (cargados al 2026-11-09) y
-`VERCEL_BYPASS` (**falta**; solo hace falta mientras producción esté protegida por Vercel: con **Standard
-Protection** ya no), más las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas).
-`VIGIA_USUARIO` es una cuenta de rol **equipo** creada solo para esto.
+**Pendiente al 2026-11-17:** el issue `vigia` **#89** ("Vigilancia de producción: algo falla en la versión B") lo
+abrió la corrida `42701609557` del **2026-11-09**: al entrar, **producción mandaba a vercel.com** (la protección de
+Vercel; el workflow no tenía `VERCEL_BYPASS`). Eso se resolvió el **2026-11-12** al pasar Vercel a **Standard
+Protection** (anexo A, paso 3: producción responde `200` sin sesión de Vercel). El issue sigue abierto porque desde
+el **2026-11-10** GitHub Actions está en pausa (cuota del mes agotada: las corridas terminan en rojo en segundos, sin
+llegar a partir, con el mensaje "The job was not started because recent account payments have failed or your
+spending limit needs to be increased"), así que la vigía no ha vuelto a correr. Cuando Actions vuelva (GitHub →
+**Settings → Billing**, o el mes nuevo), corre **Vigilancia de producción** a mano y, si termina en verde, **cierra
+el #89**.
+
+**Lo que necesita:** secretos `RADAR_PROD_URL`, `VIGIA_USUARIO`, `VIGIA_CLAVE` (cargados), más las variables
+`VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas). `VERCEL_BYPASS` es **opcional** y hoy no hace
+falta: producción está abierta con **Standard Protection** (responde `200` sin sesión de Vercel); el workflow sin él
+solo avisa y sigue. `VIGIA_USUARIO` es una cuenta de rol **equipo** creada solo para esto.
 
 **Si se activa el CAPTCHA, la vigía no puede entrar** (es un robot y Supabase no deja eximir a un usuario). Desde S75
 no queda en rojo por eso: revisa sin sesión que la página carga y que la base responde, y la corrida lo dice con el
 aviso "CAPTCHA activo: la vigía no entra con sesión". Lo que ya no revisa (las vistas con sesión y los errores de la
 app) míralo a mano en **Eficiencia** de vez en cuando. Ver `docs/despliegue.md`, paso 6.
+
+### Logins fallidos: se miran a mano (S78)
+
+La vigía **no** cuenta los intentos de entrar con una clave equivocada, y no hay alerta automática. Se investigó en
+S78 (2026-11-10) y no hay una vía sin un secreto nuevo: Supabase no anota los logins fallidos en la tabla
+`auth.audit_log_entries` (solo eventos como `login`, `logout` o `user_modified`; no existe una acción de "login
+fallido"), y además en este proyecto esa tabla está vacía (Auth guarda su auditoría fuera de la base). Los fallidos
+quedan solo en los logs de Auth, que se leen con el panel o con la API de gestión de Supabase, y eso pediría guardar un
+token de acceso a la cuenta en GitHub: más riesgo que el que cubre.
+
+**Cómo mirarlo (una vez por semana, o si alguien avisa que no puede entrar o que le cambiaron la clave):**
+
+1. Supabase → el proyecto → **Logs & Analytics** (o **Logs**) → fuente **Auth**, últimas 24 horas (en Free no hay más).
+2. Busca `invalid_credentials` (clave equivocada) y `over_request_rate_limit` (Supabase frenó por demasiados intentos).
+   O en el **Logs Explorer**, con SQL:
+   `select count() from logs where source = 'auth_logs' and event_message ilike '%invalid_credentials%'`.
+3. Unos pocos al día son normales (alguien se equivocó de clave). **Más de 30 en 24 horas**, o muchos seguidos contra
+   la misma cuenta, es alguien probando claves: cambia la clave de esa cuenta (§2), revisa en **Auditoría** qué hizo
+   la cuenta, y considera activar el CAPTCHA (`docs/despliegue.md`, paso 6).
+4. No copies correos ni IP de los logs a issues, PRs ni chats: anota solo el conteo y la hora.
 
 ## 8. Revocar enlaces y "el cliente dice que el link no abre"
 
@@ -292,16 +453,23 @@ app) míralo a mano en **Eficiencia** de vez en cuando. Ver `docs/despliegue.md`
 
 | Lo que ve | Causa | Qué hacer |
 |---|---|---|
-| "Este enlace venció" | Pasaron sus días (30 en listas y reportes; el fin de la campaña en formularios) | Crea uno nuevo y mándalo |
+| "Este enlace venció" | Pasaron sus días (en listas y reportes, los que se eligieron en **Vence en** al crearlo: 14 si no se cambió, de 7 a 90, más lo que haya sumado **Renovar**; en formularios, el fin de la campaña o, sin fecha de fin, 30 días) | Crea uno nuevo y mándalo (**Renovar** solo aparece mientras el enlace sirve) |
 | "Enlace no válido" … "se desactivó" | Alguien lo revocó | Si corresponde, crea uno nuevo |
 | "Enlace no válido" … "Revisa que lo hayas copiado completo" | El link llegó cortado (pasa en algunos correos y chats) | Mándalo de nuevo, como texto plano |
 | "Este enlace ya se usó" | El formulario ya recibió sus 3 envíos | Revisa la respuesta en la campaña; si hace falta, crea otro |
-| "No pudimos abrir el enlace" | Conexión, o Supabase pausado | Que reintente; si a todos les pasa, §3 y §4 |
+| "No pudimos abrir el enlace" | Conexión (también si la página no terminó de bajar en el celular), o Supabase pausado | Que toque **Reintentar** (vuelve a cargar la página); si a todos les pasa, §3 y §4 |
+| En la lista, una tarjeta dice "Este creador ya no está en la selección" | El equipo lo sacó de la propuesta con la lista abierta | Nada: no cuenta para confirmar. Si debía estar, vuelve a agregarlo en Scouting y que el cliente recargue |
 | Le pide iniciar sesión en Vercel | Producción sigue detrás de la protección de Vercel | Anexo A, paso 3 (Standard Protection) |
 
-Recuerda: el enlace se muestra una sola vez. Si nadie lo copió, no se puede recuperar: se crea otro.
+Recuerda: el enlace se muestra una sola vez (sigue a la vista mientras no se recargue la página del Radar). Si nadie
+lo copió, no se puede recuperar: se crea otro.
 
 ## 9. Desplegar, volver atrás y el merge automático
+
+> **La salida de la v4 (`integracion-v4` → `main`) tiene su propio paso a paso: `docs/salida-v4.md`.** Ahí está, en
+> orden, todo lo de esta sección aplicado a la v4 (respaldo antes de migrar, las 11 migraciones, la función, el merge,
+> el correo de Auth con `scripts/configurar-correo-produccion.sh`, la prueba de humo, los códigos y la vuelta atrás).
+> Úsalo ese día en vez de juntar los pasos de acá.
 
 **Cómo se despliega:** cada cambio que entra a la rama `main` de GitHub se publica solo en producción (Vercel). Los
 cambios llegan por **pull request** (PR): la CI los prueba y, si está en verde, se mergean. Un cambio que solo toca
@@ -315,11 +483,68 @@ las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/mi
 2. Si cambió la función: `npx supabase functions deploy admin-usuarios --project-ref <ref>`.
 3. Recién entonces mergea (o ponle `automerge`) y ponle la etiqueta `migraciones-aplicadas`: sin ella el merge automático no mergea un PR que toca `supabase/migrations/` o `supabase/functions/` (S75).
 
+**S76 (el código de verificación):** la migración `segundo_factor_admins` deja **Exigir código a los admins apagado**
+en la fila existente, a propósito: si se encendiera al aplicarla, entre el `db push` y el deploy del frontend ningún
+admin podría administrar (las sesiones son solo con clave y el Radar viejo no tiene pantalla para activar el código).
+El orden es: (1) `db push` y `functions deploy admin-usuarios`, (2) merge y deploy, (3) cada admin entra, abre **Más →
+Código y sesiones → Activar código** y lo activa, (4) con todos listos, un admin enciende **Ajustes → Seguridad → Exigir
+código a los admins** (§2). Entre (1) y (2) nada cambia para nadie.
+
+**S82 ("Mantener mi sesión iniciada"):** la migración `mantener_sesion` agrega `config_equipo.sesion_dias` (30) y el
+job diario `limpiar-sesiones-viejas`. Se aplica **antes** del merge, como siempre; si el frontend llegara primero, el
+Radar igual abre (usa 30 días y lee la seguridad de S76 como antes), pero **Ajustes → Seguridad** no podría guardar
+los días. La primera corrida del job borra las sesiones de Auth sin uso hace más de 30 días: quien no abría el Radar
+hace más de un mes tendrá que entrar de nuevo. Después del `db push`, revisa en Supabase → **Integrations → Cron**
+que estén los dos jobs (`limpiar-errores-cliente` y `limpiar-sesiones-viejas`).
+
+**S81 (responsables):** la migración `responsables` cambia **quién ve qué** apenas se aplica, también para el Radar
+ya publicado: desde el `db push`, un miembro `equipo` ve solo las campañas y propuestas que creó (la migración deja a
+cada creador como responsable de lo suyo), las que le asignen y las importadas de Lefty; un admin, todo. Con el Radar
+anterior todavía publicado no hay dónde asignar a nadie (el selector llega con el deploy), así que: (1) avísale al
+equipo, (2) `npx supabase db push --dry-run` y `npx supabase db push`, (3) merge y deploy al tiro, (4) un admin abre
+**Equipo** y reparte lo que haga falta (por ejemplo, las campañas que varias personas trabajaban juntas). Lo que no
+tiene autor en la base (campañas del Radar creadas por alguien ya eliminado) queda solo para admins: se asigna desde
+su vista. Si hubiera que volver atrás, no basta el rollback de Vercel: hace falta una migración que reponga las
+políticas "miembros leen / editan" de antes (están en las migraciones de S16, S32, S53, S54 y S55). Comprobación
+después del push, en el SQL Editor: `select count(*) from public.responsables;` (una fila por campaña o propuesta con
+autor) y `select tablename, policyname from pg_policies where tablename in ('campanas','propuestas') order by 1, 2;`.
+En **Database → Publications**, `supabase_realtime` tiene que incluir `responsables` (la migración la agrega).
+
+**Eliminar a quien firmó cosas (rama `bugs-sesion`):** la migración `firmas_de_cuentas_borradas` solo cambia dos
+triggers de la base (`private.firmar_cambio`, `private.firmar_paso_hecho`) y agrega `private.cuenta_borrada`; no toca
+datos salvo las firmas que hubieran quedado apuntando a una cuenta ya borrada (las deja en null). No depende del
+frontend: se aplica antes del merge, como siempre, y desde ese momento **Usuarios → Eliminar** funciona para quien creó
+campañas, dio de alta creadores o marcó tareas. Comprobación después del push, en el SQL Editor (tiene que dar 0):
+`select count(*) from public.campanas c where c.created_by is not null and not exists (select 1 from auth.users u where u.id = c.created_by);`.
+
+**Personalidad de a una etiqueta (bug #16):** la migración `cambiar_personalidad` solo agrega la función
+`public.cambiar_personalidad` (no cambia tablas ni permisos), así que aplicarla antes no afecta al Radar publicado. Va
+**antes** del merge, como siempre: el Radar nuevo marca y quita etiquetas con ella, y sin la función esas etiquetas no
+se guardan ("No se guardó la personalidad… código PGRST202"). Comprobación después del push, en el SQL Editor:
+`select proname, prosecdef from pg_proc where proname = 'cambiar_personalidad';` (una fila, `prosecdef` en false).
+
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes
 de crearla en la base, y la carga falló para quien entraba hasta aplicar la migración. Si una migración quita algo
 que la versión publicada todavía usa (una columna, un permiso), pide a quien la escribió el orden correcto antes de
 aplicarla.
+
+**Los avisos esperados del Security Advisor.** Después de un `db push`, Supabase → **Advisors → Security Advisor**
+(o `npx supabase db advisors --linked --type security`) **no** dice "No issues found": hay avisos esperados. Al
+2026-11-17 producción muestra **17** (todas las filas menos la de `renovar_enlace` y `equipo_asignable`); con las
+migraciones de la v4 son **19**. Lo que hay que mirar es si aparece uno que **no** esté acá.
+
+| Aviso | Funciones | Por qué está bien |
+|---|---|---|
+| `anon_security_definer_function_executable` (7) y `authenticated_security_definer_function_executable` (las mismas 7) | `confirmar_lista`, `enlace_publico_estado`, `enviar_formulario`, `formulario_publico`, `lista_publica`, `reporte_publico`, `responder_lista` | Son las RPC de las páginas públicas (`/p/…`): las abre un cliente o un creador sin cuenta. Cada una busca el token por su hash (la base no guarda el token) y revisa vigencia y usos (`private.validar_enlace`; `enlace_publico_estado` solo dice si el enlace sirve, sin datos del recurso). Todas con `search_path = ''` |
+| `authenticated_security_definer_function_executable` (2 antes de la v4) | `crear_enlace_publico`, `errores_recientes` | Solo `authenticated`; validan que quien llama sea miembro (`es_miembro`) o su rol antes de hacer nada |
+| `authenticated_security_definer_function_executable` (2 que suma la v4) | `renovar_enlace`, `equipo_asignable` | Solo `authenticated`; `renovar_enlace` acepta solo a quien creó el enlace o a un admin, y `equipo_asignable` solo responde a miembros (id y nombre, sin correos ni roles) |
+| `auth_leaked_password_protection` (1) | Auth | Pendiente: la protección contra contraseñas filtradas requiere el plan **Pro** de Supabase (§11) |
+
+**Ojo:** revocar `EXECUTE` a `anon` en esas funciones (lo que sugiere el aviso) **rompe la lista para el cliente, el
+formulario de creadores y el reporte público**. No lo hagas. Esto deja atrás la regla de S16 ("nada de `SECURITY
+DEFINER` en `public`"): desde S53 las páginas públicas necesitan funciones `security definer`. En la CI (`db advisors --local`, workflow
+`supabase`) estos avisos no salen y se sigue exigiendo cero.
 
 **El merge automático:** a un PR con la CI en verde se le pone la etiqueta `automerge` y se mergea solo
 (`docs/operacion.md`, "Merge automático"). Para frenarlo, se le saca la etiqueta.
@@ -361,7 +586,7 @@ Valores de referencia del 2026-11; **confirmar al contratar** (los precios cambi
 | Vercel | Pro | USD 20/mes por asiento (persona con acceso al panel) | Uso comercial permitido, más logs, protección de previews |
 | GitHub | Pro (cuenta) u organización Team | USD 4/mes (Pro) o USD 4/mes por usuario (Team) | Proteger la rama `main` (que nadie mergee con la CI en rojo) |
 | Dominio propio | — | ~USD 1/mes (pago anual) | Una dirección propia de la agencia |
-| Correo (SMTP) | No hace falta | 0 | El Radar no manda correos |
+| Correo (SMTP) | El buzón de la agencia en Google Workspace (S80) | 0 extra | Los correos para crear la contraseña salen por Supabase Auth con ese buzón (`docs/despliegue.md`, paso 7). Google limita los envíos por día de cada buzón (del orden de 2.000 en Workspace **[confirmar el vigente]**): sobra para el equipo |
 | Cloudflare Turnstile | Gratis | 0 | El CAPTCHA, si se activa |
 
 **Total de referencia:** unos USD 50/mes con un asiento de Vercel, más el dominio.
@@ -404,8 +629,10 @@ la app**.
 Checklist para el día que la agencia toma el Radar. Hazlo en este orden; marca cada casilla. Lo que dice "hoy" es el
 estado comprobado el 2026-11-09.
 
-1. [ ] **Aplicar la migración que falta en producción.** El 2026-11-09 se aplicaron 9 de las 10 migraciones de ese
-   día; falta `20261109170140_enlaces_solo_por_rpc` (quita permisos: los enlaces públicos solo se crean por la función
+1. [ ] **Aplicar la migración que falta en producción.** **Al 2026-11-16 ya no falta** (el prevuelo de la v4 vio en
+   producción las 27 migraciones de `main`, la última `20261110140035`); las 11 de la v4 y la función van con
+   `docs/salida-v4.md`. Lo de abajo queda como estaba: el 2026-11-09 se aplicaron 9 de las 10 migraciones de ese
+   día; faltaba `20261109170140_enlaces_solo_por_rpc` (quita permisos: los enlaces públicos solo se crean por la función
    de la base), y el historial ya está reparado, así que `db push` aplica solo esa. Con el token y la clave de la base
    (`docs/supabase.md`, paso 3):
 
@@ -422,16 +649,16 @@ estado comprobado el 2026-11-09.
    (al menos un admin), S65 (cambiar la clave cierra sesiones) y S70 (dominio propio):
    `npx supabase functions deploy admin-usuarios --project-ref <ref>`. Prueba: como admin, **Ajustes y fórmulas →
    Usuarios** carga la lista.
-3. [ ] **Abrir producción en Vercel:** **Settings → Deployment Protection → Standard Protection** (hoy producción
-   todavía pide sesión de Vercel: ningún enlace `/p/…` abre para un cliente). Antes, revisa las variables (paso 1 de
-   `docs/despliegue.md`) y sigue los pasos 3a–3c de ese documento.
+3. [x] **Abrir producción en Vercel:** **Settings → Deployment Protection → Standard Protection**. **Hecho** (al
+   2026-11-12 producción responde `200` sin sesión de Vercel; los enlaces `/p/…` abren). Si alguna vez vuelve a pedir
+   sesión de Vercel: revisa las variables (paso 1 de `docs/despliegue.md`) y sigue los pasos 3a–3c de ese documento.
 4. [ ] **Supabase → Authentication:** borra la Redirect URL con comodín (`https://von-radar-*-vonraab.vercel.app/**`)
    y revisa que todo coincida con los "Valores esperados del panel de Auth" de `docs/operacion.md`.
 5. [ ] **Secretos y variables de GitHub** (**Settings → Secrets and variables → Actions**):
-   - [ ] `SUPABASE_DB_URL` (**falta hoy**: sin él no hay respaldos). Cómo sacarlo: `docs/operacion.md`.
+   - [ ] `SUPABASE_DB_URL` (cargado el 2026-11-10). Si hay que sacarlo de nuevo: `docs/operacion.md`.
    - [ ] `RESPALDO_CLAVE` (cargado): confirma que la frase está en el gestor de contraseñas de la agencia.
    - [ ] `VIGIA_USUARIO`, `VIGIA_CLAVE`, `RADAR_PROD_URL` (cargados).
-   - [ ] `VERCEL_BYPASS`: no hace falta después del paso 3.
+   - [ ] `VERCEL_BYPASS`: no está y no hace falta (paso 3 hecho: producción responde `200`).
    - [ ] Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas).
    - [ ] Corre a mano **Respaldo semanal**, **Vigilancia de producción** y **Supabase sin pausas** (GitHub → Actions →
      el workflow → **Run workflow**) y verifica que terminen en verde.
@@ -452,6 +679,8 @@ estado comprobado el 2026-11-09.
 Cuando una persona con acceso técnico deja la agencia (o el día de la entrega, para el dueño anterior). Hazlo el
 mismo día.
 
+- [ ] **Lo que tenía a cargo en el Radar** (S81): **Equipo** → su ficha → en cada campaña activa y propuesta abierta,
+  agrega a quien la va a seguir en **Responsables**. Hazlo antes de eliminarlo.
 - [ ] **Su usuario del Radar:** **Ajustes y fórmulas → Usuarios → Eliminar** (si era admin, primero confirma que
   quedan otros dos).
 - [ ] **Su acceso a los servicios:** sácalo de la organización de GitHub, del team de Vercel y de la organización de
@@ -462,7 +691,11 @@ mismo día.
   secreto **`SUPABASE_DB_URL`** de GitHub con la clave nueva (si no, el respaldo queda en rojo).
 - [ ] **`RESPALDO_CLAVE`:** crea una frase nueva, guárdala en el gestor y cámbiala en GitHub. Los respaldos viejos
   siguen abriéndose solo con la frase vieja: guárdala también, marcada con la fecha, mientras existan (90 días).
-- [ ] **`VIGIA_CLAVE`:** cámbiale la clave al usuario vigía en **Usuarios → Cambiar clave** y actualiza el secreto.
+- [ ] **Contraseña de aplicación del buzón que manda los correos (S80):** si la persona la conocía o tenía acceso a ese
+  buzón, revócala en la cuenta de Google (Seguridad → Contraseñas de aplicaciones), crea otra y cárgala en Supabase →
+  **Authentication → Emails → SMTP Settings**. Prueba con **Usuarios → Enviar enlace** a tu propio usuario.
+- [ ] **`VIGIA_CLAVE`:** cámbiale la contraseña al usuario vigía en **Usuarios → Cambiar contraseña** y actualiza el
+  secreto.
 - [ ] **Tokens de la CLI y del MCP de Supabase:** **Account → Access Tokens**: revoca los suyos (los tokens son
   personales: si la cuenta se va de la organización, igual revócalos).
 - [ ] **Tokens de GitHub y Vercel** que haya creado para automatizaciones: revócalos.

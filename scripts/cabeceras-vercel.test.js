@@ -148,7 +148,7 @@ describe('cspConSupabase', () => {
 
 describe('las páginas públicas (S53)', () => {
   test('vercel.json manda /p/… a publico.html, y las cabeceras (CSP incluida) siguen valiendo en todo', () => {
-    expect(VERCEL.rewrites).toEqual([{ source: '/p/(.*)', destination: '/publico.html' }]);
+    expect(VERCEL.rewrites).toContainEqual({ source: '/p/(.*)', destination: '/publico.html' });
     for (const ruta of ['/p/lista/abc', '/publico.html']) {
       const c = cabecerasPara(VERCEL, PRODUCCION, ruta);
       expect(c['Content-Security-Policy'], ruta).toBeTruthy();
@@ -162,6 +162,40 @@ describe('las páginas públicas (S53)', () => {
     expect(RUTA_PUBLICA.test('/')).toBe(false);
     expect(RUTA_PUBLICA.test('/publico.html')).toBe(false);
     expect(RUTA_PUBLICA.test('/assets/p/x.js')).toBe(false);
+  });
+});
+
+describe('la página para crear la contraseña (S80)', () => {
+  test('vercel.json manda /crear-clave a crear-clave.html (y nada más: los rewrites son esos dos)', () => {
+    expect(VERCEL.rewrites).toEqual([{ source: '/p/(.*)', destination: '/publico.html' },
+      { source: '/crear-clave', destination: '/crear-clave.html' }]);
+  });
+  test('va con no-cache, la CSP en enforce y las cabeceras de S22a: noindex y sin Referer (el token va en la URL)', () => {
+    for (const ruta of ['/crear-clave', '/crear-clave.html']) {
+      const c = cabecerasPara(VERCEL, PRODUCCION, ruta);
+      expect(c['Cache-Control'], ruta).toBe('no-cache');
+      expect(c['Content-Security-Policy'], ruta).toBe(cabecerasPara(VERCEL, PRODUCCION)['Content-Security-Policy']);
+      for (const k of S22A) expect(c[k], `${k} en ${ruta}`).toBeTruthy();
+      expect(c['Referrer-Policy']).toBe('no-referrer');
+      expect(c['X-Robots-Tag']).toMatch(/noindex/);
+    }
+  });
+  test('vite (dev y preview) reescribe /crear-clave (con su query), y solo eso', async () => {
+    const { RUTA_CREAR_CLAVE } = await import('../vite.config.js');
+    expect(RUTA_CREAR_CLAVE.test('/crear-clave')).toBe(true);
+    expect(RUTA_CREAR_CLAVE.test('/crear-clave?token_hash=abc&type=invite')).toBe(true);
+    expect(RUTA_CREAR_CLAVE.test('/crear-clave.html')).toBe(false);
+    expect(RUTA_CREAR_CLAVE.test('/crear-clave/otra')).toBe(false);
+    expect(RUTA_CREAR_CLAVE.test('/crear-claves')).toBe(false);
+    expect(RUTA_CREAR_CLAVE.test('/')).toBe(false);
+  });
+  test('crear-clave.html: noindex, sin Referer, y es una entrada del build', async () => {
+    const { readFileSync } = await import('node:fs');
+    const html = readFileSync(new URL('../crear-clave.html', import.meta.url), 'utf8');
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow, noarchive">');
+    expect(html).toContain('<meta name="referrer" content="no-referrer">');
+    expect(html).toContain('src="/src/crear-clave/main.js"');
+    expect(readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8')).toContain("new URL('./crear-clave.html', import.meta.url)");
   });
 });
 
@@ -218,7 +252,8 @@ describe('Cache-Control (S70)', () => {
   const INMUTABLE = 'public, max-age=31536000, immutable';
   test('/assets/* va inmutable por un año, en producción, en el dominio propio y en los previews', () => {
     for (const host of [PRODUCCION, ...PROPIOS, ...OTROS]) {
-      for (const ruta of ['/assets/index-AbC123.js', '/assets/main-x9.css']) {
+      // 2026-11-16: también las poses de Kal.AI, que Vite publica en assets/ con hash (ui/kal/*.webp)
+      for (const ruta of ['/assets/index-AbC123.js', '/assets/main-x9.css', '/assets/piensa-XuotHRId.webp']) {
         expect(cabecerasPara(VERCEL, host, ruta)['Cache-Control'], `${host}${ruta}`).toBe(INMUTABLE);
       }
     }
@@ -273,6 +308,17 @@ describe('ignoreCommand (S70)', () => {
       commit('src/a.js', '2');
       commit('docs/nota.md', 'x');
       expect(correr(dir, { VERCEL_GIT_PREVIOUS_SHA: desplegado })).not.toBe(0);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  // Preview de v5 (PR #112) en rojo: el clon de Vercel es poco profundo y el último commit desplegado de la rama ya no
+  // estaba ("fatal: bad object", git sale con 128). Vercel solo entiende 0 (se salta) y 1 (arma): con otro código falla
+  // el deploy. Sin ese commit, arma (1).
+  test('el último deploy no está en el clon (poco profundo): arma con 1, no falla con 128', () => {
+    const { dir, commit } = repo();
+    try {
+      commit('src/a.js', '1');
+      expect(correr(dir, { VERCEL_GIT_PREVIOUS_SHA: 'ea81dd098f8afc3eee7305f7a914b57a4de59272' })).toBe(1);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 

@@ -4,6 +4,7 @@
 //
 // Una lectura de la base que falla lanza (el manejador responde 500 sin detalles); lo que cambia algo devuelve
 // {error} para que el manejador decida el mensaje.
+import { aalDelToken, TIPOS_REGISTRO } from './reglas.js';
 
 const COLUMNAS = 'email, rol, nombre, user_id, created_at';
 
@@ -15,23 +16,61 @@ const leer = async (consulta) => {
 
 /** @param {any} admin cliente de supabase-js con la clave secreta, sin sesión persistida */
 export const crearRepo = (admin) => ({
+  // S76: Auth valida el token (firma, vencimiento, sesión viva); recién entonces se lee su aal (aal2 = con código).
   usuarioDeToken: async (token) => {
     const { data, error } = await admin.auth.getUser(token);
-    return error ? null : (data?.user || null);
+    if (error || !data?.user) return null;
+    return { ...data.user, aal: aalDelToken(token) };
+  },
+  // S76: "Exigir código a los admins" (config_equipo). Si no se puede leer, se exige: nunca se abre por un error.
+  exigirCodigo: async () => {
+    const { data, error } = await admin.from('config_equipo').select('exigir_codigo_admins').eq('id', true).maybeSingle();
+    if (error || !data) return true;
+    return data.exigir_codigo_admins !== false;
   },
   miembroPorUserId: (id) => leer(admin.from('miembros').select(COLUMNAS).eq('user_id', id).maybeSingle()),
   miembroPorEmail: (email) => leer(admin.from('miembros').select(COLUMNAS).eq('email', email).maybeSingle()),
   listarMiembros: () => leer(admin.from('miembros').select(COLUMNAS).order('email')),
-  ultimosAccesos: async () => {
-    const accesos = new Map();
+  // Por cuenta de Auth: el último acceso y (S76) si tiene un código de verificación activo (un factor verificado).
+  // GET /admin/users (listUsers) NO trae los factores (GoTrue no los carga en la lista), así que se preguntan por
+  // cuenta con auth.admin.mfa.listFactors (GET /admin/users/{id}/factors, que sí los carga), solo para `ids` (los
+  // miembros con cuenta), en paralelo.
+  datosDeCuentas: async (ids = []) => {
+    const cuentas = new Map();
     for (let page = 1; page <= 50; page++) {
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
       if (error) throw new Error('lectura de cuentas');
       const users = data?.users || [];
-      for (const u of users) accesos.set(u.id, u.last_sign_in_at || null);
+      for (const u of users) cuentas.set(u.id, { ultimo: u.last_sign_in_at || null, codigo: false });
       if (users.length < 1000) break;
     }
-    return accesos;
+    await Promise.all([...new Set(ids)].filter(Boolean).map(async (id) => {
+      const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: id });
+      if (error) throw new Error('lectura de factores');
+      const c = cuentas.get(id) || { ultimo: null, codigo: false };
+      cuentas.set(id, { ...c, codigo: (data?.factors || []).some(f => f.status === 'verified') });
+    }));
+    return cuentas;
+  },
+  // S76: borra todos los factores (códigos) de la cuenta con la API admin de MFA. Auth solo baja sus sesiones a aal1
+  // (no las cierra): el manejador las cierra después con cerrarSesiones. Devuelve {n} (cuántos verificados borró)
+  // o {error}.
+  quitarFactores: async (userId) => {
+    const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
+    if (error) return { error: { code: error.code, status: error.status } };
+    let n = 0;
+    for (const f of data?.factors || []) {
+      const r = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId });
+      if (r.error) return { error: { code: r.error.code, status: r.error.status } };
+      if (f.status === 'verified') n++;
+    }
+    return { n };
+  },
+  // S76: la fila de Auditoría de una acción de admin (la clave secreta salta la RLS de actividad, que a los demás no
+  // les deja escribir tipos admin_*).
+  registrar: async (userId, tipo, detalle) => {
+    const { error } = await admin.from('actividad').insert({ user_id: userId, tipo, detalle });
+    return error ? { error: { code: error.code } } : {};
   },
   contarAdmins: async () => {
     const { count, error } = await admin.from('miembros').select('email', { count: 'exact', head: true }).eq('rol', 'admin');
@@ -42,12 +81,40 @@ export const crearRepo = (admin) => ({
     const { data, error } = await admin.auth.admin.createUser({ email, password: clave, email_confirm: true });
     return error ? { error: { code: error.code, status: error.status } } : { id: data.user.id };
   },
+  // S80: Auth crea la cuenta (sin clave, sin confirmar) y manda la invitación con la plantilla del proyecto
+  // (supabase/templates/invitacion.html), por su SMTP. A una cuenta que existe sin confirmar se la reenvía; a una
+  // confirmada responde email_exists. Devuelve {id} o {error}.
+  invitar: async (email) => {
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
+    if (error || !data?.user?.id) return { error: { code: error?.code, status: error?.status } };
+    return { id: data.user.id };
+  },
+  // S80: Auth manda el correo de recuperación (plantilla recuperacion.html). Con la clave secreta, Auth no pide CAPTCHA.
+  enviarRecuperacion: async (email) => {
+    const { error } = await admin.auth.resetPasswordForEmail(email);
+    return error ? { error: { code: error.code, status: error.status } } : {};
+  },
+  // S80: si la cuenta ya está confirmada (usó su invitación o un admin le puso clave). Sin confirmar: nunca entró.
+  cuentaConfirmada: async (id) => {
+    const { data, error } = await admin.auth.admin.getUserById(id);
+    if (error || !data?.user) throw new Error('lectura de la cuenta');
+    return Boolean(data.user.email_confirmed_at);
+  },
+  // S80: cuántos correos con enlace se le mandaron a ese usuario desde `desde` (ISO): las filas admin_enviar_enlace
+  // de `actividad`. De acá sale el tope por hora.
+  contarEnlaces: async (usuario, desde) => {
+    const { count, error } = await admin.from('actividad').select('id', { count: 'exact', head: true })
+      .eq('tipo', TIPOS_REGISTRO.enviar_enlace).eq('detalle->>usuario', usuario).gte('creado', desde);
+    if (error) throw new Error('conteo de enlaces');
+    return count ?? 0;
+  },
   guardarMiembro: async (m) => {
     const { error } = await admin.from('miembros').upsert(m, { onConflict: 'email' });
     return error ? { error: { code: error.code } } : {};
   },
   cambiarClave: async (id, clave) => {
-    const { error } = await admin.auth.admin.updateUserById(id, { password: clave });
+    // S80: además confirma la cuenta: una invitada que nunca abrió su correo puede entrar con la clave a mano.
+    const { error } = await admin.auth.admin.updateUserById(id, { password: clave, email_confirm: true });
     return error ? { error: { code: error.code, status: error.status } } : {};
   },
   // S65: borra todas las sesiones de la cuenta (y sus refresh tokens, en cascada) con la RPC public.cerrar_sesiones,

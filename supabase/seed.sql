@@ -29,7 +29,8 @@ from (values
   ('5eed0000-0000-4000-8000-000000000001', 'ficticio.equipo@vonraab.com', 'Equipo Ficticio'),
   ('5eed0000-0000-4000-8000-000000000002', 'ficticio.admin@vonraab.com', 'Admin Ficticio'),
   ('5eed0000-0000-4000-8000-000000000003', 'ficticio.sinacceso@vonraab.com', 'Sin Acceso Ficticio'),
-  ('5eed0000-0000-4000-8000-000000000004', 'ficticio.actividad@vonraab.com', 'Actividad Ficticia')
+  ('5eed0000-0000-4000-8000-000000000004', 'ficticio.actividad@vonraab.com', 'Actividad Ficticia'),
+  ('5eed0000-0000-4000-8000-000000000005', 'ficticio.equipo2@vonraab.com', 'Equipo Dos Ficticio')
 ) as u (id, email, nombre);
 
 -- La identidad "email" de cada uno, como la crea Supabase Auth al dar de alta un usuario con contraseña.
@@ -45,7 +46,9 @@ where u.id::text like '5eed0000-%';
 insert into public.miembros (email, rol, nombre) values
   ('ficticio.equipo@vonraab.com', 'equipo', 'Equipo Ficticio'),
   ('ficticio.admin@vonraab.com', 'admin', 'Admin Ficticio'),
-  ('ficticio.actividad@vonraab.com', 'equipo', 'Actividad Ficticia');
+  ('ficticio.actividad@vonraab.com', 'equipo', 'Actividad Ficticia'),
+  -- S81: un segundo `equipo`, para los E2E de responsables (quién ve qué: el ajeno y el asignado).
+  ('ficticio.equipo2@vonraab.com', 'equipo', 'Equipo Dos Ficticio');
 
 -- =====================================================================================
 -- 2. 50 personas inventadas, con sus cuentas y algunos contactos
@@ -194,7 +197,13 @@ update public.config_equipo
    set cfg      = '{}',
        noticias = '[{"tipo":"dato","tit":"Noticia sintética de prueba","txt":"Texto inventado.","fecha":"1-10-2026"}]',
        equipo   = '[{"n":"Equipo Ficticio","rol":"Análisis","acceso":"Todo"}]',
-       bench    = '{"er_INSTA":0.031,"er_TIK_TOK":0.052,"emv_imp":4.2,"campana_base":"camp-sintetica-1"}'
+       bench    = '{"er_INSTA":0.031,"er_TIK_TOK":0.052,"emv_imp":4.2,"campana_base":"camp-sintetica-1"}',
+       -- S76: las sesiones de prueba del globalSetup entran solo con la clave (aal1). En el Supabase local la exigencia
+       -- del código para admins queda apagada, para que los E2E de siempre sigan entrando como admin; la enciende y la
+       -- vuelve a apagar solo pruebas/s76-segundo-factor-compartida.spec.mjs (proyecto aparte, al final y solo). La
+       -- migración también deja apagada la fila existente (en producción la enciende un admin en Ajustes → Seguridad
+       -- cuando todos tengan su código): esto solo lo deja explícito.
+       exigir_codigo_admins = false
  where id;
 
 -- =====================================================================================

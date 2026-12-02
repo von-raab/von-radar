@@ -8,7 +8,7 @@ import { main, resumir } from './importar.js';
 import { crearBaseMemoria } from './memoria.js';
 import { crearFixture } from './fixtures/sintetico.js';
 
-const SECRETA = 'sb_secret_FALSA_02';   // corta a propósito: ni parece una clave real ni la detecta un escáner de secretos
+const SECRETA = 'sb_secret_FALSA_02';   // corta a propósito: no parece una clave real (la regla genérica de gitleaks la marca igual: gitleaks:allow)
 const ENV = { SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SECRET_KEY: SECRETA };
 
 let dir, fixture, real;

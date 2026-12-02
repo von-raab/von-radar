@@ -36,6 +36,13 @@ const DISPOSITIVO = {
   radar_son: '1',
   radar_intro: '2026-10-14',
   radar_intro_modo: 'nunca',
+  // S76: la marca de inactividad (se escribe al entrar sin mantener la sesión) y el aviso de cierre, de src/inactividad.js
+  radar_ultima_actividad: '1760000000000',
+  radar_cierre_inactividad: '1',
+  // S82: la casilla "Mantener mi sesión iniciada", desde cuándo corre esa sesión y su aviso de cierre (datos/cliente.js)
+  radar_mantener_sesion: '0',
+  radar_sesion_desde: '1760000000000',
+  radar_cierre_vencida: '30',
 };
 
 // Deja el localStorage exactamente con las claves dadas (y nada más), después de que el Radar

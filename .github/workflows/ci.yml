@@ -35,6 +35,71 @@ jobs:
           node-version-file: .nvmrc
       - run: node scripts/chequeo-datos.js
 
+  # S78: detector de claves. gitleaks (reglas por defecto + las de .gitleaks.toml: claves y token de Supabase, URLs de
+  # Postgres con contraseña, secretos propios del Radar, JWT en una URL) revisa el árbol y, en un PR, cada commit del
+  # PR; en main, lo que trajo el push. Binario oficial fijado por versión y SHA-256 (no gitleaks-action: pide licencia
+  # si el repo pasa a una organización y por defecto sube un reporte SARIF y comenta el PR). Sin artefactos ni reportes
+  # que salgan del runner: pueden traer la clave. --redact la tapa en el log y -v dice regla, archivo, línea y commit.
+  # Un hallazgo en un commit viejo cuya línea sigue igual en el árbol final, ya con `gitleaks:allow`, no cuenta (el
+  # árbol se revisó recién): así un valor inventado se permite con un commit más, sin reescribir la rama. Lo demás
+  # (una clave borrada en el commit siguiente, una línea cambiada) sigue en rojo: quedó en la historia. Si salta:
+  # docs/operacion.md, "Detector de claves".
+  secretos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar gitleaks (versión fija, verificada con SHA-256)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          archivo="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archivo" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archivo"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archivo" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archivo" -C "$RUNNER_TEMP" gitleaks
+      - name: Buscar claves
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/gitleaks" dir . --config .gitleaks.toml --redact --no-banner -v
+          rango=""
+          if [ "$EVENTO" = pull_request ]; then rango="$BASE..$HEAD"
+          elif [ "$EVENTO" = push ] && [ -n "$ANTES" ] && ! [[ "$ANTES" =~ ^0+$ ]] \
+              && git cat-file -e "$ANTES^{commit}" 2>/dev/null; then rango="$ANTES..$GITHUB_SHA"
+          fi
+          if [ -z "$rango" ]; then echo "Sin rango de commits que revisar (evento $EVENTO)."; exit 0; fi
+          # Si el rango no se resuelve, gitleaks dice "0 commits scanned" y termina en 0: eso sería verde sin revisar.
+          if ! cuantos="$(git rev-list --count "$rango" 2>/dev/null)"; then
+            echo "::error title=Detector de claves::El rango de commits $rango no se resuelve en este clon (¿se reescribió la rama base?). No se pudo revisar commit por commit."
+            exit 1
+          fi
+          echo "Commits a revisar ($rango): $cuantos"
+          # El reporte JSON va tapado (--redact) y se queda en el runner: solo trae commit, archivo, línea y regla.
+          "$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --redact --no-banner -v --log-opts="$rango" \
+            --exit-code 0 -f json -r "$RUNNER_TEMP/secretos-commits.json"
+          pendientes=0
+          while IFS=$'\t' read -r commit archivo linea_n regla; do
+            # la línea tal como quedó en ese commit; nunca se imprime
+            linea="$(git show "$commit:$archivo" 2>/dev/null | sed -n "${linea_n}p")"
+            if [ -n "$linea" ] && grep -F -- "$linea" "$archivo" 2>/dev/null | grep -q 'gitleaks:allow'; then
+              echo "Permitido en el árbol final: $archivo:$linea_n ($regla, commit ${commit:0:7}) lleva gitleaks:allow ahora."
+            else
+              echo "::error title=Clave en un commit::$archivo:$linea_n ($regla) en el commit ${commit:0:7}. Qué hacer: docs/operacion.md, \"Detector de claves\"."
+              pendientes=$((pendientes + 1))
+            fi
+          done < <(jq -r '.[] | [.Commit, .File, .StartLine, .RuleID] | @tsv' "$RUNNER_TEMP/secretos-commits.json")
+          test "$pendientes" -eq 0
+
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -54,10 +119,13 @@ jobs:
       # `supabase start` aplica las migraciones y el seed. Imprime las claves del stack local (las de
       # siempre de todo Supabase local): igual se tapan en el log. S47: con Realtime (los cambios en vivo de B).
       # S59: con el edge runtime, que sirve las Edge Functions de supabase/functions (admin-usuarios).
+      # S80: con el buzón de pruebas (Mailpit, puerto 54324): ahí caen los correos de Auth (la invitación y la
+      # recuperación, con las plantillas de supabase/templates/) y de ahí lee el enlace pruebas/s80-*.spec.mjs. Ningún
+      # correo sale del runner.
       - name: Levantar Supabase local (migraciones y seed sintético)
         shell: bash
         run: |
-          npx supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,postgres-meta 2>&1 \
+          npx supabase start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta 2>&1 \
             | sed -E 's/(sb_(secret|publishable)_)[A-Za-z0-9_-]+/\1***/g; s/(│ (Access Key|Secret Key) +│ )[0-9a-f]+/\1***/g'
 
       # La URL y la publishable key van al build (como en Vercel); la clave secreta del stack local, solo al

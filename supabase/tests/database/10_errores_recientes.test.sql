@@ -67,9 +67,13 @@ select ok(
 );
 
 -- ---------------------------------------------------------------------------------------
--- pg_cron la corre cada día
+-- pg_cron la corre cada día. Sin pg_cron en el Postgres (la base local de scripts/base-local.sh), y solo ahí, que
+-- esté instalada queda en skip; el job se revisa igual, en el cron.job de mentira de supabase/tests/imitacion.sql.
 -- ---------------------------------------------------------------------------------------
-select has_extension('pg_cron', 'pg_cron está instalada');
+select case when exists (select 1 from pg_available_extensions where name = 'pg_cron')
+  then has_extension('pg_cron', 'pg_cron está instalada')
+  else skip('pg_cron no está disponible en este Postgres (base local de scripts/base-local.sh)', 1)
+end;
 select results_eq(
   $$select schedule, command from cron.job where jobname = 'limpiar-errores-cliente'$$,
   $$values ('30 3 * * *'::text, 'select private.limpiar_errores_cliente()'::text)$$,

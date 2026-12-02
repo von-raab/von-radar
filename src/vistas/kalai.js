@@ -6,7 +6,8 @@ import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { esB } from '../ui/version.js';
-import { KAL } from '../ui/kal.js';
+import { ve, preguntaQueVe, pasosQueVe, nombreMenu } from '../ui/permisos.js';
+import { KAL, poseLista, precargarPoses } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
 import { M, B, P, CFG, F, fitER, erEsperado } from '../estado.js';
@@ -62,16 +63,17 @@ export const PREG = [
      macro caro.
      <br><br>Para salir del duelo, aprieta la ✕ del panel de abajo.`},
 
-  {q:'¿Cómo saco un reporte para el cliente?', t:'uso', pose:'pantalla', ir:'rep',
+  {q:'¿Cómo saco un reporte para el cliente?', t:'uso', pose:'pantalla', ir:'rep', de:'rep',
    r: () => `En <b>Reportes</b>. Eliges el tipo y lo armo con lo que hay en la base <b>en ese
      momento</b>.
-     <br><br>Sale en pantalla listo para <b>copiar y pegar</b> en un correo o una presentación, o
-     para <b>imprimir a PDF</b> desde el navegador (Ctrl+P / Cmd+P). No hay que maquetar nada.
+     <br><br>Sale en pantalla listo para <b>copiar y pegar</b> en un correo o una presentación,
+     para <b>imprimir a PDF</b> desde el navegador (Ctrl+P / Cmd+P) o para bajarlo con
+     <b>Google Slides</b> (.pptx) o <b>Google Sheets</b> (.xlsx). No hay que maquetar nada.
      <br><br>Un aviso: los reportes de cartera traen nombres y cifras internas. Antes de mandarlo,
      revisa que no vaya nada que el cliente no deba ver —tarifas de otros, contactos, notas del
      equipo.`},
 
-  {q:'¿Dónde está el seguimiento de los despachos?', t:'uso', pose:'dato', ir:'desp',
+  {q:'¿Dónde está el seguimiento de los despachos?', t:'uso', pose:'dato', ir:'desp', de:'desp',
    r: () => { const d = M.despachos || {};
      const nc = (d.por_comuna || []).length;
      return `En el menú <b>Más</b> → <b>Seguimiento de despacho</b>. Ahí cargué las planillas que le
@@ -84,15 +86,15 @@ export const PREG = [
        <br><br>Lo que todavía no tengo es el <b>estado</b> del envío ni el número de seguimiento. Eso
        lo tiene el courier; cuando llegue en la planilla, lo muestro acá.`; }},
 
-  {q:'¿Cómo veo la audiencia de alguien?', t:'uso', pose:'explica', ir:'aud',
-   r: () => `En <b>Audiencia</b>, en la barra de arriba. Buscas la persona y te muestro lo que
+  {q:'¿Cómo veo la audiencia de alguien?', t:'uso', pose:'explica', ir:'aud', de:'aud',
+   r: () => `Abre la plantilla del creador y aprieta <b>Analizar audiencia</b>. Te muestro lo que
      tenemos de <b>su público</b>: reparto por género, por edad y las ciudades donde está.
      <br><br>Es el dato que decide si calza con el brief. Un creador de 300K con audiencia fuera de
      Chile sirve menos que uno de 40K con el 80% en Santiago, si la campaña es de retail local.
      <br><br>Esto solo existe para quien tenga un <b>informe de audiencia cargado</b>. Si no
      aparece, es que todavía no lo tenemos: hay que pedírselo o sacarlo de Lefty.`},
 
-  {q:'¿Dónde veo qué datos nos faltan?', t:'uso', pose:'alerta', ir:'audit',
+  {q:'¿Dónde veo qué datos nos faltan?', t:'uso', pose:'alerta', ir:'audit', de:'audit',
    r: () => `En el menú <b>Más</b> → <b>Auditoría</b>. Te muestro campo por campo qué porcentaje de
      la base está completo: email, teléfono, RUT, dirección, comuna, tarifa, informe de audiencia.
      <br><br>Sirve para saber en qué vale la pena que el equipo invierta media hora. Hoy lo más
@@ -102,20 +104,22 @@ export const PREG = [
      plantillas abiertas— y la lista de quién tiene acceso.`},
 
   {q:'¿Se guarda lo que hago acá?', t:'uso', pose:'piensa', ir:'cfg',
-   r: () => `Sí, y lo ve todo el equipo. Lo que <b>tú</b> agregas —fotos, datos editados, creadores
-     nuevos, campañas, propuestas de scouting— se guarda en la <b>base del equipo</b> apenas lo
-     haces: arriba dice <b>Guardando…</b> y después <b>Guardado</b>. Si algo no se pudo guardar,
-     ahí mismo lo dice.
-     <br><br>Tu compañera ve lo mismo que tú, desde cualquier computador, con su propio usuario.
-     Las noticias, los valores y las fórmulas también son del equipo; esos los cambia un admin.
-     <br><br>Lo único que queda solo en este computador son tus <b>preferencias</b>: el tema, el
-     sonido y la entrada. Los datos que vienen de Lefty entran a la base con cada carga nueva.`},
+   r: () => `Sí. Lo que <b>tú</b> agregas —fotos, datos editados, creadores nuevos, campañas, propuestas
+     de scouting— se guarda en la <b>base del equipo</b> apenas lo haces: arriba dice
+     <b>Guardando…</b> y después <b>Guardado</b>. Si algo no se pudo guardar, ahí mismo lo dice.
+     <br><br>Los creadores, sus fotos y sus datos los ve todo el equipo, desde cualquier
+     computador, cada uno con su usuario. Tus <b>campañas y propuestas</b> las ves tú, quienes
+     estén a cargo y los admins. Las noticias, los valores y las fórmulas son del equipo; esos los
+     cambia un admin.
+     <br><br>Lo único que queda solo en este aparato son tus <b>preferencias</b>, como el tema.
+     Los datos que vienen de Lefty entran a la base con cada carga nueva.`},
 
+  // 2026-11-16: el equipo también elige el tema (en su menú, "Mi cuenta"); el sonido y la entrada siguen siendo del admin
   {q:'¿Cómo cambio a modo claro u oscuro?', t:'uso', pose:'pulgar',
-   r: () => `En el menú <b>Más</b>, arriba a la derecha. Ahí está <b>Tema</b> —claro, oscuro o el
-     del sistema—, el <b>sonido</b> de la interfaz, este <b>tutorial</b> y la <b>animación de
-     entrada</b>, por si quieres verla otra vez o apagarla.
-     <br><br>Si lo dejas en "del sistema", sigo lo que tenga configurado tu computador y cambio solo
+   r: () => `En tu menú, <b>${nombreMenu()}</b>: ahí está <b>Tema</b> —Claro, Oscuro o Automático—${ve('preferencias')
+     ? `, el <b>sonido</b> de la interfaz, este <b>tutorial</b> y la <b>animación de entrada</b>, por si
+     quieres verla otra vez o apagarla` : ''}.
+     <br><br>Si lo dejas en "Automático", sigo lo que tenga configurado tu computador y cambio solo
      cuando anochece.
      <br><br>Es una preferencia tuya: se recuerda en este computador, así que la próxima vez abre
      como la dejaste.`},
@@ -131,8 +135,8 @@ export const PREG = [
        <br><b>Celebrity</b> — 1M o más · ${nf(c.Celebrity||0)}
        <br><br>El corte importa porque el <b>engagement baja con el tamaño</b>: un 6% en un nano es
        normal y en un macro es excelente. Cada vez que comparo, comparo dentro del tramo.
-       <br><br>Están definidos en <b>Ajustes y fórmulas</b>, junto al glosario con el cálculo de
-       cada métrica.`; }},
+       <br><br>${ve('cfg') ? `Están definidos en <b>Ajustes y fórmulas</b>, junto al glosario con el cálculo de
+       cada métrica.` : 'Los cortes los fija la agencia: si crees que hay que moverlos, pídeselo a un admin.'}`; }},
 
   {q:'¿A quién le puedo mandar producto hoy?', pose:'pantalla', ir:'busca', accion:'ficha',
    r: () => { const l = P.filter(p => p.ficha_envio);
@@ -189,7 +193,8 @@ export const PREG = [
    r: () => `<b>Earned Media Value</b>: cuánto habría costado comprar en publicidad el alcance que
      un creador consiguió gratis. Se calcula <code>impresiones × ${clp(CFG.emv_imp)}</code>.
      <br><br>Ese valor por impresión no lo inventé: salió <b>constante</b> en las ${B.n_posts}
-     piezas que tenemos medidas, y se puede cambiar en Ajustes si la agencia decide otra tarifa.
+     piezas que tenemos medidas${ve('cfg') ? ', y se puede cambiar en Ajustes si la agencia decide otra tarifa'
+       : '. Si la agencia decide otra tarifa, pídele a un admin que la cambie'}.
      <br><br><b>Cuidado con una cosa:</b> el EMV no es plata que entra a la caja. Sirve para
      comparar creadores y campañas entre sí, y para justificarle a un cliente el valor de lo que
      recibió. No para facturar.`},
@@ -207,8 +212,9 @@ export const PREG = [
    r: () => `De las campañas cargadas, <b>${nf(M.sin_publicar||0)}</b> personas fueron invitadas y
      no publicaron. La tasa de activación real es <b>${p0(CFG.activacion)}</b>: de cada diez
      invitados, ${Math.round((1-CFG.activacion)*10)} no publican.
-     <br><br>Si a cada uno se le mandó producto, esa plata salió y no volvió. Pon el
-     <b>costo del producto</b> en Ajustes y te lo muestro en pesos.
+     <br><br>Si a cada uno se le mandó producto, esa plata salió y no volvió. ${ve('cfg')
+       ? 'Pon el <b>costo del producto</b> en Ajustes y te lo muestro en pesos.'
+       : 'Para ponerle un monto en pesos falta el <b>costo del producto</b>: pídeselo a un admin.'}
      <br><br>Subir la activación no cuesta plata: cuesta elegir mejor a quién invitar y hacer
      seguimiento. Es la palanca más barata que tiene la agencia.`},
 
@@ -261,7 +267,7 @@ export const PREG = [
        <br><br>Son los primeros nombres que hay que poner sobre la mesa cuando el brief calza con
        su audiencia: ya sabemos que responden.`; }},
 
-  {q:'¿Puedo cambiar las fórmulas?', t:'uso', pose:'explica', ir:'cfg',
+  {q:'¿Puedo cambiar las fórmulas?', t:'uso', pose:'explica', ir:'cfg', de:'cfg',
    r: () => `Sí, en <b>Ajustes y fórmulas</b>. Ahí viven las constantes con las que calculo todo:
      el EMV por impresión, el alcance por pieza de cada red, la tasa de activación, el costo por
      creador y el tope de engagement confiable.
@@ -349,7 +355,8 @@ export const TUT_B = [
         abrirme con <b>Kal.AI</b> o con <b>?</b> cuando quieras. ¡A trabajar!`},
 ];
 // Los pasos de la versión que se ve. Se decide al pintar (esB), no al cargar el módulo.
-const pasos = () => (esB() ? TUT_B : TUT);
+// S79: sin los pasos de vistas que quien entró no tiene.
+const pasos = () => pasosQueVe(esB() ? TUT_B : TUT);
 // "Ctrl K" o "⌘ K", lo mismo que muestra el botón Buscar… (ui/paleta.js lo escribe al montar).
 const atajoBuscar = () => document.querySelector('[data-atajo-paleta]')?.textContent?.trim() || 'Ctrl K';
 let TUT_I = 0, TUT_MODO = 'recorrido';
@@ -390,7 +397,8 @@ const tutPintar = () => {
 // Antes se repintaba el panel completo y el cursor volvía al inicio: "campa" quedaba "apmac".
 const pregListaHTML = (filtro = '') => {
   const q = sinAc(String(filtro).trim());
-  const lista = PREG.map((x,i) => ({...x, i}))
+  // S79: fuera las que tratan de una pantalla que quien entró no tiene (`de`).
+  const lista = PREG.map((x,i) => ({...x, i})).filter(preguntaQueVe)
     .filter(x => !q || sinAc(x.q).includes(q));
   return lista.length ? `<div class="preglw">${
     [['uso','Cómo se usa la plataforma'],['datos','Preguntas sobre los datos']]
@@ -399,7 +407,7 @@ const pregListaHTML = (filtro = '') => {
         <div class="pregl">${g.map(x =>
           `<button class="pregq" data-preg="${x.i}">${esc(x.q)}</button>`).join('')}</div>` : ''; }).join('')
     }</div>`
-    : '<p class="nota" style="margin:0">No tengo una respuesta armada para eso. Prueba con otras palabras, o mira el glosario en Ajustes.</p>';
+    : `<p class="nota" style="margin:0">No tengo una respuesta armada para eso. Prueba con otras palabras${ve('cfg') ? ', o mira el glosario en Ajustes' : ''}.</p>`;
 };
 const pregPintar = (filtro = '') => {
   const el = PREG_I >= 0 ? PREG[PREG_I] : null;
@@ -414,7 +422,7 @@ const pregPintar = (filtro = '') => {
           <div class="pregr">${el.r()}</div>
           <div class="tutpies">
             <button class="pbtn sec" id="pregVolver">← Otras preguntas</button>
-            ${el.ir ? `<button class="pbtn" id="pregIr">Llévame ahí</button>` : ''}
+            ${el.ir && ve(el.ir) ? `<button class="pbtn" id="pregIr">Llévame ahí</button>` : ''}
           </div>`
         : `<h3>¿Qué quieres saber?</h3>
           <p>Las de <b>plataforma</b> te explico cómo funciona y te llevo ahí. Las de <b>datos</b>
@@ -495,6 +503,10 @@ const tutIr = async i => {
 // lo que hay detrás (y sus botones seguían al alcance del Tab). Al cerrar, el foco vuelve a quien lo abrió.
 let tutDesde = null;
 export const tutAbrir = async (modo) => {
+  // Las poses son archivos aparte (2026-11-16): Kal.AI espera solo la de su primer cuadro (la de "Pregúntame" o la del
+  // primer paso del recorrido) y abre con ella completa; las otras se piden recién ahora, detrás, sin esperarlas.
+  await poseLista(modo === 'recorrido' ? pasos()[0]?.pose || 'saluda' : 'piensa');
+  precargarPoses();
   TUT_MODO = modo || 'pregunta'; PREG_I = -1;
   if (!$('tutw').classList.contains('on')) tutDesde = document.activeElement;
   $('tutw').inert = false; $('tutw').classList.add('on'); sfx('abrir');
@@ -507,7 +519,7 @@ export const tutCerrar = () => {
   tutDesde = null;
 };
 
-// Los listeners del recorrido. S46: este módulo (con las poses de ui/kal.js) se carga recién al abrir Kal.AI
+// Los listeners del recorrido. S46: este módulo se carga recién al abrir Kal.AI (y sus poses, ui/kal/*.webp, también)
 // (vistas/perezosas.js), y ahí se llama; el botón de la barra y su carita los pone main.js al arrancar.
 export const montarKalai = () => {
   $('tutw').addEventListener('click', e => {

@@ -57,6 +57,18 @@ export const rangoTramo = t => t === 'Celebrity' ? {desde: 1e6, hasta: null}
   : t === 'Macro' ? {desde: 1e5, hasta: 1e6 - 1}
   : t === 'Micro' ? {desde: 1e4, hasta: 1e5 - 1}
   : {desde: 0, hasta: 1e4 - 1};
+/**
+ * El rango de seguidores que cubre unos tramos, del menor al mayor (con salteados, también los del medio), o null si
+ * no viene ninguno conocido. En B la categoría de Creadores es solo el rango (2026-11-17): un tramo que llega de otro
+ * lado (un filtro guardado de antes, el inventario de Estadística) se vuelve esto.
+ * @param {Iterable<string>} tramos
+ * @returns {{desde: number, hasta: number|null} | null}
+ */
+export const rangoDeTramos = tramos => {
+  const hay = new Set(tramos);
+  const t = TRAMO_ORDEN.filter(k => hay.has(k));
+  return t.length ? {desde: rangoTramo(t[0]).desde, hasta: rangoTramo(t[t.length - 1]).hasta} : null;
+};
 
 /* Una persona, una plantilla.
    Lefty entrega un MetaId distinto por red, así que alguien con Instagram y TikTok
@@ -78,6 +90,31 @@ const ER_TOPE_DEF = 0.25;
 export const erDudosoDe = (g, erTope = ER_TOPE_DEF) => {
   const med = g.filter(x => !x.sc);
   return (med.length ? med : g).some(x => x.er != null && x.er > erTope) ? 1 : 0;
+};
+
+/**
+ * El historial de campañas de una persona fundida y en cuántas se activó (`n_camp`), juntando el de sus plantillas en
+ * ese orden (el de `p.ids`: la base primero). Lo usa fundirPersonas y, desde el 2026-11-17, un cambio en vivo de
+ * campañas o participaciones, que rehace solo el historial de las personas tocadas (estado.js, actualizarVivo).
+ * No modifica las que recibe.
+ * @param {Persona[]} or las plantillas, la base primero
+ * @returns {{hist: any[], n_camp: number}}
+ */
+export const fundirHist = or => {
+  const hh = new Map();
+  // por el id de la campaña (`cid`, desde el adaptador) o, en datos viejos sin id, por su nombre
+  or.forEach(x => (x.hist || []).forEach(h => {
+    const k = h.cid ?? h.c;
+    const e = hh.get(k);
+    if (!e) { hh.set(k, Object.assign({}, h, {redes: [...(h.redes || [])]})); return; }
+    e.act = Math.max(e.act || 0, h.act || 0);
+    e.pub = (e.pub || 0) + (h.pub || 0);
+    e.imp = (e.imp || 0) + (h.imp || 0);
+    e.emv = (e.emv || 0) + (h.emv || 0);
+    (h.redes || []).forEach(r => { if (!e.redes.includes(r)) e.redes.push(r); });
+  }));
+  const hist = [...hh.values()];
+  return { hist, n_camp: hist.filter(h => h.act).length };
 };
 
 /**
@@ -139,20 +176,7 @@ export function fundirPersonas(g, erTope = ER_TOPE_DEF) {
   ['activado','invitada','tiene_email','ficha_envio','tiene_agente'].forEach(k =>
     p[k] = or.reduce((a, x) => Math.max(a, x[k] || 0), 0));
 
-  const hh = new Map();
-  // por el id de la campaña (`cid`, desde el adaptador) o, en datos viejos sin id, por su nombre
-  or.forEach(x => (x.hist || []).forEach(h => {
-    const k = h.cid ?? h.c;
-    const e = hh.get(k);
-    if (!e) { hh.set(k, Object.assign({}, h, {redes: [...(h.redes || [])]})); return; }
-    e.act = Math.max(e.act || 0, h.act || 0);
-    e.pub = (e.pub || 0) + (h.pub || 0);
-    e.imp = (e.imp || 0) + (h.imp || 0);
-    e.emv = (e.emv || 0) + (h.emv || 0);
-    (h.redes || []).forEach(r => { if (!e.redes.includes(r)) e.redes.push(r); });
-  }));
-  p.hist = [...hh.values()];
-  p.n_camp = p.hist.filter(h => h.act).length;
+  Object.assign(p, fundirHist(or));
 
   const mm = new Map();
   or.forEach(x => (x.marcas || []).forEach(b => {
@@ -172,6 +196,17 @@ export function fundirPersonas(g, erTope = ER_TOPE_DEF) {
     if (p[k] == null) { const h = or.find(x => x[k] != null); if (h) p[k] = h[k]; } });
   return p;
 }
+
+/**
+ * De qué fila de `personas` es una cuenta de la persona (revisión 2026-11-16, #3). En un creador fundido las cuentas
+ * vienen de varias plantillas y el id de la persona es el de la base: lo que se guarda de una cuenta (la audiencia
+ * manual, la corrección del usuario) va a la fila de esa cuenta (`persona_id`, que deja el adaptador). Sin él (una red
+ * recién agregada en memoria, un alta), es la persona misma.
+ * @param {{id: string}} p
+ * @param {{persona_id?: string | null} | null | undefined} c
+ * @returns {string}
+ */
+export const personaDeCuenta = (p, c) => (c && c.persona_id) || p.id;
 
 /**
  * Agrupa las plantillas del JSON por persona: junta con fundirPersonas las de un mismo usuario

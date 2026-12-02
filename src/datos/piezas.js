@@ -3,7 +3,7 @@
 // editar y borrar. Las fallas se lanzan como ErrorGuardado (datos/trabajo.js), igual que el resto del trabajo.
 import { supabase } from './cliente.js';
 import { pedir, alMenosUna } from './trabajo.js';
-import { repartirExistentes } from '../calculo/piezas.js';
+import { repartirExistentes, sinVer } from '../calculo/piezas.js';
 
 export const COLUMNAS_PIEZA = 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra';
 
@@ -32,14 +32,14 @@ export const crearPiezas = async filas => {
  * @param {any[]} filas las de calculo/piezas.js: filaNueva, todas de `campanaId`
  * @param {string} campanaId
  * @returns {Promise<{creadas: any[], asignadas: any[], previas: {id: number, extra: any}[],
- *   enOtra: {persona_id: string, link: string, campana_id: string}[], yaAqui: number}>} `previas`: el extra que tenían
+ *   enOtra: {persona_id: string, link: string, campana_id: string}[], yaAqui: number, ocultas: number}>} `previas`: el extra que tenían
  *   las asignadas, para deshacer con soltarPiezas
  */
 export const registrarPiezas = async (filas, campanaId) => {
   const creadas = await crearPiezas(filas);
   const nuevas = new Set(creadas.map(f => `${f.persona_id}\u001f${f.link}`));
   const saltadas = filas.filter(f => !nuevas.has(`${f.persona_id}\u001f${f.link}`));
-  if (!saltadas.length) return { creadas, asignadas: [], previas: [], enOtra: [], yaAqui: 0 };
+  if (!saltadas.length) return { creadas, asignadas: [], previas: [], enOtra: [], yaAqui: 0, ocultas: 0 };
   const existentes = await pedir(supabase.from('piezas').select('id, persona_id, link, campana_id, extra')
     .in('persona_id', [...new Set(saltadas.map(f => f.persona_id))])
     .in('link', [...new Set(saltadas.map(f => f.link))]));
@@ -51,7 +51,8 @@ export const registrarPiezas = async (filas, campanaId) => {
       .select(COLUMNAS_PIEZA)));
   }
   const previas = asignadas.map(f => ({ id: f.id, extra: extraDe.get(f.id) }));
-  return { creadas, asignadas, previas, enOtra: r.enOtra, yaAqui: r.yaAqui };
+  // S81: lo que ya está en una campaña que esta persona no ve (la RLS no deja leer esa pieza): se cuenta, no se mueve
+  return { creadas, asignadas, previas, enOtra: r.enOtra, yaAqui: r.yaAqui, ocultas: sinVer(saltadas, existentes) };
 };
 
 /**

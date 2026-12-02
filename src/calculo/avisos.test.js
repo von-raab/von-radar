@@ -2,7 +2,7 @@
 // qué acción admite "Deshacer" y la frase de error de un bloque. Todo inventado.
 import { describe, test, expect } from 'vitest';
 import { crearColaAvisos, DURACION_AVISO, MAX_AVISOS, admiteDeshacer, ACCIONES_DESHACER, textoAviso,
-  fraseError, horaCorta, reinsertar } from './avisos.js';
+  fraseError, horaCorta, reinsertar, selectorDeHuella } from './avisos.js';
 
 describe('crearColaAvisos', () => {
   test('un aviso nuevo vence a los 5 s', () => {
@@ -114,12 +114,20 @@ describe('crearColaAvisos', () => {
 describe('admiteDeshacer', () => {
   test('lo que se revierte limpio con la misma función de guardado', () => {
     for (const a of ['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador', 'quitar-personalidad',
-      'archivar-campana', 'desarchivar-campana'])
+      'archivar-campana', 'desarchivar-campana', 'quitar-de-campana'])
       expect(admiteDeshacer(a)).toBe(true);
-    expect(ACCIONES_DESHACER.size).toBe(7);
   });
-  test('crear una campaña, importar o una acción desconocida no se deshacen', () => {
-    for (const a of ['crear-campana', 'editar-campana', 'importar', 'agregar-a-campana', 'guardar-filtro', '', undefined])
+  test('2026-11-17: también lo del día a día que se sumó al historial de "Deshacer"', () => {
+    for (const a of ['poner-personalidad', 'editar-creador', 'borrar-ediciones', 'tarea-hecha', 'guardar-filtro',
+      'renombrar-filtro', 'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol',
+      'registrar-piezas', 'editar-cifra', 'borrar-pieza'])
+      expect(admiteDeshacer(a)).toBe(true);
+    expect(ACCIONES_DESHACER.size).toBe(21);
+  });
+  test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
+    // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora
+    for (const a of ['crear-campana', 'editar-campana', 'importar', 'agregar-a-campana', 'importar-cifras', 'revocar-enlace',
+      'desmarcar-tarea', '', undefined])
       expect(admiteDeshacer(/** @type {any} */ (a))).toBe(false);
   });
 });
@@ -128,6 +136,7 @@ describe('textoAviso', () => {
   test('la frase de cada acción', () => {
     expect(textoAviso('guardar-filtro')).toBe('Filtro guardado');
     expect(textoAviso('estado-creador')).toBe('Estado cambiado');
+    expect(textoAviso('quitar-de-campana', 'ana')).toBe('Quitado de la campaña: ana');
     expect(textoAviso('agregar-a-campana')).toBe('Agregado a la campaña');
     expect(textoAviso('borrar-filtro', 'Mis nanos')).toBe('Filtro borrado: Mis nanos');
     expect(textoAviso('desconocida')).toBe('Guardado');
@@ -161,5 +170,26 @@ describe('reinsertar', () => {
   test('si la lista se achicó, va al final; si ya está, no se repite', () => {
     expect(reinsertar(['a'], 'z', 5)).toEqual(['a', 'z']);
     expect(reinsertar(['a', 'b'], 'b', 0)).toEqual(['a', 'b']);
+  });
+});
+
+describe('selectorDeHuella (bug #24: a qué volver con el foco después de "Deshacer")', () => {
+  test('con id, el id', () => {
+    expect(selectorDeHuella({ etiqueta: 'BUTTON', id: 'cvArchivar', datos: { accion: 'cv-archivar' } })).toBe('button[id="cvArchivar"]');
+  });
+  test('sin id, la etiqueta con todos sus data-* (el elemento que se repinta igual)', () => {
+    expect(selectorDeHuella({ etiqueta: 'SELECT', id: '', datos: { estado: 'p1' } })).toBe('select[data-estado="p1"]');
+    expect(selectorDeHuella({ etiqueta: 'button', datos: { accion: 'personalidad', pers: 'p1', v: 'Serio' } }))
+      .toBe('button[data-accion="personalidad"][data-pers="p1"][data-v="Serio"]');
+  });
+  test('los data-* en camelCase vuelven a su nombre con guiones', () => {
+    expect(selectorDeHuella({ etiqueta: 'input', datos: { pzId: '7', campo: 'likes' } })).toBe('input[data-pz-id="7"][data-campo="likes"]');
+  });
+  test('escapa comillas y barras invertidas de los valores', () => {
+    expect(selectorDeHuella({ etiqueta: 'button', datos: { v: 'Dice "hola" \\ ya' } })).toBe('button[data-v="Dice \\"hola\\" \\\\ ya"]');
+  });
+  test('sin id ni data-* no hay cómo reconocerlo: null', () => {
+    expect(selectorDeHuella({ etiqueta: 'button', datos: {} })).toBeNull();
+    expect(selectorDeHuella(null)).toBeNull();
   });
 });

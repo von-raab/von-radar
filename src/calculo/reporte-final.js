@@ -11,7 +11,8 @@
 //     impresiones (cifrasCampana.alcance); acá se llama "Impresiones", y "Alcance" es el alcance medido de las
 //     piezas de la campaña. El ER es el promedio de las piezas con ER, como en el panel de Clientes.
 //   * Los 6 mejores contenidos: las piezas de la campaña por EMV y, a igual EMV, por ER.
-//   * Una fila por creador (sus cifras suman las de la campaña) y el brief (objetivo, fechas, cliente…).
+//   * Una fila por creador (sus cifras suman las de la campaña) y el brief (objetivo, fechas, cliente…). Desde el
+//     2026-11-17, sin quienes no aceptaron (estado `rechazo`) y no tienen nada medido; tampoco cuentan como invitados.
 //   * Formatos de texto propios (sin ui/), para que el Radar y la página pública escriban lo mismo, y el Doc de
 //     calculo/exportar-reporte.js para Excel, Google Sheets y Google Slides.
 import { cifrasCampana, estadoDe, ESTADO_LBL, medidosDe } from './seguimiento.js';
@@ -124,7 +125,11 @@ export const reporteFinal = ({ campana, creadores, piezas }) => {
       piezas: kc.piezas, comprometidas: kc.comprometidas, impresiones: kc.alcance, emv: kc.emv,
       er: media(mias.map(x => x.er)),
     };
-  }).sort((a, b) => desc(a.emv, b.emv) || desc(a.impresiones, b.impresiones) || a.u.localeCompare(b.u, 'es'));
+  })
+    // 2026-11-17: quien no aceptó y no tiene nada medido no es parte del reporte (la RPC pública ni lo manda); con algo
+    // medido sigue, porque eso suma en las cifras de arriba
+    .filter(c => !(c.estado === 'rechazo' && !c.piezas && !c.impresiones && !c.emv))
+    .sort((a, b) => desc(a.emv, b.emv) || desc(a.impresiones, b.impresiones) || a.u.localeCompare(b.u, 'es'));
 
   const brief = {
     nombre: String(campana.nombre ?? ''), cliente: campana.cliente || null, desde: campana.desde || null,
@@ -168,7 +173,7 @@ export const redesTxt = redes => redes.map(r => RED_LBL[/** @type {keyof typeof 
 export const kpisTexto = k => [
   { clave: 'emv', etiqueta: 'EMV', valor: fmtPesos(k.emv), nota: 'valor de medios equivalente' },
   { clave: 'impresiones', etiqueta: 'Impresiones', valor: fmtNum(k.impresiones), nota: 'vistas de las piezas' },
-  { clave: 'alcance', etiqueta: 'Alcance', valor: fmtNum(k.alcance), nota: 'cuentas únicas de las piezas medidas' },
+  { clave: 'alcance', etiqueta: 'Alcance', valor: fmtNum(k.alcance), nota: 'suma del alcance de cada pieza (no son personas únicas)' },
   { clave: 'er', etiqueta: 'ER', valor: fmtPct(k.er), nota: 'promedio de las piezas medidas' },
   { clave: 'piezas', etiqueta: 'Piezas publicadas', valor: fmtNum(k.piezas),
     nota: k.comprometidas ? `de ${fmtNum(k.comprometidas)} comprometidas` : 'sin piezas comprometidas' },

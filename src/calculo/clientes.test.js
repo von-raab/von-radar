@@ -99,6 +99,12 @@ describe('resumenCliente', () => {
   test('los creadores se cuentan una vez aunque estén en dos campañas', () => {
     expect(resumenCliente({ campanas: [c1, c2], personas }).creadores).toBe(3);
   });
+  test('2026-11-17: quien no aceptó no cuenta como creador del cliente ni como invitado de su campaña', () => {
+    const conRechazo = [...personas, persona('p5', [h('c2', { act: 0, pub: 0, imp: 0, emv: 0, estado: 'rechazo' })])];
+    const r = resumenCliente({ campanas: [c1, c2], personas: conRechazo });
+    expect(r.creadores).toBe(3);
+    expect(r.filas.find(f => f.c.id === 'c2').k).toMatchObject({ invitados: 2, rechazaron: 1 });
+  });
   test('el ER medio es el promedio de las piezas con ER de sus campañas', () => {
     expect(resumenCliente({ campanas: [c1, c2], personas }).er).toBeCloseTo(0.05);
   });
@@ -146,6 +152,20 @@ describe('resumenCliente', () => {
     expect(r.filas.find(f => f.c.id === 'c1').k).toEqual(k1);
     expect(r.mejores.find(m => m.p.id === 'p2')).toMatchObject({ emv: 2000, impresiones: 1000, piezas: 1 });
     expect(r.mejores.find(m => m.p.id === 'p3')).toMatchObject({ emv: 600, impresiones: 400, piezas: 1 });
+  });
+  // Revisión de código 2026-11-16, #12: en una invitación del Radar `pub` son las piezas comprometidas, no las publicadas
+  // (piezasDe). Un creador con 3 comprometidas y 1 pieza registrada salía con 4 piezas en "Mejores creadores" mientras la
+  // campaña decía 1 de 3.
+  test('en "Mejores creadores" no cuenta como publicadas las piezas comprometidas de una invitación del Radar', () => {
+    const cr = camp('cr', 'Marca', '2026-10-05');
+    const invitado = persona('pi', [h('cr', { act: 0, pub: 3, imp: 0, emv: 0, piezas_por_formato: { Reel: 2, Story: 1 } })],
+      [{ cid: 'cr', origen: 'radar', impresiones: 800, emv_clp: 1200, link: 'https://x.example/inv' }]);
+    const k = cifrasDeCampana([invitado], cr);
+    expect(k).toMatchObject({ piezas: 1, comprometidas: 3 });
+    const r = resumenCliente({ campanas: [cr], personas: [invitado] });
+    expect(r.piezas).toBe(1);
+    expect(r.mejores).toHaveLength(1);
+    expect(r.mejores[0]).toMatchObject({ emv: 1200, impresiones: 800, piezas: 1, campanas: 1 });
   });
   test('los mejores son a lo más MAX_MEJORES', () => {
     const muchos = Array.from({ length: MAX_MEJORES + 3 }, (_, i) => persona('m' + i, [h('c1', { emv: 100 + i })]));

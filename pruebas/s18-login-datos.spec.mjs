@@ -51,7 +51,7 @@ test('sin sesión se ve solo la pantalla de entrar y no se pide ningún dato', a
 test('con la contraseña equivocada no entra, avisa y no pide datos', async ({ page }) => {
   const { errores, datos } = await abrirSinSesion(page);
   await entrarPorPantalla(page, USUARIOS.equipo, 'Equivocada-0000');
-  await expect(page.locator('#accEntrarMsg')).toHaveText('El correo o la contraseña no coinciden.');
+  await expect(page.locator('#accEntrarMsg')).toHaveText('El usuario o la contraseña no coinciden.');
   await expect(page.locator('#accEntrar')).toBeVisible();
   expect(datos.length).toBe(0);
   // Auth responde 400 a la contraseña equivocada y el navegador lo anota en la consola: es esperado

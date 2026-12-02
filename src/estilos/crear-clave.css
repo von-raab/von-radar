@@ -1,0 +1,36 @@
+/* ============================================================================================
+   S80 · /crear-clave (crear-clave.html): crear la contraseña desde el enlace del correo. Va después de publico.css y
+   usa sus tokens (--p-*) y sus piezas (.pub-cab, .pub-main, .pub-tit, .pub-txt, .pub-btn): la estética de B, fondo
+   hueso, tinta casi negra y el amarillo solo en la marca y en el botón. Mobile-first, una columna, controles de 48 px.
+   ============================================================================================ */
+.cc [hidden]{display:none!important}
+.cc-form{display:grid;gap:20px;max-width:420px}
+.cc-form .pub-txt{margin-top:-4px}
+.cc-campo{display:grid;gap:6px}
+.cc-campo label{font-weight:600;font-size:15px}
+.cc-campo input{width:100%;min-height:48px;padding:12px;
+  border:1px solid color-mix(in srgb,var(--p-text) 28%,transparent);border-radius:var(--p-r-control);
+  background:var(--p-surface);color:var(--p-text);font:inherit;font-size:16px}
+.cc-campo input:focus-visible{outline:2px solid var(--p-text);outline-offset:1px;border-color:var(--p-text)}
+.cc-campo input[aria-invalid="true"]{border-color:var(--cc-mal)}
+.cc-clave{position:relative;display:block}
+.cc-clave input{padding-right:92px}
+.cc-ver{position:absolute;top:4px;right:4px;bottom:4px;min-width:80px;padding:0 12px;border:0;border-radius:4px;
+  background:transparent;color:var(--p-text);font-size:14px;font-weight:600;cursor:pointer}
+.cc-ver:hover{background:var(--p-raised)}
+.cc-ver:focus-visible{outline:2px solid var(--p-text);outline-offset:-2px}
+#ccCodigoIn{max-width:200px;font-size:22px;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+
+.cc{--cc-mal:#A3261B;--cc-mal-fondo:#FBE9E7;--cc-mal-tinta:#7A1C13}
+@media (prefers-color-scheme:dark){.cc{--cc-mal:#FF8A7A;--cc-mal-fondo:#3A1512;--cc-mal-tinta:#FFD2CB}}
+.cc-msg{margin:0;padding:12px 14px;border-radius:var(--p-r-control);background:var(--cc-mal-fondo);color:var(--cc-mal-tinta);font-size:15px}
+.cc-nota{margin:0;font-size:14px;color:var(--p-muted)}
+
+.cc-btn{margin-top:4px;width:100%}
+.cc-btn:disabled{opacity:.6;cursor:progress}
+.cc-ir{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+
+/* los finales malos: el título en la tinta apagada, como en las páginas públicas */
+.cc:is([data-estado="vencido"],[data-estado="incompleto"],[data-estado="sinConfig"]) .pub-tit{color:var(--p-muted)}
+
+@media (min-width:720px){.cc-btn{width:auto;min-width:220px}}

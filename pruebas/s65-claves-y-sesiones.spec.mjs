@@ -60,7 +60,7 @@ const abrirConSesion = async (page, sesion, diseno) => {
 
 /* ---------- 1. sin recuperación por correo ---------- */
 
-test('la pantalla de acceso no ofrece recuperar por correo: dice que un admin te la cambia', async ({ page }) => {
+test('la pantalla de acceso no ofrece recuperar por correo: dice que un admin te reenvía el enlace (S80)', async ({ page }) => {
   const errores = [];
   await bloquearRedExterna(page, errores);
   page.on('pageerror', (err) => errores.push(String(err)));
@@ -68,7 +68,7 @@ test('la pantalla de acceso no ofrece recuperar por correo: dice que un admin te
   page.on('request', (r) => { if (/\/auth\/v1\/recover/.test(r.url())) recuperar.push(r.url()); });
   await page.goto('/');
   await expect(page.locator('#accEntrar')).toBeVisible();
-  await expect(page.locator('#accEntrar')).toContainText('¿Olvidaste tu contraseña? Pídele a un admin del equipo que te la cambie (Ajustes → Usuarios).');
+  await expect(page.locator('#accEntrar')).toContainText('¿Olvidaste tu contraseña? Pídele a un admin que te reenvíe el enlace (Ajustes → Usuarios).');
   await expect(page.getByRole('button', { name: /Olvidaste/ })).toHaveCount(0);
   await expect(page.locator('#accOlvido, #accNueva')).toHaveCount(0);
   expect(recuperar).toEqual([]);
@@ -164,11 +164,11 @@ test('cuando el admin le cambia la clave a alguien, su sesión abierta en otra p
   const fila = page.locator(`#cfgUsuarios tr[data-usuario="${usuario}"]`);
   await expect(fila).toBeVisible();
   // la propia clave no se cambia acá (cerraría la sesión en uso): para eso está "Cambiar mi contraseña"
-  await expect(page.locator('#cfgUsuarios tr[data-usuario="ficticio.admin"]').getByRole('button', { name: 'Cambiar clave' })).toBeDisabled();
-  await fila.getByRole('button', { name: 'Cambiar clave' }).click();
+  await expect(page.locator('#cfgUsuarios tr[data-usuario="ficticio.admin"]').getByRole('button', { name: 'Cambiar contraseña' })).toBeDisabled();
+  await fila.getByRole('button', { name: 'Cambiar contraseña' }).click();
   await page.fill('#usrNueva', 'nueva1');
-  await page.locator('tr.usr-editor').getByRole('button', { name: 'Guardar clave' }).click();
-  await expect(page.locator('#avisos')).toContainText(`Clave de ${usuario} cambiada`);
+  await page.locator('tr.usr-editor').getByRole('button', { name: 'Guardar contraseña' }).click();
+  await expect(page.locator('#avisos')).toContainText(`Contraseña de ${usuario} cambiada`);
 
   // la sesión vieja ya no sirve: ni para renovar el token...
   const { url, clave } = supabaseLocal();

@@ -93,8 +93,12 @@ describe('copiaValida', () => {
   });
 
   it('S75: descarta la del esquema 1, de antes de campanas.archivada_en (S68)', () => {
-    expect(ESQUEMA_COPIA).toBe(2);
     expect(copiaValida({ ...buena(), esquema: 1 }, 'u-1', T0 + HORA)).toBe(false);
+  });
+
+  it('S81: descarta la del esquema 2, de cuando todo el equipo veía todas las campañas y propuestas', () => {
+    expect(ESQUEMA_COPIA).toBe(3);
+    expect(copiaValida({ ...buena(), esquema: 2 }, 'u-1', T0 + HORA)).toBe(false);
   });
 
   it('descarta la que viene del futuro, la mal formada y la que no existe', () => {

@@ -1,6 +1,7 @@
 // estadoPropio y campanasDe (S31): el estado de una campaña propia por sus fechas, y cuáles son de quien entró.
 import { describe, test, expect } from 'vitest';
-import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA, kpisCampanas } from './campanas.js';
+import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA, kpisCampanas,
+  queArchivar } from './campanas.js';
 
 const HOY = '2026-10-29';
 
@@ -42,6 +43,11 @@ describe('campanasDe', () => {
     campanasDe(L, 'u1');
     expect(L).toEqual(copia);
   });
+  test('S81: con las que tiene a cargo, entran también las que no creó', () => {
+    expect(campanasDe(L, 'u1', new Set(['b', 'x'])).map(c => c.id)).toEqual(['c', 'b', 'a']);
+    expect(campanasDe(L, 'u3', new Set(['d'])).map(c => c.id)).toEqual(['d']);
+    expect(campanasDe(L, null, new Set(['d']))).toEqual([]);
+  });
   test('S68: una archivada no está entre "Tus campañas"', () => {
     const conArch = [...L, { id: 'e', created_by: 'u1', updated_at: '2026-10-10T10:00:00Z', archivada_en: '2026-10-11T10:00:00Z' }];
     expect(campanasDe(conArch, 'u1').map(c => c.id)).toEqual(['c', 'a']);
@@ -61,6 +67,27 @@ describe('estaArchivada y sinArchivadas', () => {
     const copia = L.map(c => ({ ...c }));
     expect(sinArchivadas(L).map(c => c.id)).toEqual(['a', 'c']);
     expect(L).toEqual(copia);
+  });
+});
+
+describe('ultimaCampanaDe ("Seguir donde quedaste" del Home)', () => {
+  const L = [
+    { id: 'arch', updated_by: 'yo', updated_at: '2026-11-11T10:00:00Z', archivada_en: '2026-11-11T10:00:00Z' },
+    { id: 'ajena', updated_by: 'otra', updated_at: '2026-11-10T10:00:00Z' },
+    { id: 'mia', updated_by: 'yo', updated_at: '2026-11-09T10:00:00Z' },
+    { id: 'vieja', updated_by: 'yo', updated_at: '2026-11-01T10:00:00Z' },
+    { id: 'sin', updated_at: '2026-11-12T10:00:00Z' },
+  ];
+  test('la última que guardó esta persona, sin las archivadas (U4)', () => {
+    expect(ultimaCampanaDe(L, 'yo')?.id).toBe('mia');
+  });
+  test('no importa el orden en que lleguen', () => {
+    expect(ultimaCampanaDe([...L].reverse(), 'yo')?.id).toBe('mia');
+  });
+  test('sin nada suyo, o sin quién: null', () => {
+    expect(ultimaCampanaDe(L, 'nadie')).toBeNull();
+    expect(ultimaCampanaDe(L, null)).toBeNull();
+    expect(ultimaCampanaDe([L[0]], 'yo')).toBeNull();
   });
 });
 
@@ -93,5 +120,14 @@ describe('kpisCampanas (los KPI del Home, S75)', () => {
   });
   test('sin campañas, ceros', () => {
     expect(kpisCampanas([], estado)).toEqual({ activas: 0, finalizadas: 0 });
+  });
+});
+
+// 2026-11-17: el nombre de archivar y desarchivar en el historial de Deshacer
+describe('queArchivar', () => {
+  test('dice qué se hizo y con qué campaña', () => {
+    expect(queArchivar('Navidad', true)).toBe('archivar «Navidad»');
+    expect(queArchivar('Navidad', false)).toBe('desarchivar «Navidad»');
+    expect(queArchivar('', true)).toBe('archivar la campaña');
   });
 });

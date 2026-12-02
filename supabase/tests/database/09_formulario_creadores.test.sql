@@ -4,8 +4,8 @@
 --     formatos, keywords, do/don'ts) y el usuario del creador; nunca datos de contacto. Vencido, revocado,
 --     agotado, de otro tipo o inventado: null.
 --   * enviar_formulario(token, acepta, datos): valida largo y forma de cada campo y el consentimiento; guarda en
---     respuestas_formulario, completa contactos sin pisar lo que ya había, pasa al creador a 'acepto' (o registra
---     el rechazo) y cuenta un uso: máximo 3 envíos.
+--     respuestas_formulario, completa contactos sin pisar lo que ya había, pasa al creador a 'acepto' (o, desde el
+--     2026-11-17, a 'rechazo' si dice que no; nunca si ya publicó) y cuenta un uso: máximo 3 envíos.
 --   * anon no lee tablas; los miembros leen las respuestas (como contactos); sin membresía, nada.
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
@@ -28,6 +28,12 @@ insert into public.campana_creadores (campana_id, persona_id, extra) values
   ('prueba55:camp', 'prueba55:p2', '{"estado":"invitado"}');
 -- un contacto que ya existía: el formulario no lo pisa
 insert into public.contactos (persona_id, telefono) values ('prueba55:p2', '+56 9 5555 0000');
+
+-- S81: un miembro equipo ve y edita solo donde es responsable (quién ve qué: 16_responsables.test.sql). Acá se
+-- prueba otra cosa, así que el equipo de esta prueba queda a cargo de sus campañas y propuestas.
+insert into public.responsables (campana_id, user_id)
+  select c.id, m.user_id from public.campanas c cross join public.miembros m
+   where c.id like 'prueba55:%' and m.email like 'prueba55.%' and m.user_id is not null;
 
 -- =======================================================================================
 -- 1. Estructura y permisos
@@ -218,8 +224,10 @@ reset role;
 select is((select count(*)::int from public.respuestas_formulario where persona_id = 'prueba55:p1'), 3, 'quedan las 3 respuestas');
 select is((select extra->'formulario'->>'respuesta' from public.campana_creadores where persona_id = 'prueba55:p1'), 'no',
   'la última respuesta (no) queda registrada');
-select is((select extra->>'estado' from public.campana_creadores where persona_id = 'prueba55:p1'), 'acepto',
-  'un "no" no le cambia el estado: lo decide el equipo');
+-- 2026-11-17 (migración no_acepto_y_quitar): con "No aceptó" en el Radar, la última palabra del creador manda; antes un
+-- "no" no cambiaba el estado porque no había a dónde pasarlo. Publicó no se pisa (18_no_acepto_y_quitar).
+select is((select extra->>'estado' from public.campana_creadores where persona_id = 'prueba55:p1'), 'rechazo',
+  'un "no" después de aceptar lo deja en No aceptó (rechazo)');
 select results_eq(
   $$select telefono, direccion from public.contactos where persona_id = 'prueba55:p1'$$,
   $$values ('+56 9 5555 0101', 'Calle Ficticia 123, Comuna Inventada')$$,

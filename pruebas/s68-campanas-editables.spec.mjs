@@ -133,6 +133,7 @@ test('68.2 · archivar con confirmación la saca del Home y del buscador; "Archi
   try {
     await page.click('#navHome');
     await expect(page.locator('#hMias')).toContainText(nom);
+    await expect(page.locator('#hSeguir')).toContainText(nom);   // recién guardada: "Seguir donde quedaste"
     await page.locator(`#hMias .hmia[data-id="${cod}"]`).click();
     await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
 
@@ -152,9 +153,11 @@ test('68.2 · archivar con confirmación la saca del Home y del buscador; "Archi
     const [fila] = await leerBase(`campanas?select=archivada_en&id=eq.${q(cod)}`);
     expect(fila.archivada_en).toBeTruthy();
 
-    // fuera del Home, de la lista normal y del buscador
+    // fuera del Home (Tus campañas y "Seguir donde quedaste": archivar también la firma, U4), de la lista normal y
+    // del buscador
     await page.click('#navHome');
     await expect(page.locator('#hMias')).not.toContainText(nom);
+    await expect(page.locator('#hSeguir')).not.toContainText(nom);
     await page.click('#navCamps');
     await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toHaveCount(0);
     await page.keyboard.press('Control+k');

@@ -81,7 +81,7 @@ const recursos = r => `
   <div class="efrec">
     <div class="cf"><b>${nf(r.n)}</b><span>cargas en el período</span><em>${esc(Object.entries(r.porFuente).map(([f, n]) => `${nf(n)} ${fuenteLbl(f).toLowerCase()}`).join(' · ') || 'ninguna')}</em></div>
     <div class="cf"><b>${esc(fmtDuracion(r.seg))}</b><span>tiempo de carga acumulado</span><em>lo que tardaron todas las corridas juntas</em></div>
-    <div class="cf pendiente"><b>—</b><span>costo de scraping (Apify)</span><em>Pendiente de la fase 4: cuando exista el scraping, cada corrida registra acá sus unidades y su costo. No se inventa ninguna cifra.</em></div>
+    <div class="cf pendiente"><b>—</b><span>costo de scraping (Apify)</span><em>Hoy las publicaciones se cargan a mano. Cuando el Radar las capture solo, cada corrida anota acá sus unidades y su costo. No se inventa ninguna cifra.</em></div>
   </div>`;
 
 const VISTA_LBL = { home: 'Home', busca: 'Creadores', camps: 'Campañas', camp: 'Campañas', campana: 'Campaña',
@@ -193,7 +193,7 @@ export const pintarEficiencia = () => {
   delete v.dataset.estado;
   if (!activa) {
     $('efKpis').innerHTML = `<p class="nota">${esAdmin()
-      ? 'Eficiencia es parte de la <b>versión B</b> del diseño: apaga <b>Diseño clásico</b> en Ajustes para verla.'
+      ? 'Eficiencia es parte de la <b>versión B</b> del diseño.'
       : 'Eficiencia es solo para quien administra el Radar.'}</p>`;
     $('pieEfic').innerHTML = '';
     return;

@@ -82,13 +82,27 @@ export const crearColaAvisos = ({ duracion = DURACION_AVISO, max = MAX_AVISOS } 
 };
 
 /**
- * Las acciones que se revierten limpio con la misma función con que se guardaron: sacar a alguien de una campaña
- * (al armarla) o de una propuesta, borrar un filtro guardado, cambiar el estado de un creador en una campaña y
- * quitar una etiqueta de personalidad; desde S68, archivar y desarchivar una campaña. Crear o editar una campaña o
- * importar no: dejan filas, pasos y avisos que no se deshacen con un guardado.
+ * Las acciones que se revierten limpio con la misma función con que se guardaron (o su contraria), y por eso avisan
+ * con "Deshacer" y entran al historial de la sesión (calculo/deshacer.js). Sacar a alguien de una campaña (al armarla)
+ * o de una propuesta, borrar un filtro guardado, cambiar el estado de un creador, quitar una etiqueta de personalidad;
+ * desde S68, archivar y desarchivar una campaña; quitar a alguien de una campaña armada; y desde el 2026-11-17 lo del
+ * día a día: poner una etiqueta, editar la plantilla de un creador (solo los campos) y "Borrar todo lo editado",
+ * marcar una tarea como hecha, guardar y renombrar un filtro, "Agregar a propuesta…", asignar y quitar responsables,
+ * el rol de un usuario y las publicaciones (registrar, cambiar una cifra, borrar). Las que tocan algo que otra persona
+ * pudo cambiar después lo revisan antes (la versión de la propuesta o de la campaña, el historial de ediciones, la marca
+ * de hecho de la tarea) y, si cambió, no se deshacen.
+ * No se deshacen: crear o editar una campaña (editar mezcla el brief en `extra` y una llave nueva no se quita con el
+ * mismo guardado), "Agregar a campaña…" (sacar las filas borraría el estado, el formulario o las piezas que se les
+ * pongan después), importar (cifras o datos: muchas filas sin versión), la foto y las redes de un creador (Storage y
+ * `cuentas`), revocar un enlace (no tiene vuelta atrás en la base) y, desde el 2026-11-17, desmarcar una tarea hecha
+ * ('desmarcar-tarea', en la vista de la campaña): volver a marcarla la firmaría quien deshace, a esa hora (la base pone
+ * `hecho_por` y `hecho_at` al marcar y el cliente no puede escribirlos), así que no quedaría como estaba.
  */
 export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador',
-  'quitar-personalidad', 'archivar-campana', 'desarchivar-campana']);
+  'quitar-personalidad', 'archivar-campana', 'desarchivar-campana', 'quitar-de-campana',
+  'poner-personalidad', 'editar-creador', 'borrar-ediciones', 'tarea-hecha', 'guardar-filtro', 'renombrar-filtro',
+  'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol', 'registrar-piezas', 'editar-cifra',
+  'borrar-pieza']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -102,7 +116,9 @@ const TEXTOS = {
   'agregar-a-propuesta': 'Agregado a la propuesta',
   'sacar-de-campana': 'Sacado de la campaña',
   'sacar-de-propuesta': 'Sacado de la propuesta',
+  'quitar-de-campana': 'Quitado de la campaña',
   'quitar-personalidad': 'Etiqueta quitada',
+  'poner-personalidad': 'Etiqueta puesta',
   'tarea-hecha': 'Tarea marcada',
   'editar-campana': 'Campaña guardada',
   'archivar-campana': 'Campaña archivada',
@@ -138,3 +154,22 @@ export const reinsertar = (lista, id, pos) => {
   l.splice(Math.min(Math.max(0, pos), l.length), 0, id);
   return l;
 };
+
+/**
+ * Bug #24: cómo volver a encontrar el elemento desde donde se hizo la acción, después de "Deshacer" (si la vista se
+ * repintó, es otro nodo con el mismo id o los mismos data-*: la fila que volvió, la casilla del mismo creador). El
+ * selector con la etiqueta y el id, o la etiqueta y todos sus data-*; null si no tiene ni uno ni otro.
+ * @param {{etiqueta: string, id?: string, datos?: Record<string, string | undefined>} | null} huella
+ * @returns {string | null}
+ */
+export const selectorDeHuella = huella => {
+  if (!huella?.etiqueta) return null;
+  const valor = v => `"${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  const etiqueta = huella.etiqueta.toLowerCase();
+  if (huella.id) return `${etiqueta}[id=${valor(huella.id)}]`;
+  const datos = Object.entries(huella.datos || {}).filter(([, v]) => v != null);
+  if (!datos.length) return null;
+  const guiones = k => k.replace(/[A-Z]/g, m => '-' + m.toLowerCase());
+  return etiqueta + datos.map(([k, v]) => `[data-${guiones(k)}=${valor(v)}]`).join('');
+};
+

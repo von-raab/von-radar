@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasDe, piezasTxt, pasosIniciales, creadoresDeCampana,
-  cifrasDeCampana, piezasRegistradas, medidosDe } from './seguimiento.js';
+  cifrasDeCampana, piezasRegistradas, medidosDe, piezasDelReporte, noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado,
+  queQuitarCreador } from './seguimiento.js';
 
 describe('estadoDe', () => {
   test('manda el estado que guardó el equipo', () => {
@@ -13,8 +14,15 @@ describe('estadoDe', () => {
     expect(estadoDe({ estado: 'otro' })).toBe('invitado');
     expect(estadoDe({})).toBe('invitado');
   });
-  test('los tres estados tienen su nombre', () => {
-    expect(ESTADOS.map(e => ESTADO_LBL[e])).toEqual(['Invitado', 'Aceptó', 'Publicó']);
+  test('los cuatro estados tienen su nombre; "No aceptó" va al final del selector', () => {
+    expect(ESTADOS.map(e => ESTADO_LBL[e])).toEqual(['Invitado', 'Aceptó', 'Publicó', 'No aceptó']);
+  });
+  test('2026-11-17: "No aceptó" (rechazo) es un estado válido y manda, aunque el export diga que publicó', () => {
+    expect(estadoDe({ estado: 'rechazo' })).toBe('rechazo');
+    expect(estadoDe({ estado: 'rechazo', act: 1 })).toBe('rechazo');
+    expect(noAcepto({ estado: 'rechazo' })).toBe(true);
+    expect(noAcepto({ estado: 'invitado' })).toBe(false);
+    expect(noAcepto({ act: 0 })).toBe(false);
   });
 });
 
@@ -42,7 +50,54 @@ describe('cifrasCampana', () => {
   test('las publicadas son las medidas por el export (pub de una fila cargada, sin piezas por formato)', () => {
     const c = cifrasCampana([{ act: 1, pub: 2, imp: 1000, emv: 5000 }, { act: 0, pub: 0, imp: null }]);
     expect(c).toMatchObject({ publicaron: 1, piezas: 2, comprometidas: 0, alcance: 1000, emv: 5000 });
-    expect(cifrasCampana([])).toMatchObject({ invitados: 0, piezas: null, comprometidas: 0, alcance: null, emv: null });
+    expect(cifrasCampana([])).toMatchObject({ invitados: 0, rechazaron: 0, piezas: null, comprometidas: 0, alcance: null, emv: null });
+  });
+  test('2026-11-17: quien no aceptó no cuenta en invitados, aceptaron ni comprometidas; se cuenta aparte', () => {
+    const c = cifrasCampana([
+      { estado: 'invitado', piezas_por_formato: { Reel: 2 }, pub: 2 },
+      { estado: 'acepto', piezas_por_formato: { Reel: 1 }, pub: 1 },
+      { estado: 'rechazo', piezas_por_formato: { Reel: 3, Story: 2 }, pub: 5 },
+      { estado: 'rechazo', piezas_por_formato: {}, pub: 4 },
+    ]);
+    expect(c).toMatchObject({ invitados: 2, rechazaron: 2, aceptaron: 1, publicaron: 0, comprometidas: 3, piezas: null });
+  });
+  test('2026-11-17: lo medido de quien quedó en "No aceptó" se cuenta igual (si se midió, pasó)', () => {
+    const c = cifrasCampana([{ estado: 'rechazo', act: 1, pub: 2, imp: 1000, emv: 5000 }, { act: 1, pub: 1, imp: 10, emv: 20 }]);
+    expect(c).toMatchObject({ invitados: 1, rechazaron: 1, publicaron: 1, piezas: 3, alcance: 1010, emv: 5020 });
+  });
+});
+
+describe('rechazosTxt', () => {
+  test('"1 no aceptó", "2 no aceptaron" y nada con cero', () => {
+    expect(rechazosTxt(0)).toBe('');
+    expect(rechazosTxt(1)).toBe('1 no aceptó');
+    expect(rechazosTxt(2)).toBe('2 no aceptaron');
+    expect(rechazosTxt(1200)).toBe('1.200 no aceptaron');
+  });
+});
+
+describe('motivoNoQuitar (2026-11-17: "Quitar de la campaña")', () => {
+  const radar = { id: 'c-r', origen: 'radar' };
+  const p = { id: 'p1', ids: ['p1', 'p1b'], top_posts: [] };
+  const h = { cid: 'c-r', estado: 'invitado', piezas_por_formato: { Reel: 2 }, pub: 2, act: 0, imp: 0, emv: 0 };
+  test('una invitación del Radar sin publicaciones se puede quitar', () => {
+    expect(motivoNoQuitar(radar, { p, h })).toBeNull();
+    // otra campaña con piezas no cuenta, y las comprometidas o el formulario respondido tampoco
+    expect(motivoNoQuitar(radar, { p: { ...p, top_posts: [{ cid: 'otra', link: 'x' }] },
+      h: { ...h, formulario: { respuesta: 'si' }, estado: 'acepto' } })).toBeNull();
+  });
+  test('con publicaciones de la campaña (registradas o del export) no: hay datos que se perderían', () => {
+    expect(motivoNoQuitar(radar, { p: { ...p, top_posts: [{ cid: 'c-r', link: 'x', origen: 'radar' }] }, h })).toBe('publicaciones');
+    expect(motivoNoQuitar(radar, { p, h: { ...h, imp: 300 } })).toBe('publicaciones');
+    expect(motivoNoQuitar(radar, { p, h: { ...h, emv: 10 } })).toBe('publicaciones');
+    expect(motivoNoQuitar(radar, { p, h: { ...h, act: 1 } })).toBe('publicaciones');
+  });
+  test('en una campaña del Radar las piezas de la fila son lo comprometido, nunca lo publicado: no lo impiden', () => {
+    expect(motivoNoQuitar(radar, { p, h: { cid: 'c-r', pub: 2, act: 0 } })).toBeNull();
+  });
+  test('una campaña del export no: la próxima importación lo volvería a poner', () => {
+    expect(motivoNoQuitar({ id: 'c-i', origen: 'import' }, { p, h: { ...h, cid: 'c-i' } })).toBe('importada');
+    expect(motivoNoQuitar({ id: 'c-i' }, { p, h: { ...h, cid: 'c-i' } })).toBe('importada');
   });
 });
 
@@ -124,6 +179,10 @@ describe('cifrasDeCampana (S40: la lista de Campañas y la vista cuentan lo mism
     expect(cifrasDeCampana(P, camp)).toMatchObject({ invitados: 3, aceptaron: 3, publicaron: 2, piezas: 3,
       alcance: 1500, emv: 5000 });
   });
+  test('2026-11-17: quien no aceptó sale de los invitados de la lista y de la vista por igual', () => {
+    const conRechazo = [...P, { id: 'p5', u: 'eva', hist: [{ cid: 'c-1', act: 0, pub: 0, estado: 'rechazo' }] }];
+    expect(cifrasDeCampana(conRechazo, camp)).toMatchObject({ invitados: 3, rechazaron: 1, aceptaron: 3 });
+  });
   test('una campaña recién creada sin invitados guardados cuenta cero, como su vista', () => {
     expect(cifrasDeCampana(P, { id: 'nueva', nombre: 'Nueva', influencers: 5 })).toMatchObject({ invitados: 0, publicaron: 0 });
   });
@@ -158,5 +217,48 @@ describe('cifrasDeCampana (S40: la lista de Campañas y la vista cuentan lo mism
   test('S61: sin nada medido en el export, las piezas registradas suman todas', () => {
     const sinMedir = conPiezas.map(p => p.id === 'p1' ? { ...p, hist: [{ cid: 'c-1', act: 1, pub: 0 }] } : p);
     expect(cifrasDeCampana(sinMedir, camp)).toMatchObject({ piezas: 3, alcance: 800, emv: 700 });
+  });
+});
+
+// Revisión de código 2026-11-16, #13: Reportes → "Reporte de campaña" emparejaba a los creadores por el nombre de la
+// campaña y tomaba todas sus piezas del período: si un creador estuvo en la campaña A (Marca A) y en la B (Marca B) el
+// mismo mes, el reporte de A mostraba su pieza de B, de otro cliente.
+describe('piezasDelReporte', () => {
+  const campA = { id: 'c-a', nombre: 'Verano', cliente: 'Marca A', desde: '2026-10-01', hasta: '2026-10-31' };
+  const campB = { id: 'c-b', nombre: 'Verano', cliente: 'Marca B', desde: '2026-10-01', hasta: '2026-10-31' };
+  const pieza = (link, cid, fecha, emv_clp = 1000) => ({ link, cid, fecha, emv_clp });
+  const ana = { id: 'p-ana', u: 'ana', hist: [{ cid: 'c-a', c: 'Verano', cli: 'Marca A', act: 1 }, { cid: 'c-b', c: 'Verano', cli: 'Marca B', act: 1 }],
+    top_posts: [pieza('a1', 'c-a', '2026-10-05'), pieza('b1', 'c-b', '2026-10-06', 900000), pieza('x1', null, '2026-10-07'),
+      pieza('x2', null, '2026-09-20'), pieza('a2', 'c-a', '2026-11-02')] };
+  const beto = { id: 'p-beto', u: 'beto', hist: [{ cid: 'c-b', c: 'Verano', cli: 'Marca B', act: 1 }],
+    top_posts: [pieza('b2', 'c-b', '2026-10-08')] };
+  test('las de esta campaña (aunque salgan después del término), las sin campaña dentro del período y nunca las de otra', () => {
+    const filas = creadoresDeCampana([ana, beto], campA);
+    expect(filas.map(f => f.p.id)).toEqual(['p-ana']);   // dos campañas con el mismo nombre: manda el id
+    const l = piezasDelReporte(filas, campA);
+    expect(l.map(t => t.link)).toEqual(['a1', 'x1', 'a2']);
+    expect(l.every(t => t.u === 'ana')).toBe(true);
+  });
+  test('la otra campaña homónima, de otro cliente, tiene sus propias piezas', () => {
+    expect(piezasDelReporte(creadoresDeCampana([ana, beto], campB), campB).map(t => t.link).sort()).toEqual(['b1', 'b2', 'x1']);
+  });
+  test('una campaña sin período: las suyas y las sin campaña, en cualquier fecha', () => {
+    const sinFechas = { ...campA, desde: null, hasta: null };
+    expect(piezasDelReporte(creadoresDeCampana([ana], sinFechas), sinFechas).map(t => t.link)).toEqual(['a1', 'x1', 'x2', 'a2']);
+  });
+});
+
+// 2026-11-17: el nombre de cada cosa en el historial de Deshacer ("Deshacer: <que> · ⌘Z")
+describe('queCambioEstado y queQuitarCreador', () => {
+  test('dicen a quién y a qué estado, con el usuario con una sola @', () => {
+    expect(queCambioEstado('ana', 'acepto')).toBe('estado de @ana a Aceptó');
+    expect(queCambioEstado('@beto', 'rechazo')).toBe('estado de @beto a No aceptó');
+    expect(queCambioEstado('carla', 'invitado')).toBe('estado de @carla a Invitado');
+    expect(queQuitarCreador('ana')).toBe('quitar a @ana de la campaña');
+    expect(queQuitarCreador('@@dani')).toBe('quitar a @dani de la campaña');
+  });
+  test('sin usuario no queda una @ suelta', () => {
+    expect(queCambioEstado('', 'publico')).toBe('estado de un creador a Publicó');
+    expect(queQuitarCreador(null)).toBe('quitar a un creador de la campaña');
   });
 });

@@ -128,3 +128,12 @@ export const avisoPasos = estado => estado === 'ok' ? null
 export const sinAlertasTxt = estado => estado === 'ok'
   ? 'Sin alertas: nada vence en los próximos 3 días y no hay pasos manuales atrasados.'
   : 'Sin alertas de fechas: nada vence en los próximos 3 días.';
+
+/**
+ * 2026-11-17: cómo se nombra "Marcar como hecha" en el historial de Deshacer, igual desde el banner del Home y desde
+ * la vista de la campaña ("Deshacer: tarea «Despachar los productos» marcada como hecha").
+ * @param {unknown} paso el texto de la tarea
+ */
+export const queTareaHecha = paso => `tarea «${String(paso ?? '').trim() || 'sin nombre'}» marcada como hecha`;
+/** Por qué no se deshizo "Marcar como hecha": otro la desmarcó o la volvió a marcar después. */
+export const MOTIVO_TAREA_CAMBIADA = 'Alguien la cambió después: queda como esa persona la dejó.';

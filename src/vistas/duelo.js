@@ -5,13 +5,15 @@
 // El veredicto NO usa un puntaje inventado: cuenta cuántos indicadores POR SEGUIDOR gana cada
 // uno. El tamaño se muestra como contexto, porque tener más seguidores no es rendir mejor.
 // El modal (#cmpw) es también el del alta, el editor, las noticias, exportar y las propuestas
-// guardadas: cerrarDuelo lo cierra para todos.
+// guardadas: abrirModal lo abre y cerrarDuelo lo cierra para todos.
 import { esc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { leerCampoNum, prepararCamposNum, revisarCampoNum } from '../ui/campos-num.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
+import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
 import { B, CFG, PID, fitER, erEsperado, alcEsp } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
@@ -176,7 +178,7 @@ const cmpCuerpo = () => {
     <div class="s">${esc(TRAMO_LBL[p.tramo] || '')} · ${kf(p.seg)} seguidores ·
       ${p.cuentas.map(c => esc(RED[c.red] || c.red)).join(' + ')}</div>
     <div class="s" style="margin-top:7px">Costo por pieza (CLP)</div>
-    <input type="number" min="0" step="10000" data-cmpc="${esc(p.id)}"
+    <input type="number" data-num="monto" min="0" step="10000" data-cmpc="${esc(p.id)}"
       value="${costos[i] || ''}" placeholder="escribe lo que te cobraría"
       aria-label="Costo por pieza de ${esc(p.u || '')}" style="margin-top:3px">
   </div>`).join('');
@@ -205,7 +207,7 @@ const cmpCuerpo = () => {
       ${esc(B.campana_base)} (${p0(CFG.imp_seg_INSTA)} de los seguidores en Instagram,
       ${p0(CFG.imp_seg_TIK_TOK)} en TikTok) y se puede cambiar en Configuración.</p>`;
 };
-const cmpRedibujar = () => { const c = $('cmpbody'); if (c) c.innerHTML = cmpCuerpo(); };
+const cmpRedibujar = () => { const c = $('cmpbody'); if (c) { c.innerHTML = cmpCuerpo(); prepararCamposNum(c); } };
 export const abrirDuelo = () => {
   if (CMP.length < 2) { cmpPintar(); sfx('nada'); return; }
   registrar('duelo', {personas: CMP.slice(0, 10)});
@@ -213,10 +215,21 @@ export const abrirDuelo = () => {
     ${cabeceraModal('El duelo', `Fila por fila, con los números reales de la base. Gana quien tiene el mejor
         dato; el veredicto se decide con los indicadores por seguidor.`)}
     <div class="nfobody" id="cmpbody">${cmpCuerpo()}</div>`;
-  $('cmpw').classList.add('on'); sfx('abrir');
+  prepararCamposNum($('cmpbody'));   // el costo: en B, de texto con punto de miles (revisión 2026-11-16, #6)
+  abrirModal();
   $('cmpX').onclick = cerrarDuelo;
 };
-export const cerrarDuelo = () => { $('cmpw').classList.remove('on'); sfx('cerrar'); };
+/**
+ * Abre el modal general (#cmpw) con lo que ya se pintó en #cmpbox. Desde el 2026-11-17 es una capa modal (ui/capa.js):
+ * en B el foco entra (a `foco`, el primer campo de un formulario, o al título), Tab no sale, Escape lo cierra y el foco
+ * vuelve al botón que lo abrió.
+ * @param {{foco?: HTMLElement | null}} [o]
+ */
+export const abrirModal = ({ foco = null } = {}) => {
+  $('cmpw').classList.add('on'); sfx('abrir');
+  abrirCapa($('cmpw'), { dialogo: $('cmpbox'), cerrar: cerrarDuelo, foco });
+};
+export const cerrarDuelo = () => { $('cmpw').classList.remove('on'); sfx('cerrar'); cerrarCapa($('cmpw')); };
 
 // El dock, el modal y sus botones. main.js lo monta al arrancar.
 export const montarDuelo = () => {
@@ -224,12 +237,11 @@ export const montarDuelo = () => {
   $('cmpw').addEventListener('change', e => {
     const i = e.target.closest('input[data-cmpc]');
     if (!i) return;
-    CMP_COSTO[i.dataset.cmpc] = +i.value || 0;
+    if (!revisarCampoNum(i)) return;   // en B, lo que no es un número se dice en el campo y no se redibuja
+    CMP_COSTO[i.dataset.cmpc] = leerCampoNum(i) || 0;
     cmpRedibujar(); sfx('tick');
   });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && $('cmpw').classList.contains('on')) cerrarDuelo();
-  });
+  // Escape lo cierra desde ui/capa.js (abrirModal le pasa cerrarDuelo)
   $('bCmp').onclick = () => {
     if (CMP.length >= 2) abrirDuelo();
     else { $('cmpdock').classList.add('on');

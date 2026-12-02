@@ -1,0 +1,299 @@
+// La carga de datos (datos/cargar.js) con las páginas de cada tabla en paralelo (rendimiento, 2026-11-16). Antes cada
+// tabla pedía sus páginas de 1.000 filas una tras otra: con 6.504 personas eran 7 idas y vueltas seguidas a Supabase
+// antes de abrir el Radar. Ahora la primera página trae el total (count=exact) y el resto sale junto, con tope.
+//
+// Con el supabase-js de verdad (el de package.json) y una base de mentira que contesta como PostgREST: hasta 1.000
+// filas por pedido (max_rows), offset/limit, order, count=exact en Content-Range, latencia y abort. Las idas y vueltas
+// se cuentan con un reloj lógico (qué pedido salió después de que otro contestó), no con milisegundos. Todo sintético.
+import { describe, test, expect, vi, afterEach } from 'vitest';
+
+const LATENCIA = 30;      // ms que tarda cada pedido en contestar
+const MAX_FILAS = 1000;   // max_rows de PostgREST
+
+const TAMANOS = {
+  personas: 6504, cuentas: 6551, contactos: 6504, campanas: 40, campana_creadores: 2500, piezas: 1200, despachos: 300,
+  config_equipo: 1, propuestas: 30, ediciones: 900, responsables: 10,
+};
+// El orden que pide la carga en cada tabla (su clave primaria), como lo arma postgrest-js.
+const ORDEN = {
+  personas: 'id.asc', cuentas: 'id.asc', contactos: 'persona_id.asc', campanas: 'id.asc',
+  campana_creadores: 'campana_id.asc,persona_id.asc', piezas: 'id.asc', despachos: 'id.asc', config_equipo: 'id.asc',
+  propuestas: 'id.asc', ediciones: 'id.asc', responsables: 'id.asc',
+};
+
+const id5 = (letra, i) => letra + String(i).padStart(5, '0');
+// Filas sintéticas con las columnas de orden de cada tabla (lo que mira la carga) y `n` para seguirlas.
+const generar = (tabla, cuantas) => Array.from({ length: cuantas }, (_, i) => {
+  if (tabla === 'personas') return { id: id5('p', i), n: i };
+  if (tabla === 'contactos') return { persona_id: id5('p', i), n: i };
+  if (tabla === 'campanas') return { id: id5('c', i), n: i };
+  if (tabla === 'campana_creadores') return { campana_id: id5('c', Math.floor(i / 100)), persona_id: id5('p', i % 100), n: i };
+  if (tabla === 'config_equipo') return { id: true, n: i };
+  return { id: i + 1, n: i };
+});
+
+const comparar = cols => (a, b) => {
+  for (const c of cols) { if (a[c] < b[c]) return -1; if (a[c] > b[c]) return 1; }
+  return 0;
+};
+const abortado = () => new DOMException('This operation was aborted', 'AbortError');
+
+/** Una base de mentira que contesta como PostgREST, con latencia, y anota cada pedido con un reloj lógico. */
+const crearBase = (tamanos = TAMANOS) => {
+  const tablas = Object.fromEntries(Object.entries(tamanos).map(([t, n]) => [t, generar(t, n)]));
+  const base = {
+    pedidos: [],
+    reloj: 0,
+    faltan: new Set(),           // tablas que la base no tiene (PGRST205)
+    latencia: () => LATENCIA,
+    fallar: () => null,          // (pedido) => {status, cuerpo} para contestar con error
+    alContestar: () => {},       // (pedido) => cambios en la base después de contestar ese pedido
+    ordenadas: t => [...tablas[t]].sort(comparar(ORDEN[t].split(',').map(o => o.split('.')[0]))),
+    insertar: (t, fila) => { tablas[t].push(fila); },
+    borrar: (t, id) => { tablas[t] = tablas[t].filter(f => f.id !== id); },
+  };
+  base.fetch = async (url, opciones = {}) => {
+    const u = new URL(String(url));
+    const tabla = /\/rest\/v1\/([a-z_]+)$/.exec(u.pathname)?.[1];
+    const prefer = new Headers(opciones.headers).get('prefer') || '';
+    const p = {
+      tabla, desde: Number(u.searchParams.get('offset') || 0), limite: Number(u.searchParams.get('limit') || MAX_FILAS),
+      contar: /count=exact/.test(prefer), select: u.searchParams.get('select'), order: u.searchParams.get('order'),
+      salio: ++base.reloj, termino: null, respondio: null, abortado: false, status: null,
+    };
+    base.pedidos.push(p);
+    const { signal } = opciones;
+    try {
+      await new Promise((ok, mal) => {
+        if (signal?.aborted) return mal(abortado());
+        const t = setTimeout(ok, base.latencia(p));
+        signal?.addEventListener('abort', () => { clearTimeout(t); mal(abortado()); }, { once: true });
+      });
+    } catch (e) {
+      p.abortado = true;
+      p.termino = ++base.reloj;
+      throw e;
+    }
+    const falla = base.faltan.has(tabla)
+      ? { status: 404, cuerpo: { code: 'PGRST205', details: null, hint: null, message: `Could not find the table 'public.${tabla}' in the schema cache` } }
+      : base.fallar(p);
+    let res;
+    if (falla) {
+      res = new Response(JSON.stringify(falla.cuerpo), { status: falla.status, headers: { 'content-type': 'application/json' } });
+      p.status = falla.status;
+    } else {
+      const todas = [...tablas[tabla]].sort(comparar(p.order.split(',').map(o => o.split('.')[0])));
+      const filas = todas.slice(p.desde, p.desde + Math.min(p.limite, MAX_FILAS));
+      const rango = `${filas.length ? `${p.desde}-${p.desde + filas.length - 1}` : '*'}/${p.contar ? todas.length : '*'}`;
+      p.status = p.contar && filas.length < todas.length ? 206 : 200;
+      res = new Response(JSON.stringify(filas), { status: p.status, headers: { 'content-type': 'application/json', 'content-range': rango } });
+    }
+    base.alContestar(p);
+    p.respondio = p.termino = ++base.reloj;
+    return res;
+  };
+  return base;
+};
+
+const memoria = () => {
+  const m = new Map();
+  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } };
+};
+let base;
+/** datos/cargar.js con el cliente de verdad (datos/cliente.js) hablando con `base`. */
+const cargarModulo = async (b = crearBase()) => {
+  base = b;
+  vi.stubGlobal('localStorage', memoria());
+  vi.stubGlobal('sessionStorage', memoria());
+  vi.stubGlobal('navigator', { onLine: true });
+  vi.stubGlobal('fetch', base.fetch);
+  vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321');
+  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'clave-publica-de-mentira');
+  vi.resetModules();
+  return import('./cargar.js');
+};
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+const de = tabla => base.pedidos.filter(p => p.tabla === tabla);
+// Idas y vueltas en serie de una tabla: la cadena más larga de pedidos en que cada uno salió después de que el
+// anterior contestó.
+const idas = tabla => {
+  const ps = de(tabla).filter(p => !p.abortado).sort((a, b) => a.salio - b.salio);
+  const prof = new Map();
+  for (const p of ps) prof.set(p, 1 + Math.max(0, ...ps.filter(q => q.respondio !== null && q.respondio < p.salio).map(q => prof.get(q))));
+  return Math.max(0, ...prof.values());
+};
+// Cuántos pedidos de una tabla hubo en vuelo a la vez, como mucho.
+const maxEnVuelo = tabla => {
+  const eventos = de(tabla).flatMap(p => [[p.salio, 1], [p.termino, -1]]).sort((a, b) => a[0] - b[0]);
+  let ahora = 0, max = 0;
+  for (const [, d] of eventos) { ahora += d; max = Math.max(max, ahora); }
+  return max;
+};
+const idsDe = filas => filas.map(f => f.id);
+const suma = Object.values(TAMANOS).reduce((a, b) => a + b, 0);
+
+describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
+  test('una tabla de 6.504 filas llega en 2 idas y vueltas (antes 7): la primera página y las otras seis juntas', async () => {
+    const { cargarFilas } = await cargarModulo();
+    await cargarFilas();
+    expect(idas('personas')).toBe(2);
+    expect(idas('cuentas')).toBe(2);
+    expect(idas('contactos')).toBe(2);
+    expect(idas('campana_creadores')).toBe(2);
+    expect(idas('config_equipo')).toBe(1);
+    expect(de('personas')).toHaveLength(7);
+    // solo la primera página de cada tabla pide el total
+    expect(base.pedidos.filter(p => p.contar)).toHaveLength(Object.keys(TAMANOS).length);
+    expect(base.pedidos.filter(p => p.contar).every(p => p.desde === 0)).toBe(true);
+  });
+
+  test('las filas llegan completas, sin repetir ninguna y en el orden de la base', async () => {
+    const { cargarFilas } = await cargarModulo();
+    const filas = await cargarFilas();
+    expect(Object.keys(filas).sort()).toEqual(Object.keys(TAMANOS).sort());
+    for (const tabla of Object.keys(TAMANOS)) expect(filas[tabla], tabla).toEqual(base.ordenadas(tabla));
+  });
+
+  test('cada página pide las mismas columnas y el mismo orden que la primera', async () => {
+    const { cargarFilas, COLUMNAS_CARGA } = await cargarModulo();
+    await cargarFilas();
+    for (const p of base.pedidos) {
+      expect(p.select, p.tabla).toBe(COLUMNAS_CARGA[p.tabla].replace(/\s/g, ''));
+      expect(p.order, p.tabla).toBe(ORDEN[p.tabla]);
+    }
+  });
+
+  test('el progreso es real: filas recibidas sobre el total, sin pasarse ni retroceder, hasta el 100%', async () => {
+    const { cargarFilas } = await cargarModulo();
+    const avisos = [];
+    await cargarFilas({ alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
+    expect(avisos.length).toBeGreaterThanOrEqual(base.pedidos.length);   // al menos uno por página
+    avisos.forEach((a, i) => {
+      expect(a.hecho).toBeLessThanOrEqual(a.total);
+      if (i) expect(a.hecho).toBeGreaterThanOrEqual(avisos[i - 1].hecho);
+      expect(Object.keys(TAMANOS)).toContain(a.tabla);
+    });
+    expect(avisos.at(-1)).toMatchObject({ hecho: suma, total: suma });
+  });
+
+  test('si una página falla, se corta todo: lo que estaba en vuelo se aborta, no sale nada más y no devuelve nada', async () => {
+    const b = crearBase();
+    const esLaQueFalla = p => p.tabla === 'personas' && p.desde >= 2900 && p.desde < 3100;
+    b.latencia = p => (esLaQueFalla(p) ? 5 : LATENCIA);
+    b.fallar = p => (esLaQueFalla(p) ? { status: 500, cuerpo: { code: 'XX000', details: null, hint: null, message: 'falla de mentira' } } : null);
+    const { cargarFilas } = await cargarModulo(b);
+    const e = await cargarFilas().then(() => null, x => x);
+    expect(e?.name).toBe('ErrorCarga');
+    expect(e.tipo).toBe('sin-respuesta');
+    const falla = base.pedidos.find(p => p.status === 500);
+    const enVuelo = base.pedidos.filter(p => p !== falla && p.salio < falla.respondio && p.termino > falla.respondio);
+    expect(enVuelo.length).toBeGreaterThan(0);
+    expect(enVuelo.every(p => p.abortado)).toBe(true);
+    expect(base.pedidos.filter(p => p.salio > falla.respondio)).toEqual([]);
+  });
+
+  test('pasado el tope de tiempo (15 s; acá, uno chico) se corta todo con el error de tiempo', async () => {
+    const b = crearBase();
+    b.latencia = () => 200;
+    const { cargarFilas } = await cargarModulo(b);
+    const e = await cargarFilas({ timeoutMs: 100 }).then(() => null, x => x);
+    expect(e?.name).toBe('ErrorCarga');
+    expect(e.tipo).toBe('tiempo');
+    expect(base.pedidos.every(p => p.abortado)).toBe(true);
+  });
+
+  test('S81: una tabla opcional que la base todavía no tiene se carga vacía y lo demás sigue', async () => {
+    const b = crearBase();
+    b.faltan.add('responsables');
+    const { cargarFilas } = await cargarModulo(b);
+    const filas = await cargarFilas();
+    expect(filas.responsables).toEqual([]);
+    expect(filas.personas).toHaveLength(6504);
+  });
+
+  test('con una tabla más grande, no hay más de 6 páginas de esa tabla en vuelo a la vez', async () => {
+    const { cargarFilas } = await cargarModulo(crearBase({ ...TAMANOS, personas: 15000 }));
+    const filas = await cargarFilas();
+    expect(maxEnVuelo('personas')).toBe(6);
+    expect(idas('personas')).toBe(4);   // la primera y 15 más, de a 6
+    expect(filas.personas).toEqual(base.ordenadas('personas'));
+  });
+});
+
+// Filas que entran o salen mientras se piden las páginas. Las páginas se piden por posición (offset): una fila que
+// entra antes de un corte corre todo una posición (la última de una página se repetiría en la siguiente) y una que sale
+// lo corre al revés (la primera de la siguiente no se leería nunca). Por eso cada página empieza en la última fila de
+// la anterior: si no calza, se vuelve a leer la tabla.
+describe('cargarFilas: filas que entran o salen entre la primera página y el resto', () => {
+  const unaVez = cambio => {
+    let hecho = false;
+    return p => { if (!hecho && p.tabla === 'personas' && p.desde === 0) { hecho = true; cambio(); } };
+  };
+
+  test('entra una fila en el medio: no queda ninguna repetida ni perdida', async () => {
+    const b = crearBase();
+    b.alContestar = unaVez(() => b.insertar('personas', { id: 'p00500x', n: -1 }));
+    const { cargarFilas } = await cargarModulo(b);
+    const ids = idsDe((await cargarFilas()).personas);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(idsDe(base.ordenadas('personas')));
+  });
+
+  test('sale una fila: no queda ningún hueco', async () => {
+    const b = crearBase();
+    b.alContestar = unaVez(() => b.borrar('personas', 'p00010'));
+    const { cargarFilas } = await cargarModulo(b);
+    const ids = idsDe((await cargarFilas()).personas);
+    expect(ids).toEqual(idsDe(base.ordenadas('personas')));
+    expect(ids).toContain('p01000');
+  });
+
+  test('entran filas al final después del conteo: se sigue pidiendo hasta la última', async () => {
+    const b = crearBase();
+    b.alContestar = unaVez(() => { for (let i = 0; i < 600; i++) b.insertar('personas', { id: id5('q', i), n: -1 }); });
+    const { cargarFilas } = await cargarModulo(b);
+    const ids = idsDe((await cargarFilas()).personas);
+    expect(ids).toHaveLength(7104);
+    expect(ids).toEqual(idsDe(base.ordenadas('personas')));
+    expect(idas('personas')).toBe(3);
+  });
+
+  test('si la tabla no para de cambiar, a los 3 intentos se queda con la última lectura, sin filas repetidas', async () => {
+    const b = crearBase();
+    let k = 0;
+    b.alContestar = p => { if (p.tabla === 'personas' && p.desde === 0) b.insertar('personas', { id: `p00500x${k++}`, n: -1 }); };
+    const { cargarFilas } = await cargarModulo(b);
+    const ids = idsDe((await cargarFilas()).personas);
+    expect(de('personas').filter(p => p.desde === 0)).toHaveLength(3);
+    expect(new Set(ids).size).toBe(ids.length);
+    const leidas = new Set(ids);
+    expect(generar('personas', 6504).every(f => leidas.has(f.id))).toBe(true);
+  });
+});
+
+describe('leerTablas (S47): la relectura de los cambios en vivo', () => {
+  const VIVO = ['campanas', 'campana_creadores', 'propuestas', 'responsables'];
+
+  test('también pide el resto en paralelo: 2 idas y vueltas por tabla, completas y en orden', async () => {
+    const { leerTablas } = await cargarModulo(crearBase({ ...TAMANOS, campanas: 2100 }));
+    const r = await leerTablas(VIVO);
+    expect(Object.keys(r).sort()).toEqual([...VIVO].sort());
+    for (const t of VIVO) expect(r[t], t).toEqual(base.ordenadas(t));
+    expect(idas('campanas')).toBe(2);
+    expect(idas('campana_creadores')).toBe(2);
+    expect(base.pedidos.filter(p => !VIVO.includes(p.tabla))).toEqual([]);
+  });
+
+  test('si una tabla falla, lanza y corta lo que seguía en vuelo de las otras', async () => {
+    const b = crearBase();
+    b.latencia = p => (p.tabla === 'campanas' ? 5 : LATENCIA);
+    b.fallar = p => (p.tabla === 'campanas' ? { status: 500, cuerpo: { code: 'XX000', details: null, hint: null, message: 'falla de mentira' } } : null);
+    const { leerTablas } = await cargarModulo(b);
+    await expect(leerTablas(VIVO)).rejects.toMatchObject({ status: 500 });
+    const falla = base.pedidos.find(p => p.status === 500);
+    const enVuelo = base.pedidos.filter(p => p !== falla && p.salio < falla.respondio && p.termino > falla.respondio);
+    expect(enVuelo.length).toBeGreaterThan(0);
+    expect(enVuelo.every(p => p.abortado)).toBe(true);
+  });
+});

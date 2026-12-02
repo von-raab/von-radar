@@ -181,16 +181,17 @@ nav button{background:transparent;border:0;border-radius:7px;padding:7px 14px;cu
 nav button:hover{color:var(--ink)}
 /* S58: Clientes es solo de la versión B (src/estilos/b/clientes.css lo muestra); en A sigue oculto */
 #navClientes[hidden]{display:none}
-nav button[aria-selected="true"]{background:var(--vr);color:var(--negro)}
+/* 2026-11-17: la vista actual es aria-current="page" (antes la barra se hacía pasar por pestañas); "Más", data-actual */
+nav button:is([aria-current="page"],[data-actual]){background:var(--vr);color:var(--negro)}
 @media (max-width:700px){
   nav button{padding:8px 11px}
   nav button .lbl{display:none}
-  nav button[aria-selected="true"] .lbl{display:inline}
+  nav button:is([aria-current="page"],[data-actual]) .lbl{display:inline}
 }
 @media (max-width:430px){
   header{gap:10px;padding:8px 14px}
   .marca{font-size:17px}
-  nav button[aria-selected="true"] .lbl{display:none}
+  nav button:is([aria-current="page"],[data-actual]) .lbl{display:none}
 }
 .hcta{margin-left:auto;display:flex;gap:7px;align-items:center}
 /* quién tiene la sesión: siempre a la vista en la barra; al clic abre el menú Más (donde está Salir) */
@@ -1215,7 +1216,7 @@ nav button::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;h
   background:var(--negro);border-radius:2px;transform:scaleX(0);transform-origin:center;
   transition:transform .26s cubic-bezier(.2,.9,.3,1)}
 /* El subrayado solo se ve sobre el amarillo del botón activo: es negro en los dos temas. */
-nav button[aria-selected="true"]::after{transform:scaleX(1)}
+nav button:is([aria-current="page"],[data-actual])::after{transform:scaleX(1)}
 .item:hover .carta{transform:translateY(-4px)}
 .hcard,.campana,.pcard{transition:box-shadow .24s, transform .24s cubic-bezier(.2,.9,.3,1)}
 tr[data-id]{transition:background-color .16s}
@@ -1405,6 +1406,21 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 .acceso .lbar{width:100%}
 .acceso #accCarga[data-estado="error"] .lvr{animation:none}
 .acceso .accnota{font-size:13px;color:var(--ink3);text-align:center}
+/* S82: la casilla "Mantener mi sesión iniciada" y su ayuda, alineada con el texto de la casilla */
+.acceso .accmantener{display:flex;flex-direction:column;gap:2px}
+.acceso .accmantener label{flex-direction:row;align-items:center;gap:10px;min-height:32px;font-size:14px;font-weight:500;
+  color:var(--ink);cursor:pointer}
+.acceso .accmantener input{flex:none;width:18px;height:18px;margin:0;padding:0;accent-color:var(--ink);cursor:pointer}
+.acceso .accmantener p{margin:0 0 0 28px;font-size:13px;line-height:1.4;color:var(--ink2)}
+/* S76: el aviso de cierre por inactividad (informativo, no error) y el QR para activar el código */
+.acceso .accmsg[data-tipo="info"]{background:var(--surface2,#f1efe9);color:var(--ink2)}
+.acceso .accqr{display:grid;place-items:center;align-self:center;width:192px;height:192px;padding:8px;box-sizing:border-box;
+  border:1px solid var(--line2);border-radius:12px;background:#fff}
+.acceso .accqr[aria-busy="true"]{background:var(--line)}
+.acceso .accqr img{display:block;width:176px;height:176px}
+.acceso .accclave{font-size:13px}
+.acceso .accclave code{display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--line);
+  font-size:13px;letter-spacing:.06em;overflow-wrap:anywhere;user-select:all;color:var(--ink)}
 /* S45: el aviso de la copia local es solo de B (src/estilos/b/base.css) */
 .copia-aviso{display:none}
 
@@ -1428,3 +1444,15 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 .miclave .mc-msg[data-tipo="ok"]{background:var(--good-bg);color:var(--good)}
 .miclave .mc-botones{display:flex;gap:8px;flex-wrap:wrap}
 .miclave .mc-botones .pbtn:disabled{opacity:.6;cursor:progress}
+/* S76: "Código y sesiones" usa la misma caja que "Cambiar mi contraseña", con dos secciones */
+.micuenta .cu-caja{display:flex;flex-direction:column;gap:12px}
+.micuenta .cu-sec{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.micuenta h3{margin:0;font-size:14px;font-weight:700}
+.micuenta .cu-sec>.pbtn{align-self:flex-start}
+.micuenta .cu-activar{display:flex;flex-direction:column;gap:10px}
+.micuenta .cu-qr{align-self:center;padding:8px;border:1px solid var(--line2);border-radius:12px;background:#fff}
+.micuenta .cu-qr img{display:block;width:176px;height:176px}
+.micuenta code{display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--line);font-size:13px;
+  letter-spacing:.06em;overflow-wrap:anywhere;user-select:all;color:var(--ink)}
+.micuenta input{padding:11px 12px}
+.micuenta #cuCodEstado[data-activo="true"]{color:var(--good)}

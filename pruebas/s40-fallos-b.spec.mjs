@@ -91,14 +91,16 @@ test('en B, Eficiencia está en el menú Más con la barra plegada y en el celul
   expect(errores).toEqual([]);
 });
 
-test('en B, un miembro del equipo no ve Eficiencia en el menú Más; en A nadie la ve', async ({ page }) => {
+test('en B, un miembro del equipo no ve Eficiencia en su menú; en A nadie la ve', async ({ page }) => {
   await enB(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const errores = await abrirRadar(page);
   await page.click('#navMas');
-  await expect(page.locator('#menuMas .mit[data-ir="desp"]')).toBeVisible();
+  // S79: en B el menú del equipo es el de su sesión: sin secciones (Despacho también es solo de admin)
+  await expect(page.locator('#bSalir')).toBeVisible();
+  await expect(page.locator('#menuMas .mit[data-ir="desp"]')).toBeHidden();
   await expect(page.locator('#menuMas .mit[data-ir="efic"]')).toBeHidden();
-  // S60: el selector A | B ya no está en el menú; se pasa a A como lo hace el interruptor de Ajustes
+  // S60: el selector A | B ya no está en el menú; se pasa a A con cambiarDiseno (radar.mjs), solo en el build de pruebas
   await cambiarDiseno(page, 'a');
   await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
   await page.keyboard.press('Escape');

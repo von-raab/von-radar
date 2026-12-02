@@ -1,4 +1,4 @@
-# Operación del Radar: workflows programados, merge automático y valores esperados (S49–S52, S69, S74)
+# Operación del Radar: workflows programados, merge automático y valores esperados (S49–S52, S69, S74, S78)
 
 Cuatro workflows de GitHub Actions que cuidan el Radar solos. Ninguno sube datos personales sin cifrar, ni trazas, ni
 capturas. **Si falta un secreto o una variable, el workflow termina en ROJO** (S69) con un `::error` que dice cuáles
@@ -9,17 +9,21 @@ las notificaciones de Actions en GitHub.
 | Workflow | Cuándo | Qué hace | Qué necesita |
 |---|---|---|---|
 | `supabase-sin-pausas.yml` (S49) | lunes y jueves 12:00 UTC (S69) | Una consulta liviana a la base con la clave pública, para que Supabase no pause el proyecto por inactividad | variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` |
-| `respaldo-semanal.yml` (S50) | domingo 06:00 UTC | `pg_dump` (Postgres 17) de los esquemas `public`, `private` y `auth` (S69: los usuarios), cifrado con AES256, como artefacto privado de 90 días. El comando es `scripts/respaldo.sh`, el mismo que la CI respalda y restaura en cada cambio | secretos `SUPABASE_DB_URL` y `RESPALDO_CLAVE` |
-| `vigilancia-produccion.yml` (S51) | todos los días 11:00 UTC | Entra a producción con un usuario de prueba, en la versión B, recorre 6 vistas sin escribir nada y abre un issue `vigia` si algo falla. S69: además cuenta los errores de la app de las últimas 24 h y avisa si pasan de 20 | secretos `RADAR_PROD_URL`, `VERCEL_BYPASS`, `VIGIA_USUARIO`, `VIGIA_CLAVE`; variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| `respaldo-semanal.yml` (S50) | domingo 06:00 UTC | `pg_dump` (Postgres 17) de los esquemas `public`, `private` y `auth` (S69: los usuarios, con sus sesiones), cifrado con AES256, como artefacto privado de 90 días. **No incluye Storage** (las fotos; ver "Restaurar un respaldo"). El comando es `scripts/respaldo.sh`, el mismo que la CI respalda y restaura en cada cambio | secretos `SUPABASE_DB_URL` y `RESPALDO_CLAVE` |
+| `vigilancia-produccion.yml` (S51) | todos los días 11:00 UTC | Entra a producción con un usuario de prueba, en la versión B, recorre las 5 vistas que ve el equipo (Creadores, Campañas, Clientes, Scouting y Home: `VISTAS_VIGIA` de `scripts/vigia.js`) sin escribir nada y abre un issue `vigia` si algo falla. S69: además cuenta los errores de la app de las últimas 24 h y avisa si pasan de 20 | secretos `RADAR_PROD_URL`, `VIGIA_USUARIO`, `VIGIA_CLAVE`; variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. `VERCEL_BYPASS` es opcional: solo mientras producción esté protegida por Vercel (hoy no lo está) |
 | `merge-automatico.yml` (S52) | al terminar la CI, o al poner la etiqueta | Mergea a `main` los PR con la etiqueta `automerge` cuando toda la CI está en verde | nada (usa `GITHUB_TOKEN`) |
 
 ## Lo que tiene que crear el usuario
 
-**Estado al 2026-11-09** (comprobado con `gh secret list` y `gh variable list`, que muestran solo los nombres):
-secretos `RADAR_PROD_URL`, `RESPALDO_CLAVE`, `VIGIA_USUARIO` y `VIGIA_CLAVE` cargados; **faltan `SUPABASE_DB_URL`**
-(sin él no hay respaldos) y `VERCEL_BYPASS` (solo hace falta mientras producción siga protegida); variables
-`VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` cargadas. Lo que falta está en el anexo "Día 1 de la entrega"
-de `docs/runbook.md`.
+**Estado al 2026-11-12** (comprobado con `gh secret list` y `gh variable list`, que muestran solo los nombres):
+secretos `RADAR_PROD_URL`, `RESPALDO_CLAVE`, `VIGIA_USUARIO`, `VIGIA_CLAVE` y `SUPABASE_DB_URL` (cargado el
+2026-11-10) listos; `VERCEL_BYPASS` no está y no hace falta (producción ya responde `200` sin sesión de Vercel:
+Standard Protection); variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` cargadas. **Ojo:** desde el
+2026-11-10 GitHub Actions está en pausa (cuota del mes agotada: "The job was not started because recent account
+payments have failed or your spending limit needs to be increased"), así que el respaldo y la vigía terminan en
+rojo sin correr; vuelven solos cuando se renueve la cuota o se suba el límite (GitHub → **Settings → Billing**).
+Al volver, corre a mano **Respaldo semanal** y **Vigilancia de producción** y cierra el issue `vigia` abierto
+(`docs/runbook.md`, §7).
 
 Todo en GitHub → el repo → **Settings → Secrets and variables → Actions**. Las **variables** (pestaña *Variables*) se
 pueden leer; los **secretos** (pestaña *Secrets*) no se ven nunca más después de guardarlos.
@@ -46,11 +50,12 @@ pueden leer; los **secretos** (pestaña *Secrets*) no se ven nunca más después
 ### Secretos de la vigilancia (S51)
 
 - [ ] `RADAR_PROD_URL`: `https://von-radar.vercel.app` (la URL de producción, sin `/` al final).
-- [ ] `VERCEL_BYPASS`: mientras producción siga detrás de la protección de Vercel (hoy redirige a `vercel.com/sso-api`).
+- [ ] `VERCEL_BYPASS` (**opcional**, hoy no hace falta: producción está abierta con Standard Protection y responde
+  `200`). Solo si un día producción vuelve a quedar detrás de la protección de Vercel (redirige a `vercel.com/sso-api`):
   Vercel → el proyecto → **Settings → Deployment Protection → Protection Bypass for Automation → Add Secret** → copia
-  el valor. Va como cabecera `x-vercel-protection-bypass` solo en los pedidos a producción, nunca a Supabase. Si un día
-  abres producción (paso 3b de `docs/despliegue.md`), borra este secreto y revoca el bypass en Vercel: la vigía sigue
-  funcionando sin él.
+  el valor. Va como cabecera `x-vercel-protection-bypass` solo en los pedidos a producción, nunca a Supabase. El
+  workflow lo trata como opcional: sin él solo avisa y sigue. Cuando producción esté abierta, borra el secreto y
+  revoca el bypass en Vercel.
 - [ ] `VIGIA_USUARIO` y `VIGIA_CLAVE`: un usuario **de rol `equipo`** creado por el admin **solo para esto** (por
   ejemplo `vigia@vonraab.com`), con una contraseña larga que no se use en otro lado. Créalo como cualquier cuenta del
   equipo (ver `docs/supabase.md`). La vigía no escribe nada: todo lo que no sea leer (la actividad, guardados) se
@@ -78,9 +83,16 @@ el workflow está en `main`.
 
 ## Restaurar un respaldo (S50, S69)
 
-El respaldo trae las tablas del Radar (`public` y `private`) y los usuarios (`auth`: cuentas, contraseñas cifradas,
-sesiones). No trae Storage: las fotos se vuelven a cargar con `npm run importar -- --fuente lefty-fotos`
-(`docs/supabase.md`). Se restaura con **`scripts/restaurar-respaldo.sh`**, el mismo script que la CI prueba en cada
+El respaldo trae las tablas del Radar (`public` y `private`) y el esquema `auth` entero (cuentas, contraseñas
+cifradas, y también `sessions` y `refresh_tokens`: al restaurar, las sesiones abiertas viajan al proyecto nuevo; si
+no las quieres, cámbiale la clave a cada cuenta después, que las cierra). **No trae Storage:** el bucket `fotos`
+(las fotos de perfil) no está en el respaldo y hoy no hay otra copia. Al restaurar, `personas.foto` vuelve con la
+ruta de siempre (`personas/<id>.webp`) pero el archivo no existe en el proyecto nuevo: el Radar muestra las
+iniciales, sin error. Para recuperarlas (paso 7): las que vinieron de Lefty se vuelven a subir desde un export
+nuevo con `npm run importar -- --fuente lefty-fotos --reemplazar` (**con `--reemplazar`**: sin él el importador se
+salta a toda persona que ya tiene una ruta en `foto`, o sea a todas, y no sube ninguna); las que el equipo subió a
+mano desde el editor del creador no están en ningún export y **se pierden**: hay que volver a subirlas una por una.
+Se restaura con **`scripts/restaurar-respaldo.sh`**, el mismo script que la CI prueba en cada
 cambio de la base (`supabase.yml`, job "Respaldo y restauración": respalda el Supabase local, lo restaura en una base
 limpia y compara los conteos de todas las tablas).
 
@@ -110,8 +122,12 @@ la Supabase CLI del repo (`npm ci`) y la frase `RESPALDO_CLAVE` de tu gestor de 
 6. **Revisa:** los conteos que imprime contra el log del respaldo (el paso "Verificar" dice cuántas entradas traía);
    entra al Radar apuntando al proyecto nuevo con tu usuario de siempre (la contraseña viajó en `auth`).
 7. **Apunta todo al proyecto nuevo:** Vercel (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`), las variables y
-   secretos de GitHub de este documento, Auth → URL Configuration y el hook de registro como en `docs/supabase.md`, y
-   las fotos con `lefty-fotos`. Las Edge Functions se despliegan de nuevo (`docs/supabase.md`).
+   secretos de GitHub de este documento, Auth → URL Configuration y el hook de registro como en `docs/supabase.md`.
+   Las Edge Functions se despliegan de nuevo (`docs/supabase.md`). **Las fotos:** exporta de Lefty las cuentas con su
+   foto (las URLs vencen en horas), pon la ruta en `LEFTY_EXPORT=` del `.env` apuntando al proyecto nuevo y corre
+   `npm run importar -- --fuente lefty-fotos --reemplazar --dry-run` y después sin `--dry-run` (`--reemplazar` es
+   obligatorio acá: las personas ya traen la ruta vieja en `foto`). Las fotos subidas a mano desde el editor no
+   vuelven: se suben de nuevo desde la ficha de cada creador.
 
 Solo para mirar qué trae un respaldo, sin restaurar: `RESPALDO_CLAVE=… bash scripts/respaldo.sh verificar <archivo>`
 (solo conteos).
@@ -127,6 +143,9 @@ Solo para mirar qué trae un respaldo, sin restaurar: `RESPALDO_CLAVE=… bash s
 - **Limpieza (S69).** `errores_cliente` ya no crece sin fin: `pg_cron` corre `private.limpiar_errores_cliente()` todos
   los días a las 03:30 UTC y borra los de más de 90 días (migración `errores_recientes_y_limpieza`). Se ve en Supabase
   → **Integrations → Cron** (job `limpiar-errores-cliente`).
+- **Sesiones viejas (S82).** A las 03:40 UTC, `pg_cron` corre `private.limpiar_sesiones_viejas()` (job
+  `limpiar-sesiones-viejas`, migración `mantener_sesion`): borra de `auth.sessions` las sesiones sin uso hace más de 30
+  días (o de `config_equipo.sesion_dias`, si es mayor). Detalle en el runbook §2, "Sesiones e inactividad".
 - El test es `pruebas/vigia/vigia.spec.mjs`, con su propio config (`pruebas/vigia/playwright.vigia.config.mjs`); la CI
   normal no lo corre (`playwright.config.mjs` lo ignora). La lógica (qué es una escritura, cómo se limpia un mensaje,
   el texto del issue) está en `scripts/vigia.js`, con sus tests en `scripts/vigia.test.js`.
@@ -145,14 +164,67 @@ Solo para mirar qué trae un respaldo, sin restaurar: `RESPALDO_CLAVE=… bash s
 (corren con `npx vitest run`) fijan lo que no puede volver atrás: rojo si falta un secreto, `--schema=auth`, el job de
 restauración, el cron de lunes y jueves y las actions fijadas por SHA (Dependabot las actualiza).
 
+## Detector de claves (S78)
+
+El job `secretos` de `ci.yml` corre [gitleaks](https://github.com/gitleaks/gitleaks) en cada PR y en `main`:
+
+- **Qué busca:** las reglas por defecto de gitleaks (claves de AWS, GitHub, Stripe, un JWT entre comillas o solo en
+  su línea, etc.; la regla "genérica" solo se activa con nombres en inglés como `key`, `secret` o `token`) más las de
+  `.gitleaks.toml`: claves nuevas de Supabase (`sb_secret_` y `sb_publishable_` con el largo real), el token de acceso
+  a la cuenta de Supabase (`sbp_…`, el de `supabase login`), URLs de Postgres con contraseña (como `SUPABASE_DB_URL`),
+  los secretos propios del Radar escritos con su valor (`RESPALDO_CLAVE=…`, `VIGIA_CLAVE=…`, `VERCEL_BYPASS=…`, la
+  cabecera `x-vercel-protection-bypass: …`, también entre comillas y con espacios) y un JWT pegado en una URL
+  (`?apikey=eyJ…&`, donde la regla por defecto no llega). Los marcadores de la doc (`[YOUR-PASSWORD]`, `<clave>`,
+  `$VAR`, `${{ secrets.X }}`, `…`, `***`) y la base local de `supabase start` no cuentan; una contraseña real dejada
+  entre los corchetes de la plantilla, sí.
+- **Dónde:** todos los archivos del commit y, en un PR, cada commit del PR. En `main`, los commits del push. Una clave
+  que se subió y se borró en el commit siguiente igual lo pone en rojo: queda en la historia (ver abajo). Si el rango
+  de commits no se puede resolver (por ejemplo, la rama base se reescribió), el job falla con un `::error` en vez de
+  pasar en verde sin revisar. La historia vieja completa no se revisa en cada corrida (tarda ~8 minutos por los
+  `index.html` de la fase 1); se revisó a mano en S78 y solo trae los valores inventados de los tests.
+- **Cómo:** baja el binario oficial de gitleaks fijado por versión y lo verifica con su SHA-256 antes de correrlo.
+  No usa `gitleaks-action`: pide una licencia si el repo pasa a una organización (runbook §1) y por defecto sube un
+  reporte SARIF y comenta el PR. Este job no sube artefactos ni reportes que salgan del runner (pueden traer la
+  clave) y corre con `--redact -v`: el log dice la regla, el archivo, la línea y, en los commits, el commit y el
+  autor, sin el valor (`Secret: REDACTED`). El merge automático exige `secretos` en verde.
+- **Actualizarlo:** cambia `GITLEAKS_VERSION` y `GITLEAKS_SHA256` juntos, con el valor de `gitleaks_<versión>_checksums.txt`
+  de la release (Dependabot no lo ve: no es una action).
+- **Probarlo en local:** `brew install gitleaks` y `gitleaks dir . --config .gitleaks.toml --redact -v` (en una copia
+  sin `node_modules`), o `gitleaks git . --config .gitleaks.toml --redact -v --log-opts="origin/main..HEAD"` para los
+  commits de tu rama (sin `-v` solo dice cuántos hallazgos hay).
+
+**Si el job `secretos` sale en rojo:**
+
+1. Mira en el log la regla (`RuleID`), el archivo y la línea (`File`, `Line`); en el escaneo de commits, también el
+   commit. El valor no aparece.
+2. **Si es una clave de verdad:** date por filtrada aunque el PR no se mergee (el commit ya está en GitHub).
+   **Rótala primero** (runbook, anexo B: Supabase → Settings → API Keys para `sb_secret_`; la contraseña de la base en
+   Database → Settings), después sácala del código (variable de entorno o secreto de GitHub) y reescribe la rama sin
+   ese commit antes de mergear (`git rebase -i` o `git commit --amend`, y `git push --force-with-lease`). No la tapes
+   con `gitleaks:allow`: el job lo aceptaría, pero la clave seguiría activa y en la historia. Si ya llegó a `main`, la
+   rotación es lo que importa: reescribir `main` no la borra de los clones ni de las cachés.
+3. **Si es un valor inventado de un test:** agrega `gitleaks:allow` en un comentario en esa misma línea y súbelo en
+   un commit más. El escaneo de commits sigue viendo el commit viejo, pero ignora un hallazgo cuya línea sigue
+   **exactamente igual** en el árbol final, ya con `gitleaks:allow`; si además cambiaste la línea (otro nombre, otro
+   formato), queda en rojo: entonces mete el comentario en el mismo commit que trajo la línea (`git commit --fixup`
+   o `--amend`, y `git push --force-with-lease`). Si no se puede comentar (por ejemplo dentro de un bloque de shell),
+   una entrada en `[[allowlists]]` de `.gitleaks.toml` acotada a esa regla y ese valor (`regexTarget = "secret"`),
+   con un comentario que diga por qué: vale para el árbol y para los commits. Nunca apagues una regla entera.
+
 ## Merge automático (S52)
 
 - Ponle la etiqueta `automerge` al PR (`gh pr edit <n> --add-label automerge`). Se mergea solo (merge commit) cuando:
-  apunta a `main`, no es draft, no tiene conflictos, y en su último commit `ci` y `datos-personales` están en verde, y
+  apunta a `main`, no es draft, no tiene conflictos, y en su último commit `ci`, `datos-personales` y `secretos` (S78) están en verde, y
   también `Migraciones, seed y RLS` e `Importador (fixture sintético)` si corrieron, sin ningún otro check pendiente
   ni en rojo.
 - Si llega un commit nuevo, espera a la CI de ese commit (`--match-head-commit`). Para que no se mergee, sácale la
   etiqueta o pásalo a draft.
+- **Un PR abierto antes de que existiera un check exigido (S78: `secretos`)** no se mergea solo hasta que tenga un
+  **push nuevo** (lo más simple: `git merge origin/main` en la rama y `git push`; también sirve cerrar y reabrir el
+  PR). Un **Re-run** de su CI no sirve: GitHub reusa el mismo commit, con el `ci.yml` de entonces, y el check no
+  aparece. El log del merge automático lo dice ("faltan checks exigidos en este commit: secretos"). Se decidió así, y
+  no que el check se exija "solo si existe en ese commit", para que un PR no pueda saltarse el detector borrando el
+  job de su `ci.yml`.
 - Se dispara al terminar los workflows `CI` y `supabase` y al poner la etiqueta. Los disparadores de "CI terminada"
   solo funcionan con el workflow que está en `main`.
 - Un merge hecho por este workflow no dispara la CI del push a `main` (GitHub no encadena workflows con
@@ -181,8 +253,12 @@ tiene los mismos valores.
 | **URL Configuration** | Redirect URLs | Solo `https://von-radar.vercel.app/**` (y el dominio propio). **Sin comodines** y sin `localhost` |
 | **Hooks** | Before User Created | Postgres, esquema `private`, función `antes_de_crear_usuario` |
 | **Attack Protection** | CAPTCHA | Apagado, salvo que se haya activado siguiendo `docs/despliegue.md`, paso 6 (entonces: Turnstile; la vigía revisa sin sesión y lo avisa, S75) |
-| **Rate Limits** | Todo | Los valores por defecto |
-| **Emails / SMTP** | SMTP propio | No hace falta: el Radar no manda correos |
+| **Multi-Factor** | TOTP (App Authenticator) | **Activado** para inscribir y verificar (S76: el código de 6 números de los admins; viene activado por defecto). Phone MFA, apagado |
+| **Sessions** | Inactivity timeout / Time-box | Sin tocar (son de Pro): el cierre por inactividad lo hace el Radar con **Ajustes → Seguridad** (S76) |
+| **Sign In / Providers → Email** | Email OTP Expiration | **86400 s (24 h)**: lo que dura el enlace para crear la contraseña (S80) |
+| **Rate Limits** | Todo | Los valores por defecto (con SMTP propio, 30 correos por hora) |
+| **Emails / SMTP Settings** | SMTP propio | **Activado** (S80): `smtp.gmail.com`, el buzón de la agencia y una contraseña de aplicación (`docs/despliegue.md`, paso 7) |
+| **Emails / Templates** | Invite user y Reset password | El contenido de `supabase/templates/invitacion.html` y `recuperacion.html`, con sus asuntos (`docs/despliegue.md`, paso 7) |
 
 Estado real del proyecto: **[confirmar]** (no hay acceso al panel desde el repo). Al 2026-11-09 queda pendiente
 borrar la Redirect URL con comodín de previews (`docs/despliegue.md`, paso 2) **[confirmar]** que ya no esté.
@@ -233,11 +309,19 @@ clave pública podría usar un canal de broadcast o presencia para mandar mensaj
 slice: canales con `private: true` y políticas en `realtime.messages` para miembros; recién después, apagar el
 interruptor. **[confirmar]** el estado actual del interruptor en el panel.
 
+**Desde S81** la RLS de lectura ya no es "todo miembro": un cambio en una campaña o propuesta (y en sus creadores,
+tareas y respuestas) le llega por Realtime solo a sus responsables, a quien la creó y a los admins; y la tabla
+`responsables` también se publica (así llega "Te asignaron a «X»"). Lo único que Realtime no filtra son los DELETE,
+que por eso viajan solo con la clave (ninguna de estas tablas tiene `replica identity full`: no la pongas). Si alguien
+dice "no me aparece la campaña que me asignaron": que recargue; si tampoco, revisa en **Database → Publications** que
+`supabase_realtime` tenga `responsables` y, en el SQL Editor, que exista su fila en `public.responsables`.
+
 ## Colaboradores y 2FA (S74, H-seg 14)
 
 - **Mínimo dos dueños** en cada servicio (GitHub, Vercel, Supabase, y Cloudflare si se usa), para que la salida de
   una persona no deje la cuenta sin acceso. Al 2026-11-09 el repositorio tiene **un solo colaborador** y es de una
-  cuenta personal: `docs/runbook.md`, §1, explica cómo pasarlo a una organización.
+  cuenta personal: `docs/runbook.md`, §1, explica cómo pasarlo a una organización. Los titulares de Vercel y Supabase
+  están **[confirmar con el usuario]**; en los tres servicios falta un segundo dueño.
 - **Nadie más que esos dueños** con rol de dueño o admin. Quien solo usa el Radar no necesita acceso a GitHub, Vercel
   ni Supabase: entra con su usuario del Radar.
 - **2FA obligatorio:** en la organización de GitHub (**Settings → Authentication security → Require two-factor

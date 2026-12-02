@@ -1,6 +1,8 @@
-// S59: Edge Function `admin-usuarios` — un admin del Radar crea usuarios (usuario + clave), cambia su clave o su rol,
-// los elimina y ve la lista con el último acceso. POST JSON {accion: 'listar' | 'crear' | 'cambiar_clave' |
-// 'cambiar_rol' | 'eliminar', ...}. La lógica está en manejador.js (probada con Vitest) y reglas.js (compartida con B).
+// S59: Edge Function `admin-usuarios` — un admin del Radar crea usuarios (S80: sin clave, Auth les manda un correo para
+// que la creen; o con clave, sin correo), cambia su clave o su rol, los elimina y ve la lista con el último acceso.
+// POST JSON {accion: 'listar' | 'crear' | 'enviar_enlace' | 'cambiar_clave' | 'cambiar_rol' | 'eliminar' |
+// 'quitar_factor', ...}. Los correos (S80) los manda Supabase Auth por el SMTP del proyecto, con las plantillas de
+// supabase/templates/: la función no llama a ninguna API de correo ni necesita secretos nuevos. La lógica está en manejador.js (probada con Vitest) y reglas.js (compartida con B).
 //
 // verify_jwt = false (supabase/config.toml): la función valida el JWT ella misma con Auth (repo.usuarioDeToken), así
 // funciona con las claves nuevas y las de firma asimétrica. Después exige rol 'admin' en `miembros`.

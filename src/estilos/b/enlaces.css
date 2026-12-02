@@ -33,3 +33,13 @@
 
 @keyframes b-ep-entra{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){:root[data-diseno="b"] .enlace-pub .ep-nuevo{animation:none}}
+
+/* S77: cuántos días dura el enlace (lista y reporte) junto a "Crear enlace" */
+:root[data-diseno="b"] .enlace-pub .ep-crear{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+:root[data-diseno="b"] .enlace-pub .ep-dias{display:flex;align-items:center;gap:6px;color:var(--b-muted);font-size:var(--b-fs-chico)}
+:root[data-diseno="b"] .enlace-pub .ep-dias select{height:var(--b-control-h);padding:0 8px;border:1px solid var(--b-control);
+  border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);font-size:13px}
+/* S77: "Vence pronto" con "Renovar" (el botón de renovar va antes que el de revocar) */
+:root[data-diseno="b"] .enlace-pub .ep-pronto{color:var(--b-am-tinta);background:var(--b-am-50);padding:2px 8px;
+  border-radius:999px;font-weight:600}
+:root[data-diseno="b"] .enlace-pub .ep-item [data-accion="enlace-renovar"] + .pbtn{margin-left:0}

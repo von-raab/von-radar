@@ -85,6 +85,10 @@ select is(
 -- =======================================================================================
 -- 4. B edita lo de A: updated_by pasa a B y created_by no cambia
 -- =======================================================================================
+-- S81: B edita lo de A porque A lo dejó como responsable (sin eso, B ni lo ve: 16_responsables.test.sql).
+insert into public.responsables (propuesta_id, user_id)
+  select p.id, 'b0000000-0000-4000-8000-000000000002' from public.propuestas p where p.nombre = 'P19';
+insert into public.responsables (campana_id, user_id) values ('prueba19:camp', 'b0000000-0000-4000-8000-000000000002');
 set local request.jwt.claims to '{"sub":"b0000000-0000-4000-8000-000000000002","role":"authenticated"}';
 
 update public.propuestas set nombre = 'P19 de B' where nombre = 'P19' and version = 1;

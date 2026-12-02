@@ -16,9 +16,13 @@ import { conManual } from './scripts/manual.js';
 // las manda ahí el `rewrites` de vercel.json; acá, este plugin hace lo mismo en `npm run dev` y en `vite preview`
 // (los E2E). Solo las rutas /p/…: lo demás sigue cayendo en index.html como siempre.
 export const RUTA_PUBLICA = /^\/p\/[^?#]*/;
+// S80: /crear-clave?token_hash=…&type=… (el enlace del correo de invitación o de recuperación) es otra entrada más,
+// crear-clave.html. La query se conserva: la lee la página.
+export const RUTA_CREAR_CLAVE = /^\/crear-clave(?=$|[?#])/;
 const rutasPublicas = () => {
   const reescribir = (req, _res, next) => {
     if (req.url && RUTA_PUBLICA.test(req.url)) req.url = '/publico.html';
+    else if (req.url && RUTA_CREAR_CLAVE.test(req.url)) req.url = req.url.replace(RUTA_CREAR_CLAVE, '/crear-clave.html');
     next();
   };
   return {
@@ -64,6 +68,8 @@ export default defineConfig(({ mode }) => ({
         publico: fileURLToPath(new URL('./publico.html', import.meta.url)),
         // S75: el manual (docs/manual-del-radar.md), estático
         manual: fileURLToPath(new URL('./manual.html', import.meta.url)),
+        // S80: la página para crear la contraseña desde el enlace del correo (src/crear-clave/)
+        'crear-clave': fileURLToPath(new URL('./crear-clave.html', import.meta.url)),
       },
       // Vite 8 convierte los const/let de primer nivel en var. Se dejan como están: un const
       // usado antes de tiempo tiene que seguir fallando con ReferenceError, como antes.

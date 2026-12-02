@@ -22,7 +22,7 @@ import { campanaDeFila } from './datos/adaptador.js';
 import { guardarConfig } from './datos/config.js';
 import { guardando } from './ui/guardado.js';
 import { hoyISO } from './ui/fechas.js';
-import { agruparPersonas, erDudosoDe, TIER } from './calculo/personas.js';
+import { agruparPersonas, erDudosoDe, fundirHist, TIER } from './calculo/personas.js';
 import { erOkDe } from './calculo/engagement.js';
 // fitER se importa con otro nombre: acá fitER() es la versión con caché sobre P y CFG.
 import { fitER as fitERde } from './calculo/estadistica.js';
@@ -34,7 +34,9 @@ export const D = datosCargados();
 export const M = D.meta, B = M.bench;
 // El trabajo del equipo tal como lo dejó la base al cargar (datos/adaptador.js, trabajoDe). Las vistas
 // lo cambian por dentro al guardar, así que siempre muestra lo último de esta sesión.
-export const T = D.trabajo || { ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [] };
+export const T = D.trabajo || { ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [], responsables: [] };
+// S81: quién está a cargo de qué (una copia local vieja o un test pueden no traerla).
+if (!Array.isArray(T.responsables)) T.responsables = [];
 // Quién usa el Radar (su id es el de auth.uid(): el mismo que la base pone como autor).
 export const YO = miembroActual() || { email: '', rol: 'equipo', nombre: null };
 // Solo un admin guarda la configuración del equipo. La UI lo usa para no ofrecer lo que la RLS rechazaría.
@@ -287,6 +289,7 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   ['ediciones', 'firmas', 'pers', 'aud'].forEach(k => vaciarEn(T[k], t[k]));
   fundirPorId(T.campanas, t.campanas);
   fundirPorId(T.propuestas, t.propuestas, conservar);
+  fundirPorId(T.responsables, t.responsables);
   Object.assign(CONF, nuevos.config || {});
   D.personas = nuevos.personas; D.meta = M; D.trabajo = T; D.config = CONF;
   Object.assign(CFG_DEF, cfgMedida());
@@ -301,4 +304,42 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   invalidarFitER();
   recalcER();
   personasCambiaron();
+};
+
+/**
+ * 2026-11-17: un cambio en vivo de otra persona (S47) trae solo lo que cambió (`adaptarVivo` de datos/adaptador.js) y
+ * se aplica sobre los mismos objetos, sin rearmar las personas: el historial de las tocadas (en una fundida, juntado
+ * otra vez con fundirHist), lo de `meta` que sale de las campañas y el trabajo del equipo, igual que reemplazarDatos
+ * (con `conservar`: la propuesta abierta). Queda lo mismo que con la carga completa, y lo guardado en cada persona
+ * (el texto de búsqueda, los cachés de la paleta) sigue sirviendo. Devuelve los ids de `P` a los que les cambió el
+ * historial (main.js repinta la ficha abierta si es una de ellas).
+ * @param {ReturnType<typeof import('./datos/adaptador.js').adaptarVivo>} datos @param {Set<any>} [conservar]
+ * @returns {Set<string>}
+ */
+export const actualizarVivo = (datos, conservar = new Set()) => {
+  const t = datos.trabajo;
+  fundirPorId(T.campanas, t.campanas);
+  fundirPorId(T.propuestas, t.propuestas, conservar);
+  fundirPorId(T.responsables, t.responsables);
+  fundirPorId(CPS, t.campanas, CPS_GUARDANDO);
+  CPS.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  if (datos.meta) Object.assign(M, datos.meta);
+  const tocadas = new Set();
+  if (!datos.hist.size) return tocadas;
+  const crudas = new Map((D.personas || []).map(x => [String(x.id), x]));
+  // la persona de P de cada plantilla: ella misma o la fundida que la contiene
+  const enP = new Map();
+  P.forEach(p => { if (p.fundida > 1 && Array.isArray(p.ids)) p.ids.forEach(id => enP.set(String(id), p)); });
+  datos.hist.forEach((hist, id) => {
+    const x = crudas.get(id);
+    if (!x) return;
+    if (hist.length) x.hist = hist; else delete x.hist;
+    const p = enP.get(id) || PID.get(x.id);
+    if (!p) return;
+    if (p === x) x.hist ||= [];   // como completar: toda persona de P trae `hist`
+    else Object.assign(p, fundirHist(p.ids.map(i => crudas.get(String(i))).filter(Boolean)));
+    tocadas.add(p.id);
+  });
+  if (tocadas.size) personasCambiaron();
+  return tocadas;
 };

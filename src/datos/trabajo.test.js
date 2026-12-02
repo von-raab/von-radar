@@ -28,7 +28,8 @@ import { fijarFilas, filasActuales, avisoFilas } from './memoria.js';
 import { adaptar } from './adaptador.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
-  crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana } from './trabajo.js';
+  crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
+  restaurarCreadores, leerEdiciones, desmarcarPaso } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -80,6 +81,22 @@ describe('cada guardado deja al día filasActuales()', () => {
     contesta([cuenta(2, 'p1', { red: 'TIK_TOK' })]);
     await guardarCuentas('p1', { nuevas: [{ red: 'TIK_TOK', usuario: 'ficticia_p1', link: null }] });
     expect(filasActuales().cuentas.map(c => c.id)).toEqual([1, 2]);
+  });
+
+  // Revisión de código 2026-11-16, #3: en un creador fundido la cuenta que se corrige puede ser de otra fila de personas
+  // que la base: el UPDATE va con la persona_id de esa cuenta (antes iba con la de la base, cambiaba 0 filas y
+  // alMenosUna decía "La base no te dejó guardar").
+  it('redes de un fundido: cada corrección va a la fila de su cuenta; las nuevas, a la persona', async () => {
+    contesta([cuenta(5, 'm1', { usuario: 'ana_nueva' })], [cuenta(6, 'm2', { red: 'TIK_TOK' })], [cuenta(7, 'm2', { red: 'YOUTUBE' })]);
+    const n = await guardarCuentas('m2', {
+      cambios: [{ red: 'INSTA', normAntes: 'ana', usuario: 'ana_nueva', link: null, persona_id: 'm1' },
+        { red: 'TIK_TOK', normAntes: 'ana', usuario: 'ana_tk', link: null }],
+      nuevas: [{ red: 'YOUTUBE', usuario: 'ana_yt', link: null }] });
+    expect(n).toBe(3);
+    const eqPersona = q => q.pasos.find(([k, a]) => k === 'eq' && a[0] === 'persona_id')?.[1][1];
+    expect(red.llamadas.slice(0, 2).map(eqPersona)).toEqual(['m1', 'm2']);
+    expect(red.llamadas[2].pasos.find(([k]) => k === 'insert')[1][0]).toEqual([
+      { persona_id: 'm2', red: 'YOUTUBE', usuario: 'ana_yt', link: null }]);
   });
 
   it('un alta: la persona, sus cuentas y su contacto entran a las filas (y el rearmado la tiene)', async () => {
@@ -184,6 +201,62 @@ describe('editarCampana', () => {
   });
 });
 
+// 2026-11-17: "Quitar de la campaña" (RPC quitar_creador, que borra y devuelve las filas enteras) y su Deshacer
+// (restaurarCreadores, que las vuelve a crear tal como estaban).
+describe('quitarCreador y restaurarCreadores', () => {
+  const entera = { campana_id: 'c9', persona_id: 'p1', piezas: 2, activado: false, publico: false, impresiones: null,
+    emv: null, extra: { estado: 'invitado', piezas_por_formato: { Reel: 2 } }, created_at: '2026-11-10T10:00:00Z',
+    updated_at: '2026-11-11T10:00:00Z', updated_by: 'u-otro' };
+  const falla = error => { red.respuestas.push({ data: null, error }); };
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+    fijarFilas({ ...filasBase(), campana_creadores: [
+      { campana_id: 'c9', persona_id: 'p1', piezas: 2, activado: false, publico: false, extra: entera.extra },
+      { campana_id: 'c9', persona_id: 'p2', piezas: 1, activado: false, publico: false, extra: {} }] });
+    return () => vi.unstubAllGlobals();
+  });
+  it('quitar pide la RPC con todos los ids de la persona, saca sus filas de memoria y devuelve las filas enteras', async () => {
+    contesta([entera]);
+    const filas = await quitarCreador('c9', ['p1', 'p1b']);
+    expect(red.llamadas[0].destino).toBe('rpc:quitar_creador');
+    expect(filas).toEqual([entera]);
+    expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p2']);
+  });
+  it('si la base no borró nada (sin permiso o ya no estaba), es una falla de permiso y memoria no cambia', async () => {
+    contesta([]);
+    const e = await quitarCreador('c9', ['p1']).catch(x => x);
+    expect(e.tipo).toBe('permiso');
+    expect(filasActuales().campana_creadores).toHaveLength(2);
+  });
+  it('si tiene publicaciones o la campaña es del export, la base dice por qué (sin el texto de la base)', async () => {
+    falla({ code: 'VR002', message: 'tiene_publicaciones' });
+    const e = await quitarCreador('c9', ['p1']).catch(x => x);
+    expect(e).toMatchObject({ name: 'ErrorGuardado', tipo: 'conflicto', motivo: 'publicaciones' });
+    expect(e.message).toBe('Tiene publicaciones en esta campaña: no se puede quitar.');
+    falla({ code: 'VR003', message: 'campana_importada' });
+    const e2 = await quitarCreador('c9', ['p1']).catch(x => x);
+    expect(e2).toMatchObject({ tipo: 'conflicto', motivo: 'importada' });
+    expect(e2.message).toBe('La campaña viene del export de Lefty: se actualiza al importar.');
+  });
+  it('Deshacer vuelve a crear las filas con todo lo que tenían (menos quién la cambió: eso lo firma la base)', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [] });
+    contesta([{ campana_id: 'c9', persona_id: 'p1', piezas: 2, activado: false, publico: false, impresiones: null, emv: null,
+      extra: entera.extra }]);
+    await restaurarCreadores([entera]);
+    const insert = red.llamadas[0].pasos.find(([k]) => k === 'insert')[1][0];
+    const { updated_by, ...sinFirma } = entera;
+    void updated_by;
+    expect(insert).toEqual([sinFirma]);
+    expect(select(red.llamadas[0])).toBe(COLUMNAS_CARGA.campana_creadores);
+    expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p1']);
+  });
+  it('si alguien ya lo volvió a agregar, Deshacer falla como repetido (y quien deshace devuelve false)', async () => {
+    falla({ code: '23505', message: 'duplicate key' });
+    const e = await restaurarCreadores([entera]).catch(x => x);
+    expect(e.tipo).toBe('repetido');
+  });
+});
+
 // S66 (U18): el error que no es de red, permiso ni repetido ya no dice "La base no aceptó el cambio." (no sirve para
 // nada): dice qué hacer y lleva el código de la base, para que un admin lo encuentre.
 describe('el error genérico de guardado', () => {
@@ -213,5 +286,37 @@ describe('el error genérico de guardado', () => {
     const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nota', valor: 'x' }]).catch(x => x);
     expect(e.tipo).toBe('permiso');
     expect(e.generico).toBeFalsy();
+  });
+});
+
+describe('leerEdiciones (2026-11-17: antes de deshacer una edición se mira cómo está en la base)', () => {
+  it('pide el historial de esa persona, en orden, y no toca lo que hay en memoria', async () => {
+    contesta([{ id: 2, campo: 'nota', valor: 'b' }, { id: 1, campo: 'nota', valor: 'a' }]);
+    const filas = await leerEdiciones('p1');
+    expect(filas).toEqual([{ id: 2, campo: 'nota', valor: 'b' }, { id: 1, campo: 'nota', valor: 'a' }]);
+    const q = red.llamadas[0];
+    expect(q.destino).toBe('ediciones');
+    expect(select(q)).toBe('id, campo, valor');
+    expect(q.pasos).toContainEqual(['eq', ['persona_id', 'p1']]);
+    expect(q.pasos).toContainEqual(['order', ['id', { ascending: true }]]);
+    expect(filasActuales().ediciones).toEqual([]);
+    expect(avisos).toBe(0);
+  });
+});
+
+describe('desmarcarPaso (2026-11-17: Deshacer "Marcar como hecho")', () => {
+  it('vuelve a pendiente solo el paso que sigue con esa misma marca de hecho', async () => {
+    contesta([{ id: 9, campana_id: 'c1', paso: 'Despacho', hecho_at: null, hecho_por: null }]);
+    const fila = await desmarcarPaso(9, '2026-11-17T10:00:00.123456+00:00');
+    expect(fila).toMatchObject({ id: 9, hecho_at: null });
+    const q = red.llamadas[0];
+    expect(q.destino).toBe('campana_pasos');
+    expect(q.pasos).toContainEqual(['update', [{ hecho_at: null }]]);
+    expect(q.pasos).toContainEqual(['eq', ['id', 9]]);
+    expect(q.pasos).toContainEqual(['eq', ['hecho_at', '2026-11-17T10:00:00.123456+00:00']]);
+  });
+  it('si otro lo desmarcó o lo volvió a marcar después (0 filas), devuelve null y no lanza', async () => {
+    contesta([]);
+    expect(await desmarcarPaso(9, '2026-11-17T10:00:00Z')).toBeNull();
   });
 });

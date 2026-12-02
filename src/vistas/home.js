@@ -6,19 +6,20 @@
 // pestaña Rendimiento de Estadística (rendimientoHTML). Lo decide esB() al pintar, nunca al montar.
 import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
 import { cabeceraModal } from '../ui/modal.js';
-import { $ } from '../ui/dom.js';
+import { $, ponerHTML } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js';
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL, kpisCampanas } from '../calculo/campanas.js';
+import { idsACargo } from '../calculo/responsables.js';
+import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, kpisCampanas } from '../calculo/campanas.js';
 import { esB, VERSION } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
-import { P, M, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
+import { P, M, T, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
 import { carta, badges, render, primeraPagina } from './creadores.js';
-import { cerrarDuelo } from './duelo.js';
+import { abrirModal, cerrarDuelo } from './duelo.js';
 import { scAbrirPropuesta, scUltimaMia } from './scouting.js';
 import { abrirAlta } from './alta-editor.js';
 import { pintarAlertas, montarAlertas } from './alertas.js';
@@ -26,10 +27,11 @@ import { abrirSiTieneVista } from './campana.js';
 
 /* ================= SEGUIR DONDE QUEDÉ (S19) =================
    Al entrar, lo último que esta persona guardó en la base: una propuesta de scouting o una campaña
-   armada en el Radar (la más reciente de las dos por updated_at, firmada con su id). */
+   armada en el Radar (la más reciente de las dos por updated_at, firmada con su id). Una campaña
+   archivada no cuenta (U4): archivar también la firma, y "deja de salir en el Home". */
 const ultimoMio = () => {
   const prop = scUltimaMia();
-  const camp = cpsLeer().find(c => c.updated_by && c.updated_by === YO.id) || null;
+  const camp = ultimaCampanaDe(cpsLeer(), YO.id);
   const cuando = x => String(x?.updated_at || '');
   if (!prop && !camp) return null;
   return cuando(prop) >= cuando(camp)
@@ -117,14 +119,15 @@ export const pintarHome = () => {
   const porEr  = [...P].filter(p => p.erOk && !p.er_decl).sort((a,b) => (b.er||0)-(a.er||0)).slice(0,6);
   const porEmv = [...P].filter(p => p.emv_hist).sort((a,b) => b.emv_hist-a.emv_hist).slice(0,6);
 
-  $('hTops').innerHTML = `
+  // 2026-11-17: con lo mismo no se reemplazan los nodos (ui/dom.js)
+  ponerHTML($('hTops'), `
     <div class="hcard"><h4>Mayor alcance</h4><div class="de">Suma de seguidores de todas sus redes</div>
       ${porSeg.map((p,i) => fila(p, i, kf(p.seg), flecha(tendH(p,'seg')))).join('')}</div>
     <div class="hcard"><h4>Mejor engagement</h4><div class="de">Solo cuentas con engagement confiable</div>
       ${porEr.map((p,i) => fila(p, i, pf(p.er), flecha(tendH(p,'er')))).join('')}</div>
     <div class="hcard"><h4>Más EMV con nosotros</h4><div class="de">Generado en campañas reales</div>
       ${porEmv.length ? porEmv.map((p,i) => fila(p, i, clpk(p.emv_hist))).join('')
-        : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`;
+        : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`);
 
   // ---- bloque estratégico: dónde está la plata. En B vive en Estadística → Rendimiento (S31) ----
   $('hDist').innerHTML = `
@@ -193,24 +196,30 @@ const fechaCorta = iso => iso
 const pintarMias = () => {
   const el = $('hMias');
   if (!esB()) { el.classList.add('oculto'); el.innerHTML = ''; return; }
-  const mias = campanasDe(cpsLeer(), YO.id);
+  // S81: las que creó y las que tiene a cargo (también una importada, si un admin lo asignó)
+  const aCargo = idsACargo(T.responsables, YO.id).campanas;
+  const mias = campanasDe([...cpsLeer(), ...M.campanas.filter(c => aCargo.has(String(c.id)))], YO.id, aCargo);
+  const asignada = c => c.created_by !== YO.id;
+  const nAsig = mias.filter(asignada).length;
   const n = mias.length, hoy = hoyISO();   // la fecha de ahora, no la de cuando se abrió la pestaña
   el.classList.remove('oculto');
   el.innerHTML = `
     <div class="hmias-cab">
       <h2 id="hMiasTit">Tus campañas</h2>
-      <span class="c">${n ? `${nf(n)} ${n === 1 ? 'creada' : 'creadas'} por ti en el Radar` : 'Las que creas en el Radar quedan acá'}</span>
+      <span class="c">${n ? (nAsig ? `${nf(n)} entre las que creaste y las que te asignaron`
+        : `${nf(n)} ${n === 1 ? 'creada' : 'creadas'} por ti en el Radar`) : 'Las que creas en el Radar o te asignan quedan acá'}</span>
       ${n ? '<button type="button" class="pbtn sec chico" data-accion="mas-campana">+ Nueva campaña</button>' : ''}
     </div>
     ${n ? `<div class="hmias-lista">${mias.map((c, i) => { const e = estadoPropio(c, hoy);
       return `<div class="hmia" data-accion="mias-abrir" data-id="${esc(c.id)}" role="link" tabindex="0"
         style="--i:${i}" aria-label="Abrir la campaña ${esc(c.nombre)}">
         <span class="est ${e}">${esc(ESTADO_PROPIO_LBL[e])}</span>
-        <span class="nm"><b>${esc(c.nombre)}</b>${c.cliente ? `<span>${esc(c.cliente)}</span>` : ''}</span>
+        <span class="nm"><b>${esc(c.nombre)}</b>${c.cliente ? `<span>${esc(c.cliente)}</span>` : ''}${
+          asignada(c) ? '<span class="asig">Te asignaron</span>' : ''}</span>
         <span class="fe">${c.desde ? `${esc(fechaCorta(c.desde))} – ${esc(fechaCorta(c.hasta) || 'sin término')}` : 'Sin fechas todavía'}</span>
         <span class="ir">Abrir</span>
       </div>`; }).join('')}</div>`
-    : `<div class="hmias-vacia"><span>Todavía no has creado ninguna campaña en el Radar.</span>
+    : `<div class="hmias-vacia"><span>Todavía no tienes campañas: ni creadas por ti ni asignadas.</span>
         <button type="button" class="pbtn sec" data-accion="mas-campana">Crear la primera</button></div>`}`;
 };
 
@@ -246,8 +255,8 @@ const pintarHCards = () => {
   $('hCardsOrd').querySelectorAll('[data-ho]').forEach(b => b.onclick = () => {
     hOrd = b.dataset.ho; pintarHCards(); });
   const dest = [...P].sort(O[3]).slice(0,6);
-  $('hCards').innerHTML = dest.map((p,i) =>
-    `<div class="item" style="--i:${i}">${carta(p)}${badges(p)}</div>`).join('');
+  ponerHTML($('hCards'), dest.map((p,i) =>
+    `<div class="item" style="--i:${i}">${carta(p)}${badges(p)}</div>`).join(''));
 };
 
 /* ================= NOTICIAS DE INFLUENCERS ================= */
@@ -305,7 +314,8 @@ const pintarNoti = () => {
       <b>${esc(n.tit)}</b>
       <p>${esc(n.txt)}</p>
     </div>`; }).join('')
-    : '<p class="nota" style="margin:0">Todavía no hay noticias. Publica la primera.</p>';
+    // el equipo no tiene "Publicar una noticia" (data-solo-admin): la invitación es solo para un admin
+    : '<p class="nota" style="margin:0">Todavía no hay noticias.<span data-solo-admin> Publica la primera.</span></p>';
 };
 const abrirNoti = () => {
   $('cmpbox').innerHTML = `
@@ -333,7 +343,7 @@ const abrirNoti = () => {
         <button class="pbtn sec" id="ntCancelar">Cancelar</button>
       </div>
     </div>`;
-  $('cmpw').classList.add('on'); sfx('abrir');
+  abrirModal({ foco: $('nt_tipo') });
   $('cmpX').onclick = $('ntCancelar').onclick = cerrarDuelo;
   $('ntGuardar').onclick = () => {
     const tit = $('nt_tit').value.trim();

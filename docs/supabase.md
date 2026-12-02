@@ -12,6 +12,7 @@ S19 llevó el trabajo del equipo a la base, firmado con autor y fecha ("El traba
 | `supabase/migrations/` | El esquema: tablas, índices, GRANT, RLS, login solo para miembros y bucket `fotos`. Se crean con `npx supabase migration new <nombre>` |
 | `supabase/seed.sql` | Datos **sintéticos** para local y CI, con tres usuarios de prueba (equipo, admin y sin membresía) y su contraseña sintética. Nunca se aplica al proyecto real |
 | `supabase/tests/database/` | Pruebas pgTAP de estructura, login y acceso por identidad (`npx supabase test db`) |
+| `scripts/base-local.sh`, `supabase/tests/imitacion.sql` | La base sin Docker ni GitHub Actions: un Postgres 17 temporal con pgTAP, la imitación mínima de Supabase, las migraciones, el seed y los pgTAP (ver "Probar la base") |
 | `scripts/supabase-acceso-api.mjs` | Pruebas de punta a punta contra la API local: hook de registro, Data API y Storage |
 | `importador/` | El importador de datos (S17): `npm run importar` carga el JSON actual a Supabase con la clave secreta. Ver "Cargar los datos" |
 | `.github/workflows/supabase.yml` | Corre todo lo anterior en GitHub Actions en cada push que toque la base o el importador (job `base` y job `importador`) |
@@ -20,11 +21,51 @@ La CLI de Supabase es devDependency con versión fijada: siempre `npx supabase �
 
 ### Probar la base
 
-Este Mac no tiene Docker, así que la base se prueba en GitHub Actions: haz push a tu rama y mira el workflow
-`supabase` (`gh run watch`). Levanta un Supabase local, aplica migraciones y seed desde cero (`db reset`), corre pgTAP,
-los advisors de seguridad y las pruebas de API.
+**Sin Docker ni GitHub Actions: `bash scripts/base-local.sh todo`.** Este Mac no tiene Docker y Actions puede estar en
+pausa, así que las migraciones, la RLS y los pgTAP se prueban con el Postgres 17 de Homebrew, que trae pgTAP
+(`/opt/homebrew/opt/postgresql@17/bin`; otro, con `PG_BIN=…`). El script no instala nada: si falta Postgres o pgTAP,
+dice qué falta y termina. `todo` levanta una base temporal fuera del repo, solo en `127.0.0.1` y en un puerto libre, le
+pone la imitación mínima de Supabase (`supabase/tests/imitacion.sql`), aplica `supabase/migrations/*.sql` en orden y
+`seed.sql`, corre todos los `supabase/tests/database/*.sql` con psql y la borra, aunque algo falle (también con Ctrl-C).
+Muestra cada archivo con sus aserciones, un resumen (`Resultado: 35 archivos, 35 pasan, 0 fallan · … aserciones, 2
+skip`) y termina con error si algo falla. Tarda unos 10 s (más si el equipo está cargado).
 
-Con Docker instalado, lo mismo en local:
+Por partes, por ejemplo para iterar una migración nueva:
+
+```bash
+bash scripts/base-local.sh iniciar [--puerto N]   # dice la carpeta y el puerto
+bash scripts/base-local.sh migrar --seed          # imitación + migraciones en orden (+ seed.sql)
+bash scripts/base-local.sh probar                 # todos los pgTAP, o solo algunos: probar supabase/tests/database/16_*.sql
+bash scripts/base-local.sh psql                   # psql contra esa base, para mirar
+bash scripts/base-local.sh parar                  # detiene Postgres y borra la carpeta
+```
+
+- **La imitación NO es Supabase.** Trae lo mínimo que piden las migraciones y los tests, copiado de cómo lo deja
+  Supabase: los roles (`anon`, `authenticated`, `service_role`, `authenticator`, `supabase_admin`,
+  `supabase_auth_admin`…), los esquemas `auth`, `storage` y `extensions` (con `pgcrypto` y `pgtap`), `auth.uid()`,
+  `auth.role()` y `auth.jwt()` leyendo `request.jwt.claims`, las tablas de `auth` (`users`, `sessions`,
+  `refresh_tokens`, `mfa_factors`, `identities`) y de `storage` (con RLS), la publicación `supabase_realtime` y los
+  privilegios por defecto de `public` con `auto_expose_new_tables = false`. No hay Auth, Storage, Realtime ni Data API:
+  el hook de registro, los advisors y las pruebas de API siguen siendo de la CI. Si una migración nueva usa algo de
+  Supabase que la imitación no tiene, falla en `migrar`: se agrega a la imitación copiando la definición de Supabase,
+  no se cambia la migración.
+- **pg_cron** no viene con Homebrew. `migrar` salta la línea `create extension if not exists pg_cron` de esas
+  migraciones (sin tocar el archivo, y lo avisa) y `cron.schedule(...)` cae en el `cron.job` de mentira de la
+  imitación, así que lo programado se revisa igual. Las dos aserciones "pg_cron está instalada"
+  (`10_errores_recientes` y `16_mantener_sesion`) quedan en skip solo si `pg_cron` no está en
+  `pg_available_extensions`: en la CI se comprueban.
+- `npx supabase test db` corre todo `supabase/tests`, también `imitacion.sql`: en un Supabase de verdad (ya tiene
+  `auth`) no toca nada y sale como archivo saltado.
+- Cada copia del repo (cada worktree) tiene su carpeta (`<TMPDIR>/radar-base-local-<id>`, u otra con
+  `BASE_LOCAL_DIR`); `todo` usa una propia, así que corre aunque haya otra base levantada.
+- `npx vitest run` incluye `scripts/base-local.test.js`: revisa el script y, si encuentra Postgres con pgTAP, corre un
+  `todo` entero.
+
+La CI (workflow `supabase`) sigue siendo la que confirma: haz push a tu rama y mira el workflow (`gh run watch`).
+Levanta un Supabase local de verdad, aplica migraciones y seed desde cero (`db reset`), corre pgTAP, los advisors de
+seguridad y las pruebas de API.
+
+Con Docker instalado, lo mismo que la CI en local:
 
 ```bash
 npx supabase start
@@ -164,7 +205,8 @@ firma. Se aplica con el paso 3 de abajo (`npx supabase db push`); no toca filas 
 - **El `radar_uso` de un archivo de S11 no se importa:** medía un navegador, no a una persona, y no se puede atribuir a
   nadie con certeza.
 - S20 no tiene migración: `config_equipo` y `actividad` ya venían con sus columnas y su RLS desde S16. El seed suma un
-  cuarto usuario sintético (`ficticio.actividad@vonraab.com`, `equipo`) para el E2E de Auditoría.
+  cuarto usuario sintético (`ficticio.actividad@vonraab.com`, `equipo`) para el E2E de Auditoría. Desde S81 hay un quinto
+  (`ficticio.equipo2@vonraab.com`, `equipo`, rol de prueba `equipo2`): la persona ajena o asignada en los E2E de responsables.
 
 ## Pasos para el usuario: conectar el proyecto real
 
@@ -203,7 +245,11 @@ Es una *variable*, no un *secret*: la URL es pública por diseño. La clave secr
    npx supabase db advisors --linked --type security
    ```
 
-   Los advisors deben decir `No issues found` (también se ven en el dashboard, **Advisors → Security Advisor**).
+   Los advisors (también en el dashboard, **Advisors → Security Advisor**) **no** dicen `No issues found`: en
+   producción hay avisos esperados, cada uno con su motivo. La tabla está en `docs/runbook.md` §9, "Los avisos
+   esperados del Security Advisor" (17 antes de la v4, 19 con ella). Lo que hay que mirar es si aparece uno que **no**
+   esté en esa tabla. En la CI (`db advisors --local`, workflow `supabase`) estos avisos no salen y se sigue exigiendo
+   cero.
 3. **Nunca** uses `db push --include-seed` ni `db reset --linked`: el primero carga los datos sintéticos en
    producción; el segundo borra la base real.
 
@@ -232,9 +278,11 @@ cuentas las crea un admin. En el dashboard del proyecto `von-radar`:
    - **Redirect URLs:** solo la de producción, `https://von-radar.vercel.app/**` (y el dominio propio, si lo hay), sin
      comodines (S70): un comodín de previews deja que cualquiera con un proyecto de Vercel cuyo host calce reciba los
      enlaces de Auth. Ni previews ni `localhost`: en local se usa el Supabase local. Ver `docs/despliegue.md`, paso 2 y
-     "Agregar un dominio propio". Desde S65 el Radar **no usa ningún enlace de Auth**: no hay recuperación de
-     contraseña por correo (las cuentas `@vonraab.com` no tienen buzón real, y quien creara ese buzón en Workspace
-     tomaría la cuenta), así que el Redirect URL de recuperación ya no hace falta.
+     "Agregar un dominio propio". Desde S80 los buzones `@vonraab.com` son reales y Auth manda
+     dos correos (la invitación al crear un usuario y la recuperación de **Enviar enlace**), pero su enlace se arma con
+     el **Site URL** (`<Site URL>/crear-clave?…`), no con un Redirect URL: sigue sin hacer falta ninguno más. Nadie
+     puede pedir ese correo por su cuenta (la pantalla de acceso no lo ofrece): solo lo manda un admin, así que tener
+     el buzón de alguien no alcanza para tomar su cuenta.
 6. **Integrations → Data API → Settings:** los esquemas expuestos deben ser solo `public` y `graphql_public`. `private`
    nunca se expone.
 
@@ -269,13 +317,16 @@ un usuario cuya cuenta de Auth ya existía sin fila en `miembros` le crea la fil
 escrita. La propia clave no se cambia en Usuarios sino en **Más → Cambiar mi contraseña** (en A y en B). Hay que
 aplicar la migración y **volver a desplegar la función** después de mergear S65.
 
-**Si alguien olvida su contraseña** (S65): no hay correo de recuperación. Un admin se la cambia en **Ajustes →
-Usuarios → Cambiar clave** y se la pasa por un canal privado; la persona entra y la cambia en **Cambiar mi contraseña**.
+**Si alguien olvida su contraseña** (S80): un admin le manda un enlace con **Ajustes → Usuarios → Enviar enlace**
+(un correo de Auth con el enlace a `/crear-clave`, que dura 24 horas). Sin SMTP configurado, el admin se la cambia en
+**Cambiar contraseña** y se la pasa por un canal privado; la persona entra y la cambia en **Cambiar mi contraseña**.
 
 Para sacar a alguien a mano: borra su fila de `miembros` (deja de ver datos al instante, con la misma sesión) y después su
 usuario en **Authentication → Users**.
 
-El Radar ya no manda correos de Auth (S65): no hace falta SMTP.
+Desde S80 Auth manda los correos para crear la contraseña por el SMTP del proyecto (el buzón de la agencia en Google
+Workspace), con las plantillas de `supabase/templates/`: `docs/despliegue.md`, paso 7. En local y en la CI caen en el
+buzón de pruebas del Supabase local (Mailpit, `http://127.0.0.1:54324`): ninguno sale de la máquina.
 
 ### 6. Variables en Vercel (S18)
 

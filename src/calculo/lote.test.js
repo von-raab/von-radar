@@ -1,7 +1,7 @@
 // Las acciones en lote de Creadores (S43): qué se agrega, qué ya estaba, el estado de la casilla de la página,
 // cuándo cambiaron los filtros y las filas del Excel. Todo inventado.
 import { describe, test, expect } from 'vitest';
-import { repartir, sumarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
+import { repartir, sumarSeleccion, restarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
   nombreExcel } from './lote.js';
 
 const nuevoF = () => ({ q: '', red: new Set(), tramo: new Set(), flag: new Set(), orden: 'seg',
@@ -124,5 +124,15 @@ describe('filasExcel', () => {
 describe('nombreExcel', () => {
   test('lleva la fecha y la extensión', () => {
     expect(nombreExcel('2026-11-03')).toBe('Creadores elegidos 2026-11-03.xlsx');
+  });
+});
+
+describe('restarSeleccion (2026-11-17: Deshacer "Agregar a propuesta…")', () => {
+  test('saca solo los que se agregaron, sin tocar el orden ni lo que otro sumó después', () => {
+    expect(restarSeleccion(['x', 'z', 'y', 'w'], ['z', 'w'])).toEqual({ seleccion: ['x', 'y'], sacados: ['z', 'w'] });
+  });
+  test('uno que ya no está (otro lo sacó) no cuenta como sacado', () => {
+    expect(restarSeleccion(['x'], ['z'])).toEqual({ seleccion: ['x'], sacados: [] });
+    expect(restarSeleccion(null, ['z'])).toEqual({ seleccion: [], sacados: [] });
   });
 });

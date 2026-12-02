@@ -1,0 +1,72 @@
+/* ============================================================================================
+   S81 · Responsables (solo en B)
+     .resp        el bloque "Responsables" de una campaña (#cvResp) y de una propuesta (#scResp):
+                  las personas como chips, quien la creó marcado, y el selector para agregar.
+     .asig        la marca "Te asignaron" de Tus campañas (Home).
+     #vEquipo     la vista Equipo (solo admin): por persona, campañas activas, propuestas abiertas
+                  y tareas pendientes.
+   Todo bajo :root[data-diseno="b"]: en A no aplica nada.
+   ============================================================================================ */
+:root[data-diseno="b"] .resp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-width:0}
+:root[data-diseno="b"] .resp.oculto{display:none}
+:root[data-diseno="b"] #vCampana .resp{margin:-8px 0 24px}
+:root[data-diseno="b"] #vScout .resp{margin:14px 0 0}
+:root[data-diseno="b"] .resp .resp-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;flex:1 0 100%}
+:root[data-diseno="b"] .resp .resp-tit{margin:0;font-family:var(--b-letra);font-size:13.5px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] .resp .resp-nota{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] .resp .resp-lista{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;min-width:0}
+:root[data-diseno="b"] .resp .resp-chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 4px 2px 10px;
+  border-radius:var(--b-r-chip);background:var(--b-raised);font-size:13px;line-height:20px;color:var(--b-text);max-width:100%}
+:root[data-diseno="b"] .resp .resp-chip:not(:has(.resp-quitar)){padding-right:10px}
+:root[data-diseno="b"] .resp .resp-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-diseno="b"] .resp .resp-creo{font-size:12px;color:var(--b-muted);white-space:nowrap}
+:root[data-diseno="b"] .resp .resp-nadie{font-size:13px;line-height:28px;color:var(--b-muted)}
+:root[data-diseno="b"] .resp .resp-quitar{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;
+  border-radius:var(--b-r-chip);background:transparent;color:var(--b-muted);font:inherit;font-size:16px;line-height:1;cursor:pointer}
+:root[data-diseno="b"] .resp .resp-quitar:hover{background:var(--b-active);color:var(--b-text)}
+:root[data-diseno="b"] .resp .resp-quitar:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] .resp .resp-agregar{height:var(--b-control-h);max-width:100%;padding:0 28px 0 10px;border:1px solid var(--b-control);
+  border-radius:var(--b-r-control);background-color:var(--b-surface);color:var(--b-text);font:inherit;font-size:13.5px}
+:root[data-diseno="b"] .resp .resp-agregar:disabled{opacity:.6}
+:root[data-diseno="b"] .resp .resp-error{font-size:13px;color:var(--b-neg-ink)}
+@media (pointer:coarse){
+  :root[data-diseno="b"] .resp .resp-chip{min-height:44px}
+  :root[data-diseno="b"] .resp .resp-quitar{width:44px;height:44px}
+  :root[data-diseno="b"] .resp .resp-agregar{height:44px}
+}
+
+/* Home: "Te asignaron" en las campañas que no creó quien entró */
+:root[data-diseno="b"] #vHome .hmia .nm span.asig{flex:none;padding:1px 8px;border-radius:var(--b-r-chip);background:var(--b-pos-bg);
+  color:var(--b-pos-ink);font-size:12px;font-weight:500;line-height:18px}
+
+/* ---------- la vista Equipo ---------- */
+/* En la barra lateral se marca como sección activa, igual que Eficiencia (admin.css) */
+@media (min-width:1100px){
+  :root[data-diseno="b"]:has(#vEquipo:not(.oculto)) .bsecciones [data-ir-b="equipo"]{
+    background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+}
+/* En el menú Más va hidden en el HTML (en A no existe); en B la ve quien administra */
+:root[data-diseno="b"] body[data-rol="admin"] .menuw .mit[data-ir="equipo"][hidden]{display:block!important}
+:root[data-diseno="b"] #vEquipo #eqCuerpo{display:grid;gap:var(--b-gap);padding-bottom:48px;min-width:0}
+:root[data-diseno="b"] #vEquipo .eq-persona{padding:var(--b-pad);background:var(--b-surface);border:1px solid var(--b-border);
+  border-radius:var(--b-r-card);min-width:0}
+:root[data-diseno="b"] #vEquipo .eq-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+:root[data-diseno="b"] #vEquipo .eq-cab h2{margin:0;font-family:var(--b-letra);font-size:var(--b-fs-seccion);font-weight:600;color:var(--b-text);
+  overflow-wrap:anywhere}
+:root[data-diseno="b"] #vEquipo .eq-res{margin:0;font-size:13.5px;color:var(--b-muted);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vEquipo .eq-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 32px;margin-top:16px}
+:root[data-diseno="b"] #vEquipo .eq-col h3{margin:0 0 6px;font-family:var(--b-letra);font-size:13px;font-weight:600;color:var(--b-muted)}
+:root[data-diseno="b"] #vEquipo .eq-col ul{margin:0;padding:0;list-style:none}
+:root[data-diseno="b"] #vEquipo .eq-col li{display:grid;gap:1px;padding:7px 0;border-top:1px solid var(--b-rule);min-width:0}
+:root[data-diseno="b"] #vEquipo .eq-col li:first-child{border-top:0}
+:root[data-diseno="b"] #vEquipo .eq-col .lnk{justify-self:start;max-width:100%;padding:0;text-align:left;font-size:14px;font-weight:600;
+  line-height:1.4;color:var(--b-text);overflow-wrap:anywhere}
+:root[data-diseno="b"] #vEquipo .eq-det{font-size:12.5px;line-height:1.45;color:var(--b-muted);overflow-wrap:anywhere}
+:root[data-diseno="b"] #vEquipo li.vencida .eq-det{color:var(--b-neg-ink)}
+:root[data-diseno="b"] #vEquipo .eq-nada{margin:0;font-size:13.5px;color:var(--b-muted)}
+@media (max-width:860px){
+  :root[data-diseno="b"] #vEquipo .eq-cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] #vEquipo .eq-col .lnk{min-height:44px;display:inline-flex;align-items:center}
+}

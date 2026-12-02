@@ -88,6 +88,19 @@ describe('crearIndicador', () => {
     expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
   });
 
+  test('fallas() cuenta los guardados que fallaron y da el último error (el motivo de "No se pudo deshacer")', async () => {
+    const ind = crearIndicador(pantalla());
+    expect(ind.fallas()).toEqual({ n: 0, error: null });
+    await ind.seguir(Promise.resolve(1), 'x');
+    expect(ind.fallas().n).toBe(0);
+    const e = falla('Alguien más editó esta propuesta.', 'conflicto');
+    await ind.seguir(Promise.reject(e), 'la propuesta');
+    expect(ind.fallas()).toEqual({ n: 1, error: e });
+    await ind.seguir(Promise.reject(falla('sin red', 'red')), 'la cifra');
+    expect(ind.fallas().n).toBe(2);
+    expect(ind.fallas().error.tipo).toBe('red');
+  });
+
   test('pendientes() espera a todo lo que está guardándose', async () => {
     const ind = crearIndicador(pantalla());
     let fin = false;

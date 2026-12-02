@@ -4,7 +4,8 @@
 // publishable key y sin guardar sesión), la lógica pura de calculo/enlaces.js y los textos de estados.js. Pregunta
 // a la base si el enlace sirve (la RPC pública enlace_publico_estado) y pinta: cargando, válido, venció, ya se usó
 // o no válido. Si es válido y el tipo tiene página propia (PAGINAS, la agregan S54, S55 y S57), le pasa el token y
-// el contenedor; si no, queda la página base.
+// el contenedor; si no, queda la página base. Si el archivo de esa página no llega o falla al pintar, queda "No pudimos
+// abrir el enlace" con "Reintentar" (que recarga).
 import { leerRutaPublica, estadoPublico, venceTexto } from '../calculo/enlaces.js';
 import { rpcPublica } from '../datos/cliente-publico.js';
 import { contenidoEstado } from './estados.js';
@@ -30,8 +31,11 @@ PAGINAS.formulario = () => import('./formulario.js');
 // Lo que se escribe en la página sale de textos propios (estados.js) y de fechas: igual se escapa.
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** @param {string} estado @param {{titulo: string, texto: string, reintentar: boolean}} c */
-const pintar = (estado, c) => {
+/**
+ * @param {string} estado @param {{titulo: string, texto: string, reintentar: boolean}} c
+ * @param {() => unknown} [alReintentar] lo que hace "Reintentar" (por defecto, volver a abrir el enlace)
+ */
+const pintar = (estado, c, alReintentar = abrir) => {
   raiz.dataset.estado = estado;
   raiz.setAttribute('aria-busy', 'false');
   raiz.innerHTML = `<h1 class="pub-tit">${esc(c.titulo)}</h1>
@@ -40,7 +44,7 @@ const pintar = (estado, c) => {
     ${estado === 'valido' ? '<section class="pub-contenido" id="pubContenido"></section>' : ''}`;
   document.title = `${c.titulo} · Von Raab`;
   const btn = document.getElementById('pubReintentar');
-  if (btn) btn.addEventListener('click', () => { void abrir(); });
+  if (btn) btn.addEventListener('click', () => { void alReintentar(); });
 };
 
 const cargando = () => {
@@ -59,11 +63,18 @@ const abrir = async () => {
   } catch {
     return pintar('error', contenidoEstado({ estado: 'error' }));
   }
-  pintar(e.estado, contenidoEstado(e, e.estado === 'valido' ? venceTexto(e.vence, new Date()) : ''));
+  // S77: el tipo va aparte: en los estados malos la RPC no lo devuelve, y "agotado" se dice distinto en el reporte
+  pintar(e.estado, contenidoEstado(e, e.estado === 'valido' ? venceTexto(e.vence, new Date()) : '', ruta.tipo));
   const pagina = e.estado === 'valido' ? PAGINAS[ruta.tipo] : null;
   if (pagina) {
-    const mod = await pagina();
-    await mod.pintar(/** @type {HTMLElement} */ (document.getElementById('pubContenido')), { token: ruta.token, vence: e.vence ?? null });
+    try {
+      const mod = await pagina();
+      await mod.pintar(/** @type {HTMLElement} */ (document.getElementById('pubContenido')), { token: ruta.token, vence: e.vence ?? null });
+    } catch {
+      // El archivo de la página no llegó (mala red en el celular) o falló al pintar: sin esto quedaba el título solo.
+      // "Reintentar" recarga: un import() que falló puede quedar fallado en el navegador hasta recargar.
+      pintar('error', contenidoEstado({ estado: 'error' }), () => location.reload());
+    }
   }
 };
 

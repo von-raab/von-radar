@@ -23,17 +23,38 @@ export const estadoPropio = (c, hoy) => {
 };
 
 /**
- * Las campañas que creó una persona, la más nueva primero (por updated_at). Sin `quien` no hay ninguna:
- * una campaña sin autor (las cargadas por el importador) no es de nadie. Desde S68, sin las archivadas.
- * @template {{created_by?: string | null, updated_at?: string | null}} C
+ * Las campañas de una persona, la más nueva primero (por updated_at): las que creó y, desde S81, las que tiene a
+ * cargo (`aCargo`: los ids, como texto, donde figura como responsable). Sin `quien` no hay ninguna: una campaña
+ * sin autor (las cargadas por el importador) no es de nadie. Desde S68, sin las archivadas.
+ * @template {{id?: any, created_by?: string | null, updated_at?: string | null}} C
  * @param {C[]} campanas
  * @param {string | null | undefined} quien el id de auth.uid() de quien entró
+ * @param {ReadonlySet<string>} [aCargo] ids de las campañas donde es responsable (idsACargo de responsables.js)
  * @returns {C[]}
  */
-export const campanasDe = (campanas, quien) => {
+export const campanasDe = (campanas, quien, aCargo) => {
   if (!quien) return [];
-  return campanas.filter(c => c.created_by === quien && !estaArchivada(c))
+  return campanas.filter(c => (c.created_by === quien || !!aCargo?.has(String(c.id))) && !estaArchivada(c))
     .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+};
+
+/**
+ * La última campaña que guardó una persona (por updated_at, firmada con su id en `updated_by`), para "Seguir
+ * donde quedaste" del Home. Sin las archivadas: archivar también firma `updated_by` y sube `updated_at`, y una
+ * archivada "deja de salir en el Home" (U4). Sin nada suyo, o sin `quien`, null.
+ * @template {{updated_by?: string | null, updated_at?: string | null}} C
+ * @param {readonly C[]} campanas
+ * @param {string | null | undefined} quien el id de auth.uid() de quien entró
+ * @returns {C | null}
+ */
+export const ultimaCampanaDe = (campanas, quien) => {
+  if (!quien) return null;
+  let mejor = null;
+  for (const c of campanas) {
+    if (c.updated_by !== quien || estaArchivada(c)) continue;
+    if (!mejor || String(c.updated_at || '') > String(mejor.updated_at || '')) mejor = c;
+  }
+  return mejor;
 };
 
 /* ---------- archivadas (S68) ----------
@@ -50,6 +71,15 @@ export const estaArchivada = c => !!c?.archivada_en;
  * @returns {C[]}
  */
 export const sinArchivadas = campanas => campanas.filter(c => !estaArchivada(c));
+
+/**
+ * 2026-11-17: cómo se nombra archivar o desarchivar en el historial de Deshacer ("Deshacer: archivar «Navidad»").
+ * @param {unknown} nombre @param {boolean} archivar
+ */
+export const queArchivar = (nombre, archivar) => {
+  const n = String(nombre ?? '').trim();
+  return `${archivar ? 'archivar' : 'desarchivar'} ${n ? `«${n}»` : 'la campaña'}`;
+};
 
 /**
  * Los KPI "Campañas activas" y "Campañas finalizadas" del Home (S75): sin las archivadas, como el resto.

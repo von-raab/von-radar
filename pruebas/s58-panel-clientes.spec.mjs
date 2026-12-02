@@ -18,7 +18,7 @@ test('en B, Clientes lista los clientes con sus cifras; el detalle cambia de per
   await expect(nav).toBeVisible();
   await nav.click();
   await expect(page.locator('#vClientes')).toBeVisible();
-  await expect(nav).toHaveAttribute('aria-selected', 'true');
+  await expect(nav).toHaveAttribute('aria-current', 'page');   // 2026-11-17: navegación, no pestañas
   await expect(page.locator('#clTit')).toHaveText('Clientes');
 
   // "Todo": no depende de la fecha en que corre la prueba

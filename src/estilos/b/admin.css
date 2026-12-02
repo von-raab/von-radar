@@ -21,6 +21,11 @@
 :root[data-diseno="b"] #acceso label{gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
 :root[data-diseno="b"] #acceso input{min-height:44px;padding:0 12px;font-size:16px;color:var(--b-text);
   background:var(--b-surface);border:1px solid var(--b-control);border-radius:var(--b-r-control)}
+/* S82: la casilla "Mantener mi sesión iniciada": 44 px para el dedo, la ayuda alineada con su texto */
+:root[data-diseno="b"] #acceso .accmantener label{gap:10px;min-height:44px;font-size:14px;color:var(--b-text)}
+:root[data-diseno="b"] #acceso .accmantener input{width:18px;height:18px;min-height:0;padding:0;border-radius:4px;
+  accent-color:var(--b-text)}
+:root[data-diseno="b"] #acceso .accmantener p{margin:-8px 0 0 28px;font-size:13px;line-height:1.45}
 :root[data-diseno="b"] #acceso .pbtn{width:100%;min-height:44px;margin-top:4px;font-size:15px}
 :root[data-diseno="b"] #acceso .pbtn:disabled{cursor:progress}
 /* "Salir" de quien no tiene acceso no es la acción que se busca: va blanco con borde */
@@ -34,6 +39,11 @@
 :root[data-diseno="b"] #acceso .accmsg{padding:10px 12px;border-radius:var(--b-r-control);font-size:13.5px;
   line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
 :root[data-diseno="b"] #acceso .accmsg[data-tipo="ok"]{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+/* S76: el aviso de inactividad es informativo; el QR va sobre blanco para que la cámara lo lea en el tema oscuro */
+:root[data-diseno="b"] #acceso .accmsg[data-tipo="info"]{background:var(--b-active);color:var(--b-text)}
+:root[data-diseno="b"] #acceso .accqr{border-color:var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #acceso .accqr[aria-busy="true"]{background:var(--b-active)}
+:root[data-diseno="b"] #acceso .accclave code{border-radius:var(--b-r-control);background:var(--b-active);color:var(--b-text)}
 /* la carga de los datos: el estado en una línea, la barra de avance y las filas que van */
 :root[data-diseno="b"] #accCarga{gap:10px}
 :root[data-diseno="b"] #acceso .lmsg{min-height:0;font-family:var(--b-letra);font-size:16px;font-weight:600;
@@ -614,8 +624,15 @@
    Eliminar se confirma en la misma fila, con el botón en rojo. */
 #cfgUsuarios[hidden]{display:none}
 :root[data-diseno="b"] #cfgUsuarios{margin-top:var(--b-gap)}
-:root[data-diseno="b"] #cfgUsuarios .usr-alta{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,9rem) auto;
+:root[data-diseno="b"] #cfgUsuarios .usr-alta{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,9rem) auto;
   gap:12px 16px;align-items:end}
+/* S80: la alternativa sin correo, debajo y más callada; la clave aparece al marcarla */
+:root[data-diseno="b"] #cfgUsuarios .usr-sin-correo{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:end;gap:10px 20px}
+:root[data-diseno="b"] #cfgUsuarios .usr-check{display:inline-flex;align-items:center;gap:8px;min-height:36px;font-size:13px;
+  color:var(--b-muted);cursor:pointer}
+:root[data-diseno="b"] #cfgUsuarios .usr-check input{width:16px;height:16px;margin:0;accent-color:var(--b-text)}
+:root[data-diseno="b"] #cfgUsuarios #usrClaveCaja{flex:0 1 18rem}
+:root[data-diseno="b"] #cfgUsuarios #usrClaveCaja[hidden]{display:none}
 :root[data-diseno="b"] #cfgUsuarios .usr-campo{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;
   font-weight:500;color:var(--b-muted)}
 :root[data-diseno="b"] #cfgUsuarios .usr-campo input,
@@ -649,8 +666,8 @@
 :root[data-diseno="b"] #cfgUsuarios .usr-rol{font-size:13px;color:var(--b-text)}
 :root[data-diseno="b"] #cfgUsuarios .usr-rol[data-rol="admin"]{font-weight:600}
 :root[data-diseno="b"] #cfgUsuarios .usr-acceso{color:var(--b-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-:root[data-diseno="b"] #cfgUsuarios .usr-acciones{text-align:right;white-space:nowrap}
-:root[data-diseno="b"] #cfgUsuarios .usr-acciones .pbtn + .pbtn{margin-left:6px}
+:root[data-diseno="b"] #cfgUsuarios .usr-acciones{text-align:right}
+:root[data-diseno="b"] #cfgUsuarios .usr-acciones .pbtn{margin:2px 0 2px 6px;white-space:nowrap}
 :root[data-diseno="b"] #cfgUsuarios .usr-confirma{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--b-text)}
 :root[data-diseno="b"] #cfgUsuarios .usr-peligro{background:var(--b-neg);border-color:var(--b-neg);color:#FFFFFF}
 :root[data-diseno="b"] #cfgUsuarios .usr-peligro:hover{background:var(--b-neg-ink);border-color:var(--b-neg-ink)}
@@ -672,10 +689,41 @@
   :root[data-diseno="b"] #cfgUsuarios .usr-confirma{flex-wrap:wrap}
 }
 
-/* ---------- "Diseño clásico" en Ajustes (S60, solo admin) ----------
-   Una fila: el texto a la izquierda y el interruptor a la derecha. Apagado = B (la de siempre desde S60). */
-:root[data-diseno="b"] #vCfg .cfgdiseno .de{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted)}
-:root[data-diseno="b"] .interruptor{background:var(--b-faint)}
-:root[data-diseno="b"] .interruptor .perilla{background:var(--b-surface)}
+/* ---------- Seguridad (S76, solo admin): "Exigir código a los admins" y las horas de inactividad ----------
+   Una fila con el texto a la izquierda y el interruptor a la derecha (role="switch", encendido = se exige) y, debajo,
+   el campo de horas con su botón. El interruptor vivía con el "Diseño clásico" de S60, que se fue el 2026-11-16: solo
+   lo usa esta sección, que existe solo en B. */
+#cfgSeguridad[hidden]{display:none}
+:root[data-diseno="b"] #cfgSeguridad{margin-top:var(--b-gap)}
+:root[data-diseno="b"] #cfgSeguridad .seg-fila{display:flex;align-items:center;justify-content:space-between;gap:20px}
+:root[data-diseno="b"] #cfgSeguridad .seg-txt{min-width:0}
+:root[data-diseno="b"] .interruptor{flex:none;position:relative;width:44px;height:26px;padding:0;border:0;border-radius:13px;
+  background:var(--b-faint);cursor:pointer;transition:background-color .15s}
+:root[data-diseno="b"] .interruptor .perilla{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:var(--b-surface);transition:transform .15s}
 :root[data-diseno="b"] .interruptor[aria-checked="true"]{background:var(--b-text)}
-:root[data-diseno="b"] .interruptor:focus-visible{outline-color:var(--b-text)}
+:root[data-diseno="b"] .interruptor[aria-checked="true"] .perilla{transform:translateX(18px)}
+:root[data-diseno="b"] .interruptor:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){:root[data-diseno="b"] :is(.interruptor,.interruptor .perilla){transition:none}}
+:root[data-diseno="b"] #cfgSeguridad .seg-fila h4{margin:0;font-size:14px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #cfgSeguridad .de{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted);max-width:70ch}
+:root[data-diseno="b"] #cfgSeguridad .seg-inact{display:flex;flex-wrap:wrap;align-items:end;gap:10px 12px;margin-top:20px}
+:root[data-diseno="b"] #cfgSeguridad .usr-campo{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgSeguridad .seg-horas{display:flex;align-items:center;gap:8px;color:var(--b-text)}
+:root[data-diseno="b"] #cfgSeguridad .seg-horas input{width:5.5rem;font-size:14px;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #cfgSeguridad [aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] #cfgSeguridad .pbtn:disabled,
+:root[data-diseno="b"] #cfgSeguridad .interruptor:disabled{opacity:.55;cursor:progress}
+:root[data-diseno="b"] #cfgSeguridad .usr-msg{margin:12px 0 0;padding:10px 12px;border-radius:var(--b-r-control);
+  font-size:13.5px;line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cfgSeguridad .usr-msg[data-tipo="ok"]{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+/* S76: en Usuarios, quién tiene el código activo */
+:root[data-diseno="b"] #cfgUsuarios .usr-codigo{display:block;font-size:12.5px;color:var(--b-muted)}
+/* S76: en Auditoría, las acciones de admin de la persona elegida (crear, cambiar clave o rol, eliminar, quitar código) */
+:root[data-diseno="b"] .aud-admin{margin-top:20px;padding-top:16px;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] .aud-admin h4{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] .aud-admin ul{list-style:none;margin:10px 0 0;padding:0}
+:root[data-diseno="b"] .aud-admin li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;
+  border-bottom:1px solid var(--b-rule);font-size:13.5px;color:var(--b-text)}
+:root[data-diseno="b"] .aud-admin time{flex:none;color:var(--b-muted);font-variant-numeric:tabular-nums}
+@media (max-width:560px){ :root[data-diseno="b"] .aud-admin li{flex-direction:column;gap:2px} }

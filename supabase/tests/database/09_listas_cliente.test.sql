@@ -41,6 +41,15 @@ insert into public.propuestas (id, nombre, estado, brief, seleccion) overriding 
   (990055, 'Otra propuesta 54', 'borrador', '{}', '["prueba54:p3"]');
 insert into public.campanas (id, nombre, origen) values ('prueba54:camp', 'Campaña 54', 'radar');
 
+-- S81: un miembro equipo ve y edita solo donde es responsable (quién ve qué: 16_responsables.test.sql). Acá se
+-- prueba otra cosa, así que el equipo de esta prueba queda a cargo de sus campañas y propuestas.
+insert into public.responsables (campana_id, user_id)
+  select c.id, m.user_id from public.campanas c cross join public.miembros m
+   where c.id like 'prueba54:%' and m.email like 'prueba54.%' and m.user_id is not null;
+insert into public.responsables (propuesta_id, user_id)
+  select p.id, m.user_id from public.propuestas p cross join public.miembros m
+   where p.id in (990054, 990055) and m.email like 'prueba54.%' and m.user_id is not null;
+
 -- =======================================================================================
 -- 1. Estructura
 -- =======================================================================================
@@ -114,14 +123,15 @@ select is(
 );
 select is(
   (select array(select jsonb_object_keys(public.lista_publica(current_setting('prueba.lista'))->'creadores'->0) order by 1)),
-  array['audiencia', 'comentario', 'decision', 'er', 'id', 'porque', 'red', 'seguidores', 'tramo', 'usuario'],
+  -- 2026-11-16 (lista_publica_fundidos): más `redes`, todas las redes del creador
+  array['audiencia', 'comentario', 'decision', 'er', 'id', 'porque', 'red', 'redes', 'seguidores', 'tramo', 'usuario'],
   'cada creador trae solo las columnas permitidas (S64: sin foto)'
 );
 select is(
   (public.lista_publica(current_setting('prueba.lista'))->'creadores'->0) - 'decision' - 'comentario',
-  '{"id":"prueba54:p1","usuario":"sintetica_541","red":"INSTA","seguidores":12500,"er":0.034,"tramo":"Micro",
+  '{"id":"prueba54:p1","usuario":"sintetica_541","red":"INSTA","redes":["INSTA","TIK_TOK"],"seguidores":12500,"er":0.034,"tramo":"Micro",
     "audiencia":{"mujeres":0.64,"pais":"Chile","pais_pct":0.82,"edad":"18-24"},"porque":"Su audiencia calza con la marca."}'::jsonb,
-  'el primero: red principal, resumen de audiencia y el porqué; sin foto'
+  'el primero: red principal, sus redes (la principal primero), resumen de audiencia y el porqué; sin foto'
 );
 select is(public.lista_publica(current_setting('prueba.lista'))->'creadores'->1->'foto', null,
   'S64: tampoco sale una foto con URL pública (la lista muestra iniciales)');

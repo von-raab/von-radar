@@ -115,7 +115,7 @@
   :root[data-diseno="b"]:has(#vCfg:not(.oculto)) .bsecciones [data-ir-b="cfg"]{
     background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
   /* el "Más" solo abre preferencias y datos: no se marca como sección activa */
-  :root[data-diseno="b"] #navMas[aria-selected="true"]{background:transparent;color:var(--b-muted);font-weight:500}
+  :root[data-diseno="b"] #navMas[data-actual]{background:transparent;color:var(--b-muted);font-weight:500}
   :root[data-diseno="b"] .menuw .mgrupo:first-child{display:none}
   :root[data-diseno="b"] .menuw .mgrupo:first-child + .mgrupo{border-top:0;margin-top:0}
   /* el pie de la barra: Kal.AI, la vista de lista (solo en Creadores), el guardado y la sesión (el selector A | B se fue en S60) */
@@ -160,7 +160,7 @@
   text-transform:none;color:var(--b-muted);margin-top:2px}
 :root[data-diseno="b"] header nav button svg{width:16px;height:16px;stroke-width:1.8;flex:none}
 :root[data-diseno="b"] header nav button:hover{background:var(--b-raised);color:var(--b-text)}
-:root[data-diseno="b"] header nav button[aria-selected="true"]{background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+:root[data-diseno="b"] header nav button:is([aria-current="page"],[data-actual]){background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
 :root[data-diseno="b"] header nav button:focus-visible,
 :root[data-diseno="b"] .bsecciones button:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
 
@@ -187,11 +187,38 @@
 :root[data-diseno="b"] body[data-rol="admin"] .menuw .mit[data-ir="efic"][hidden]{display:block!important}
 :root[data-diseno="b"] .menuw{background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
   box-shadow:var(--b-flota);padding:6px}
+/* 2026-11-17: cerrado, además de inert (ui/menu.js), se oculta cuando termina de salir: así no queda en el orden de Tab
+   ni lo lee un lector de pantalla. Al abrir se ve al tiro (como #propw y la ficha). */
+:root[data-diseno="b"] .menuw:not(.on){visibility:hidden;transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1),
+  visibility 0s linear .22s}
 :root[data-diseno="b"] .mgrupo .eyebrow{margin:6px 8px 4px;font-size:12px}
 :root[data-diseno="b"] .mit{border-radius:var(--b-r-control);padding:8px 10px}
 :root[data-diseno="b"] .mit:hover{background:var(--b-raised);transform:none}
 :root[data-diseno="b"] .mit b{font-size:13.5px;font-weight:600}
 :root[data-diseno="b"] .mit span{font-size:12.5px;color:var(--b-muted)}
+/* ---------- S79: vistas por rol ----------
+   Lo que quien entró no tiene (ui/permisos.js lo marca con data-sin-permiso según calculo/permisos.js) no se ve:
+   Audiencia, Estadística y Reportes en la barra, los atajos de Más y, del menú, todo menos la sesión, la ayuda, el
+   manual y el tutorial. Para el equipo ese menú es el de su sesión (body[data-menu-sesion]): el botón se llama
+   "Mi cuenta" y lleva el ícono de persona. En A nada de esto aplica. */
+:root[data-diseno="b"] :is(#navPrincipal,#bSecciones,#menuMas) [data-sin-permiso]{display:none!important}
+:root[data-diseno="b"] #menuMas .mgrupo[data-menu-parcial] > .eyebrow{display:none}
+:root[data-diseno="b"] body[data-menu-sesion] #menuMas .mgrupo[data-menu-parcial]{border-top:0;margin-top:0}
+:root[data-diseno="b"] body[data-menu-sesion] #navMas .ico-mas{display:none}
+:root[data-diseno="b"] body[data-menu-sesion] #navMas .ico-sesion[hidden]{display:block!important}
+/* el manual, también desde el menú: es un enlace con la forma de las demás entradas */
+:root[data-diseno="b"] .menuw #bManualM[hidden]{display:flex!important}
+:root[data-diseno="b"] .menuw a.mit{text-decoration:none;color:var(--b-text)}
+:root[data-diseno="b"] .menuw a.mit:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+
+/* ---------- "Saltar al contenido" (2026-11-17) ----------
+   El primer Tab de la página: arriba a la izquierda, sobre todo, y solo mientras tiene el foco (fuera de la pantalla
+   hacia arriba, sin ensanchar la página). Lleva al título de la vista que se ve (main.js, saltarAlContenido). */
+:root[data-diseno="b"] .saltar[hidden]{display:block!important}
+:root[data-diseno="b"] .saltar{position:fixed;top:8px;left:8px;z-index:130;padding:10px 14px;border:1px solid var(--b-text);
+  border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);font-size:14px;font-weight:600;
+  text-decoration:none;transform:translateY(calc(-100% - 16px))}
+:root[data-diseno="b"] .saltar:focus{transform:none;outline:2px solid var(--b-text);outline-offset:2px}
 
 /* ---------- botones ----------
    Uno solo lleno por pantalla: el amarillo. Los demás, blancos con borde o de texto. Esquinas de 6 px. */
@@ -234,6 +261,12 @@
   text-transform:none;color:var(--b-muted)}
 :root[data-diseno="b"] .campos{gap:16px}
 :root[data-diseno="b"] input[type=checkbox]{accent-color:var(--b-text)}
+/* Revisión 2026-11-16 #6: un campo de monto o cantidad (ui/campos-num.js) que no se entiende lo dice debajo, como
+   los de Ajustes (S67); las cifras van con números tabulares. */
+:root[data-diseno="b"] input[data-num]{font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] input[data-num][aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] .numaviso{display:block;flex-basis:100%;margin-top:4px;font-size:12.5px;font-weight:600;
+  line-height:1.35;color:var(--b-neg-ink);text-align:left;white-space:normal}
 
 /* ---------- los pasos (Crear campaña, Scouting, Audiencia) ----------
    El orden lo dan la posición y el título: sin el número en el cuadrado negro. */
@@ -391,6 +424,60 @@
   :root[data-diseno="b"] .bbuscar{grid-column:3;grid-row:1;width:34px;padding:0;justify-content:center}
   :root[data-diseno="b"] .bbuscar :is(.lbl,kbd){display:none}
   :root[data-diseno="b"] header .hcta{grid-column:4}
+}
+
+/* ---------- "Deshacer" siempre a la vista (2026-11-17) ----------
+   Un cuadrado del mismo alto y borde que "Buscar…", pegado a su derecha: arriba de la barra lateral en escritorio y,
+   bajo 1100 px, en la fila de la marca junto a la lupa (también en el celular, donde no hay teclado y es la única
+   forma de deshacer cuando el aviso ya se fue). Sin nada que deshacer se apaga (aria-disabled: sigue enfocable y su
+   nombre dice por qué); con algo, la flecha toma el color del texto. Qué va a deshacer lo dicen el tooltip y el nombre. */
+:root[data-diseno="b"] .bdeshacer[hidden]{display:grid!important}
+:root[data-diseno="b"] .bdeshacer{place-items:center;width:34px;height:34px;padding:0;box-sizing:border-box;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  cursor:pointer}
+:root[data-diseno="b"] .bdeshacer:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] .bdeshacer:active{background:var(--b-raised)}
+:root[data-diseno="b"] .bdeshacer:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] .bdeshacer[aria-disabled="true"]{border-color:var(--b-border);background:transparent;color:var(--b-control);
+  cursor:default}
+:root[data-diseno="b"] .bdeshacer[aria-busy="true"]{color:var(--b-muted);cursor:progress}
+@media (min-width:1100px){
+  /* la fila de "Buscar…": el buscador hasta la segunda columna y "Deshacer" en la tercera, alineado con "Ocultar el menú" */
+  :root[data-diseno="b"] header{grid-template-columns:28px minmax(0,1fr) 34px}
+  :root[data-diseno="b"] .bplegar{justify-self:end}
+  :root[data-diseno="b"] .bbuscar{grid-column:1 / 3}
+  :root[data-diseno="b"] .bdeshacer{grid-column:3;grid-row:2;margin-top:22px}
+  :root[data-diseno="b"][data-menu="plegado"] .bdeshacer{width:40px;height:40px;margin-top:6px;flex:none}
+  :root[data-diseno="b"][data-menu="plegado"] .bdeshacer svg{width:18px;height:18px}
+}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] header{grid-template-columns:auto minmax(0,1fr) auto auto auto}
+  :root[data-diseno="b"] .bdeshacer{grid-column:4;grid-row:1}
+  :root[data-diseno="b"] header .hcta{grid-column:5}
+}
+/* en el celular la fila de arriba no alcanza para el nombre, la lupa, "Deshacer", el guardado, la sesión y Kal.AI: la
+   marca queda en el sello "VR", como con la barra plegada (el nombre ya está en la pestaña y en la entrada) */
+@media (max-width:699.98px){
+  :root[data-diseno="b"] header .marca{display:none}
+  /* y Kal.AI queda en su carita (su nombre sigue para los lectores de pantalla y en el título) */
+  :root[data-diseno="b"] .hcta .tut{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;font-size:0;gap:0;
+    justify-content:center}
+  :root[data-diseno="b"] .hcta .tut .pt{width:24px;height:24px}
+  /* "Guardando…" y "Guardado" quedan en un punto, como con la barra plegada (el texto sigue para el lector de
+     pantalla); "Sin conexión" y los errores siguen con su frase, que hay que leer */
+  :root[data-diseno="b"] .hcta .guardado:is([data-estado="guardado"],[data-estado="guardando"]){font-size:0;width:10px;
+    height:10px;padding:0;border-radius:50%;background:var(--b-pos)}
+  :root[data-diseno="b"] .hcta .guardado[data-estado="guardando"]{background:var(--b-faint)}
+  :root[data-diseno="b"] header{column-gap:8px}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] .bdeshacer{min-height:44px}
+}
+@media (pointer:coarse) and (max-width:1099.98px){
+  :root[data-diseno="b"] .bdeshacer{min-width:44px}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .bdeshacer{transition:border-color .12s ease,color .12s ease,background-color .12s ease}
 }
 
 /* la paleta */
@@ -588,6 +675,12 @@
 }
 @media (max-width:699.98px){
   :root[data-diseno="b"]{--b-tab:52px;--b-barra:calc(var(--b-tab) + 9px + env(safe-area-inset-bottom))}
+  /* 2026-11-17 (WCAG 2.4.11): lo que recibe el foco con Tab no queda detrás de la barra de abajo (tampoco con el
+     zoom al 200 %, que en una laptop deja menos de 700 px); con las barras que flotan encima, tampoco detrás de ellas */
+  :root[data-diseno="b"]{scroll-padding-bottom:calc(var(--b-barra) + 8px)}
+  :root[data-diseno="b"]:has(.cmpdock.on){scroll-padding-bottom:calc(var(--b-barra) + 88px)}
+  :root[data-diseno="b"]:has(#vBusca:not(.oculto) :is(#loteBarra,#armarBarra).on:not([hidden])){
+    scroll-padding-bottom:calc(var(--b-barra) + 96px)}
   :root[data-diseno="b"] header{padding-bottom:10px}
   /* 20 columnas: las 5 de la barra ocupan 4 cada una; las 4 que despliega "Más", 5 cada una */
   :root[data-diseno="b"] header nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;
@@ -601,12 +694,20 @@
     text-overflow:ellipsis;white-space:nowrap}
   :root[data-diseno="b"] header nav button svg{width:20px;height:20px}
   :root[data-diseno="b"] header nav :is(#navClientes,#navAud,#navEst,#navRep){grid-row:1;grid-column:span 5}
-  :root[data-diseno="b"] header nav:not(:has(#navMas[aria-expanded="true"])) :is(#navClientes,#navAud,#navEst,#navRep){
+  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:not(:has(#navMas[aria-expanded="true"])) :is(#navClientes,#navAud,#navEst,#navRep){
     display:none!important}
-  :root[data-diseno="b"] header nav:has(#navMas[aria-expanded="true"]){padding-top:8px}
+  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:has(#navMas[aria-expanded="true"]){padding-top:8px}
   /* una sección de las que guarda "Más" está abierta: "Más" se marca, para saber dónde se está */
-  :root[data-diseno="b"] header nav:has(:is(#navClientes,#navAud,#navEst,#navRep)[aria-selected="true"]) #navMas{
+  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:has(:is(#navClientes,#navAud,#navEst,#navRep)[aria-current="page"]) #navMas{
     background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+  /* S79: el equipo no tiene esa fila (Audiencia, Estadística y Reportes son de admin). Clientes baja a la barra,
+     que queda de seis: Home, Creadores, Campañas, Clientes, Scouting y "Mi cuenta"; todo a un toque. El menú de
+     sesión sube desde la barra, sin dejar el hueco de la fila. */
+  :root[data-diseno="b"] body[data-menu-sesion] header nav{grid-template-columns:repeat(24,minmax(0,1fr))}
+  :root[data-diseno="b"] body[data-menu-sesion] header nav #navClientes{grid-row:2;grid-column:span 4}
+  :root[data-diseno="b"] body[data-menu-sesion] header nav button{font-size:11px;padding:0 1px}
+  :root[data-diseno="b"] body[data-menu-sesion] .menuw{bottom:calc(var(--b-barra) + 12px);
+    max-height:calc(100dvh - var(--b-barra) - 24px)}
   /* el menú sube desde la barra abierta y, si no cabe, se desliza por dentro */
   :root[data-diseno="b"] .menuw{top:auto;left:8px;right:8px;width:auto;
     bottom:calc(var(--b-barra) + var(--b-tab) + 12px);max-height:calc(100dvh - var(--b-barra) - var(--b-tab) - 24px);

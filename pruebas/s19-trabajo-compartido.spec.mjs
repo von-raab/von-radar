@@ -147,9 +147,11 @@ test('"Importar mis datos" sube el JSON de S11 completo y una segunda vez no dup
   expect(await leerBase(`cuentas?select=id&persona_id=eq.${q('man:' + u)}`, { contar: true })).toBe(1);
   const [ed] = await leerBase(`ediciones?select=valor,autor&persona_id=eq.${q(x.id)}&campo=eq.nota&order=id.desc&limit=1`);
   expect(ed).toEqual({ valor: nota, autor: idDe('admin') });
-  const [c] = await leerBase(`campanas?select=origen,created_by&id=eq.${q(camp)}`);
+  // S81: una campaña o propuesta armada en el Radar la ve quien la creó (acá, el admin) o quien está a cargo: el
+  // equipo ya no. Se leen con la sesión del admin.
+  const [c] = await leerBase(`campanas?select=origen,created_by&id=eq.${q(camp)}`, { rol: 'admin' });
   expect(c).toEqual({ origen: 'radar', created_by: idDe('admin') });
-  const [pr] = await leerBase(`propuestas?select=seleccion,owner&nombre=eq.${q(cli)}`);
+  const [pr] = await leerBase(`propuestas?select=seleccion,owner&nombre=eq.${q(cli)}`, { rol: 'admin' });
   expect(pr).toEqual({ seleccion: [x.id], owner: idDe('admin') });
   const [py] = await leerBase(`personas?select=personalidad&id=eq.${q(y.id)}`);
   expect(py.personalidad).toContain('Cercano');
@@ -159,9 +161,9 @@ test('"Importar mis datos" sube el JSON de S11 completo y una segunda vez no dup
   // la segunda vez, después de recargar, todo está repetido: no entra nada y la base queda igual
   const contar = async () => Promise.all([
     leerBase(`ediciones?select=id&persona_id=eq.${q(x.id)}&campo=eq.nota`, { contar: true }),
-    leerBase(`propuestas?select=id&nombre=eq.${q(cli)}`, { contar: true }),
+    leerBase(`propuestas?select=id&nombre=eq.${q(cli)}`, { contar: true, rol: 'admin' }),
     leerBase(`personas?select=id&id=eq.${q('man:' + u)}`, { contar: true }),
-    leerBase(`campanas?select=id&id=eq.${q(camp)}`, { contar: true }),
+    leerBase(`campanas?select=id&id=eq.${q(camp)}`, { contar: true, rol: 'admin' }),
   ]);
   const antes = await contar();
   await page.reload();
@@ -218,7 +220,9 @@ test('en src/, localStorage solo aparece en el store de las preferencias del dis
   });
   recorrer(raiz);
   const con = archivos.filter(a => readFileSync(a, 'utf8').includes('localStorage')).map(a => path.relative(raiz, a));
-  // diseno.js (la prueba A/B del diseño) es la única excepción: corre en arranque.js antes del login, que no
-  // importa ui/, y solo guarda preferencias del aparato (la versión A|B, el menú plegado y el tema).
-  expect(con.sort()).toEqual(['diseno.js', path.join('ui', 'store.js')].sort());
+  // diseno.js (la prueba A/B del diseño), inactividad.js (S76, la marca de la última actividad) y datos/cliente.js
+  // (S82: dónde queda la sesión y la casilla "Mantener mi sesión iniciada") son las excepciones: corren en arranque.js
+  // antes del login, que no importa ui/, y solo guardan estado del aparato, siempre con try/catch. Lo mismo, y
+  // sessionStorage, lo revisa src/almacenamiento.test.js sin Supabase local.
+  expect(con.sort()).toEqual([path.join('datos', 'cliente.js'), 'diseno.js', 'inactividad.js', path.join('ui', 'store.js')].sort());
 });

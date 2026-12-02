@@ -10,6 +10,7 @@ import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { esB } from '../ui/version.js';
+import { leerCampoNum } from '../ui/campos-num.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
@@ -17,10 +18,13 @@ import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
 import { mismoBrief } from '../calculo/trabajo.js';
 import { juntarPorque, PORQUE_MAX } from '../calculo/brief.js';
 import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
-import { P, PID, CFG, T, YO, alcEsp, fundirPorId } from '../estado.js';
-import { cerrarDuelo } from './duelo.js';
+import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin, versionP } from '../estado.js';
+import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
+import { abrirModal, cerrarDuelo } from './duelo.js';
 import { persDe } from './alta-editor.js';
 import { pintarListaCliente } from './lista-cliente.js';
+import { pintarResponsables } from './responsables.js';
+import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 
 // El brief entra arriba, la plataforma propone gente de la base ordenada por alcance por peso,
 // y de ahí sale una propuesta imprimible. Todo el cálculo usa nuestros propios benchmarks.
@@ -31,7 +35,8 @@ export let SC_TRAMOS = new Set();
 let SC_BRIEF = null;
 
 /* ---------- las propuestas guardadas (S19: en la base del equipo) ----------
-   SC_LISTA son las propuestas de todo el equipo, la más nueva primero, como llegaron de la base más las
+   SC_LISTA son las propuestas que esta persona puede ver (desde S81, las suyas y las que tiene a cargo; un
+   admin, todas), la más nueva primero, como llegaron de la base más las
    que se guardaron en esta sesión. SC_ACTUAL es la que está abierta: desde que se guarda (o se abre), cada
    cambio al brief o a la selección se guarda solo, 1 s después del último. El guardado exige la versión
    que se leyó: si alguien guardó antes, la base no cambia nada y se avisa "Alguien más editó esta
@@ -71,6 +76,35 @@ const scGuardarActual = () => {
   return scEnCurso;
 };
 const scAutoguardado = conPausa(scGuardarActual, 1000);
+// "Deshacer" de sacar a alguien de una propuesta que ya no está abierta: se guarda directo en esa (en la fila de
+// guardados, con la versión que dejó el anterior), sin tocar la pantalla. Sin id o si la base no lo acepta, no se
+// deshace (devuelve false y el aviso no dice "Deshecho"); un conflicto se ve al volver a abrirla y editarla.
+const scDevolverA = (x, id, pos) => {
+  if (!x) return Promise.resolve(false);
+  scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
+    if (x._creando) await x._creando;
+    if (!x.id || x._conflicto) return { ok: false };
+    const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: reinsertar(x.seleccion || [], id, pos) }),
+      'la propuesta');
+    if (r.ok) Object.assign(x, r.valor);
+    return r;
+  });
+  return scEnCurso.then(r => !!r?.ok);
+};
+// 2026-11-17: lo mismo para "Deshacer" de agregar a alguien: lo saca directo de la propuesta de origen si ya no está
+// abierta, con la versión que dejó el guardado anterior.
+const scSacarDe = (x, id) => {
+  if (!x) return Promise.resolve(false);
+  scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
+    if (x._creando) await x._creando;
+    if (!x.id || x._conflicto) return { ok: false };
+    const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: (x.seleccion || []).filter(y => y !== id) }),
+      'la propuesta');
+    if (r.ok) Object.assign(x, r.valor);
+    return r;
+  });
+  return scEnCurso.then(r => !!r?.ok);
+};
 const scProgramarGuardado = () => { if (SC_ACTUAL && !SC_ACTUAL._conflicto) scAutoguardado.programar(); };
 /** Guarda ya lo que esté esperando (lo usan abrir otra propuesta, limpiar y los E2E). */
 export const scGuardarYa = () => scAutoguardado.ya() || scEnCurso || Promise.resolve({ ok: true, valor: null });
@@ -100,6 +134,8 @@ const scPintarActual = () => {
   el.innerHTML = x ? `Abierta: <b>${esc(x.nombre || 'Sin cliente')}</b>. Los cambios se guardan solos en la
     base del equipo; <b>Limpiar</b> para empezar otra.` : '';  // S54 (B): la lista para el cliente de la propuesta abierta (compartir y ver lo que respondió)
   pintarListaCliente($('scCliente'), x);
+  // S81 (B): quién está a cargo de la propuesta abierta (recién cuando ya está guardada: tiene id)
+  pintarResponsables($('scResp'), x && x.id != null ? { tipo: 'propuesta', id: x.id } : null);
 };
 // Carga una propuesta en la pantalla: el brief, la selección y la nota con sus propios conteos.
 export const scAbrirPropuesta = x => {
@@ -121,6 +157,16 @@ export const scAbrirPropuesta = x => {
   scPintarActual();
   scPintar();
 };
+// 2026-11-17: los usuarios normalizados para "Agregar a mano" (#scAdd), en el orden de P: se arman una vez y se
+// rearman si cambian las personas (versionP), no en cada tecla (calculo/buscador.js).
+let scIndice = null, scIndiceVersion = -1, scIndiceLargo = -1;
+const indiceUsuarios = () => {
+  if (!scIndice || scIndiceVersion !== versionP() || scIndiceLargo !== P.length) {
+    scIndice = armarIndice(P, p => sinAc(p.u));
+    scIndiceVersion = versionP(); scIndiceLargo = P.length;
+  }
+  return scIndice;
+};
 // S45: la propuesta abierta (no se pisa al llegar la carga fresca) y la lista al día con T.propuestas.
 export const scActual = () => SC_ACTUAL;
 export const scFundir = () => {
@@ -135,11 +181,13 @@ export const scPropuestas = () => SC_LISTA;
 // "Seguir donde quedé" (Home): la última propuesta que esta persona guardó.
 export const scUltimaMia = () => SC_LISTA.find(x => x.id && x.updated_by && x.updated_by === YO.id) || null;
 const scQuien = x => x.updated_by && x.updated_by === YO.id ? 'tuya' : 'de otra persona del equipo';
+// Cuáles trae "Propuestas guardadas": desde S81 el equipo ve las suyas y las que tiene a cargo; un admin, todas.
+const GUARDADAS_DE = () => esAdmin() ? 'Todas las del equipo' : 'Las tuyas y las que te asignaron';
 
 export const scBrief = () => ({
   cli: $('scCli').value.trim(), camp: $('scCamp').value.trim(),
   comuna: $('scComuna').value, nicho: $('scNicho').value, red: $('scRed').value,
-  min: +$('scMin').value || 0, pres: +$('scPres').value || 0,
+  min: leerCampoNum($('scMin')) || 0, pres: leerCampoNum($('scPres')) || 0,
   pz: Math.max(1, +$('scPz').value || 1), soloDesp: $('scSoloDesp').checked,
   tramos: [...SC_TRAMOS],
 });
@@ -288,7 +336,7 @@ export const scPintar = () => {
     const t = inp.value.trim();
     if (opciones.has(t)) return;   // acaba de elegir una opción: no se le deshace la lista
     const q = sinAc(t.replace(/^@/,''));
-    pintarLista(!q ? [] : P.filter(p => sinAc(p.u).includes(q)).slice(0,20));
+    pintarLista(!q ? [] : buscarEnIndice(indiceUsuarios(), q, 20));
   });
   // se agrega al confirmar: con Enter, o con el change que dispara elegir del datalist
   const agregar = () => {
@@ -306,7 +354,13 @@ export const scPintar = () => {
     const p = hall[0];
     inp.value = '';
     if (SC_SEL.includes(p.id)) { aviso(`<b>${esc(p.u)}</b> ya estaba en la propuesta.`); return; }
+    const x = SC_ACTUAL;
     SC_SEL.push(p.id); sfx('mas'); scPintar();
+    // 2026-11-17 (B): con "Deshacer", que lo saca de la propuesta donde se agregó (aunque ya se haya abierto otra)
+    avisar(textoAviso('agregar-a-propuesta', p.u), { que: `@${p.u} agregado a la propuesta`, deshacer: () => {
+      if (SC_ACTUAL !== x) return scSacarDe(x, p.id);
+      if (!SC_SEL.includes(p.id)) return { ok: false, motivo: 'Ya no estaba en la lista.' };
+      SC_SEL = SC_SEL.filter(y => y !== p.id); sfx('menos'); scPintar(); return true; } });
   };
   // change también salta al salir del campo, y eso no es confirmar: el clic afuera metería lo
   // que iba escrito, y el repintado se comería el clic en el "−" de una fila. Al elegir del
@@ -393,9 +447,13 @@ export const scVerPropuesta = () => {
       </div>`).join('')}
     </div>`;
   $('propw').classList.add('on'); sfx('abrir');
-  $('propX').onclick = () => { $('propw').classList.remove('on'); sfx('cerrar'); };
+  // 2026-11-17: capa modal en B (ui/capa.js): el foco entra al título, Tab no sale y "Volver" o Escape (S40, solo en B)
+  // devuelven el foco a "Ver la propuesta"
+  abrirCapa($('propw'), { cerrar: esB() ? cerrarPropuesta : undefined });
+  $('propX').onclick = cerrarPropuesta;
   $('propImp').onclick = () => window.print();
 };
+const cerrarPropuesta = () => { $('propw').classList.remove('on'); sfx('cerrar'); cerrarCapa($('propw')); };
 const scPintarBrief = () => {
   const cuenta = campo => {
     const t = {};
@@ -423,7 +481,7 @@ const scPintarBrief = () => {
     <b>costo por creador</b> de Ajustes (${clp(CFG.costo_creador) === '—' ? 'hoy en cero' : clp(CFG.costo_creador)}).
     Por eso vale la pena cargar tarifas: sin ellas la propuesta no puede optimizar por plata.
     <br>La propuesta se imprime a PDF o se copia como texto para pegarla en la plantilla de la
-    agencia. Generar el <b>.pptx</b> directamente es lo que sigue.`;
+    agencia.`;
 };
 
 // Lo que se pinta al entrar a Scouting (irA).
@@ -438,11 +496,7 @@ export const montarScouting = () => {
     document.querySelectorAll('[data-sctramo]').forEach(b => b.setAttribute('aria-pressed','false'));
     $('scNota').innerHTML = ''; scPintar(); sfx('menos'); };
   $('scVer').onclick = scVerPropuesta;
-  // S40 (B): "Ver la propuesta" se cierra con Escape, como los demás diálogos
-  document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || !esB() || !$('propw').classList.contains('on')) return;
-    $('propw').classList.remove('on'); sfx('cerrar'); $('scVer').focus();
-  });
+  // S40 (B): "Ver la propuesta" se cierra con Escape, como los demás diálogos (desde el 2026-11-17, en ui/capa.js)
   $('scCopiar').onclick = async e => {
     if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
     await copiarBtn(e.target, scTexto, {vuelta: 'Copiar para PPT', ms: 1800});
@@ -464,20 +518,20 @@ export const montarScouting = () => {
       return r;
     });
     sfx('listo');
-    $('scNota').innerHTML = `<b>Guardada</b> en la base del equipo, a tu nombre. Desde ahora los cambios
-      se guardan solos. Hay ${SC_LISTA.length} ${SC_LISTA.length === 1 ? 'propuesta' : 'propuestas'} del equipo.`;
+    $('scNota').innerHTML = `<b>Guardada</b> a tu nombre. Desde ahora los cambios se guardan solos y la
+      encuentras en <b>Propuestas guardadas</b>.`;
   };
   $('scGuardadas').onclick = () => {
     const l = SC_LISTA;
     $('cmpbox').innerHTML = `
-      ${cabeceraModal('Propuestas guardadas', 'Las de todo el equipo, la más nueva primero. Al abrir una se vuelve a cargar el brief.')}
+      ${cabeceraModal('Propuestas guardadas', `${GUARDADAS_DE()}, la más nueva primero. Al abrir una se vuelve a cargar el brief.`)}
       <div class="nfobody">${l.length ? l.map((x,i) => `<div class="hfila" data-scabrir="${i}" role="button" tabindex="0">
           <span class="nm"><b>${esc(x.nombre || 'Sin cliente')}</b>
             <span>${(x.seleccion || []).length} creadores · ${scQuien(x)} ·
               ${esc(new Date(x.updated_at || Date.now()).toLocaleDateString('es-CL'))}</span></span>
           <span class="val"><b>${clpk((x.brief || {}).pres)}</b></span></div>`).join('')
         : '<p class="nota">Todavía no hay ninguna guardada.</p>'}</div>`;
-    $('cmpw').classList.add('on'); sfx('abrir');
+    abrirModal();
     $('cmpX').onclick = cerrarDuelo;
   };
   document.body.addEventListener('click', e => {
@@ -486,11 +540,13 @@ export const montarScouting = () => {
       SC_TRAMOS.has(v) ? SC_TRAMOS.delete(v) : SC_TRAMOS.add(v);
       t.setAttribute('aria-pressed', String(SC_TRAMOS.has(v))); sfx('tick'); scProgramarGuardado(); return; }
     const q = e.target.closest('[data-scq]');
-    if (q) { const id = q.dataset.scq, pos = SC_SEL.indexOf(id);
-      SC_SEL = SC_SEL.filter(x => x !== id); sfx('menos'); scPintar();
-      // S44 (B): "Deshacer" lo vuelve a poner en su lugar; el guardado automático guarda la propuesta igual que al sacarlo
+    if (q) { const id = q.dataset.scq, pos = SC_SEL.indexOf(id), x = SC_ACTUAL;
+      SC_SEL = SC_SEL.filter(y => y !== id); sfx('menos'); scPintar();
+      // S44 (B): "Deshacer" lo vuelve a poner en su lugar; el guardado automático guarda la propuesta igual que al sacarlo.
+      // Si mientras tanto se abrió otra propuesta, vuelve a la de origen (x), no a la que está a la vista.
       avisar(textoAviso('sacar-de-propuesta', PID.get(id)?.u || ''), { deshacer: () => {
-        SC_SEL = reinsertar(SC_SEL, id, pos); sfx('mas'); scPintar(); } });
+        if (SC_ACTUAL !== x) return scDevolverA(x, id, pos);
+        SC_SEL = reinsertar(SC_SEL, id, pos); sfx('mas'); scPintar(); return true; } });
       return; }
     const a = e.target.closest('[data-scabrir]');
     if (a) { const x = SC_LISTA[+a.dataset.scabrir]; if (!x) return;

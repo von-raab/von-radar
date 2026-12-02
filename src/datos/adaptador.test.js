@@ -4,8 +4,8 @@
 import { describe, test, expect } from 'vitest';
 import { crearFixture } from '../../importador/fixtures/sintetico.js';
 import { mapear } from '../../importador/mapeo.js';
-import { agruparPersonas } from '../calculo/personas.js';
-import { campanaDeFila, adaptar } from './adaptador.js';
+import { agruparPersonas, personaDeCuenta } from '../calculo/personas.js';
+import { campanaDeFila, adaptar, adaptarVivo } from './adaptador.js';
 
 // Lo que la base no distingue: null y "no está" son lo mismo, y hist/top_posts vacíos también.
 const normal = v => {
@@ -15,6 +15,7 @@ const normal = v => {
     for (const [k, x] of Object.entries(v)) {
       if (x === null || x === undefined) continue;
       if (k === 'cid') continue;   // el id de la campaña en `hist`: el JSON no lo traía
+      if (k === 'persona_id') continue;   // la fila de cada cuenta (revisión 2026-11-16, #3): el JSON no lo traía
       if ((k === 'hist' || k === 'top_posts') && Array.isArray(x) && !x.length) continue;
       o[k] = normal(x);
     }
@@ -187,7 +188,14 @@ describe('adaptar: el trabajo del equipo (S19)', () => {
     expect(r.personas.find(p => p.id === 'man:alta_ficticia')).toEqual(expect.objectContaining({ manual: 1 }));
   });
   test('sin las tablas de trabajo el adaptador no falla', () => {
-    expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [] });
+    expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [],
+      responsables: [] });
+  });
+  test('S81: los responsables llegan como filas (copias), para saber quién está a cargo de qué', () => {
+    const fila = { id: 5, campana_id: 'radar-camp', propuesta_id: null, user_id: B, agregado_por: A, created_at: '2026-11-16T10:00:00+00:00' };
+    const t = adaptar({ ...filas, responsables: [fila] }).trabajo;
+    expect(t.responsables).toEqual([fila]);
+    expect(t.responsables[0]).not.toBe(fila);
   });
 });
 
@@ -241,5 +249,80 @@ describe('campanaDeFila', () => {
   });
   test('sin archivar ni versión: null y 1', () => {
     expect(campanaDeFila({ id: 'x', nombre: 'X', tipo: 'campana', extra: {} })).toMatchObject({ archivada_en: null, version: 1 });
+  });
+});
+
+// Revisión de código 2026-11-16, #3: la audiencia manual y la corrección del usuario de la red que no es de la plantilla
+// base de un creador fundido fallaban con "La base no te dejó guardar" (se buscaba la cuenta con el id de la base) y el
+// análisis que ya existía para esa cuenta no se veía. Cada cuenta trae su `persona_id`.
+describe('creador fundido: cada cuenta sabe de qué fila de personas es', () => {
+  const persona = (id, usuario, seg) => ({ id, usuario, nombre: null, tramo: null, seg, er: null, comuna: null, nicho: null,
+    origen: 'import', extra: {} });
+  const cuenta = (persona_id, red, seg, audiencia_manual = {}) => ({ persona_id, red, usuario: 'ana_fundida', link: null,
+    seg, er: null, tramo: null, audiencia: {}, audiencia_manual, extra: {} });
+  const filas = {
+    personas: [persona('m1', 'ana_fundida', 150000), persona('m2', 'Ana_Fundida', 900000)],
+    cuentas: [cuenta('m1', 'INSTA', 150000, { mujeres: '60' }), cuenta('m2', 'TIK_TOK', 900000)],
+    contactos: [], campanas: [], campana_creadores: [], piezas: [], despachos: [], config_equipo: [],
+  };
+  test('cuentaDe conserva la persona_id de la fila', () => {
+    const { personas } = adaptar(filas);
+    expect(personas.map(p => p.cuentas.map(c => c.persona_id))).toEqual([['m1'], ['m2']]);
+  });
+  test('ya fundido, el análisis de la cuenta de Instagram se busca y se guarda en la fila m1, donde está', () => {
+    const { personas, trabajo } = adaptar(filas);
+    const [p] = agruparPersonas(personas);
+    expect(p.id).toBe('m2');
+    const ig = p.cuentas.find(c => c.red === 'INSTA');
+    const clave = personaDeCuenta(p, ig) + '|' + ig.red;
+    expect(clave).toBe('m1|INSTA');
+    expect(trabajo.aud[clave]).toEqual({ mujeres: '60' });
+  });
+});
+
+// 2026-11-17: un cambio en vivo de campañas, participaciones, propuestas o responsables ya no rearma las 6.504
+// personas: adaptarVivo trae solo lo que cambia, y tiene que ser lo mismo que armaría adaptar con esas filas.
+describe('adaptarVivo: lo que cambia con un cambio en vivo, igual que adaptar', () => {
+  const base = comoBase(tablas);
+  const filas = {
+    ...base,
+    campanas: [...base.campanas, { id: 'c-radar', nombre: 'Del Radar', tipo: 'campana', cliente: 'Cliente Ficticio', origen: 'radar',
+      version: 2, updated_at: '2026-11-10T00:00:00Z', created_by: 'u-otro', updated_by: 'u-otro', extra: {} }],
+    campana_creadores: [...base.campana_creadores,
+      { campana_id: 'c-radar', persona_id: base.personas[0].id, piezas: 1, activado: false, publico: false, extra: { estado: 'invitado' } },
+      { campana_id: 'no-esta', persona_id: base.personas[1].id, piezas: 1, activado: false, publico: false, extra: {} }],
+    propuestas: [{ id: 7, owner: 'u-otro', nombre: 'Propuesta ficticia', estado: 'borrador', brief: {}, seleccion: [], version: 3 }],
+    responsables: [{ id: 1, campana_id: 'c-radar', propuesta_id: null, user_id: 'u-otro', agregado_por: 'u-otro' }],
+  };
+  const completo = adaptar(filas);
+  const conHist = [...new Set(filas.campana_creadores.map(f => f.persona_id))];
+  const sinHist = filas.personas.find(f => !conHist.includes(f.id)).id;
+
+  test('el historial de cada persona pedida es el que arma adaptar (vacío si no tiene)', () => {
+    const ids = [...conHist.slice(0, 6), sinHist];
+    const v = adaptarVivo(filas, { tablas: ['campana_creadores'], ids });
+    expect(v.hist.size).toBe(ids.length);
+    ids.forEach(id => expect(v.hist.get(String(id))).toEqual(completo.personas.find(p => p.id === id).hist || []));
+    // la participación de una campaña que no está en memoria no entra, como en adaptar
+    expect(v.hist.get(String(filas.personas[1].id)).some(h => h.cid === 'no-esta')).toBe(false);
+  });
+  test('lo de meta que sale de las campañas es lo que arma adaptar', () => {
+    const v = adaptarVivo(filas, { tablas: ['campanas'], ids: [] });
+    ['campanas', 'eficiencia', 'sin_publicar', 'fuentes', 'generado'].forEach(k => expect(v.meta[k]).toEqual(completo.meta[k]));
+    expect(v.meta.eficiencia.length).toBeGreaterThan(0);
+  });
+  test('el trabajo (campañas del Radar, propuestas y responsables) es el que arma adaptar', () => {
+    const v = adaptarVivo(filas, { tablas: ['propuestas'], ids: [] });
+    ['campanas', 'propuestas', 'responsables'].forEach(k => expect(v.trabajo[k]).toEqual(completo.trabajo[k]));
+  });
+  test('propuestas y responsables no traen historial ni meta: las personas y meta no cambian', () => {
+    const v = adaptarVivo(filas, { tablas: ['propuestas', 'responsables'] });
+    expect(v.hist.size).toBe(0);
+    expect(v.meta).toBeNull();
+  });
+  test('dice que es un cambio en vivo y de qué tablas', () => {
+    const v = adaptarVivo(filas, { tablas: ['campanas', 'campana_creadores'], ids: new Set(['x']) });
+    expect(v.vivo).toBe(true);
+    expect(v.tablas).toEqual(['campanas', 'campana_creadores']);
   });
 });

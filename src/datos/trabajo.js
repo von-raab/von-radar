@@ -14,7 +14,7 @@ import { filaPersona, filasCuentas, filaContacto, filaCampana } from '../../impo
 import { rutaFoto, validarSalida, separarDataUrl } from '../calculo/fotos.js';
 import { olvidarUrl } from './fotos.js';
 import { COLUMNAS_CARGA } from './cargar.js';
-import { anotarFilas } from './memoria.js';
+import { anotarFilas, quitarFilas } from './memoria.js';
 
 export class ErrorGuardado extends Error {
   /** @param {string} mensaje @param {'red' | 'conflicto' | 'permiso' | 'repetido' | 'base'} tipo */
@@ -35,6 +35,14 @@ export const errorGenerico = codigo => {
   return e;
 };
 
+// 2026-11-17: por qué la base no deja quitar a un creador de una campaña (RPC quitar_creador; códigos propios del
+// Radar, como VR001 de S64). `motivo` es el de motivoNoQuitar (calculo/seguimiento.js).
+/** @type {Record<string, [string, string]>} */
+const RAZONES = {
+  VR002: ['publicaciones', 'Tiene publicaciones en esta campaña: no se puede quitar.'],
+  VR003: ['importada', 'La campaña viene del export de Lefty: se actualiza al importar.'],
+};
+
 // El error de supabase-js → lo que se le dice a la persona. Nunca el mensaje técnico ni datos de filas.
 const traducir = error => {
   const codigo = String(error?.code || '');
@@ -44,6 +52,7 @@ const traducir = error => {
   if (codigo === '42501' || codigo === 'PGRST301' || /row-level security|permission denied/i.test(texto))
     return new ErrorGuardado('La base no te dejó guardar. Revisa que sigas con acceso.', 'permiso');
   if (codigo === '23505') return new ErrorGuardado('Ya existe uno igual en la base.', 'repetido');
+  if (RAZONES[codigo]) return Object.assign(new ErrorGuardado(RAZONES[codigo][1], 'conflicto'), { motivo: RAZONES[codigo][0] });
   return errorGenerico(codigo);
 };
 
@@ -116,6 +125,26 @@ export const guardarEdiciones = async filas => {
   return alDia('ediciones', await pedir(supabase.from('ediciones').insert(filas).select(COLUMNAS_CARGA.ediciones)));
 };
 
+/**
+ * El historial de ediciones de una persona como está ahora en la base (2026-11-17): antes de deshacer una edición
+ * o "Borrar todo lo editado" se mira si alguien editó esos campos después (calculo/ediciones.js, vigentesDe). Solo
+ * lee: no toca lo que hay en memoria.
+ * @param {string} personaId
+ * @returns {Promise<{id: number, campo: string, valor: any}[]>}
+ */
+export const leerEdiciones = async personaId =>
+  pedir(supabase.from('ediciones').select('id, campo, valor').eq('persona_id', personaId).order('id', { ascending: true }));
+
+/**
+ * Bug #16: pone o quita UNA etiqueta de personalidad. La RPC `cambiar_personalidad` la agrega o la saca de la lista
+ * que hay en la base en ese momento (atómico): lo que otro miembro etiquetó después de cargar no se borra. Devuelve
+ * la fila con la lista que quedó (y la deja en memoria).
+ * @param {string} id @param {string} etiqueta @param {boolean} poner
+ */
+export const cambiarPersonalidad = async (id, etiqueta, poner) => alDia('personas',
+  alMenosUna(await pedir(supabase.rpc('cambiar_personalidad', { p_persona_id: id, p_etiqueta: etiqueta, p_poner: poner })
+    .select(COLUMNAS_CARGA.personas))));
+
 /** @param {string} id @param {string[]} lista */
 export const guardarPersonalidad = async (id, lista) => alDia('personas',
   alMenosUna(await pedir(supabase.from('personas').update({ personalidad: lista }).eq('id', id).select(COLUMNAS_CARGA.personas))));
@@ -130,11 +159,12 @@ export const guardarAudiencia = async (personaId, red, datos) => alDia('cuentas'
 /**
  * Lo que el editor de B cambia en `cuentas`: agrega las redes nuevas (sin seguidores ni cifras: eso lo trae el
  * importador) y, solo un admin, corrige el usuario de una red que ya tiene (se busca por red y usuario
- * normalizado de antes). `usuario_norm` no se manda: lo calcula la base (trigger `cuentas_normalizar`), que
+ * normalizado de antes, en la fila de personas de esa cuenta: en un creador fundido puede no ser `personaId`,
+ * revisión 2026-11-16 #3). `usuario_norm` no se manda: lo calcula la base (trigger `cuentas_normalizar`), que
  * además guarda el usuario anterior como alias para el importador. La RLS rechaza que un `equipo` cambie el
  * usuario aunque lo intente. Primero las correcciones, después las altas; si una falla, lanza y lo anterior queda.
  * @param {string} personaId
- * @param {{cambios?: {red: string, normAntes: string, usuario: string, link: string | null}[],
+ * @param {{cambios?: {red: string, normAntes: string, usuario: string, link: string | null, persona_id?: string}[],
  *   nuevas?: {red: string, usuario: string, link: string | null}[]}} redes
  * @returns {Promise<number>} cuántas cuentas tocó
  */
@@ -142,7 +172,7 @@ export const guardarCuentas = async (personaId, { cambios = [], nuevas = [] }) =
   for (const c of cambios)
     alDia('cuentas', alMenosUna(await pedir(supabase.from('cuentas')
       .update({ usuario: c.usuario, link: c.link })
-      .eq('persona_id', personaId).eq('red', c.red).eq('usuario_norm', c.normAntes).select(COLUMNAS_CARGA.cuentas))));
+      .eq('persona_id', c.persona_id || personaId).eq('red', c.red).eq('usuario_norm', c.normAntes).select(COLUMNAS_CARGA.cuentas))));
   if (nuevas.length)
     alDia('cuentas', await pedir(supabase.from('cuentas').insert(nuevas.map(c => ({
       persona_id: personaId, red: c.red, usuario: c.usuario, link: c.link }))).select(COLUMNAS_CARGA.cuentas)));
@@ -302,20 +332,50 @@ export const leerCampanaCreadores = async campanaId =>
     .map(f => f.persona_id);
 
 /**
- * El estado de un creador en una campaña (S38, solo en B): invitado, aceptó o publicó, en
- * `campana_creadores.extra.estado`. Lo cambia la base en un solo paso (RPC `guardar_estado_creador`,
+ * El estado de un creador en una campaña (S38, solo en B): invitado, aceptó, publicó o, desde el 2026-11-17, no
+ * aceptó (`rechazo`), en `campana_creadores.extra.estado`. Lo cambia la base en un solo paso (RPC `guardar_estado_creador`,
  * `extra || {estado}`), sin tocar lo demás de `extra` (redes a seguir, piezas por formato, canje) ni pisar lo que
  * otro guardó entre medio. `personaIds` son los ids de la persona (una persona fundida tiene más de una
  * plantilla): desde S61 se cambian las filas de todos sus ids en la campaña. Devuelve la primera.
  * @param {string} campanaId
  * @param {string[]} personaIds
- * @param {'invitado' | 'acepto' | 'publico'} estado
+ * @param {'invitado' | 'acepto' | 'publico' | 'rechazo'} estado
  * @returns {Promise<{campana_id: string, persona_id: string, extra: Record<string, any>}>}
  */
 export const guardarEstadoCreador = async (campanaId, personaIds, estado) => {
   const filas = alMenosUna(await pedir(supabase.rpc('guardar_estado_creador',
     { p_campana_id: campanaId, p_persona_ids: personaIds, p_estado: estado })));
   return alDia('campana_creadores', filas)[0];
+};
+
+/**
+ * 2026-11-17, "Quitar de la campaña" (para quien se agregó por error): borra las filas de campana_creadores de una
+ * persona (todos sus ids: una fundida tiene una por id) en esa campaña, en un solo paso, con la RPC `quitar_creador`
+ * (security invoker: la RLS de S81 decide quién puede). La base no deja si tiene publicaciones en la campaña (VR002)
+ * o si la campaña viene del export (VR003). Devuelve las filas enteras, para que Deshacer las vuelva a crear.
+ * @param {string} campanaId
+ * @param {string[]} personaIds
+ * @returns {Promise<Record<string, any>[]>}
+ */
+export const quitarCreador = async (campanaId, personaIds) => {
+  const filas = alMenosUna(await pedir(supabase.rpc('quitar_creador', { p_campana_id: campanaId, p_persona_ids: personaIds })));
+  quitarFilas('campana_creadores', filas, CLAVES_FILAS.campana_creadores);
+  return filas;
+};
+
+/** Las columnas que Deshacer vuelve a escribir: todas menos `updated_by`, que la firma la base. */
+const COLUMNAS_RESTAURAR = ['campana_id', 'persona_id', 'piezas', 'activado', 'publico', 'impresiones', 'emv', 'extra',
+  'created_at', 'updated_at'];
+/**
+ * Deshacer de quitarCreador: vuelve a crear las filas tal como estaban (también su fecha de creación). Si alguien ya
+ * lo volvió a agregar, la base dice repetido (23505) y no cambia nada.
+ * @param {Record<string, any>[]} filas las que devolvió quitarCreador
+ */
+export const restaurarCreadores = async filas => {
+  if (!filas.length) return [];
+  const nuevas = filas.map(f => Object.fromEntries(COLUMNAS_RESTAURAR.filter(c => c in f).map(c => [c, f[c]])));
+  return alDia('campana_creadores', alMenosUna(await pedir(supabase.from('campana_creadores').insert(nuevas)
+    .select(COLUMNAS_CARGA.campana_creadores))));
 };
 
 /* ---------- propuestas ---------- */
@@ -415,6 +475,19 @@ export const marcarPaso = async (id, hecho = true) => {
   const filas = alMenosUna(await pedir(supabase.from('campana_pasos')
     .update({ hecho_at: hecho ? new Date().toISOString() : null }).eq('id', id).select(COLUMNAS_PASO)));
   return filas[0];
+};
+
+/**
+ * Deshacer "Marcar como hecho" (2026-11-17): vuelve el paso a pendiente solo si sigue con la misma marca de hecho que
+ * puso la base (`hecho_at`, la versión del paso). Si otro lo desmarcó o lo volvió a marcar después, no toca nada y
+ * devuelve null (no lanza: quien deshace dice por qué).
+ * @param {number} id
+ * @param {string} hechoEn el `hecho_at` que devolvió marcarPaso
+ */
+export const desmarcarPaso = async (id, hechoEn) => {
+  const filas = await pedir(supabase.from('campana_pasos').update({ hecho_at: null }).eq('id', id).eq('hecho_at', hechoEn)
+    .select(COLUMNAS_PASO));
+  return filas[0] ?? null;
 };
 
 /**

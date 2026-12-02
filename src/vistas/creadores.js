@@ -2,7 +2,7 @@
 // paginador. La plantilla (carta) y sus insignias (badges) viven acá y las usan también el Home y
 // la ficha.
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
-import { $ } from '../ui/dom.js';
+import { $, ponerHTML, olvidarHTML } from '../ui/dom.js';
 import { imgFoto } from '../ui/fotos.js';
 import { RED, logo, usoRed } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -10,10 +10,11 @@ import { tend } from '../ui/tendencias.js';
 import { cargar } from '../ui/cargar.js';
 import { acciones } from '../ui/acciones.js';
 import { esB } from '../ui/version.js';
+import { leerCampoNum } from '../ui/campos-num.js';
 import { irA } from '../ui/navegacion.js';
-import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo } from '../calculo/personas.js';
+import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo, rangoDeTramos } from '../calculo/personas.js';
 import { engPor100, engPor1000, promedioUltimas } from '../calculo/plantilla.js';
-import { serializarFiltros, aplicarFiltros, hayFiltros, mismosFiltros, validarNombre, resumenFiltros,
+import { serializarFiltros, aplicarFiltros, hayFiltros, mismosFiltros, validarNombre, resumenFiltros, categoriaComoRango,
   ordenarGuardados, NOMBRE_MAX } from '../calculo/filtros.js';
 import { P, PID, F, erRank, todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
@@ -29,7 +30,7 @@ import { SEL } from './campanas.js';
 import { combobox } from '../ui/combobox.js';
 import { descargar } from '../ui/descargar.js';
 import { hoyISO } from '../ui/fechas.js';
-import { repartir, sumarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
+import { repartir, sumarSeleccion, restarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
   nombreExcel } from '../calculo/lote.js';
 import { extraInvitado } from '../calculo/invitados.js';
 import { crearCampanaCreadores, leerCampanaCreadores, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
@@ -138,11 +139,13 @@ const ETQ = [
   {t:'flag', v:'ficha', l:'Listos para despachar'},
 ];
 // En B (S34) no están las tres etiquetas de flag: el equipo no las usa acá (los mismos filtros siguen en
-// Campañas y Despacho). Las etiquetas se pintan en cada render, pero solo se reescriben si la versión
+// Campañas y Despacho). Desde el 2026-11-17 tampoco las de tramo: la categoría en B es una sola fila, los atajos
+// del rango de seguidores (Nano, Micro, Macro, Celebrity), con los mismos cortes de tramoDe; antes las dos filas
+// filtraban a la vez y se contradecían. Las etiquetas se pintan en cada render, pero solo se reescriben si la versión
 // (A o B) cambió desde la última vez: así el cambio A ↔ B las actualiza y una tecla no las toca.
 const etiquetas = () => {
   const b = esB();
-  const lista = b ? ETQ.filter(e => e.t !== 'flag') : ETQ;
+  const lista = b ? ETQ.filter(e => e.t !== 'flag' && e.t !== 'tramo') : ETQ;
   // sin separador colgando al final
   return lista.filter((e, i) => !(e.sep && (i === lista.length - 1 || lista[i + 1]?.sep)));
 };
@@ -175,6 +178,17 @@ const pintarAtajos = () => document.querySelectorAll('#fSeg [data-tramo]').forEa
   const r = rangoTramo(/** @type {any} */ (b.dataset.tramo));
   b.setAttribute('aria-pressed', String(F.segDesde === r.desde && F.segHasta === r.hasta));
 });
+// En B la categoría es el rango (2026-11-17): un tramo que llegó a F por otro lado (el inventario de Estadística, una
+// etiqueta apretada en A antes de pasar a B) se vuelve su rango, con los campos y el atajo a la vista. Si ya había un
+// rango, manda ese. Nunca queda un tramo filtrando sin su botón.
+const tramoComoRango = () => {
+  if (!esB() || !F.tramo.size) return;
+  const r = F.segDesde == null && F.segHasta == null ? rangoDeTramos(F.tramo) : null;
+  F.tramo.clear();
+  if (r) { F.segDesde = r.desde; F.segHasta = r.hasta; }
+  $('fSegDesde').value = F.segDesde ?? ''; $('fSegHasta').value = F.segHasta ?? '';
+  pintarAtajos();
+};
 // El texto donde busca el buscador se arma UNA vez por persona y queda guardado en p._txt:
 // normalizar las 6.504 en cada tecla costaba más que pintar los resultados. Se borra cuando la
 // plantilla cambia (el editor) y se vuelve a armar en la búsqueda siguiente.
@@ -257,6 +271,7 @@ const elegir = id => {
   if (ELEGIDOS.has(id)) ELEGIDOS.delete(id); else ELEGIDOS.add(id);
   sfx('tick');
   const on = ELEGIDOS.has(id);
+  olvidarHTML(grid);   // la grilla cambia acá sin render: el próximo render la vuelve a poner
   grid.querySelectorAll(`.item[data-id="${CSS.escape(id)}"]`).forEach(it => {
     it.classList.toggle('elegido', on);
     it.querySelector('.celegir')?.setAttribute('aria-checked', String(on));
@@ -374,6 +389,7 @@ const pintarLote = () => {
 };
 const loteMarcar = (id, on) => {
   if (on) LOTE.add(id); else LOTE.delete(id);
+  olvidarHTML(lbody);   // las filas cambian acá sin render
   lbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`)?.classList.toggle('elegida', on);
 };
 const loteTrasElegir = on => {
@@ -387,6 +403,7 @@ const loteTodaPagina = on => {
 };
 const loteQuitar = () => {
   LOTE.clear(); loteMsg('');
+  olvidarHTML(lbody);
   loteInputs().forEach(el => { el.checked = false; el.closest('tr')?.classList.remove('elegida'); });
   sfx('menos');
   pintarLote();
@@ -468,7 +485,25 @@ const loteAPropuesta = async (id, gente) => {
     Object.assign(x, g.valor);
   } else Object.assign(x, lei.valor);
   scSiAbiertaRecargar(x);
-  return { ok: true, agregados: n.agregados, texto: `${x.nombre || 'La propuesta'}: ${textoResultado(n)}` };
+  return { ok: true, agregados: n.agregados, texto: `${x.nombre || 'La propuesta'}: ${textoResultado(n)}`,
+    propuesta: x, ids: s.agregados };
+};
+// 2026-11-17: "Deshacer" de "Agregar a propuesta…": la lee como está en la base y saca solo los que se agregaron,
+// guardando con esa versión (la misma verificación que al agregar: lo que otro sumó o cambió después se queda).
+const quitarDePropuesta = async (x, ids) => {
+  await scGuardarYa();
+  const lei = await guardando(leerPropuesta(x.id), 'la propuesta');
+  if (!lei.ok) return false;
+  const s = restarSeleccion(lei.valor.seleccion, ids);
+  if (!s.sacados.length) {
+    Object.assign(x, lei.valor); scSiAbiertaRecargar(x);
+    return { ok: false, motivo: 'Ya no estaban en la propuesta: alguien los sacó antes.' };
+  }
+  const g = await guardando(guardarPropuesta(x.id, lei.valor.version, { seleccion: s.seleccion }), 'la propuesta');
+  if (!g.ok) return false;
+  Object.assign(x, g.valor);
+  scSiAbiertaRecargar(x);
+  return true;
 };
 const loteAgregar = async () => {
   const destino = loteCombo?.valor(); if (!destino || loteOcupado || !LOTE.size) return;
@@ -478,7 +513,13 @@ const loteAgregar = async () => {
   const r = aCampana ? await loteACampana(destino, gente) : await loteAPropuesta(destino, gente);
   loteOcupado = false;
   if (r.ok) { loteCerrarPanel(); sfx(r.agregados ? 'listo' : 'nada');
-    if (r.agregados) avisar(textoAviso(aCampana ? 'agregar-a-campana' : 'agregar-a-propuesta')); }
+    // a una propuesta se deshace (2026-11-17); a una campaña no: sacar las filas de campana_creadores borraría lo que
+    // se les haya puesto después (estado, formulario, piezas)
+    const x = r.propuesta, ids = r.ids;
+    if (r.agregados) avisar(textoAviso(aCampana ? 'agregar-a-campana' : 'agregar-a-propuesta'), !aCampana && x && ids?.length
+      ? { que: `${ids.length === 1 ? '1 creador agregado' : `${ids.length} creadores agregados`} a «${x.nombre || 'la propuesta'}»`,
+        deshacer: () => quitarDePropuesta(x, ids) }
+      : {}); }
   else { pintarLote(); sfx('nada'); }
   loteMsg(r.texto, r.ok ? 'ok' : 'error');
 };
@@ -545,7 +586,9 @@ const fgOpciones = () => {
     comunas: vals('fComuna'), nichos: vals('fNicho') };
 };
 const fgEtiquetas = { red: RED, tramo: TRAMO_LBL };
-const fgActivo = () => (FG.lista || []).find(f => mismosFiltros(F, f.filtros));
+// lo guardado con la categoría como rango: un filtro de antes con tramos se aplica y se reconoce con su rango (2026-11-17)
+const fgFiltros = f => categoriaComoRango(f.filtros);
+const fgActivo = () => (FG.lista || []).find(f => mismosFiltros(F, fgFiltros(f)));
 const fgCampo = (valor, etiqueta) => `<form class="fgform" data-fg-form novalidate>
     <input class="fginput" type="text" maxlength="${NOMBRE_MAX}" value="${esc(valor)}" aria-label="${esc(etiqueta)}"
       placeholder="Por ejemplo: Micro de Providencia" autocomplete="off" ${FG.error ? 'aria-invalid="true"' : ''}>
@@ -562,7 +605,7 @@ const fgFila = f => {
       filtro, no los creadores.</span>
       <button class="pbtn peligro" type="button" data-accion="fg-borrar-si" data-id="${f.id}">Borrar</button>
       <button class="pbtn sec" type="button" data-accion="fg-cancelar">Cancelar</button></li>`;
-  const activo = mismosFiltros(F, f.filtros);
+  const activo = mismosFiltros(F, fgFiltros(f));
   return `<li class="fgfila" data-id="${f.id}">
     <button class="fgaplicar" type="button" data-accion="fg-aplicar" data-id="${f.id}" aria-current="${activo}">
       <b>${esc(f.nombre)}</b><span>${esc(resumenFiltros(f.filtros, fgEtiquetas))}</span></button>
@@ -615,7 +658,7 @@ const fgIdDe = el => Number(el.dataset.id);
 // aplicar uno: F queda como lo guardado y los controles de la barra también; la búsqueda se pinta al tiro
 const fgAplicar = id => {
   const f = FG.lista?.find(x => x.id === id); if (!f) return;
-  aplicarFiltros(F, f.filtros, fgOpciones());
+  aplicarFiltros(F, categoriaComoRango(f.filtros, fgOpciones()));
   q.value = F.q;
   sincronizarTags();
   $('fComuna').value = F.comunaSel; $('fNicho').value = F.nichoSel; $('orden').value = F.orden;
@@ -641,7 +684,15 @@ const fgEnviar = async nombre => {
     FG.modo = null; FG.error = ''; FG.borrador = null; sfx('mas');
     pintarGuardados();
     $('fGuardBtn').focus();
-    avisar(textoAviso('guardar-filtro', v.nombre));
+    // 2026-11-17: "Deshacer" lo borra (los filtros guardados son de cada uno: nadie más los toca)
+    const nuevo = r.valor;
+    avisar(textoAviso('guardar-filtro', v.nombre), { deshacer: async () => {
+      const g = await guardando(borrarFiltro(nuevo.id), 'el borrado del filtro');
+      if (!g.ok) return false;
+      FG.lista = (FG.lista || []).filter(x => x.id !== nuevo.id);
+      pintarGuardados();
+      return true;
+    } });
   } else if (m.que === 'renombrar') {
     // se ve al tiro; si la base no lo acepta, vuelve el nombre de antes
     const f = lista.find(x => x.id === m.id); if (!f) return;
@@ -650,7 +701,13 @@ const fgEnviar = async nombre => {
     pintarGuardados();
     const r = await guardando(renombrarFiltro(f.id, v.nombre), 'el nombre del filtro');
     if (!r.ok) { f.nombre = antes; FG.lista = ordenarGuardados(FG.lista || []); pintarGuardados(); }
-    else avisar(textoAviso('renombrar-filtro'));
+    else avisar(textoAviso('renombrar-filtro'), { que: `filtro «${antes}» renombrado a «${v.nombre}»`, deshacer: async () => {
+      const g = await guardando(renombrarFiltro(f.id, antes), 'el nombre del filtro');
+      if (!g.ok) return false;
+      const x = (FG.lista || []).find(y => y.id === f.id);
+      if (x) { x.nombre = antes; FG.lista = ordenarGuardados(FG.lista || []); pintarGuardados(); }
+      return true;
+    } });
   }
 };
 const fgBorrar = async id => {
@@ -699,6 +756,7 @@ const montarGuardados = () => {
 
 export const render = () => {
   pintarTags();
+  tramoComoRango();
   let r = filtrar();
   const hay = F.q || F.red.size || F.tramo.size || F.flag.size || F.comunaSel || F.nichoSel
     || F.segDesde != null || F.segHasta != null;
@@ -726,7 +784,8 @@ export const render = () => {
   loteRevisarFiltros();
   const conLote = lista && esB();
   if (lista) {
-    lbody.innerHTML = mostrar.map(p => {
+    // 2026-11-17: con los mismos resultados (un repintado por un cambio en vivo) no se reemplazan las filas
+    ponerHTML(lbody, mostrar.map(p => {
       const ci = p.ciudades?.[0];
       return `<tr data-accion="ficha" data-id="${esc(p.id)}"${conLote && LOTE.has(p.id) ? ' class="elegida"' : ''}>${
         conLote ? loteCasilla(p) : ''}
@@ -740,12 +799,13 @@ export const render = () => {
         <td class="r">${clp(p.emv_hist)}</td>
         <td>${p.activado ? '<span class="e g">activada</span>':''}
             ${p.ficha_envio ? '<span class="e k">ficha</span>':''}</td></tr>`;
-    }).join('');
+    }).join(''));
   } else {
     const arm = armando();
-    grid.innerHTML = mostrar.map((p,i) =>
+    // con las mismas cartas no se reemplazan los nodos: las fotos cargadas y el foco se quedan (ui/dom.js)
+    ponerHTML(grid, mostrar.map((p,i) =>
       `<div class="item${arm && ELEGIDOS.has(p.id) ? ' elegido' : ''}" style="--i:${i}" data-id="${esc(p.id)}">${
-        arm ? casilla(p) : ''}${carta(p, {accion: arm ? 'elegir' : 'ficha'})}${badges(p)}</div>`).join('');
+        arm ? casilla(p) : ''}${carta(p, {accion: arm ? 'elegir' : 'ficha'})}${badges(p)}</div>`).join(''));
   }
   pintarArmar();
   pintarLote();
@@ -823,7 +883,8 @@ export const montarCreadores = () => {
   $('bArmarCamp').onclick = armarToggle;
   // El rango de seguidores (S34, B): desde / hasta, con los atajos Nano, Micro, Macro y Celebrity.
   const leerRango = () => {
-    const n = el => { const v = parseInt(el.value, 10); return Number.isFinite(v) && v >= 0 ? v : null; };
+    // en B "50.000" son cincuenta mil (leerCampoNum, revisión 2026-11-16 #6); en A, como siempre
+    const n = el => { const v = Math.floor(leerCampoNum(el)); return Number.isFinite(v) && v >= 0 ? v : null; };
     F.segDesde = n($('fSegDesde')); F.segHasta = n($('fSegHasta'));
     PAG = 1; pintarAtajos(); render();
   };

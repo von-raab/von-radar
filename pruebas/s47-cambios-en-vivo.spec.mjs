@@ -2,11 +2,13 @@
 // tareas y propuestas aparece sin recargar, con un aviso discreto ("Alguien cambió la campaña X"). Si toca la
 // propuesta que la persona tiene abierta, no se pisa: "Hay cambios nuevos de otra persona · Actualizar". En A no se
 // abre ninguna suscripción.
+// Desde S81 un miembro equipo solo recibe lo que ve: lo que creó o donde es responsable. Por eso acá el admin deja
+// al equipo a cargo de lo que crea (y eso también llega en vivo: "Te asignaron a «X»").
 // Dos páginas a la vez, con dos sesiones (equipo y admin), contra el Supabase local de la CI (con Realtime).
 // Todo lo que se crea lleva un nombre único por corrida y se borra al final. Sin datos de creadores.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
-import { escribirBase, leerBase } from './sesiones.mjs';
+import { escribirBase, leerBase, asignar } from './sesiones.mjs';
 
 const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `S47 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -37,17 +39,14 @@ test('en B, lo que cambia una persona aparece en la otra sin recargar, con el av
   await admin.page.evaluate(() => { window.__s47 = 'sin recargar'; });
   await enRadar(equipo.page, () => irA('camps'));
 
-  // El admin crea una campaña: la página del equipo la tiene y lo dice.
+  // El admin crea una campaña: el equipo no la ve (S81) hasta que lo dejan a cargo; ahí aparece y lo dice.
   const nombre = unico();
   const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
   expect(r.status).toBe(201);
   const id = r.filas[0].id;
+  await asignar({ campana_id: id }, 'equipo');
   await expect.poll(() => tieneCampana(equipo.page, nombre), { timeout: 15000 }).toBe(true);
-  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"]')).toBeVisible();
-  // El equipo no puede leer los nombres de los demás (RLS de miembros): dice "Alguien del equipo".
-  await avisoLlega(equipo.page, `Alguien del equipo creó la campaña «${nombre}»`);
-  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-txt')).not.toBeEmpty();
-  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-accion')).toBeHidden();
+  await avisoLlega(equipo.page, `Te asignaron a «${nombre}»`);
   expect(await enRadar(equipo.page, () => document.querySelector('#vCamps:not(.oculto)') !== null)).toBe(true);
 
   // El equipo la cambia: el admin, que sí lee los nombres, ve quién fue.
@@ -64,7 +63,11 @@ test('en B, lo que cambia una persona aparece en la otra sin recargar, con el av
   const [{ id: persona }] = await leerBase('personas?select=id&origen=eq.import&order=id&limit=1');
   const cc = await escribirBase('campana_creadores', { rol: 'admin', cuerpo: { campana_id: id, persona_id: persona } });
   expect(cc.status).toBe(201);
+  // El equipo no puede leer los nombres de los demás (RLS de miembros): dice "Alguien del equipo".
   await avisoLlega(equipo.page, `Alguien del equipo cambió los creadores de la campaña «${nuevo}»`);
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"]')).toBeVisible();
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-txt')).not.toBeEmpty();
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-accion')).toBeHidden();
 
   expect(await equipo.page.evaluate(() => window.__s47)).toBe('sin recargar');
   expect(await admin.page.evaluate(() => window.__s47)).toBe('sin recargar');
@@ -87,6 +90,7 @@ test('en B, la propuesta abierta no se pisa: "Hay cambios nuevos de otra persona
   const r = await escribirBase('propuestas', { rol: 'admin', cuerpo: { nombre, brief: { cli: 'Cliente uno', camp: nombre }, seleccion: [] } });
   expect(r.status).toBe(201);
   const id = r.filas[0].id;
+  await asignar({ propuesta_id: id }, 'equipo');   // S81: sin estar a cargo, el equipo no la vería
   await expect.poll(() => enRadar(equipo.page, i => scPropuestas().some(x => x.id === i), id), { timeout: 15000 }).toBe(true);
 
   // El equipo la abre en Scouting.
@@ -110,6 +114,55 @@ test('en B, la propuesta abierta no se pisa: "Hay cambios nuevos de otra persona
   await escribirBase(`propuestas?id=eq.${id}`, { rol: 'admin', metodo: 'DELETE' });
   expect(equipo.errores).toEqual([]);
   await equipo.contexto.close();
+});
+
+// 2026-11-17: un cambio ajeno ya no rearma las personas ni repinta lo que no lo muestra. Creadores no muestra
+// participaciones: la grilla se queda con los mismos nodos (y el lugar). La vista de la campaña sí: se repinta con lo
+// nuevo. Los datos quedan al día igual.
+test('en B, un cambio ajeno solo repinta la vista que lo muestra', async ({ browser }) => {
+  const admin = await abrirComo(browser, 'admin');
+  await suscrita(admin.page);
+  const nombre = unico();
+  const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
+  expect(r.status).toBe(201);
+  const id = r.filas[0].id;
+  await asignar({ campana_id: id }, 'equipo');
+  const [{ id: persona }] = await leerBase('personas?select=id&origen=eq.import&order=id&limit=1');
+  const enHist = () => enRadar(admin.page, (pid, cid) => P.some(p => (p.ids || [p.id]).includes(pid)
+    && (p.hist || []).some(h => h.cid === cid && (h.estado || 'invitado') === (window.__s47estado || 'invitado'))), persona, id);
+
+  // Creadores a la vista, un poco más abajo: cada carta lleva una marca que se perdería si se reemplazara.
+  await enRadar(admin.page, () => irA('busca'));
+  await expect(admin.page.locator('#grid .item').first()).toBeVisible();
+  await admin.page.evaluate(() => {
+    document.querySelectorAll('#grid .item').forEach(n => { n.__s47 = 'mismo nodo'; });
+    window.scrollTo({ top: 300, behavior: 'instant' });
+  });
+  const lugar = await admin.page.evaluate(() => window.scrollY);
+
+  // El equipo suma un creador a la campaña: llega el aviso, los datos quedan al día y la grilla no se toca.
+  const cc = await escribirBase('campana_creadores', { rol: 'equipo', cuerpo: { campana_id: id, persona_id: persona } });
+  expect(cc.status).toBe(201);
+  await avisoLlega(admin.page, `Equipo Ficticio cambió los creadores de la campaña «${nombre}»`);
+  await expect.poll(enHist, { timeout: 15000 }).toBe(true);
+  expect(await admin.page.evaluate(() => [...document.querySelectorAll('#grid .item')].every(n => n.__s47 === 'mismo nodo')))
+    .toBe(true);
+  expect(await admin.page.evaluate(() => window.scrollY)).toBe(lugar);
+
+  // La campaña a la vista sí se repinta con el estado nuevo.
+  await enRadar(admin.page, i => abrirCampanaVista(i), id);
+  const estado = admin.page.locator(`#vCampana select[data-estado="${persona}"]`);
+  await expect(estado).toHaveValue('invitado');
+  const e = await escribirBase('rpc/guardar_estado_creador', { rol: 'equipo',
+    cuerpo: { p_campana_id: id, p_persona_ids: [persona], p_estado: 'acepto' } });
+  expect(e.status).toBe(200);
+  await expect(estado).toHaveValue('acepto', { timeout: 15000 });
+  await admin.page.evaluate(() => { window.__s47estado = 'acepto'; });
+  expect(await enHist()).toBe(true);
+
+  await escribirBase(`campanas?id=eq.${encodeURIComponent(id)}`, { rol: 'admin', metodo: 'DELETE' });
+  expect(admin.errores).toEqual([]);
+  await admin.contexto.close();
 });
 
 test('en A no se abre ninguna suscripción ni llega nada', async ({ browser }) => {

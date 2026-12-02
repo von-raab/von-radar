@@ -17,6 +17,12 @@ insert into public.personas (id, usuario, usuario_norm, seg, foto) values
 insert into public.propuestas (id, nombre, seleccion) overriding system value values
   (990645, 'Prueba 64 fotos', '["prueba64:f1","prueba64:f2"]');
 
+-- S81: un miembro equipo ve y edita solo donde es responsable (quién ve qué: 16_responsables.test.sql). Acá se
+-- prueba otra cosa, así que el equipo de esta prueba queda a cargo de sus campañas y propuestas.
+insert into public.responsables (propuesta_id, user_id)
+  select p.id, m.user_id from public.propuestas p cross join public.miembros m
+   where p.id in (990645) and m.email like 'prueba64.foto@%' and m.user_id is not null;
+
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"e6400000-0000-4000-8000-000000000031","role":"authenticated"}';
 do $$
@@ -29,7 +35,8 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(
   (select array(select jsonb_object_keys(public.lista_publica(current_setting('prueba.lista'))->'creadores'->0) order by 1)),
-  array['audiencia', 'comentario', 'decision', 'er', 'id', 'porque', 'red', 'seguidores', 'tramo', 'usuario'],
+  -- 2026-11-16 (lista_publica_fundidos): más `redes`
+  array['audiencia', 'comentario', 'decision', 'er', 'id', 'porque', 'red', 'redes', 'seguidores', 'tramo', 'usuario'],
   'cada creador trae lo de siempre, sin foto'
 );
 select is(

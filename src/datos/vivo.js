@@ -1,5 +1,5 @@
-// S47, cambios en vivo (solo en B): la suscripción a Supabase Realtime ("Postgres Changes") de las cuatro tablas
-// del trabajo compartido. Lo que llega pasa por calculo/vivo.js (normalizarCambio) y se lo entrega a quien escucha
+// S47, cambios en vivo (solo en B): la suscripción a Supabase Realtime ("Postgres Changes") de las tablas del
+// trabajo compartido (campañas, participaciones, tareas, propuestas y, desde S81, responsables). Lo que llega pasa por calculo/vivo.js (normalizarCambio) y se lo entrega a quien escucha
 // (vistas/vivo.js); acá no se decide nada de la pantalla.
 //
 // - Un solo canal para las cuatro tablas, con la sesión de quien entró: Realtime aplica la RLS de SELECT de cada
@@ -7,10 +7,11 @@
 //   renueva solo).
 // - Se reconecta solo tras un corte (error del canal, tiempo agotado o cierre que no pedimos), con espera creciente
 //   de 1 s a 30 s, y al volver la red. Cuando vuelve a quedar suscrito después de un corte avisa con `alVolver`,
-//   para releer lo que pudo cambiar mientras tanto.
+//   para releer lo que pudo cambiar mientras tanto. Bug #17: también la primera vez (`{primera: true}`): lo que
+//   cambió entre la lectura de la carga y la suscripción no llega por el canal.
 // - `dejarDeEscuchar` cierra el canal (al salir, o al pasar a A) y no deja nada programado.
 import { supabase } from './cliente.js';
-import { leerTablas } from './cargar.js';
+import { leerTablas, COLUMNAS_CARGA } from './cargar.js';
 import { TABLAS_VIVO, normalizarCambio } from '../calculo/vivo.js';
 
 const CANAL = 'radar-vivo';
@@ -25,7 +26,7 @@ let reloj = null;
 let activo = false;
 let suscritoAntes = false;
 let estado = 'cerrado';   // 'conectando' | 'suscrito' | 'cortado' | 'cerrado'
-/** @type {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver: () => void}} */
+/** @type {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver: (o: {primera: boolean}) => void}} */
 let oyentes = { alCambio: () => {}, alVolver: () => {} };
 
 const quitarCanal = () => {
@@ -62,8 +63,9 @@ const abrirCanal = () => {
     if (status === 'SUBSCRIBED') {
       estado = 'suscrito';
       espera = ESPERA_MIN;
-      if (suscritoAntes) oyentes.alVolver();
+      const primera = !suscritoAntes;
       suscritoAntes = true;
+      oyentes.alVolver({ primera });
     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
       reintentar();
     }
@@ -78,8 +80,9 @@ const alVolverRed = () => {
 };
 
 /**
- * Empieza a escuchar los cambios (si ya escuchaba, solo cambia a quién avisa).
- * @param {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver?: () => void}} o
+ * Empieza a escuchar los cambios (si ya escuchaba, solo cambia a quién avisa). `alVolver` corre cada vez que queda
+ * suscrito: la primera y al volver tras un corte.
+ * @param {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver?: (o: {primera: boolean}) => void}} o
  */
 export const escucharCambios = ({ alCambio, alVolver = () => {} }) => {
   oyentes = { alCambio, alVolver };
@@ -104,7 +107,7 @@ export const dejarDeEscuchar = () => {
 /** Cómo está la suscripción (lo usan los E2E): 'cerrado', 'conectando', 'suscrito' o 'cortado'. */
 export const estadoVivo = () => estado;
 
-/** Relee las tablas de la carga que escucha esto (campanas, campana_creadores, propuestas), tras un corte. */
+/** Relee las tablas de la carga que escucha esto (campanas, campana_creadores, propuestas, responsables), al quedar suscrito. */
 export const releerTablasVivo = () => leerTablas(TABLAS_VIVO.filter(t => t !== 'campana_pasos'));
 
 /**
@@ -116,4 +119,17 @@ export const leerNombresEquipo = async () => {
   if (!supabase) return [];
   const { data, error } = await supabase.from('miembros').select('user_id, nombre');
   return error ? [] : (data || []);
+};
+
+/**
+ * S81: las piezas de una campaña, con las columnas de la carga. Cuando a alguien lo asignan a una campaña que no
+ * veía, sus publicaciones tampoco estaban en memoria (la RLS no se las daba). Lanza si falla.
+ * @param {string} campanaId @returns {Promise<any[]>}
+ */
+export const leerPiezasDe = async campanaId => {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from('piezas').select(COLUMNAS_CARGA.piezas)
+    .eq('campana_id', campanaId).order('id', { ascending: true }).limit(1000);
+  if (error) throw error;
+  return data || [];
 };

@@ -49,3 +49,27 @@ export const rangoPeriodo = (periodo, ahora = new Date()) => {
   const d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - (dias - 1));
   return { desde: d.toISOString() };
 };
+
+/**
+ * S76: las acciones de un admin sobre los usuarios (las filas admin_* que deja la Edge Function admin-usuarios), la
+ * más nueva primero, cada una con su frase para Auditoría. El detalle trae solo el usuario (y el rol): nunca una clave.
+ * @param {{tipo: string, detalle?: any, creado: string}[] | null | undefined} filas
+ * @returns {{tipo: string, texto: string, creado: string}[]}
+ */
+export const accionesAdmin = filas => (filas || [])
+  .filter(f => typeof f?.tipo === 'string' && f.tipo.startsWith('admin_'))
+  .map(f => {
+    const d = f.detalle && typeof f.detalle === 'object' ? f.detalle : {};
+    const quien = typeof d.usuario === 'string' && d.usuario ? d.usuario : 'alguien';
+    const rol = typeof d.rol === 'string' && d.rol ? d.rol : '';
+    const texto = {
+      admin_crear: `Creó a ${quien}${rol ? ` (${rol})` : ''}`,
+      admin_cambiar_clave: `Cambió la contraseña de ${quien}`,
+      admin_cambiar_rol: `Cambió el rol de ${quien}${rol ? ` a ${rol}` : ''}`,
+      admin_eliminar: `Eliminó a ${quien}`,
+      admin_quitar_factor: `Quitó el código de verificación de ${quien}`,
+      admin_enviar_enlace: `Le envió a ${quien} el enlace para crear su contraseña`,   // S80
+    }[f.tipo] || `Acción de admin (${f.tipo})`;
+    return { tipo: f.tipo, texto, creado: f.creado };
+  })
+  .sort((a, b) => (a.creado < b.creado ? 1 : a.creado > b.creado ? -1 : 0));

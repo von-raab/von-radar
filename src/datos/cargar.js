@@ -2,17 +2,29 @@
 // (adaptador.js). Se llama solo con sesión y con membresía confirmada; sin eso no se pide nada.
 //
 // - Lee tabla por tabla, paginado: PostgREST entrega como mucho 1.000 filas por pedido (max_rows).
-// - Las tablas se piden en paralelo; el progreso es real: filas recibidas sobre el total que informa la
-//   base (count=exact en la primera página de cada tabla).
+// - Las tablas se piden en paralelo, y dentro de cada tabla también las páginas (rendimiento, 2026-11-16): la primera
+//   trae el total (count=exact) y con él salen las demás juntas, de a PAGINAS_A_LA_VEZ. Con 6.504 personas son 2 idas
+//   y vueltas a Supabase en vez de 7 seguidas.
+// - Cada página después de la primera empieza en la última fila de la anterior y tiene que empezar justo con ella
+//   (calculo/carga.js, juntarPaginas): si entró o salió una fila antes de ese corte mientras se pedían (se repetiría
+//   una fila o se perdería otra), la tabla se vuelve a leer, hasta INTENTOS veces; si la última página llega llena
+//   (entraron filas al final después del conteo), se siguen pidiendo hasta que una llegue incompleta.
+// - El progreso es real: filas recibidas sobre el total que informa la base.
 // - Todo o nada: si algo falla (la red, la base, el tiempo) se cancela lo que queda y se lanza un error.
 //   Nada queda a medias en memoria: quien llama recién usa los datos cuando todo llegó.
 // - Tope de 15 s para la carga entera.
 import { supabase } from './cliente.js';
 import { adaptar } from './adaptador.js';
-import { errorDeCarga } from '../calculo/carga.js';
+import { errorDeCarga, faltaLaTabla, desdesDePaginas, desdeDePagina, claveDeOrden, juntarPaginas } from '../calculo/carga.js';
 
 export const CARGA_TIMEOUT_MS = 15000;
 const POR_PAGINA = 1000;
+// Páginas de una misma tabla en vuelo a la vez, además de la primera: con hasta ~7.000 filas sale todo en la segunda
+// ida y vuelta. Las tres tablas grandes juntas son ~18 pedidos por la misma conexión HTTP/2.
+const PAGINAS_A_LA_VEZ = 6;
+// Lecturas de una tabla cuyas páginas no calzan antes de quedarse con la última (sin filas repetidas): solo pasa si la
+// tabla cambia justo mientras se lee, y lo que falte lo trae la carga siguiente (o los cambios en vivo, en B).
+const INTENTOS = 3;
 
 // Qué se pide de cada tabla y en qué orden (el orden fija el de las listas en memoria). `contactos` y
 // `despachos` (datos personales) se cargan para cualquier miembro: la RLS ya deja fuera a quien no lo es.
@@ -29,7 +41,13 @@ const TABLAS = [
   // S19: el trabajo del equipo. Las ediciones son el historial entero (la vigente de cada campo es la última).
   ['propuestas', 'id, owner, nombre, estado, brief, seleccion, version, created_at, updated_at, updated_by', 'id'],
   ['ediciones', 'id, persona_id, campo, valor, autor, creado', 'id'],
+  // S81: quién está a cargo de cada campaña y propuesta (las filas que la RLS deja ver: las propias y las de lo
+  // que uno ve; un admin, todas). Lo que se ve de campanas, propuestas y lo que cuelga ya viene filtrado por la base.
+  ['responsables', 'id, campana_id, propuesta_id, user_id, agregado_por, created_at', 'id'],
 ];
+// S81: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
+const OPCIONALES = new Set(['responsables']);
+const sinTabla = (tabla, error) => OPCIONALES.has(tabla) && faltaLaTabla(error);
 
 /** Las columnas que lee la carga de cada tabla (S47: los cambios en vivo dejan cada fila con esta misma forma). */
 export const COLUMNAS_CARGA = Object.fromEntries(TABLAS.map(([t, columnas]) => [t, columnas]));
@@ -41,6 +59,72 @@ export class ErrorCarga extends Error {
 }
 
 const conOrden = (q, orden) => orden.split(',').reduce((q2, col) => q2.order(col, { ascending: true }), q);
+
+/** Una página de una tabla: `POR_PAGINA` filas desde `desde`, con sus columnas y su orden. Lanza si la base da error. */
+const pedirPagina = ([tabla, columnas, orden], desde, { contar = false, signal } = {}) => {
+  let q = conOrden(supabase.from(tabla).select(columnas, contar ? { count: 'exact' } : undefined), orden)
+    .range(desde, desde + POR_PAGINA - 1);
+  if (signal) q = q.abortSignal(signal);
+  return q.then(({ data, error, count, status }) => {
+    if (error) throw Object.assign(error, { status }); // S75: un 5xx es la base sin responder (errorDeCarga)
+    return { filas: data || [], total: count };
+  });
+};
+
+// Corre las tareas con a lo más `n` a la vez y devuelve sus resultados en el mismo orden. Si una falla, no empieza las
+// que faltan y rechaza con ese error (lo que sigue en vuelo lo corta el AbortController de quien llama).
+const enParalelo = async (tareas, n) => {
+  const resultados = new Array(tareas.length);
+  let siguiente = 0;
+  let fallo = false;
+  const turno = async () => {
+    while (!fallo && siguiente < tareas.length) {
+      const i = siguiente++;
+      try { resultados[i] = await tareas[i](); } catch (e) { fallo = true; throw e; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, tareas.length) }, turno));
+  return resultados;
+};
+
+/**
+ * Lee una tabla entera: la primera página con el total y las demás en paralelo, revisando que calcen (ver arriba).
+ * `alAvanzar(total, recibidas)` cuenta las filas de esta tabla cada vez que llega una página (al volver a leerla
+ * empieza de nuevo) y al final, con las que quedaron.
+ */
+const leerTabla = async (def, { signal, alAvanzar = () => {} } = {}) => {
+  const [tabla, , orden] = def;
+  const clave = claveDeOrden(orden);
+  for (let intento = 1; ; intento++) {
+    let primera;
+    try { primera = await pedirPagina(def, 0, { contar: true, signal }); }
+    catch (e) { if (sinTabla(tabla, e)) return []; throw e; }
+    const total = primera.total ?? primera.filas.length;
+    let recibidas = primera.filas.length;
+    alAvanzar(total, recibidas);
+    // Con el total dentro de la primera página, ya llegó la tabla entera.
+    if (primera.total !== null && primera.total <= POR_PAGINA) return primera.filas;
+    const llego = filas => { recibidas += Math.max(0, filas.length - 1); alAvanzar(total, recibidas); return filas; };
+    const pedir = desde => pedirPagina(def, desde, { signal }).then(p => llego(p.filas));
+    const paginas = [primera.filas,
+      ...await enParalelo(desdesDePaginas(total, POR_PAGINA).map(desde => () => pedir(desde)), PAGINAS_A_LA_VEZ)];
+    let r = juntarPaginas(paginas, clave, POR_PAGINA);
+    while (r.estado === 'sigue') {
+      paginas.push(await pedir(desdeDePagina(paginas.length, POR_PAGINA)));
+      r = juntarPaginas(paginas, clave, POR_PAGINA);
+    }
+    if (r.estado === 'completa' || intento >= INTENTOS) {
+      alAvanzar(r.filas.length, r.filas.length);
+      return r.filas;
+    }
+  }
+};
+
+/** Lee varias tablas en paralelo, todo o nada: si una falla, corta las demás con `control`. */
+const leerVarias = (defs, control, alAvanzar = () => {}) => Promise.all(defs.map(def =>
+  leerTabla(def, { signal: control.signal, alAvanzar: (total, recibidas) => alAvanzar(def[0], total, recibidas) })
+    .then(filas => [def[0], filas])
+    .catch(e => { control.abort(); throw e; })));
 
 /**
  * Trae todas las tablas y devuelve sus filas tal como llegan, por tabla (S45: la copia local de B guarda estas,
@@ -54,31 +138,16 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
   const reloj = setTimeout(() => { porTiempo = true; control.abort(); }, timeoutMs);
   const totales = new Map(TABLAS.map(([t]) => [t, 0]));
   const recibidas = new Map(TABLAS.map(([t]) => [t, 0]));
-  const avisar = tabla => {
-    const total = [...totales.values()].reduce((a, b) => a + b, 0);
-    const hecho = [...recibidas.values()].reduce((a, b) => a + b, 0);
-    alProgreso(hecho, total, tabla);
-  };
-
-  const leerTabla = async ([tabla, columnas, orden]) => {
-    const filas = [];
-    for (let desde = 0; ; desde += POR_PAGINA) {
-      const q = conOrden(supabase.from(tabla).select(columnas, desde === 0 ? { count: 'exact' } : undefined), orden)
-        .range(desde, desde + POR_PAGINA - 1)
-        .abortSignal(control.signal);
-      const { data, error, count, status } = await q;
-      if (error) throw Object.assign(error, { status }); // S75: un 5xx es la base sin responder (errorDeCarga)
-      if (desde === 0) totales.set(tabla, count ?? data.length);
-      filas.push(...data);
-      recibidas.set(tabla, filas.length);
-      avisar(tabla);
-      if (data.length < POR_PAGINA) return [tabla, filas];
-    }
+  const avisar = (tabla, total, hechas) => {
+    // Si entraron filas después del conteo, el total de esa tabla sube: el progreso nunca pasa del 100 %.
+    totales.set(tabla, Math.max(total, hechas));
+    recibidas.set(tabla, hechas);
+    const sumar = m => [...m.values()].reduce((a, b) => a + b, 0);
+    alProgreso(sumar(recibidas), sumar(totales), tabla);
   };
 
   try {
-    const leidas = await Promise.all(TABLAS.map(t => leerTabla(t).catch(e => { control.abort(); throw e; })));
-    return /** @type {any} */ (Object.fromEntries(leidas));
+    return /** @type {any} */ (Object.fromEntries(await leerVarias(TABLAS, control, avisar)));
   } catch (e) {
     const { tipo, mensaje } = errorDeCarga({ porTiempo, enLinea: navigator.onLine !== false, error: e });
     throw new ErrorCarga(mensaje, tipo);
@@ -88,23 +157,14 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
 };
 
 /**
- * S47: vuelve a leer algunas tablas enteras (paginadas, con las mismas columnas y el mismo orden que la carga),
- * después de un corte de los cambios en vivo. Lanza si algo falla.
+ * S47: vuelve a leer algunas tablas enteras (paginadas, con las mismas columnas y el mismo orden que la carga, y
+ * con las páginas en paralelo como ella), después de un corte de los cambios en vivo. Lanza si algo falla, y lo
+ * que seguía en vuelo se corta.
  * @param {string[]} nombres
  * @returns {Promise<Record<string, any[]>>}
  */
-export const leerTablas = async nombres => {
-  const leer = async ([tabla, columnas, orden]) => {
-    const filas = [];
-    for (let desde = 0; ; desde += POR_PAGINA) {
-      const { data, error } = await conOrden(supabase.from(tabla).select(columnas), orden).range(desde, desde + POR_PAGINA - 1);
-      if (error) throw error;
-      filas.push(...data);
-      if (data.length < POR_PAGINA) return [tabla, filas];
-    }
-  };
-  return Object.fromEntries(await Promise.all(TABLAS.filter(([t]) => nombres.includes(t)).map(leer)));
-};
+export const leerTablas = async nombres =>
+  Object.fromEntries(await leerVarias(TABLAS.filter(([t]) => nombres.includes(t)), new AbortController()));
 
 /**
  * Trae todas las tablas y devuelve `{meta, personas}`, con la forma del JSON de antes.

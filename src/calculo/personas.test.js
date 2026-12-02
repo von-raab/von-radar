@@ -1,8 +1,8 @@
 // Personas: tramos y la fusión de plantillas de una misma persona. Las personas de acá son
 // inventadas (usuarios "ana", "beto"…, correos de ejemplo.cl): ningún dato sale de la base.
 import { describe, test, expect } from 'vitest';
-import { normU0, tramoDe, rangoTramo, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas,
-  erDudosoDe } from './personas.js';
+import { normU0, tramoDe, rangoTramo, rangoDeTramos, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas,
+  erDudosoDe, personaDeCuenta, fundirHist } from './personas.js';
 
 describe('normU0', () => {
   test('deja el usuario en minúsculas, sin @ adelante, sin / al final y sin espacios', () => {
@@ -195,6 +195,21 @@ test('EDADES son los seis rangos de la audiencia, de menor a mayor', () => {
   expect(EDADES).toEqual(['13-17', '18-24', '25-34', '35-44', '45-64', '65+']);
 });
 
+describe('fundirHist (2026-11-17: el historial de una fundida, sin volver a fundirla entera)', () => {
+  test('da el mismo historial y la misma cuenta de campañas que fundirPersonas, en el orden de `ids`', () => {
+    const p = fundirPersonas([tiktok(), insta()]);
+    const porId = new Map([insta(), tiktok()].map(x => [x.id, x]));
+    expect(fundirHist(p.ids.map(id => porId.get(id)))).toEqual({ hist: p.hist, n_camp: p.n_camp });
+  });
+  test('no cambia lo que recibe y sin historial queda vacío', () => {
+    const a = insta(), b = { ...tiktok(), hist: undefined };
+    const antes = JSON.stringify([a, b]);
+    expect(fundirHist([a, b]).hist).toHaveLength(1);
+    expect(JSON.stringify([a, b])).toBe(antes);
+    expect(fundirHist([{ ...a, hist: undefined }, b])).toEqual({ hist: [], n_camp: 0 });
+  });
+});
+
 describe('agruparPersonas', () => {
   const sola = { id: 'c1', u: 'carla', cuentas: [{ red: 'INSTA', u: 'carla' }] };
   const sinUsuario1 = { id: 'x1', u: '', cuentas: [] };
@@ -243,5 +258,42 @@ describe('rangoTramo', () => {
     expect(rangoTramo('Micro')).toEqual({ desde: 10000, hasta: 99999 });
     expect(rangoTramo('Macro')).toEqual({ desde: 100000, hasta: 999999 });
     expect(rangoTramo('Celebrity')).toEqual({ desde: 1000000, hasta: null });
+  });
+});
+
+// 2026-11-17: en B la categoría de Creadores es solo el rango de seguidores (los atajos Nano, Micro, Macro y Celebrity).
+// Un tramo que llega de otro lado (un filtro guardado de antes, el inventario de Estadística) se vuelve su rango.
+describe('rangoDeTramos', () => {
+  test('un tramo da su mismo rango', () => {
+    for (const t of TRAMO_ORDEN) expect(rangoDeTramos([t])).toEqual(rangoTramo(t));
+  });
+  test('varios tramos seguidos dan el rango que los cubre, en cualquier orden', () => {
+    expect(rangoDeTramos(['Macro', 'Micro'])).toEqual({ desde: 10000, hasta: 999999 });
+    expect(rangoDeTramos(new Set(['Celebrity', 'Macro']))).toEqual({ desde: 100000, hasta: null });
+  });
+  test('tramos salteados dan el rango de punta a punta (incluye los del medio)', () => {
+    expect(rangoDeTramos(['Nano', 'Macro'])).toEqual({ desde: 0, hasta: 999999 });
+  });
+  test('sin tramos conocidos no hay rango', () => {
+    expect(rangoDeTramos([])).toBeNull();
+    expect(rangoDeTramos(['Giga'])).toBeNull();
+  });
+});
+
+// Revisión de código 2026-11-16, #3: en un creador fundido (Instagram en la plantilla m1, TikTok en m2, base m2) las
+// cuentas de las dos plantillas quedan en `p.cuentas`, pero el id de la persona es el de la base. Lo que se guarda de una
+// cuenta (la audiencia manual, la corrección del usuario) va a la fila de esa cuenta, no a la de la base.
+describe('personaDeCuenta', () => {
+  const m1 = { id: 'm1', u: 'ana', seg: 150000, cuentas: [{ red: 'INSTA', u: 'ana', seg: 150000, persona_id: 'm1' }] };
+  const m2 = { id: 'm2', u: 'Ana', seg: 900000, cuentas: [{ red: 'TIK_TOK', u: 'ana', seg: 900000, persona_id: 'm2' }] };
+  test('en un fundido, cada cuenta es de su plantilla aunque la persona tenga el id de la base', () => {
+    const [p] = agruparPersonas([m1, m2]);
+    expect(p.id).toBe('m2');
+    expect(personaDeCuenta(p, p.cuentas.find(c => c.red === 'INSTA'))).toBe('m1');
+    expect(personaDeCuenta(p, p.cuentas.find(c => c.red === 'TIK_TOK'))).toBe('m2');
+  });
+  test('una cuenta sin persona_id (recién agregada en memoria, un alta) es de la persona misma', () => {
+    expect(personaDeCuenta({ id: 'man:ana' }, { red: 'INSTA', u: 'ana' })).toBe('man:ana');
+    expect(personaDeCuenta({ id: 'man:ana' }, undefined)).toBe('man:ana');
   });
 });

@@ -4,6 +4,9 @@
 //
 // - Guardar exige la versión leída: si alguien guardó antes, la base no cambia ninguna fila y acá se lanza un
 //   conflicto. Nunca se pisa en silencio.
+// - 0 filas también puede ser la RLS: un admin que encendió "Exigir código" sin haber entrado con su código cuenta como
+//   equipo para la base (S76) y no puede guardar. Por eso, ante 0 filas se vuelve a leer la versión: si es la misma,
+//   nadie guardó y lo que falta es el permiso.
 // - Quién guardó lo pone la base (updated_by), igual que la versión nueva.
 import { supabase } from './cliente.js';
 import { ErrorGuardado, errorGenerico } from './trabajo.js';
@@ -25,7 +28,20 @@ export const guardarConfig = async (cambios, version) => {
       throw new ErrorGuardado('Solo un admin puede cambiar la configuración del equipo.', 'permiso');
     throw errorGenerico(r.error.code);
   }
-  // Un admin que no cambió ninguna fila es porque otro guardó antes (la versión ya no es la leída).
-  if (!r.data?.length) throw new ErrorGuardado('Alguien más guardó la configuración. Recarga para ver la última.', 'conflicto');
+  if (!r.data?.length) throw await sinFilas(version);
   return r.data[0];
+};
+
+/** Por qué un guardado no cambió ninguna fila. @param {number | null} version la leída */
+const sinFilas = async (version) => {
+  const conflicto = new ErrorGuardado('Alguien más guardó la configuración. Recarga para ver la última.', 'conflicto');
+  let r;
+  try { r = await supabase.from('config_equipo').select('version, exigir_codigo_admins').eq('id', true).maybeSingle(); }
+  catch { return conflicto; }
+  // Otra versión en la base: otro guardó antes. Sin poder leerla, también se asume eso.
+  if (r.error || !r.data || (version != null && r.data.version !== version)) return conflicto;
+  return r.data.exigir_codigo_admins
+    ? new ErrorGuardado('Para cambiar la configuración tienes que entrar con tu código de verificación. Sal y vuelve a '
+      + 'entrar: si todavía no tienes uno, el Radar te pide activarlo.', 'permiso')
+    : new ErrorGuardado('Solo un admin puede cambiar la configuración del equipo.', 'permiso');
 };

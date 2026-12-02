@@ -148,6 +148,10 @@ test('57.1 · en B, el reporte final tiene las cifras de la vista, los mejores c
     await comp.locator('[data-accion="enlace-crear"]').click();
     const url = await comp.locator('[data-enlace-url]').inputValue();
     expect(url).toMatch(/\/p\/reporte\/[A-Za-z0-9_-]{43}$/);
+    // un cambio en vivo de un compañero repinta la vista (irA('repfinal')) y monta el panel en un contenedor nuevo:
+    // el link recién creado sigue a la vista para copiarlo (bug #2 de la revisión del 2026-11-16)
+    await enRadar(page, () => irA('repfinal'));
+    await expect(comp.locator('[data-enlace-url]')).toHaveValue(url);
     const ruta = new URL(url).pathname;
     expect(errores).toEqual([]);
 

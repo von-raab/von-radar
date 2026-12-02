@@ -5,7 +5,8 @@
 //   * Sin sesión y a 390 px, el creador ve la marca, la campaña y el brief, acepta y deja sus datos de envío
 //     (validación en línea, consentimiento) y ve "Recibido", que no muestra lo enviado.
 //   * En el Radar el creador queda en "Aceptó", con "Respondió: acepta", y quien tiene permiso ve sus datos de envío.
-//   * El 4.º envío se rechaza y la página dice que el enlace ya se usó. Un "No" se registra sin cambiar el estado.
+//   * El 4.º envío se rechaza y la página dice que el enlace ya se usó. Un "No" se registra y, desde el 2026-11-17,
+//     deja al creador en "No aceptó" (migración no_acepto_y_quitar): ya no cuenta como invitado.
 // Todo sintético: campaña con nombre único por corrida que se borra al final (enlaces y respuestas caen en cascada) y
 // los contactos que el formulario completa vuelven a como estaban.
 import { test, expect } from '@playwright/test';
@@ -224,7 +225,7 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
   }
 });
 
-test('55.2 · a 1440 px el creador dice que no: se registra sin datos ni cambio de estado; la base rechaza campos demasiado largos',
+test('55.2 · a 1440 px el creador dice que no: se registra sin datos y queda en "No aceptó"; la base rechaza campos demasiado largos',
   async ({ page, browser }) => {
   await enB(page);
   await abrirRadar(page);
@@ -254,14 +255,15 @@ test('55.2 · a 1440 px el creador dice que no: se registra sin datos ni cambio 
     expect(filas).toEqual([{ acepta: false, nombre: null, telefono: null }]);
     const [cc] = await leerBase(`campana_creadores?select=extra&campana_id=eq.${q(cod)}&persona_id=eq.${q(pid)}`);
     expect(cc.extra.formulario.respuesta).toBe('no');
-    expect(cc.extra.estado ?? 'invitado').toBe('invitado');
+    expect(cc.extra.estado).toBe('rechazo');   // 2026-11-17: el "no" lo deja en No aceptó
     expect(await fotoContacto(pid)).toEqual(contactoAntes);
 
     await recargarAlDia(page);
     await enRadar(page, id => abrirCampanaVista(id), cod);
     const fila = page.locator(`#vCampana tr[data-pid="${pid}"]`);
     await expect(fila.locator('[data-respondio="no"]')).toHaveText('Respondió: no acepta');
-    await expect(fila.locator('select[data-estado]')).toHaveValue('invitado');
+    await expect(fila.locator('select[data-estado]')).toHaveValue('rechazo');
+    await expect(fila).toHaveClass(/\brechazo\b/);
     await fila.locator('[data-accion="cv-form"]').click();
     await expect(page.locator('#cvFormDlg #cvFormResp')).toContainText('No acepta');
   } finally {
