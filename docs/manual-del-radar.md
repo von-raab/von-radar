@@ -426,8 +426,12 @@ falta es una raya: el RUT, la dirección, la comuna y el celular se completan co
 mail, el RUT y la dirección no se bajan de todos al entrar: se piden a la base al abrir la plantilla de ese creador.
 Mientras llegan dice "Cargando el celular, el mail, el RUT y la dirección…" (un instante); si no se pudieron traer
 (sin conexión, por ejemplo), lo dice y ofrece **Reintentar**. Cada plantilla abierta queda anotada (de quién se vio el
-contacto, nunca el dato) y hay un tope: si en una hora abriste los contactos de más de 200 creadores distintos, dice
-"Viste muchos contactos en la última hora: espera un rato y vuelve a intentarlo." En **Editar plantilla**, lo que tiene la base aparece
+contacto, nunca el dato). Los creadores de tus campañas se abren sin límite. Fuera de ellas hay un tope de
+seguridad, pensado para frenar a quien quiera sacar la base entera con una cuenta robada: más de 2.000 creadores
+distintos en una hora, algo que el trabajo normal no alcanza. Si pasa, la plantilla dice "Por seguridad, los contactos
+de creadores fuera de tus campañas quedaron en pausa…": se reanudan solos antes de una hora, los de tus campañas siguen
+a la vista y, si no fuiste tú, avisa a un admin. Los admins no tienen tope.
+En **Editar plantilla**, lo que tiene la base aparece
 apenas llega ("Buscando lo que tiene la base…" mientras tanto). Nunca se guardan en el aparato.
 
 **Copiar datos:** en la plantilla, **Copiar los datos de contacto** (todo lo de Contacto que haya) o **Copiar ficha**.

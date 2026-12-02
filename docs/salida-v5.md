@@ -10,7 +10,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  veintiocho migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan
+  veintinueve migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan
   null, o cierran permisos que la app no usa (S104), lo que el formulario copia (S110) o los datos de contacto en
   `ediciones` (S112, un check que hoy ninguna fila rompe); ninguna cambia ni borra filas existentes. **Una sola cosa
   saca a alguien (S118):** quien tenga una sesión creada hace más de 30 días (`sesion_dias`) vuelve a entrar con su
@@ -31,7 +31,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final; y los arreglos de la v5.1, S103 a S109, con su revisión del 2026-11-30) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **28**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1), `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1), `20261130142846_borrador_y_papelera.sql` (revisión v5.1 de S103), `20261201144308_formulario_sin_contactos.sql` (S110, v5.2), `20261201144331_piezas_deshacer_y_revision.sql` (S111, v5.2), `20261201144956_contactos_fuera_de_ediciones.sql` (S112, v5.2), `20261202125914_sesion_en_la_base.sql` (S118) y `20261202125936_contactos_de_a_uno.sql` (S119) |
+| Migraciones nuevas | **29**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1), `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1), `20261130142846_borrador_y_papelera.sql` (revisión v5.1 de S103), `20261201144308_formulario_sin_contactos.sql` (S110, v5.2), `20261201144331_piezas_deshacer_y_revision.sql` (S111, v5.2), `20261201144956_contactos_fuera_de_ediciones.sql` (S112, v5.2), `20261202125914_sesion_en_la_base.sql` (S118), `20261202125936_contactos_de_a_uno.sql` (S119) y `20261202132835_contactos_sin_tope_en_campanas.sql` (ajuste de S119) |
 | pg_cron | once jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-piezas-quitadas` (cada día 04:20 UTC, S103), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92), `limpiar-lecturas-contacto` (cada día 04:50 UTC, S119) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
@@ -39,7 +39,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **69**, la última `20261202125936` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **70**, la última `20261202132835` |
 
 ## Resumen
 
@@ -50,7 +50,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 28 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 29 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99), y `admin-usuarios` (S104, S112) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -90,8 +90,8 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las veintiocho de
-   "Datos fijos" con la columna Remote vacía.
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las
+   veintinueve de "Datos fijos" con la columna Remote vacía.
 
 4. **La aprobación de contenido depende de S95.** S96 y S97 solo se ven en las campañas que piden aprobación, y eso se
    marca con **Requiere aprobación antes de publicar** en el brief de la campaña (S95, `campanas.extra.aprobacion`).
@@ -120,7 +120,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
   campaña, cruce con el export, formulario del creador más completo, aprobación de contenido con el equipo y con el
   cliente, y la captura automática con Apify construida y APAGADA (S83 a S102, solo en B), más los arreglos de la
   v5.1 (S103 a S109).
-  Trae 28 migraciones que se aplican a producción ANTES del merge.
+  Trae 29 migraciones que se aplican a producción ANTES del merge.
   Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada), y admin-usuarios
   cambia (S104: con código activo, la contraseña sola no basta aunque la exigencia esté apagada).
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
@@ -136,13 +136,14 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
 **Quién:** dev. Como en `docs/salida-mejoras.md`, paso 2. El PR toca `supabase/`, así que también corre `supabase.yml`.
 
 **Verificar:** `gh pr checks <n> -R von-raab/von-radar` muestra en **pass** `chequeos`, `ci` (lint, typecheck, unitarios,
-el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los veintinueve pgTAP nuevos:
+el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los treinta pgTAP nuevos:
 `22_historial`, `22_personalidad_lote`, `22_piezas_plan`, `23_linea_de_tiempo_fichas`, `24_lote_en_campana`,
 `25_esperando_cliente`, `26_recordatorios`, `27_favoritos`, `28_linea_de_tiempo_cursor`, `29_captura_base`,
 `30_pulido_base_v5`, `31_avisos`, `32_cruzar_publicaciones`, `33_captura_historias`, `34_captura_perfiles`,
 `35_aprobacion_piezas`, `35_tope_captura_campana`, `36_revision_publica`, `37_formulario_v2`, `38_historial_familia`, `38_solo_admin_borra_y_lee`,
 `39_deshacer_que_restaura`, `40_captura_gasto_en_vuelo`, `41_borrador_y_papelera`, `42_formulario_sin_contactos`,
-`43_borrador_visto`, `44_ediciones_sin_contacto`, `47_sesion_en_la_base` y `48_contactos_de_a_uno`).
+`43_borrador_visto`, `44_ediciones_sin_contacto`, `47_sesion_en_la_base`, `48_contactos_de_a_uno` y
+`49_contactos_sin_tope_en_campanas`).
 
 Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar --log-failed`. Los E2E de la v5
 (`pruebas/s83-…` a `pruebas/s102-…`) se escribieron sin poder correrlos (la CI estaba en pausa y no hay Docker): es
@@ -208,7 +209,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente veintiocho, en este orden** (y ninguna otra):
+**Tiene que listar exactamente veintinueve, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -239,6 +240,7 @@ npx supabase db push --linked --dry-run
 20261201144956_contactos_fuera_de_ediciones.sql
 20261202125914_sesion_en_la_base.sql
 20261202125936_contactos_de_a_uno.sql
+20261202132835_contactos_sin_tope_en_campanas.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -250,8 +252,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las veintiocho con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `69`.
+1. `npx supabase migration list --linked`: las veintinueve con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `70`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -273,7 +275,7 @@ npx supabase db push --linked
    trabajo y aprobar lo que se vio](#piezas-deshacer-sin-borrar-trabajo-y-aprobar-lo-que-se-vio-s111) y [Contacto fuera
    de `ediciones`](#contacto-fuera-de-ediciones-s112) y [La sesión vive en la
    base](#la-sesión-vive-en-la-base-cerrada-o-vieja-no-lee-s118) y [Contactos de a uno, con tope y
-   registro](#contactos-de-a-uno-con-tope-y-registro-s119): solo las
+   registro](#contactos-de-a-uno-con-tope-y-registro-s119) (con su ajuste): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -446,7 +448,7 @@ sección, en el orden en que entró cada slice:
     aprobación.
 29. **Contacto fuera de `ediciones` (S112):** la de [Contacto fuera de `ediciones`](#contacto-fuera-de-ediciones-s112).
 30. **Contactos de a uno (S119):** la de [Contactos de a uno, con tope y
-    registro](#contactos-de-a-uno-con-tope-y-registro-s119).
+    registro](#contactos-de-a-uno-con-tope-y-registro-s119), con la de su ajuste (sin tope en las campañas).
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
   slice se corrige con un PR, sin volver atrás todo.
@@ -517,7 +519,7 @@ está apagada.
 
 **La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
 `grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
-inverso al de "Datos fijos"**: `contactos_de_a_uno` (S119), `sesion_en_la_base` (S118), `contactos_fuera_de_ediciones` (S112), `piezas_deshacer_y_revision` (S111), `formulario_sin_contactos` (S110), `borrador_y_papelera` (revisión v5.1 de S103), `captura_gasto_en_vuelo` (S109), `deshacer_que_restaura` (S103), `solo_admin_borra_y_lee` (S104), `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
+inverso al de "Datos fijos"**: `contactos_sin_tope_en_campanas` (ajuste de S119), `contactos_de_a_uno` (S119), `sesion_en_la_base` (S118), `contactos_fuera_de_ediciones` (S112), `piezas_deshacer_y_revision` (S111), `formulario_sin_contactos` (S110), `borrador_y_papelera` (revisión v5.1 de S103), `captura_gasto_en_vuelo` (S109), `deshacer_que_restaura` (S103), `solo_admin_borra_y_lee` (S104), `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
 `captura_perfiles` (S101), `cruzar_publicaciones` (S94), `avisos` (S92), `pulido_base_v5`, `captura_base` (S98),
 `linea_de_tiempo_cursor`, `favoritos` (S91), `recordatorios` (S89), `esperando_cliente` (S88), `lote_en_campana` (S84),
 `linea_de_tiempo_fichas` (S86), `piezas_plan` (S87), `personalidad_lote` (S83) y, al final, `historial` (S85); siempre
@@ -2986,6 +2988,37 @@ delete from supabase_migrations.schema_migrations where version = '2026120212593
 
 Se pierde el registro de quién vio qué (no hay otra copia). **Ojo:** la app de la v5 sin las RPC no muestra el contacto
 en la plantilla ni cuenta en Auditoría y Kal.AI: sacarla entera va con la app de vuelta en `antes-de-v5`.
+
+### Ajuste: sin tope en las campañas (2026-12-02)
+
+**Migración:** `supabase/migrations/20261202132835_contactos_sin_tope_en_campanas.sql`, justo después de
+`contactos_de_a_uno`. Pedido del dueño: quien trabaja con los contactos no se topa con barreras; el tope es para quien
+recorre la base entera (una sesión robada). Solo redefine `private.contacto_de` (misma firma y permisos). pgTAP:
+`49_contactos_sin_tope_en_campanas` (y `48_contactos_de_a_uno`, con los números nuevos).
+
+| Qué | Con `contactos_de_a_uno` | Con el ajuste |
+|---|---|---|
+| Creadores de las campañas que la persona ve (`private.campanas_visibles()`, S81) | cuentan para el tope | **sin tope**, de a uno o en grupo; se anotan igual |
+| Fuera de esas campañas | VR016 pasadas 200 personas distintas por hora | VR016 pasadas **2000** (el porqué del número, en la migración y en las notas del slice) |
+| Admin | mismo tope | **sin tope**; se anota igual |
+| Ids por llamada | hasta 20 | hasta 1000 (una campaña entera de una vez) |
+
+**Prevuelo:** el de la sección de arriba. **Riesgo en la ventana:** ninguno nuevo (la app no cambia de llamada; solo el
+texto del aviso, que casi nadie verá). **Aplicar:** en el mismo `db push`, última.
+
+**Verificación:**
+
+```sql
+select pg_get_functiondef('private.contacto_de(text[])'::regprocedure) ~ 'campanas_visibles' en_campanas,  -- true
+       pg_get_functiondef('private.contacto_de(text[])'::regprocedure) ~ 'v_fuera > 2000' tope;             -- true
+```
+
+**Prueba de humo** (paso 8): con la cuenta `equipo`, abre la plantilla de un creador de una campaña suya: el contacto
+sale como siempre. Con la cuenta admin, **Más → Auditoría**: **Contactos vistos** lo cuenta.
+
+**Vuelta atrás:** en el SQL Editor, volver a pegar `private.contacto_de` y su `comment on function` (los dos, el de
+`public` también) de `20261202125936_contactos_de_a_uno.sql` (sección 3) como `create or replace function`, y `delete
+from supabase_migrations.schema_migrations where version = '20261202132835';`. No toca filas: el registro queda.
 
 ## El diseño clásico se retira (2026-11-19)
 

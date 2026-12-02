@@ -89,9 +89,11 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
   entera trae RUT, teléfono, dirección y correo, y en producción eran 6.504 filas, 7 páginas y 1,29 MB).
 - **Desde S119 la Data API no da el resto de la tabla** (grant por columna: `persona_id`, `tarifa` y las fechas).
 - La fila completa de un creador la lee `contactos.js` (`leerContactos(ids)`: la RPC `contacto_de` con los ids de la
-  persona; los de una fundida, juntos) al abrir su ficha o su editor. La base anota la lectura (Auditoría) y, pasadas
-  200 personas distintas en la última hora, contesta VR016: la ficha dice "Viste muchos contactos en la última hora:
-  espera un rato y vuelve a intentarlo." con **Reintentar** (estado 'tope').
+  persona; los de una fundida, juntos) al abrir su ficha o su editor. La base anota la lectura (Auditoría). Los
+  creadores de las campañas que la persona ve no tienen tope (un admin, nunca); fuera de ellas, pasadas 2000 personas
+  distintas en la última hora, contesta VR016: la ficha dice "Por seguridad, los contactos de creadores fuera de tus
+  campañas quedaron en pausa…" (qué pasó, que se reanuda solo y "si no fuiste tú, avisa a un admin") con
+  **Reintentar** (estado 'tope').
   - `memoria.js` la anota (`anotarContactos`, `contactoLeido`; queda en las filas en memoria sin avisar a la copia, y
     `fijarFilas` la vuelve a juntar con cada carga nueva).
   - `estado.js` la pone en las personas que la usan sin rearmar a nadie (`ponerContactos`, con `contactoDe` de

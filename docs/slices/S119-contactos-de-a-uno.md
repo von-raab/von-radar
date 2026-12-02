@@ -141,3 +141,55 @@ con tope y registro, sí.
   con su `grep` en estas notas. `node scripts/tipos-de-la-base.mjs` vive allá: tiene que sumar `contacto_de`,
   `contar_con_dato`, `contactos_vistos` y la tabla `private.lecturas_contacto` (si mira `private`). Los pgTAP 45 y 46
   de allá que lean columnas sensibles de `contactos` como miembro tienen que pasar por `contacto_de`.
+
+### Ajuste 2026-12-02
+
+- **Pedido del dueño** (2026-12-02): "necesito que los usuarios puedan hacer, si es su trabajo con esa información, la
+  idea es proteger para los que intenten hackear y esté esa información". Quien trabaja con los contactos no se topa
+  con barreras; el tope es para una sesión robada o para quien quiera sacar la base entera.
+- **Migración nueva `20261202132835_contactos_sin_tope_en_campanas.sql`** (las de antes no se tocan). Solo redefine
+  `private.contacto_de` (misma firma, mismos permisos; `public.contacto_de` cambia solo su comentario):
+  - Los creadores de las campañas que quien llama ve (`private.campanas_visibles()`: importadas, creadas por él o a su
+    cargo; la regla de la RLS de `campana_creadores`, S81) **no cuentan para el tope**, de a uno o en grupo. El tope
+    cuenta la unión de lo leído en la hora y lo pedido, `except` los `persona_id` de esas campañas.
+  - **Fuera de esas campañas, el tope sube de 200 a 2000 personas distintas por hora.** Un admin, sin tope (ni el
+    candado). **Todo se sigue anotando**, también lo de las campañas: Auditoría ("Contactos vistos") lo muestra igual.
+  - Hasta **1000 ids por llamada** (antes 20): una campaña entera en un pedido. Es un límite del tamaño del pedido.
+- **Cómo se midió el 2000.** El contacto solo se lee al abrir la ficha o el editor de alguien (una vez por persona y
+  por página: `contactoLeido`); Creadores y Scouting no lo leen al listar. Con Playwright contra la base de mentira de
+  la revisión visual (`npm run build:test`, `vite preview`, 40 fichas de Creadores: clic, esperar el contacto, Esc),
+  **abrir y cerrar una ficha con su contacto toma 137 ms** (mediana 135, 129–172): un script por la pantalla llega a
+  ~26.000 por hora. Una persona que solo hace clic, mira y cierra sin leer (3 s por ficha) llega a 1200 por hora; el
+  trabajo intenso de verdad (6 a 10 s por ficha) a 360–600. **2000 es más de 3 veces el trabajo intenso y queda sobre
+  lo que una persona alcanza a abrir**; la base entera (~6.500) sigue tomando más de 3 horas y queda en Auditoría. No
+  se pudo medir con el uso real: el MCP de producción contestó "Database is possibly not accessible" (Supabase
+  pausado); la consulta para confirmarlo está abajo.
+- **Qué lee contactos en grupo** (el inventario de arriba, revisado de nuevo con `grep` de `contacto`, `telefono`,
+  `rut`, `direccion` y `email` en `src/`): **ninguna función del Radar baja contactos de varias personas.** La ficha
+  y el editor piden los ids de una persona (los de una fundida, juntos); el Excel del lote nunca lleva el contacto
+  (`calculo/lote.js`); "Descargar envíos" lee las respuestas del formulario (`leerEnvios`), no `contactos`; "Con
+  teléfono" y los demás de la Salud de la base (Más) y Kal.AI ("¿Qué me falta para poder despachar?") cuentan con
+  `contar_con_dato`, sin filas y sin tope; el alta escribe sin pedir la fila de vuelta. Por eso la app no cambia de
+  llamada: el límite de 1000 deja lista la lectura de una campaña entera si alguna pantalla la necesita.
+- **El aviso** (`design:ux-copy`: qué pasó, qué hacer, sin culpar): en la ficha, "Por seguridad, los contactos de
+  creadores fuera de tus campañas quedaron en pausa: en la última hora se abrieron más de 2.000 con esta cuenta. Se
+  reanudan solos antes de una hora y los de tus campañas siguen a la vista. Si no fuiste tú, avisa a un admin." con
+  **Reintentar**; el mensaje del error (`RAZONES`, VR016): "Contactos fuera de tus campañas en pausa por seguridad
+  (más de 2.000 en la última hora): se reanudan solos antes de una hora."
+- **Pruebas:** pgTAP nuevo `49_contactos_sin_tope_en_campanas` (rojo antes de la migración: "hasta 20 personas por
+  pedido"; 15 aserciones): con 1999 fuera en la hora, un miembro lee de una vez los 1000 creadores de su campaña, dos
+  veces; la persona 2000 fuera pasa y la 2001 da VR016; la campaña de otra persona cuenta como fuera; en el tope, los
+  de su campaña y los ya leídos siguen; lo de hace dos horas no cuenta; un admin con 5000 en la hora sigue leyendo;
+  sin membresía, 42501; lo frenado no se anota y lo leído sí. `48_contactos_de_a_uno` con los números nuevos (1001 ids,
+  la persona 2001). `base-local.sh todo`: 69 archivos, 2824 aserciones en verde. Vitest de `ui/contacto.js` y
+  `datos/contactos.js` con el texto nuevo. Los E2E no dependen del número.
+- **Riesgo que queda (decisión del dueño):** un miembro puede crear una campaña y sumarle creadores; los de esa campaña
+  se leen sin tope. Una sesión robada podría sacar así la base, pero queda a la vista: la campaña con cientos de
+  creadores, el lote en la actividad y cada lectura en "Contactos vistos". Cerrarlo del todo choca con el pedido (sin
+  tope en las campañas); un tope a lo recién agregado solo lo atrasa una hora. Si se quiere más, un aviso a los admins
+  cuando alguien suma cientos de creadores a una campaña de una vez.
+- **No confirmado:** el uso real por hora (cuando Supabase despierte, como admin y solo conteos:
+  `with f as (select user_id, detalle->>'persona_id' pid, creado from actividad where tipo = 'ficha') select max((select
+  count(distinct b.pid) from f b where b.user_id = a.user_id and b.creado > a.creado - interval '1 hour' and b.creado
+  <= a.creado)) from f a;` → tiene que quedar muy bajo 2000); que las fundidas sumen pocas veces más de un id (los ids
+  que no son el de `campana_creadores` cuentan como fuera; con 2000 no importa); el VR016 contra un PostgREST real.
