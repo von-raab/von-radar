@@ -8,6 +8,7 @@
 --
 -- Todo lo de acá es sintético y no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -58,7 +59,7 @@ reset role;
 -- autenticado sin membresía: no registra ni lee
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso.s48@vonraab.com"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso.s48@vonraab.com"}');
 select throws_ok($$insert into public.errores_cliente (mensaje) values ('m')$$, '42501', null::text, 'sin membresía: no registra errores');
 select is_empty('select 1 from public.errores_cliente', 'sin membresía: no ve errores');
 reset role;
@@ -67,7 +68,7 @@ reset role;
 -- equipo: registra a su nombre, no lee, no edita, no borra
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo.s48@vonraab.com"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo.s48@vonraab.com"}');
 select lives_ok(
   $$insert into public.errores_cliente (mensaje, archivo, linea, vista, version, navegador)
     values ('TypeError: x is undefined', '/assets/main.js', 12, 'busca', '1.0-b', 'Chrome/130')$$,
@@ -87,7 +88,7 @@ reset role;
 -- admin: registra y lee todo; tampoco edita ni borra
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin.s48@vonraab.com"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin.s48@vonraab.com"}');
 select lives_ok($$insert into public.errores_cliente (mensaje, vista) values ('Error: otro', 'efic')$$, 'admin: registra un error');
 select results_eq(
   'select user_id::text, mensaje, vista from public.errores_cliente order by id',
@@ -112,14 +113,14 @@ reset role;
 insert into public.errores_cliente (user_id, mensaje)
 select 'c0000000-0000-4000-8000-000000000004', 'bucle ' || g from generate_series(1, 100) g;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000004","role":"authenticated","email":"prueba.bucle.s48@vonraab.com"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000004","role":"authenticated","email":"prueba.bucle.s48@vonraab.com"}');
 select throws_ok(
   $$insert into public.errores_cliente (mensaje) values ('uno más')$$,
   'P0001', null::text, 'tope: el error 101 de la hora se rechaza'
 );
 reset role;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo.s48@vonraab.com"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo.s48@vonraab.com"}');
 select lives_ok($$insert into public.errores_cliente (mensaje) values ('otro miembro')$$, 'tope: es por persona, los demás siguen');
 reset role;
 select ok(

@@ -9,6 +9,7 @@
 --
 -- Todo lo de acá es sintético y no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -59,7 +60,7 @@ reset role;
 -- autenticado sin membresía: 0 filas y no escribe
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"b0000000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso.s33@vonraab.com"}';
+select pruebas.claims('{"sub":"b0000000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso.s33@vonraab.com"}');
 select is_empty('select 1 from public.importaciones', 'sin membresía: no ve importaciones');
 select throws_ok(
   $$insert into public.importaciones (fuente, inicio, fin, ok) values ('json', now(), now(), true)$$,
@@ -71,7 +72,7 @@ reset role;
 -- equipo: 0 filas y no escribe
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"b0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo.s33@vonraab.com"}';
+select pruebas.claims('{"sub":"b0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo.s33@vonraab.com"}');
 select is_empty('select 1 from public.importaciones', 'equipo: no lee importaciones');
 select throws_ok(sql, '42501', null::text, 'equipo: no puede ' || que)
 from (values
@@ -85,7 +86,7 @@ reset role;
 -- admin: lee todas las corridas; tampoco escribe (eso es del importador)
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"b0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin.s33@vonraab.com"}';
+select pruebas.claims('{"sub":"b0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin.s33@vonraab.com"}');
 select results_eq(
   'select count(*)::int from public.importaciones', array[2],
   'admin: ve las dos corridas'

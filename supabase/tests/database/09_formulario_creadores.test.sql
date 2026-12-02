@@ -13,6 +13,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -78,7 +79,7 @@ select throws_ok(
 -- 2. Los enlaces: válido, vencido, revocado, de otro tipo (creados por el miembro A)
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e5500000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e5500000-0000-4000-8000-000000000001","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.form', public.crear_enlace_publico('formulario', p_campana_id => 'prueba55:camp', p_persona_id => 'prueba55:p1', p_max_usos => 3)->>'token', true);
@@ -252,7 +253,7 @@ select results_eq(
 -- 6. Quién lee las respuestas: los miembros (como contactos); sin membresía, nadie
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e5500000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e5500000-0000-4000-8000-000000000001","role":"authenticated"}');
 select results_eq('select count(*)::int from public.respuestas_formulario', array[4], 'un miembro lee las respuestas');
 select throws_ok(
   $$insert into public.respuestas_formulario (campana_id, persona_id, acepta) values ('prueba55:camp', 'prueba55:p1', false)$$,
@@ -264,7 +265,7 @@ select throws_ok(
 );
 reset role;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e5500000-0000-4000-8000-000000000003","role":"authenticated"}';
+select pruebas.claims('{"sub":"e5500000-0000-4000-8000-000000000003","role":"authenticated"}');
 select is_empty('select 1 from public.respuestas_formulario', 'sin membresía: no ve respuestas');
 reset role;
 

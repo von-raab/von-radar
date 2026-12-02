@@ -6,6 +6,7 @@
 --
 -- Todo lo de acá es sintético y no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -32,13 +33,13 @@ select 'c6900000-0000-4000-8000-000000000001', 'viejo ' || g, now() - interval '
 from generate_series(1, 5) g;
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c6900000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo.s69@vonraab.com"}';
+select pruebas.claims('{"sub":"c6900000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo.s69@vonraab.com"}');
 select is_empty('select 1 from public.errores_cliente', 'equipo: sigue sin leer la tabla');
 select is(public.errores_recientes(), (select n + 23 from antes), 'equipo: cuenta solo los de las últimas 24 h');
 reset role;
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c6900000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.sinacceso.s69@vonraab.com"}';
+select pruebas.claims('{"sub":"c6900000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.sinacceso.s69@vonraab.com"}');
 select throws_ok('select public.errores_recientes()', '42501', null::text, 'sin membresía: no cuenta nada');
 reset role;
 

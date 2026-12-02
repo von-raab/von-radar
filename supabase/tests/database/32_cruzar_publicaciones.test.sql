@@ -214,8 +214,8 @@ select is((select campana_id from public.piezas where link = 'https://example.co
 set local role authenticated;
 
 -- Un no miembro no la puede usar.
-select set_config('request.jwt.claims', json_build_object('sub', 'c9400000-0000-4000-8000-0000000000ff',
-  'role', 'authenticated')::text, true);
+select pruebas.claims(json_build_object('sub', 'c9400000-0000-4000-8000-0000000000ff',
+  'role', 'authenticated')::text);
 select throws_ok($$select public.cruzar_publicaciones()$$, '42501', null::text, 'quien no es del equipo no la usa');
 
 reset role;

@@ -17,6 +17,7 @@
 --
 -- Todo sintético: crea su admin y su equipo y fija la exigencia solo dentro de esta transacción.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -65,7 +66,7 @@ update public.config_equipo set exigir_codigo_admins = true, inactividad_horas =
 
 -- 2a. admin que entró solo con la clave (aal1)
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}');
 select is(private.rol_actual(), 'equipo', 'exigencia encendida + aal1: el admin cuenta como equipo');
 select is_empty($$update public.config_equipo set inactividad_horas = 24 where id returning 1$$,
   'exigencia encendida + aal1: el admin no cambia la configuración');
@@ -77,13 +78,13 @@ reset role;
 
 -- 2b. un JWT sin aal cuenta como aal1
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated"}');
 select is(private.rol_actual(), 'equipo', 'sin aal en el JWT: tampoco es admin');
 reset role;
 
 -- 2c. admin con el código confirmado (aal2)
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}');
 select is(private.rol_actual(), 'admin', 'exigencia encendida + aal2: admin');
 select isnt_empty($$update public.config_equipo set inactividad_horas = 24 where id returning 1$$,
   'exigencia encendida + aal2: cambia las horas de inactividad');
@@ -92,7 +93,7 @@ reset role;
 
 -- 2d. equipo con aal2 sigue siendo equipo
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}');
 select is(private.rol_actual(), 'equipo', 'un equipo con código sigue siendo equipo');
 reset role;
 
@@ -101,7 +102,7 @@ reset role;
 -- ---------------------------------------------------------------------------------------
 update public.config_equipo set exigir_codigo_admins = false where id;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}');
 select is(private.rol_actual(), 'admin', 'exigencia apagada + aal1: admin');
 select isnt_empty($$update public.config_equipo set exigir_codigo_admins = true where id returning 1$$,
   'exigencia apagada + aal1: un admin la puede encender');
@@ -112,7 +113,7 @@ reset role;
 -- 4. actividad: los tipos admin_* solo los escribe la Edge Function (clave secreta)
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}');
 select lives_ok(
   $$insert into public.actividad (user_id, tipo, detalle) values ('c7600000-0000-4000-8000-000000000002', 'vista', '{"vista":"home"}')$$,
   'un miembro sigue registrando su actividad'
@@ -123,7 +124,7 @@ select throws_ok(
 );
 reset role;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}');
 select throws_ok(
   $$insert into public.actividad (user_id, tipo, detalle) values ('c7600000-0000-4000-8000-000000000001', 'admin_crear', '{"usuario":"x"}')$$,
   '42501', null::text, 'un admin tampoco la escribe desde la API: solo la función'
@@ -152,7 +153,7 @@ select is_definer('private', 'es_miembro', array[]::text[], 'es_miembro sigue si
 
 -- 5a. equipo con código activo, sesión aal1 (solo la clave): no es miembro para nada
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}');
 select is(private.es_miembro(), false, 'equipo con código + aal1: no es miembro');
 select is(private.rol_actual(), null::text, 'equipo con código + aal1: rol_actual es null');
 select is((select count(*)::int from public.contactos), 0, 'equipo con código + aal1: no ve contactos');
@@ -168,13 +169,13 @@ reset role;
 
 -- 5b. un JWT sin aal con código activo cuenta como aal1
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated"}');
 select is(private.es_miembro(), false, 'equipo con código y JWT sin aal: no es miembro');
 reset role;
 
 -- 5c. el mismo equipo con el código confirmado (aal2): miembro como siempre
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}');
 select is(private.es_miembro(), true, 'equipo con código + aal2: miembro');
 select is(private.rol_actual(), 'equipo', 'equipo con código + aal2: equipo');
 -- (se cuenta el de esta prueba: con el seed cargado, como en la CI, hay más contactos)
@@ -184,7 +185,7 @@ reset role;
 
 -- 5d. un factor sin verificar (un QR que nadie confirmó) no cuenta: el admin sigue entrando solo con la clave
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}');
 select is(private.es_miembro(), true, 'admin con un factor sin verificar + aal1: miembro');
 select is(private.rol_actual(), 'admin', 'admin con un factor sin verificar + aal1 + exigencia apagada: admin');
 reset role;
@@ -192,7 +193,7 @@ reset role;
 -- 5e. con el código activado, la clave sola de un admin no es nada, aunque la exigencia esté apagada
 update auth.mfa_factors set status = 'verified' where id = 'c7600000-0000-4000-8000-0000000000f1';
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}');
 select is(private.es_miembro(), false, 'admin con código + aal1 + exigencia apagada: no es miembro');
 select is(private.rol_actual(), null::text, 'admin con código + aal1 + exigencia apagada: rol_actual es null (ni admin ni equipo)');
 select is((select count(*)::int from public.miembros), 1, 'admin con código + aal1: ve solo su fila de miembros');
@@ -200,7 +201,7 @@ select is_empty($$update public.config_equipo set exigir_codigo_admins = true wh
   'admin con código + aal1: no toca la configuración');
 reset role;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}');
 select is(private.rol_actual(), 'admin', 'admin con código + aal2 + exigencia apagada: admin');
 select ok((select count(*)::int from public.miembros) >= 2, 'admin con código + aal2: ve a todos los miembros');
 reset role;
@@ -208,7 +209,7 @@ reset role;
 -- 5f. quitado el código (Quitar código en Usuarios), la clave sola vuelve a servir
 delete from auth.mfa_factors where user_id = 'c7600000-0000-4000-8000-000000000002';
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}';
+select pruebas.claims('{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}');
 select is(private.es_miembro(), true, 'equipo sin código + aal1: miembro otra vez');
 reset role;
 

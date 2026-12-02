@@ -8,6 +8,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -56,7 +57,7 @@ select ok(not has_function_privilege('anon', 'public.crear_enlace_publico(text, 
 -- 2. Un miembro: el INSERT directo falla, la RPC funciona
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e6400000-0000-4000-8000-000000000021","role":"authenticated"}';
+select pruebas.claims('{"sub":"e6400000-0000-4000-8000-000000000021","role":"authenticated"}');
 select throws_ok(
   $$insert into public.enlaces_publicos (tipo, token_hash, propuesta_id, expira_en)
     values ('lista', '\x6401', 990644, now() + interval '300 days')$$,
@@ -113,7 +114,7 @@ reset role;
 -- 3. Sin membresía: no crea
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e6400000-0000-4000-8000-000000000022","role":"authenticated"}';
+select pruebas.claims('{"sub":"e6400000-0000-4000-8000-000000000022","role":"authenticated"}');
 select throws_ok(
   $$select public.crear_enlace_publico('lista', 990644)$$,
   '42501', null::text, 'sin membresía: no crea enlaces'
@@ -126,14 +127,14 @@ select is((select count(*)::int from public.enlaces_publicos where created_by = 
 -- 4. Revocar sigue igual
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e6400000-0000-4000-8000-000000000023","role":"authenticated"}';
+select pruebas.claims('{"sub":"e6400000-0000-4000-8000-000000000023","role":"authenticated"}');
 select is_empty(
   $$update public.enlaces_publicos set revocado_en = now() where propuesta_id = 990644 returning 1$$,
   'otro miembro no revoca el enlace de A'
 );
 reset role;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e6400000-0000-4000-8000-000000000021","role":"authenticated"}';
+select pruebas.claims('{"sub":"e6400000-0000-4000-8000-000000000021","role":"authenticated"}');
 select isnt_empty(
   $$update public.enlaces_publicos set revocado_en = now() where propuesta_id = 990644 returning 1$$,
   'quien lo creó lo revoca'

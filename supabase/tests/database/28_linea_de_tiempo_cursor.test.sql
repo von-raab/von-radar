@@ -3,6 +3,7 @@
 --
 -- Todo sintético y sin depender del seed: E equipo (crea la campaña), D equipo2 (no la ve).
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -17,9 +18,9 @@ update public.config_equipo set exigir_codigo_admins = false where id;
 create schema pruebas99;
 grant usage on schema pruebas99 to authenticated;
 create function pruebas99.como(p_quien text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', case p_quien
+  select pruebas.claims(json_build_object('sub', case p_quien
       when 'E' then 'c9900000-0000-4000-8000-00000000000e' else 'c9900000-0000-4000-8000-00000000000d' end,
-    'role', 'authenticated', 'aal', 'aal1')::text, true);
+    'role', 'authenticated', 'aal', 'aal1')::text);
 $$;
 grant execute on function pruebas99.como(text) to authenticated;
 -- Recorre la línea de tiempo página a página con el cursor del último evento, como "Ver más" del Radar.

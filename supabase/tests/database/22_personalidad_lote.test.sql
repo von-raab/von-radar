@@ -6,6 +6,7 @@
 --
 -- Todo lo de acá es sintético y no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -29,7 +30,7 @@ select function_returns('public', 'cambiar_personalidad_lote', array['text[]', '
 -- un miembro pone y quita; vuelven solo los que cambiaron
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c8300000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.ana.s83@vonraab.com"}';
+select pruebas.claims('{"sub":"c8300000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.ana.s83@vonraab.com"}');
 select is(
   (select array(select unnest(public.cambiar_personalidad_lote(array['s83:p1', 's83:p2', 's83:p3'], 'Gracioso', true)) order by 1)),
   array['s83:p1', 's83:p2'],
@@ -45,10 +46,10 @@ select results_eq(
 
 -- otro miembro pone una mientras tanto: quitar la de Ana no la borra
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c8300000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.bea.s83@vonraab.com"}';
+select pruebas.claims('{"sub":"c8300000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.bea.s83@vonraab.com"}');
 select is(public.cambiar_personalidad_lote(array['s83:p1'], 'Elegante', true), array['s83:p1'],
   'Bea pone "Elegante" a p1');
-set local request.jwt.claims to '{"sub":"c8300000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.ana.s83@vonraab.com"}';
+select pruebas.claims('{"sub":"c8300000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.ana.s83@vonraab.com"}');
 select is(
   (select array(select unnest(public.cambiar_personalidad_lote(array['s83:p1', 's83:p2', 's83:p3'], 'Gracioso', false)) order by 1)),
   array['s83:p1', 's83:p2'],
@@ -67,7 +68,7 @@ select is(
 );
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c8300000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.ana.s83@vonraab.com"}';
+select pruebas.claims('{"sub":"c8300000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.ana.s83@vonraab.com"}');
 select is(public.cambiar_personalidad_lote(array['s83:p2'], 'Provocador', false), '{}'::text[],
   'quitar una que nadie tiene no cambia a nadie (lista vacía)');
 select is(public.cambiar_personalidad_lote(array['s83:nadie'], 'Serio', true), '{}'::text[],
@@ -97,7 +98,7 @@ select is((select personalidad from public.personas where id = 's83:p1'), '["Ele
 -- sin membresía y anon
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c8300000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso.s83@vonraab.com"}';
+select pruebas.claims('{"sub":"c8300000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso.s83@vonraab.com"}');
 select is(public.cambiar_personalidad_lote(array['s83:p1', 's83:p2'], 'Serio', false), '{}'::text[],
   'sin membresía: no cambia a nadie');
 reset role;

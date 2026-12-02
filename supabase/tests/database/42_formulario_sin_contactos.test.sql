@@ -10,6 +10,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed. Solo conteos y valores inventados.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -34,7 +35,7 @@ insert into public.responsables (campana_id, user_id)
   select 'prueba110:camp', m.user_id from public.miembros m where m.email = 'prueba110.a@vonraab.com' and m.user_id is not null;
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e1100000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e1100000-0000-4000-8000-000000000001","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.sin', public.crear_enlace_publico('formulario', p_campana_id => 'prueba110:camp', p_persona_id => 'prueba110:sin')->>'token', true);

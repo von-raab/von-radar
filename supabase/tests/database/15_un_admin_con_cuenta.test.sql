@@ -9,6 +9,7 @@
 --
 -- Todo sintético: baja los admins del seed solo dentro de esta transacción.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -25,7 +26,7 @@ update public.miembros set rol = 'equipo' where rol = 'admin' and email not like
 select is((select count(*)::int from public.miembros where rol = 'admin' and user_id is not null), 2, 'dos admins con cuenta');
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"a1000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba10.admin.a@vonraab.com"}';
+select pruebas.claims('{"sub":"a1000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba10.admin.a@vonraab.com"}');
 
 -- =======================================================================================
 -- 1. Con dos admins: cambiarle el correo al otro lo desvincula; después ya no se puede bajar el que queda
