@@ -8,7 +8,7 @@ Las herramientas del repo: las corre una persona, la CI o un workflow. Ninguna i
 |---|---|
 | `base-local.sh` | La base sin Docker (Postgres 17 + pgTAP de Homebrew); `todo` al tocar `supabase/` |
 | `tipos-de-la-base.mjs` | Rehace `src/datos/tipos-de-la-base.js` tras una migración; `--revisar` solo compara |
-| `chequeo-datos.js` | Falla si se versiona un dato personal o un archivo de datos. Antes de empujar |
+| `chequeo-datos.js`, `hooks/` | Datos personales, antes de empujar; `hooks/guardia.mjs`: el hook de Claude Code |
 | `puente-libres.mjs` | Tras `npm run build:test`: los nombres que usan los E2E existen en el puente |
 | `revision-visual/` | `npm run revision-visual -- <antes>`: las pantallas de dos versiones, sin Docker |
 | `prerrequisitos.sh` | Paso 0 de un slice: `bash scripts/prerrequisitos.sh S<NN>` dice si está LISTO |
@@ -26,5 +26,5 @@ Las herramientas del repo: las corre una persona, la CI o un workflow. Ninguna i
 
 ## Más
 
-[ci-y-operacion.md](../docs/arquitectura/ci-y-operacion.md) (workflows, producción) y
+[ci-y-operacion.md](../docs/arquitectura/ci-y-operacion.md) (workflows, producción), [hooks.md](../docs/hooks.md) y
 [pruebas.md](../docs/arquitectura/pruebas.md) (sin Docker). Los `*.test.js` revisan scripts, workflows y docs.

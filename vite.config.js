@@ -86,7 +86,7 @@ const PRUEBAS = ['src/**/*.test.js', 'importador/**/*.test.js', 'scripts/**/*.te
 /** COD-2 (S116): los tests que corren procesos (bash, git, Postgres): van al proyecto "shell" de Vitest, con 30 s. */
 export const PRUEBAS_DE_SHELL = ['scripts/base-local.test.js', 'scripts/cabeceras-vercel.test.js',
   'scripts/correo-produccion.test.js', 'scripts/limpiar-ramas.test.js', 'scripts/puente-libres.test.js',
-  'scripts/tipos-de-la-base.test.js'];
+  'scripts/tipos-de-la-base.test.js', 'scripts/hooks/guardia.test.js'];
 
 // Seguridad (docs/PRD-seguridad.md, S-CI-3): toda variable VITE_ termina dentro del build, o sea en el navegador. Si
 // una trae la clave secreta de Supabase (sb_secret_) o un JWT de service_role (la clave legacy), el build falla en vez
