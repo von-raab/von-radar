@@ -123,17 +123,30 @@ const mdGrupoHTML = (clave, titulo, items, vacio, extra = '') => `<section class
     ${items.length ? `<ul class="md-lista">${items.map(itemHTML).join('')}</ul>` : (vacio ? `<p class="md-nada">${vacio}</p>` : '')}
   </section>`;
 
-const sigueHTML = () => !SIGUE ? '' : `<form class="md-sigue" id="mdSigue" aria-labelledby="mdSigueTit">
-    <p class="md-sigue-tit" id="mdSigueTit">Listo: <b>${esc(SIGUE.paso)}</b>. ¿Qué sigue? <span>(opcional)</span></p>
+/**
+ * "¿Qué sigue?" con lo que ya estaba escrito (`escrito`): la vista se repinta con cada cambio de pasos, piezas o
+ * recordatorios (también de otras personas) y el campo volvía vacío; "Agregar paso" decía "Escribe qué sigue" (E2E s88
+ * 88.2 con la suite en paralelo).
+ * @param {{paso: string, pasoId?: any} | null} sigue @param {string} error @param {{paso?: string, vence?: string}} [escrito]
+ */
+export const sigueFormHTML = (sigue, error, escrito = {}) => !sigue ? '' : `<form class="md-sigue" id="mdSigue" data-sigue="${esc(String(sigue.pasoId ?? ''))}" aria-labelledby="mdSigueTit">
+    <p class="md-sigue-tit" id="mdSigueTit">Listo: <b>${esc(sigue.paso)}</b>. ¿Qué sigue? <span>(opcional)</span></p>
     <div class="md-sigue-campos">
       <label class="md-sigue-paso"><span>Próximo paso</span><input name="paso" id="mdSiguePaso" maxlength="200" autocomplete="off"
-        placeholder="Por ejemplo, revisar el borrador"${SIGUE_ERROR ? ' aria-invalid="true" aria-describedby="mdSigueErr"' : ''}></label>
-      <label class="md-sigue-vence"><span>Para cuándo</span><input type="date" name="vence" value="${isoMas(1)}"></label>
+        value="${esc(escrito.paso || '')}"
+        placeholder="Por ejemplo, revisar el borrador"${error ? ' aria-invalid="true" aria-describedby="mdSigueErr"' : ''}></label>
+      <label class="md-sigue-vence"><span>Para cuándo</span><input type="date" name="vence" value="${esc(escrito.vence || isoMas(1))}"></label>
       <button type="submit" class="pbtn chico">Agregar paso</button>
       <button type="button" class="lnk" data-accion="md-sigue-no">Omitir</button>
     </div>
-    ${SIGUE_ERROR ? `<p class="md-sigue-err" id="mdSigueErr" role="alert">${esc(SIGUE_ERROR)}</p>` : ''}
+    ${error ? `<p class="md-sigue-err" id="mdSigueErr" role="alert">${esc(error)}</p>` : ''}
   </form>`;
+const sigueHTML = () => {
+  // lo escrito en el formulario que está a la vista (si es el mismo "¿Qué sigue?") se conserva al repintar
+  const f = /** @type {HTMLFormElement | null} */ (document.getElementById('mdSigue'));
+  const escrito = SIGUE && f && f.dataset.sigue === String(SIGUE.pasoId ?? '') ? { paso: String(new FormData(f).get('paso') || ''), vence: String(new FormData(f).get('vence') || '') } : {};
+  return sigueFormHTML(SIGUE, SIGUE_ERROR, escrito);
+};
 
 const quienHTML = () => {
   if (!esAdmin()) return '';
