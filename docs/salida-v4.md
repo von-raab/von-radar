@@ -123,7 +123,21 @@ clic, cómo saber que salió bien y qué hacer si falla. Se hace **en orden**; n
      (select count(*) from cron.job where jobname = 'limpiar-sesiones-viejas') cron_repetido,
      (select count(*) from public.config_equipo) filas_config,
      (select count(*) from public.miembros where rol = 'admin' and user_id is not null) admins_con_cuenta,
-     (select count(*) from public.enlaces_publicos where revocado_en is null and expira_en > now()) enlaces_activos;
+     (select count(*) from public.enlaces_publicos where revocado_en is null and expira_en > now()) enlaces_activos,
+     has_table_privilege('postgres', 'auth.mfa_factors', 'SELECT') lee_factores,
+     (select string_agg(x.n, ' | ') from unnest(array[
+       'actividad: cada miembro registra lo suyo', 'campanas: miembros leen', 'campanas: miembros editan',
+       'campanas: miembros borran', 'propuestas: miembros leen', 'propuestas: miembros editan',
+       'propuestas: miembros borran', 'campana_creadores: miembros leen',
+       'campana_creadores: miembros agregan', 'campana_creadores: miembros editan',
+       'campana_creadores: miembros borran', 'campana_pasos: miembros leen',
+       'campana_pasos: miembros agregan', 'campana_pasos: miembros editan',
+       'campana_pasos: miembros borran', 'piezas: miembros leen', 'piezas: miembros agregan',
+       'piezas: miembros editan', 'piezas: miembros borran', 'respuestas_formulario: miembros leen',
+       'respuestas_formulario: miembros borran', 'enlaces_publicos: miembros leen',
+       'enlaces_publicos: revoca quien lo creó o un admin', 'respuestas_cliente: miembros leen',
+       'confirmaciones_cliente: miembros leen'
+       ]) x(n) where not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.policyname = x.n)) politicas_que_faltan;
    ```
 
    | Columna | Tiene que dar | Si no |
@@ -136,6 +150,8 @@ clic, cómo saber que salió bien y qué hacer si falla. Se hace **en orden**; n
    | `filas_config` | 1 | Detente |
    | `admins_con_cuenta` | 1 o más | Detente: crea o repara un admin (`docs/runbook.md` §2) |
    | `enlaces_activos` | hoy da 0 | Si da más, lee "Enlaces públicos ya enviados" en el paso 7 |
+   | `lee_factores` | `true` | **Detente:** desde S76, `private.es_miembro()` (todas las políticas) lee `auth.mfa_factors`; sin ese permiso nadie vería nada, ni los admins |
+   | `politicas_que_faltan` | vacío (`null`) | **Detente:** las migraciones borran esas políticas por nombre, sin `if exists`, y el push se cortaría a mitad de camino (42704). Alguien las cambió en el panel: averigua qué antes de seguir |
 
 10. **Revisión manual del panel (solo lectura; el prevuelo no lo pudo comprobar).** Anota lo que veas:
     - **La versión publicada de `admin-usuarios`:** `npx supabase functions list --project-ref fxnohhtyhchxvjhpedzd`
