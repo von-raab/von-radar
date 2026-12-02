@@ -32,7 +32,7 @@
 -- Lo existente no cambia: tablas, funciones, jobs y un bucket nuevos; ninguna fila existente se toca. Con la migración
 -- aplicada y nada más, ningún job llama a nada y el Radar no cambia.
 
-create extension if not exists pg_net;
+create extension if not exists pg_net with schema extensions;   -- no en public: el advisor (extension_in_public) lo marca
 
 -- =====================================================================================
 -- 1. captura_config (fila única)

@@ -8,6 +8,7 @@
 --
 -- Todo sintético.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -47,8 +48,8 @@ select ok(not has_function_privilege('authenticated', 'private.recalcular_seg_pe
   'el helper: authenticated no');
 
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', 'c1010000-0000-4000-8000-00000000000a',
-  'role', 'authenticated', 'aal', 'aal2')::text, true);
+select pruebas.claims(json_build_object('sub', 'c1010000-0000-4000-8000-00000000000a',
+  'role', 'authenticated', 'aal', 'aal2')::text);
 select throws_ok($$select public.recalcular_seg_personas(array['prueba101:p1'])$$, '42501', null,
   'un admin desde el navegador no puede recalcular');
 reset role;

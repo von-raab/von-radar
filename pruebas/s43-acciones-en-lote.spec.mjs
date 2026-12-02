@@ -44,7 +44,7 @@ test('43.1 · elegir 3, agregarlos a una campaña (repetir no duplica), a una pr
       await expect(barra(page)).toBeVisible();
       await expect(barra(page).locator('.n')).toContainText('3 elegidos');
       expect(await page.locator('#loteTodos').evaluate(el => el.indeterminate)).toBe(true);
-      const ids = await casillas(page).evaluateAll(els => els.slice(0, 3).map(el => el.dataset.id));
+      const ids = await casillas(page).evaluateAll(els => els.slice(0, 3).map(el => el.dataset.sel));   // S83: data-sel
       // un clic en la casilla no abre la ficha
       await expect(page.locator('#ovl.on, .ovl.on')).toHaveCount(0);
 

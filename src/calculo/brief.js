@@ -11,9 +11,13 @@ export const FORMATOS = Object.freeze(['Reel', 'Post', 'Carrusel', 'Story', 'Vid
 export const PLATAFORMAS_DEF = Object.freeze(['INSTA', 'TIK_TOK']);
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-/** @param {unknown} v @returns {v is string} una fecha AAAA-MM-DD de verdad (el 31 de febrero no pasa) */
+/**
+ * Una fecha AAAA-MM-DD de verdad (el 31 de febrero no pasa). Se lee en UTC: el mediodía local de un aparato en UTC+12
+ * o más ya es el día anterior en UTC, y toda fecha salía inválida.
+ * @param {unknown} v @returns {v is string}
+ */
 export const fechaISOValida = v => typeof v === 'string' && ISO.test(v)
-  && new Date(v + 'T12:00:00').toISOString().slice(0, 10) === v;
+  && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
 
 /**
  * Las fechas de la campaña: las dos obligatorias y el término no antes del inicio (la base también

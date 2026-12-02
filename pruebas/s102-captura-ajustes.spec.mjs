@@ -132,9 +132,11 @@ test('en el celular (390 px) se usa sin scroll horizontal', async ({ page }) => 
   await irAjustes(page);
   await expect(page.locator('#cfgCaptura #capCorridas tr[data-aviso="ambar"]')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  // con la suite en paralelo un cambio en vivo de otro test puede repintar la vista justo al medir (boundingBox da null
+  // mientras el nodo se reemplaza): se mide cuando hay caja
   for (const sel of ['#capMaestro', '#capGuardarTopes', '#capProbar']) {
-    const caja = await page.locator(sel).boundingBox();
-    expect(caja.x + caja.width, sel).toBeLessThanOrEqual(390);
+    await expect.poll(async () => { const c = await page.locator(sel).boundingBox(); return c && c.x + c.width; }, { message: sel })
+      .toBeLessThanOrEqual(390);
   }
   expect(errores).toEqual([]);
 });

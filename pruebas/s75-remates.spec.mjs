@@ -12,10 +12,16 @@
 //     y sin violar la CSP de producción (contra su propio vite preview de dist/, como s22-csp); el "?" lo enlaza.
 // Todo sintético: lo que se crea lleva un nombre único por corrida.
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { preview } from 'vite';
 import { abrirRadar, enRadar, ponerSesion, vigilarErrores } from './radar.mjs';
 import { escribirBase, leerBase, crearEnlacePublico, crearPropuestaPorApi } from './sesiones.mjs';
+
+// Los capítulos del manual (sus "## "): "el manual entero" es que /manual.html trae todos. Se cuentan en la fuente
+// para que un capítulo nuevo (S88 sumó Mi día; S92, Avisos) no deje viejo el número.
+const CAPITULOS = readFileSync(path.resolve(import.meta.dirname, '../docs/manual-del-radar.md'), 'utf8')
+  .split('\n').filter(l => l.startsWith('## ')).length;
 
 // Suma a la memoria (no a la base) una campaña activa y una finalizada, archivadas, y repinta el Home. Todo en una
 // sola evaluación, sin esperas: un cambio en vivo de otro test no se cuela entre el antes y el después.
@@ -90,7 +96,8 @@ test('75.6 · el "?" de B enlaza /manual.html, que trae el manual entero', async
   await manual.waitForLoadState();
   expect(new URL(manual.url()).pathname).toBe('/manual.html');
   await expect(manual.locator('h1')).toHaveText('Manual del Radar');
-  await expect(manual.locator('main h2')).toHaveCount(12);
+  expect(CAPITULOS, 'los capítulos de docs/manual-del-radar.md').toBeGreaterThanOrEqual(14);
+  await expect(manual.locator('main h2')).toHaveCount(CAPITULOS);
   await expect(manual.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(manual.locator('script')).toHaveCount(0);
   await expect(manual.locator('a.man-volver')).toHaveAttribute('href', '/');
@@ -118,7 +125,7 @@ test.describe('75.6 · /manual.html con la CSP de producción', () => {
     expect(resp.status()).toBe(200);
     expect(resp.headers()['content-security-policy']).toBeTruthy();
     expect(resp.headers()['x-robots-tag']).toMatch(/noindex/);
-    await expect(page.locator('main h2')).toHaveCount(12);
+    await expect(page.locator('main h2')).toHaveCount(CAPITULOS);
     // el CSS del manual cargó (la columna de lectura no ocupa toda la pantalla)
     expect(await page.locator('main').evaluate(m => getComputedStyle(m).maxWidth)).toBe('760px');
     expect(await page.evaluate(() => window.__violaciones)).toEqual([]);

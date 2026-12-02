@@ -27,7 +27,7 @@ const filas = (o = {}) => ({
   contactos: [], campana_creadores: [], piezas: [], despachos: [], ediciones: [],
   campanas: [campana('c1'), campana('c2')],
   propuestas: [propuesta(1), propuesta(2)],
-  config_equipo: [{ bench: BENCH, cfg: {}, formulas: {}, noticias: [], equipo: [], version: 3 }],
+  config_equipo: [{ bench: { ...BENCH }, cfg: {}, formulas: {}, noticias: [], equipo: [], version: 3 }],
   ...o,
 });
 
@@ -120,6 +120,17 @@ describe('reemplazarDatos', () => {
     E.reemplazarDatos(adaptar(filas({ avisos: [a(2, 3)] })));
     expect(E.T.avisos).toBe(lista);
     expect(E.T.avisos.map(x => [x.id, x.detalle.n])).toEqual([[2, 3]]);
+  });
+  // Fallas 3 y 17 de la CI de v5: el rearmado de lo que ya está en memoria (vivo, "Actualizar", la vuelta tras un
+  // corte: adaptar(filasActuales())) trae el mismo objeto bench que BENCH, y vaciarEn lo borraba antes de copiarlo: sin
+  // benchmark, el EMV por impresión quedaba en nada y el EMV de cada pieza en $0.
+  it('rearmar con las mismas filas no vacía el benchmark ni la configuración medida', () => {
+    const f = filasActuales();
+    expect(f.config_equipo[0].bench).toBe(E.BENCH);   // el adaptador no copia: es el mismo objeto
+    E.reemplazarDatos(adaptar(f));
+    expect(E.BENCH).toEqual(BENCH);
+    expect(E.CFG_DEF.emv_imp).toBe(10);
+    expect(E.CFG.emv_imp).toBe(10);
   });
   it('H-bug 8: la campaña que esta sesión todavía está guardando no se pierde', async () => {
     let soltar;

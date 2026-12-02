@@ -8,7 +8,7 @@
 // reposo lo trae), quedaba vacío hasta recargar.
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ els: new Map(), llamadas: [], responder: null, descargas: [],
+const h = vi.hoisted(() => ({ els: new Map(), llamadas: [], responder: null, descargas: [], vistos: null, pedidosVistos: [],
   P: [], M: { n_medidos: 0, fuentes: [], despachos: { filas: [], n: 0 } }, T: { ediciones: {} }, admin: true,
   CFG: { emv_imp: 2, er_tope: 0.3, divulgacion: ['#ad'], ref_tramo: {} }, CFG_DEF: { emv_imp: 2, er_tope: 0.25 } }));
 const el = id => {
@@ -32,6 +32,7 @@ vi.mock('../datos/trabajo.js', () => ({ filasAlta: () => [], importarTrabajo: as
 vi.mock('../datos/actividad.js', () => ({ vaciarActividad: async () => {}, leerActividad: async () => [], leerMiembros: async () => [] }));
 vi.mock('../datos/contactos.js', () => ({
   contarConDato: (campos, editados) => { h.llamadas.push({ campos, editados }); return h.responder(); },
+  leerContactosVistos: async (quien, desde) => { h.pedidosVistos.push({ quien, desde }); return h.vistos; },
 }));
 vi.mock('./audiencia.js', () => ({ invalidarCachesER: () => {} }));
 vi.mock('./creadores.js', () => ({ render: () => {} }));
@@ -50,7 +51,7 @@ const fila = (html, rotulo) => texto(html).match(new RegExp(`${rotulo} ([^A-Z]*)
 const espera = () => new Promise(ok => setTimeout(ok, 0));
 
 beforeEach(() => {
-  h.els.clear(); h.llamadas.length = 0;
+  h.els.clear(); h.llamadas.length = 0; h.pedidosVistos.length = 0; h.vistos = { total: 0, dias: [] };
   // 4 creadores: en memoria solo la tarifa (lo que trae la carga de B); uno con el teléfono editado por el equipo
   h.P = [{ id: 'a', contacto: { tarifa: 1 } }, { id: 'b', contacto: {} }, { id: 'c', contacto: {} }, { id: 'd', contacto: {} }];
   h.T.ediciones = { b: { telefono: 'editado' } };
@@ -85,6 +86,31 @@ describe('Auditoría: la salud de la base con los contactos a pedido', () => {
     expect(fila(el('audSalud').innerHTML, 'Con teléfono')).not.toMatch(/^0 /);
   });
 
+});
+
+// S119: las lecturas de contactos quedan en la base (contacto_de); el uso de una persona dice cuántos vio, por día.
+describe('Auditoría: contactos vistos (S119)', () => {
+  test('el uso de la persona elegida dice cuántos creadores distintos vio en el período y cuántos cada día', async () => {
+    const { pintarAudit } = await import('./mas.js');
+    h.responder = async () => ({ telefono: 0, rut: 0, direccion: 0 });
+    h.vistos = { total: 3, dias: [['2026-12-02', 2], ['2026-12-01', 1]] };
+    pintarAudit();
+    await espera(); await espera();
+    expect(h.pedidosVistos).toEqual([{ quien: 'u-yo', desde: expect.any(String) }]);
+    const t = texto(el('audCifras').innerHTML);
+    expect(t).toContain('Contactos vistos');
+    expect(t).toContain('3 creadores distintos en el período');
+    expect(t).toMatch(/2 · 100%/);
+    expect(t).not.toContain('No abrió el contacto');
+  });
+
+  test('sin lecturas lo dice', async () => {
+    const { pintarAudit } = await import('./mas.js');
+    h.responder = async () => ({ telefono: 0, rut: 0, direccion: 0 });
+    pintarAudit();
+    await espera(); await espera();
+    expect(texto(el('audCifras').innerHTML)).toContain('No abrió el contacto de ningún creador en este período.');
+  });
 });
 
 const filaDesp = i => ({ nombre: `Persona ${i}`, comuna: 'Comuna A', producto: 'Caja', bultos: 1, hoja: 'H1', lote: null,

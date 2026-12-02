@@ -34,15 +34,12 @@ const INTENTOS = 3;
 // Qué se pide de cada tabla y en qué orden (el orden fija el de las listas en memoria); el cuarto elemento, si está,
 // filtra las filas. `contactos` (datos personales), desde las mejoras después de la v4, solo trae la tarifa de quien la
 // declaró: es lo único que se usa fuera de la ficha y el editor (el costo en Scouting y el canje de invitados). La fila
-// completa de un creador (COLUMNAS_CONTACTO) se pide al abrir su ficha o su editor (datos/contactos.js). `despachos`,
+// completa de un creador se pide al abrir su ficha o su editor (datos/contactos.js, por RPC desde S119). `despachos`,
 // desde el 2026-11-18, solo si
 // quien llama lo pide (`despachos: true`: quien puede abrir Despacho, cargaDespachos de calculo/permisos.js) y sin el
 // teléfono, que no se muestra en ninguna parte (el RUT sí: Despacho cuenta los que no validan).
 /** S89: hasta cuándo atrás trae la carga los recordatorios ya hechos (7 días). */
 export const RECORDATORIOS_HECHOS_MS = 7 * 86400000;
-/** Las columnas de la fila completa de `contactos` (la ficha, el editor y el alta). */
-export const COLUMNAS_CONTACTO = 'persona_id, rut, telefono, direccion, email, tarifa, extra';
-
 /**
  * Una tabla de la carga: [tabla, columnas, orden, filtro?]. Las columnas pasan por el mismo parser de postgrest-js que
  * un select escrito a mano (FilaDelSelect): si la tabla no tiene una, el typecheck lo dice acá. Las columnas van en un

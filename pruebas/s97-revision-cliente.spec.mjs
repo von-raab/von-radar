@@ -106,8 +106,10 @@ test('97.1 · el cliente, sin cuenta y en el celular, aprueba una pieza y pide c
     // El equipo lo ve en la campaña al instante (en vivo) y con un aviso
     await expect(page.locator(`#cvPlan button.pl-aprob[data-id="${a}"]`)).toHaveText('Aprobada', { timeout: 15_000 });
     await expect(page.locator(`#cvPlan button.pl-aprob[data-id="${b}"]`)).toHaveText('Cambios pedidos', { timeout: 15_000 });
-    await expect.poll(async () => (await enRadar(page, () => avisosDeBandeja()))
-      .filter(x => x.tipo === 'cliente_reviso' && x.campana_id === id).map(x => x.detalle?.n), { timeout: 15_000 }).toEqual([2]);
+    // el aviso de la campana: uno solo, agrupado por campaña, con las dos decisiones (los sin leer están en T.avisos;
+    // avisosDeBandeja son solo los textos de los avisos breves, sin tipo ni campaña)
+    await expect.poll(() => enRadar(page, cid => T.avisos.filter(x => x.tipo === 'cliente_reviso' && x.campana_id === cid)
+      .map(x => x.detalle?.n), id), { timeout: 15_000 }).toEqual([2]);
     expect(errores).toEqual([]);
   } finally {
     await borrarCampana(id);

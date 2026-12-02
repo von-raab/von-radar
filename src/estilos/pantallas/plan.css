@@ -100,10 +100,13 @@
   :root[data-diseno="b"] #vCampana .pl-estados{grid-column:4 / 6}
   :root[data-diseno="b"] #vCampana .pl-quitar{grid-column:5}
 }
-/* al tacto, la casilla (S107) y "Quitar" de 44 px, como el de la tabla de creadores (.cv-qbtn) */
+/* al tacto, la casilla (S107) y "Quitar" de 44 px, como el de la tabla de creadores (.cv-qbtn); también "Agregar una
+   pieza", la fecha, los campos de agregar y el estado que abre la publicación (s72: todo control de la campaña) */
 @media (pointer:coarse){
   :root[data-diseno="b"] #vCampana .pl-selbox{width:44px;height:44px;margin:-14px}
   :root[data-diseno="b"] #vCampana .pl-quitar{min-height:44px;min-width:44px}
+  :root[data-diseno="b"] #vCampana :is(.pl-mas,.pl-fecha,.pl-campo){min-height:44px}
+  :root[data-diseno="b"] #vCampana a.pl-estado{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
 }
 @media (prefers-reduced-motion:no-preference){
   :root[data-diseno="b"] #vCampana :is(.pl-previa,.pl-agregar){animation:cv-aparece .16s ease-out}

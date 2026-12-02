@@ -9,6 +9,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -53,7 +54,7 @@ insert into public.responsables (propuesta_id, user_id)
    where p.id in (990841, 990842, 990843, 990844, 990845) and m.email like 'prueba84.lista@%' and m.user_id is not null;
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e8400000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e8400000-0000-4000-8000-000000000001","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.base', public.crear_enlace_publico('lista', 990841)->>'token', true);

@@ -177,7 +177,8 @@ Calle) ya estaban decididos y documentados: no se tocan.
   decida, es un slice chico (S110).
 - **SB-07, acceso a `contactos`.** Cerrarlo cambia el modelo ("el equipo ve el contacto de cualquier ficha"), y una
   RPC con tope no impide sacarlo en un bucle: solo agrega rastro. Se deja como está salvo que el dueño quiera el
-  rastro (y entonces, como mínimo, darle a la vigía un rol sin acceso a `contactos`).
+  rastro (y entonces, como mínimo, darle a la vigía un rol sin acceso a `contactos`). **Decidido el 2026-12-02: sí,
+  se cierra (S119): de a pocos por RPC, con registro y tope por hora.** La vigía no lee `contactos`.
 
 **Fuera por tamaño o porque no rinde:**
 
@@ -274,7 +275,7 @@ bloquean **la salida a producción** en lo que a cada una le toca:
 3. **Consentimiento (SB-06):** ¿dejar de copiar a `contactos` (A) o cambiar el texto (B)? ¿Cuántos días después del
    fin de la campaña se borran las respuestas del formulario (se propone 90)? **Decidido el 2026-12-01: A, y las
    respuestas no se borran nunca. Hecho en S110.**
-4. **Contactos (SB-07):** ¿se deja como está?
+4. **Contactos (SB-07):** ¿se deja como está? **Decidido el 2026-12-02: no, se cierra. Hecho en S119.**
 
 ## 12. Revisión final (2026-11-30): qué quedó resuelto
 
@@ -329,4 +330,4 @@ esto está en producción todavía: sale con `docs/salida-v5.md`.
 | SB-02 | No (decisión del dueño) | Sin respaldo real de producción. El runbook tiene "Respaldo sin GitHub Actions (desde el Mac)": falta que el dueño lo corra |
 | SB-03 | No (decisión del dueño) | Plan Pro o ping externo. Sin decidir |
 | SB-06 | **Sí (S110, 2026-12-01)** | El dueño eligió A y que las respuestas no se borren nunca. Migración `formulario_sin_contactos`: `enviar_formulario` ya no copia a `contactos` (lo ya copiado no se toca); el despacho lee `respuestas_formulario`. pgTAP `42_formulario_sin_contactos` (PRD v5.2 §2.1) |
-| SB-07 | No (decisión del dueño) | Se deja como está salvo que el dueño pida el rastro |
+| SB-07 | **Sí (S119, 2026-12-02)** | El dueño dijo que sí a cerrarlo. Migración `contactos_de_a_uno`: la Data API ya no da el RUT, el teléfono, la dirección, el correo ni `extra` de `contactos` (grant por columna); la ficha lee por `contacto_de` (hasta 20 ids, registro en Auditoría y tope de 200 personas por hora, VR016) y los conteos por `contar_con_dato`. pgTAP `48_contactos_de_a_uno` |

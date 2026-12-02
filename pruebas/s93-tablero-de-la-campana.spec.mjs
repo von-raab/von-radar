@@ -29,13 +29,17 @@ const crearCampana = async () => {
   const c = await escribirBase('campanas', { cuerpo: { id: cod, nombre, tipo: 'campana', origen: 'radar',
     cliente: `Marca S93 ${suf}`, desde: '2026-11-01', hasta: '2026-12-20', extra: { plataformas: ['INSTA'], formatos: ['Reel'] } } });
   expect(c.status).toBe(201);
-  const gente = (await leerBase('personas?select=id&id=like.*sintetica_*&order=id&limit=8')).map(p => p.id);
+  // los textos (aviso, #tbVivo) nombran al creador por su usuario (@sintetica_01), no por su id (ig:sintetica_01)
+  const filas = await leerBase('personas?select=id,usuario&id=like.*sintetica_*&order=id&limit=8');
+  const gente = filas.map(p => p.id);
   expect(gente).toHaveLength(8);
+  const usuarios = new Map(filas.map(p => [p.id, p.usuario]));
+  const arroba = pid => `@${usuarios.get(pid)}`;
   const r = await escribirBase('campana_creadores', { cuerpo: gente.map(pid => ({ campana_id: cod, persona_id: pid,
     piezas: 1, activado: false, publico: false,
     extra: { estado: 'invitado', piezas_por_formato: { Reel: 1 }, redes_seguir: ['INSTA'] } })) });
   expect(r.status).toBe(201);
-  return { cod, nombre, gente };
+  return { cod, nombre, gente, arroba };
 };
 const estadoEnBase = async (cod, pid) => (await leerBase(
   `campana_creadores?select=extra&campana_id=eq.${q(cod)}&persona_id=eq.${q(pid)}`))[0]?.extra?.estado;
@@ -68,7 +72,7 @@ const arrastrarConPuntero = async (page, desde, hasta, pointerType) => {
 };
 
 test('93.1 · Arrastrar una tarjeta de Invitado a Aceptó, con el mouse y con el dedo, y deshacer', async ({ page }) => {
-  const { cod, gente } = await crearCampana();
+  const { cod, gente, arroba } = await crearCampana();
   try {
     const errores = await abrirTablero(page, cod);
     await expect(page.locator('#vCampana .tb-modo [role="radio"][aria-checked="true"]')).toHaveText('Tablero');
@@ -88,7 +92,7 @@ test('93.1 · Arrastrar una tarjeta de Invitado a Aceptó, con el mouse y con el
     await page.mouse.up();
     await expect(page.locator('.tb-fantasma')).toHaveCount(0);
     await expect.poll(() => columnaDe(page, gente[0])).toBe('acepto');
-    const a = aviso(page, `Moviste a @${gente[0]} a «Aceptó»`);
+    const a = aviso(page, `Moviste a ${arroba(gente[0])} a «Aceptó»`);
     await expect(a).toBeVisible();
     await esperarGuardados(page);
     expect(await estadoEnBase(cod, gente[0])).toBe('acepto');
@@ -105,12 +109,12 @@ test('93.1 · Arrastrar una tarjeta de Invitado a Aceptó, con el mouse y con el
     await tableroALaVista(page);
     await arrastrarConPuntero(page, tarjeta(page, gente[1]).locator('.tb-asa'), columna(page, 'acepto'), 'touch');
     await expect.poll(() => columnaDe(page, gente[1])).toBe('acepto');
-    await expect(aviso(page, `Moviste a @${gente[1]} a «Aceptó»`)).toBeVisible();
+    await expect(aviso(page, `Moviste a ${arroba(gente[1])} a «Aceptó»`)).toBeVisible();
     await esperarGuardados(page);
     expect(await estadoEnBase(cod, gente[1])).toBe('acepto');
     await page.locator('#cvTit').focus();
     await page.keyboard.press('ControlOrMeta+z');
-    await expect(aviso(page, `Deshecho: estado de @${gente[1]} a Aceptó`)).toBeVisible();
+    await expect(aviso(page, `Deshecho: estado de ${arroba(gente[1])} a Aceptó`)).toBeVisible();
     await expect.poll(() => columnaDe(page, gente[1])).toBe('invitado');
     await esperarGuardados(page);
     await expect.poll(() => estadoEnBase(cod, gente[1])).toBe('invitado');
@@ -120,7 +124,7 @@ test('93.1 · Arrastrar una tarjeta de Invitado a Aceptó, con el mouse y con el
 
 test('93.2 · Solo con el teclado: mover una tarjeta dos columnas y soltar; el lector de pantalla oye el resultado',
   async ({ page }) => {
-  const { cod, gente } = await crearCampana();
+  const { cod, gente, arroba } = await crearCampana();
   try {
     const errores = await abrirTablero(page, cod);
     // Tab entra a la primera tarjeta de Invitado (una sola por columna entra con Tab); ↓ baja a la segunda
@@ -141,7 +145,7 @@ test('93.2 · Solo con el teclado: mover una tarjeta dos columnas y soltar; el l
     const vivo = page.locator('#tbVivo');
     await expect(vivo).toHaveAttribute('aria-live', 'assertive');
     await page.keyboard.press('Space');
-    await expect(vivo).toHaveText(`Levantaste la tarjeta de @${gente[1]}, en «Invitado». Muévela con ← → y suéltala con Espacio. Esc cancela.`);
+    await expect(vivo).toHaveText(`Levantaste la tarjeta de ${arroba(gente[1])}, en «Invitado». Muévela con ← → y suéltala con Espacio. Esc cancela.`);
     await page.keyboard.press('ArrowRight');
     await expect(vivo).toHaveText('Sobre «Aceptó», columna 2 de 4');
     await page.keyboard.press('ArrowRight');
@@ -152,7 +156,7 @@ test('93.2 · Solo con el teclado: mover una tarjeta dos columnas y soltar; el l
 
     // el aviso es role=status: el lector de pantalla lo lee
     await expect(page.locator('#avisos')).toHaveAttribute('role', 'status');
-    await expect(aviso(page, `Moviste a @${gente[1]} a «Publicó»`)).toBeVisible();
+    await expect(aviso(page, `Moviste a ${arroba(gente[1])} a «Publicó»`)).toBeVisible();
     await expect.poll(() => columnaDe(page, gente[1])).toBe('publico');
     await expect(tarjeta(page, gente[1])).toBeFocused();
     await esperarGuardados(page);
@@ -162,7 +166,7 @@ test('93.2 · Solo con el teclado: mover una tarjeta dos columnas y soltar; el l
     await page.keyboard.press('Space');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Escape');
-    await expect(vivo).toHaveText(`@${gente[1]} sigue en «Publicó»`);
+    await expect(vivo).toHaveText(`${arroba(gente[1])} sigue en «Publicó»`);
     await expect.poll(() => columnaDe(page, gente[1])).toBe('publico');
 
     // "Mover a…" de la tarjeta: el menú con las otras tres columnas, con flechas y Enter

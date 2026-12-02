@@ -429,7 +429,13 @@ datos, lo demás que haya y, al final, el **Id de Lefty** del creador). Lo que
 falta es una raya: el RUT, la dirección, la comuna y el celular se completan con **Editar plantilla**. El celular, el
 mail, el RUT y la dirección no se bajan de todos al entrar: se piden a la base al abrir la plantilla de ese creador.
 Mientras llegan dice "Cargando el celular, el mail, el RUT y la dirección…" (un instante); si no se pudieron traer
-(sin conexión, por ejemplo), lo dice y ofrece **Reintentar**. En **Editar plantilla**, lo que tiene la base aparece
+(sin conexión, por ejemplo), lo dice y ofrece **Reintentar**. Cada plantilla abierta queda anotada (de quién se vio el
+contacto, nunca el dato). Los creadores de tus campañas se abren sin límite. Fuera de ellas hay un tope de
+seguridad, pensado para frenar a quien quiera sacar la base entera con una cuenta robada: más de 2.000 creadores
+distintos en una hora, algo que el trabajo normal no alcanza. Si pasa, la plantilla dice "Por seguridad, los contactos
+de creadores fuera de tus campañas quedaron en pausa…": se reanudan solos antes de una hora, los de tus campañas siguen
+a la vista y, si no fuiste tú, avisa a un admin. Los admins no tienen tope.
+En **Editar plantilla**, lo que tiene la base aparece
 apenas llega ("Buscando lo que tiene la base…" mientras tanto). Nunca se guardan en el aparato.
 
 **Copiar datos:** en la plantilla, **Copiar los datos de contacto** (todo lo de Contacto que haya) o **Copiar ficha**.
@@ -1126,7 +1132,9 @@ administrar usuarios").
 **Auditoría:** quién tiene acceso, **Salud de la base** (qué tan completos están los datos: métricas, teléfono, RUT,
 dirección, ficha de envío; el teléfono, el RUT y la dirección se cuentan en la base al abrirla —"Contando…" un
 instante— con lo que corrigió el equipo incluido) y **Uso de la plataforma** por persona y período. Solo guarda ids y tipos de acción, nunca
-lo que se escribió. Si la persona elegida es admin, debajo aparecen sus **Acciones de admin** del período: a quién
+lo que se escribió. Debajo, **Contactos vistos**: cuántos creadores distintos vio esa persona en el período (abriendo
+su plantilla o su editor) y cuántos cada día; se guarda de quién se vio el contacto, nunca el dato, y se borra a los
+90 días. Si la persona elegida es admin, debajo aparecen sus **Acciones de admin** del período: a quién
 creó, a quién le cambió la contraseña o el rol, a quién eliminó y a quién le quitó el código (solo el nombre de
 usuario; nunca una contraseña).
 
@@ -1182,7 +1190,7 @@ general). El equipo no ve esta línea.
 ## 13. Mi día
 
 **Mi día** (en el menú, justo debajo de **Home**) junta lo que te toca, para que no tengas que recorrer campaña por
-campaña. El número rojo en el menú son tus **vencidos**; el Home también lo dice arriba de las alertas ("Mi día: 3
+campaña. El número rojo en el menú son tus **vencidos**; el Home también lo dice debajo de las alertas ("Mi día: 3
 vencidos · 2 para hoy →": apriétalo para ir).
 
 **Qué es tuyo:**

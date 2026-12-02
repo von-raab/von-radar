@@ -7,6 +7,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -65,7 +66,7 @@ reset role;
 -- 3. Autenticado sin membresía: ve 0 filas y no escribe
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"d0000000-0000-4000-8000-000000000003","role":"authenticated"}';
+select pruebas.claims('{"sub":"d0000000-0000-4000-8000-000000000003","role":"authenticated"}');
 select is_empty('select 1 from public.filtros_guardados', 'sin membresía: no ve filtros');
 select throws_ok(
   $$insert into public.filtros_guardados (nombre) values ('sin')$$,
@@ -77,7 +78,7 @@ reset role;
 -- 4. Miembro A: lee, crea, renombra, cambia y borra los suyos
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}');
 
 select results_eq('select nombre from public.filtros_guardados', array['Micro TikTok'], 'A ve el suyo');
 select lives_ok(
@@ -114,7 +115,7 @@ reset role;
 -- 5. Miembro B: no ve, no edita ni borra los de A; el mismo nombre sí puede usarlo para el suyo
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select pruebas.claims('{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}');
 
 select is_empty('select 1 from public.filtros_guardados', 'B no ve los filtros de A');
 select is_empty(
@@ -133,7 +134,7 @@ reset role;
 -- 6. Un admin tampoco ve los de otros
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"d0000000-0000-4000-8000-000000000004","role":"authenticated"}';
+select pruebas.claims('{"sub":"d0000000-0000-4000-8000-000000000004","role":"authenticated"}');
 select is_empty('select 1 from public.filtros_guardados', 'un admin no ve los filtros de otros');
 select is_empty($$delete from public.filtros_guardados returning 1$$, 'ni los borra');
 reset role;

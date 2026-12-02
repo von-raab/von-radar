@@ -25,7 +25,7 @@ import { sfx } from '../ui/sonido.js';
 import { teclaCombobox } from '../ui/combobox.js';
 import { leerEquipo, equipoYaLeido } from '../datos/responsables.js';
 import { formHTML, contar, pintarLista } from './historial/pintar.js';
-import { cargar, cargarMas, contarDelSistema, escuchar, soltar, sugCerrar, sugPintar, sugActualizar, sugElegir,
+import { cargarHistorial, cargarMas, contarDelSistema, escuchar, soltar, sugCerrar, sugPintar, sugActualizar, sugElegir,
   errorCampo, guardarNota, guardarEdicion, borrar, focoNota } from './historial/leer-y-escribir.js';
 
 /** @typedef {import('../calculo/historial.js').TipoFicha} TipoFicha */
@@ -132,7 +132,7 @@ const engancharRaiz = (st, raiz) => {
     st.sistema = t.checked;
     store.set(PREF_SISTEMA, st.sistema);
     sfx('tick');
-    void cargar(st);
+    void cargarHistorial(st);
   });
   const lista = raiz.querySelector('.hist-sug');
   lista?.addEventListener('mousedown', e => e.preventDefault());
@@ -190,8 +190,8 @@ export const montarHistorial = (contenedor, ficha) => {
   volverFoco(st);
   if (!equipoYaLeido()) leerEquipo().then(() => pintarLista(st), () => {});
   pintarLista(st);
-  if (st.estado === 'nada' || st.estado === 'error') { void cargar(st); void contarDelSistema(st); }
-  else if (st.estado === 'listo' && (!st.dejar || Date.now() - st.leidoEn > REFRESCO_MS)) { void cargar(st, { silencioso: true }); void contarDelSistema(st); }
+  if (st.estado === 'nada' || st.estado === 'error') { void cargarHistorial(st); void contarDelSistema(st); }
+  else if (st.estado === 'listo' && (!st.dejar || Date.now() - st.leidoEn > REFRESCO_MS)) { void cargarHistorial(st, { silencioso: true }); void contarDelSistema(st); }
   escuchar(st);
 };
 
@@ -233,7 +233,7 @@ export const montarHistoriales = () => {
       /** @type {HTMLElement | null} */ (st.raiz?.querySelector(`[data-grupo="${CSS.escape(g)}"]`))?.focus();
     },
     'hist-mas': el => { const st = stDe(el); if (st) void cargarMas(st); },
-    'hist-reintentar': el => { const st = stDe(el); if (st) { void cargar(st); void contarDelSistema(st); } },
+    'hist-reintentar': el => { const st = stDe(el); if (st) { void cargarHistorial(st); void contarDelSistema(st); } },
     'hist-editar': el => {
       const st = stDe(el); if (!st) return;
       const id = Number(el.dataset.id);

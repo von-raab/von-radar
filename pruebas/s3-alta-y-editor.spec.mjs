@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
-import { leerBase } from './sesiones.mjs';
+import { leerBase, contactoDe } from './sesiones.mjs';
 
 // Desde S19 las altas y las ediciones quedan en el Supabase local, que comparten todos los tests de la
 // corrida: los creadores inventados llevan este sufijo para no chocar entre sí ni con otra corrida.
@@ -172,7 +172,7 @@ test('3.4 · vaciar un campo del editor devuelve el valor de la base, sin recarg
   // Data API (antes, del JSON de datos del repo). La comuna de la persona es su columna; la del contacto
   // vive en contactos.extra.
   const [base] = await leerBase(`personas?select=comuna&id=eq.${encodeURIComponent(id)}`);
-  const [contacto] = await leerBase(`contactos?select=extra&persona_id=eq.${encodeURIComponent(id)}`);
+  const contacto = await contactoDe(id);   // S119: `extra` solo por la RPC
   const original = { comuna: huella(base.comuna ?? undefined), contacto: huella(contacto?.extra?.comuna) };
   expect(await enRadar(page, async (x, o) => {
     const huellaEnPagina = async (v) => [...new Uint8Array(await crypto.subtle.digest('SHA-256',

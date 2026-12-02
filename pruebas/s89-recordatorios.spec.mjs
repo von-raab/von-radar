@@ -204,6 +204,8 @@ test('89.5 · A 390 px el diálogo sale abajo y no se sale de la pantalla', asyn
   await page.locator('#ficha [data-accion="rec-abrir"]').click();
   const dlg = page.locator('#recDlg');
   await expect(dlg).toHaveAttribute('open', '');
+  // entra con una animación (escala .985, 0,12 s): se mide cuando terminó, o la opción mide 43,97 en vez de 44
+  await dlg.evaluate(d => Promise.all(d.getAnimations({ subtree: true }).map(a => a.finished)));
   const caja = await dlg.boundingBox();
   expect(caja.x).toBeGreaterThanOrEqual(0);
   expect(caja.x + caja.width).toBeLessThanOrEqual(390);

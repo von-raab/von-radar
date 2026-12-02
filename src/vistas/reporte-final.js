@@ -53,13 +53,21 @@ export const pintarReporteFinal = () => {
           aria-controls="rfCompartir">Compartir reporte</button>
       </div>
     </div>
-    <p class="rf-msg" id="rfMsg" role="status" aria-live="polite"></p>
+    <p class="${esc(`rf-msg ${MSG.campana === c.id ? MSG.clase : ''}`.trim())}" id="rfMsg" role="status" aria-live="polite">${
+      MSG.campana === c.id ? esc(MSG.texto) : ''}</p>
     <div id="rfCompartir"${COMPARTIR ? '' : ' hidden'}></div>
     ${reporteHTML(r, { h: 1 })}`;
   if (COMPARTIR) void montarEnlacePublico($('rfCompartir'), { tipo: 'reporte', campanaId: c.id });
 };
 
-const mensajeRf = (texto, clase = '') => { const m = $('rfMsg'); if (m) { m.className = `rf-msg ${clase}`.trim(); m.textContent = texto; } };
+// El último mensaje de "Excel" / "Google Slides" de la campaña a la vista. El reporte final se repinta con cualquier cambio
+// en vivo de un compañero: si el mensaje solo viviera en el <p> de ese momento, se perdía ("Se descargó el Excel" vacío
+// en el E2E s57 con la suite en paralelo). Se escribe en el que está y se pinta con el reporte.
+const MSG = { campana: /** @type {string | null} */ (null), texto: '', clase: '' };
+const mensajeRf = (texto, clase = '') => {
+  MSG.campana = campanaDelReporte()?.id ?? null; MSG.texto = texto; MSG.clase = clase;
+  const m = $('rfMsg'); if (m) { m.className = `rf-msg ${clase}`.trim(); m.textContent = texto; }
+};
 
 /** Excel (que Google Sheets abre tal cual) o Google Slides, con los exportadores de S39. */
 const exportarReporteFinal = async (btn, que) => {

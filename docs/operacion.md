@@ -371,13 +371,13 @@ tiene los mismos valores.
 | **Email** o **Password security** | Minimum password length | **6** |
 | **Email** o **Password security** | Password requirements | **No required characters** (decisión del equipo: 6 o más, sin reglas) |
 | **Email** o **Password security** | Prevent use of leaked passwords | Activado si el plan es Pro (en Free no está) |
-| **Sessions** o **JWT** | Duración del token (JWT expiry) | **3600 s (1 h)**: una sesión cerrada por un cambio de clave deja de servir a más tardar en una hora en una pestaña que no se recarga |
+| **Sessions** o **JWT** | Duración del token (JWT expiry) | **3600 s (1 h)**. Una sesión cerrada (Salir, cambio de clave, eliminar a alguien) deja de leer **al tiro**, también en una pestaña que no se recarga: la base mira que la sesión del JWT siga en `auth.sessions` (S118) |
 | **URL Configuration** | Site URL | `https://von-radar.vercel.app` (o el dominio propio) |
 | **URL Configuration** | Redirect URLs | Solo `https://von-radar.vercel.app/**` (y el dominio propio). **Sin comodines** y sin `localhost` |
 | **Hooks** | Before User Created | Postgres, esquema `private`, función `antes_de_crear_usuario` |
 | **Attack Protection** | CAPTCHA | Apagado, salvo que se haya activado siguiendo `docs/despliegue.md`, paso 6 (entonces: Turnstile; la vigía revisa sin sesión y lo avisa, S75) |
 | **Multi-Factor** | TOTP (App Authenticator) | **Activado** para inscribir y verificar (S76: el código de 6 números de los admins; viene activado por defecto). Phone MFA, apagado |
-| **Sessions** | Inactivity timeout / Time-box | Sin tocar (son de Pro): el cierre por inactividad lo hace el Radar con **Ajustes → Seguridad** (S76) |
+| **Sessions** | Inactivity timeout / Time-box | Sin tocar (son de Pro): el cierre por inactividad lo hace el Radar con **Ajustes → Seguridad** (S76), y el tope de días también la base: una sesión creada hace más de `sesion_dias` días no lee aunque se siga renovando (S118) |
 | **Sign In / Providers → Email** | Email OTP Expiration | **86400 s (24 h)**: lo que dura el enlace para crear la contraseña (S80) |
 | **Rate Limits** | Todo | Los valores por defecto (con SMTP propio, 30 correos por hora) |
 | **Emails / SMTP Settings** | SMTP propio | **Activado** (S80): `smtp.gmail.com`, el buzón de la agencia y una contraseña de aplicación (`docs/despliegue.md`, paso 7) |

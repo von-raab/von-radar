@@ -6,25 +6,30 @@
 //   - al abrir la ficha (o el editor), un pedido de la fila de esa persona; la ficha dice "Cargando…" mientras llega y
 //     "Reintentar" si falla;
 //   - Auditoría y Kal.AI cuentan con la base (HEAD, count=exact), sin bajar filas.
+// S119: la fila y los conteos van por RPC (contacto_de, contar_con_dato); la Data API ya no da el RUT, el teléfono, la
+// dirección, el correo ni `extra` de la tabla.
 // Los tests miran pedidos, columnas, bytes y conteos; nunca imprimen
 // ni comparan valores de contacto del seed (que además es sintético).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, abrirFicha } from './radar.mjs';
-import { leerBase } from './sesiones.mjs';
+import { leerBase, contactoDe } from './sesiones.mjs';
 
-// Los pedidos a /rest/v1/contactos que hizo la página: método, select, filtros y, al contestar, los bytes del cuerpo.
+// Los pedidos a contactos (la tabla y, S119, sus RPC) que hizo la página: a cuál, método, select, filtros, el cuerpo
+// enviado y, al contestar, los bytes y las claves de lo que volvió.
+const RUTAS = ['/rest/v1/contactos', '/rest/v1/rpc/contacto_de', '/rest/v1/rpc/contar_con_dato'];
 const pedidosContactos = page => {
   const pedidos = [];
   page.on('request', r => {
     const u = new URL(r.url());
-    if (!u.pathname.endsWith('/rest/v1/contactos')) return;
+    const ruta = RUTAS.find(x => u.pathname.endsWith(x));
+    if (!ruta) return;
     const filtros = Object.fromEntries([...u.searchParams].filter(([k]) => !['select', 'order', 'offset', 'limit'].includes(k)));
-    pedidos.push({ req: r, metodo: r.method(), select: (u.searchParams.get('select') || '').replace(/\s/g, ''), filtros,
-      bytes: null, claves: null });
+    pedidos.push({ req: r, ruta: ruta.split('/').pop(), metodo: r.method(), cuerpo: r.postDataJSON(),
+      select: (u.searchParams.get('select') || '').replace(/\s/g, ''), filtros, bytes: null, claves: null });
   });
   page.on('response', async res => {
     const p = pedidos.find(x => x.req === res.request());
-    if (!p || p.metodo !== 'GET') return;
+    if (!p || p.metodo === 'HEAD') return;
     try {
       const cuerpo = await res.body();
       p.bytes = cuerpo.length;
@@ -33,7 +38,7 @@ const pedidosContactos = page => {
   });
   return pedidos;
 };
-const COMPLETAS = 'persona_id,rut,telefono,direccion,email,tarifa,extra';
+const COMPLETAS = ['direccion', 'email', 'extra', 'persona_id', 'rut', 'tarifa', 'telefono'];
 // Cuántas personas en memoria tienen algún dato personal de contacto (solo el conteo).
 const conDatosPersonales = page => enRadar(page, () =>
   P.filter(p => p.contacto && (p.contacto.telefono || p.contacto.email || p.contacto.rut || p.contacto.direccion)).length);
@@ -72,9 +77,8 @@ test('abrir la ficha pide la fila de esa persona (un pedido), la muestra y la vu
   await expect(page.locator('#ficha .contpend')).toHaveCount(0);
   await expect(page.locator('#ficha [data-accion="copiar-contacto"]')).toBeVisible();
   expect(pedidos).toHaveLength(2);
-  expect(pedidos[1].metodo).toBe('GET');
-  expect(pedidos[1].select).toBe(COMPLETAS);
-  expect(pedidos[1].filtros).toEqual({ persona_id: `in.(${id})` });
+  expect(pedidos[1]).toMatchObject({ ruta: 'contacto_de', metodo: 'POST', cuerpo: { p_ids: [id] } });
+  await expect.poll(() => pedidos[1].claves).toEqual(COMPLETAS);
   // solo esa persona quedó con sus datos en memoria
   expect(await conDatosPersonales(page)).toBe(1);
 
@@ -92,7 +96,7 @@ test('mientras llega la fila la ficha dice "Cargando…" (sin "falta" ni copiar)
   const id = await idConContacto();
   let soltar;
   const suelta = new Promise(r => { soltar = r; });
-  await page.route(/\/rest\/v1\/contactos\?.*persona_id=in\./, async route => { await suelta; await route.continue(); });
+  await page.route(/\/rest\/v1\/rpc\/contacto_de/, async route => { await suelta; await route.continue(); });
   await abrirFicha(page, id);
   await expect(page.locator('#ficha .contpend')).toBeVisible();
   await expect(page.locator('#ficha .contpend')).toContainText('Cargando el celular, el mail, el RUT y la dirección');
@@ -110,7 +114,7 @@ test('si no se puede leer la fila lo dice, y "Reintentar" la trae', async ({ pag
   const errores = await abrirRadar(page);
   const id = await idConContacto();
   let fallar = true;
-  await page.route(/\/rest\/v1\/contactos\?.*persona_id=in\./, route => (fallar
+  await page.route(/\/rest\/v1\/rpc\/contacto_de/, route => (fallar
     ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"XX000","message":"falla de prueba"}' })
     : route.continue()));
   await abrirFicha(page, id);
@@ -147,11 +151,19 @@ test('Auditoría cuenta teléfono, RUT y dirección con la base (HEAD), sin baja
   await expect(page.locator('#audSalud .barfila', { hasText: 'Con teléfono' }).locator('.n')).toHaveText(/^\d[\d.]* · \d+%$/);
   const conteos = pedidos.slice(1);
   expect(conteos.length).toBeGreaterThanOrEqual(3);
-  for (const p of conteos) {
-    expect(p.metodo).toBe('HEAD');
-    expect(p.select).toBe('persona_id');
-  }
+  for (const p of conteos) expect(p).toMatchObject({ ruta: 'contar_con_dato', metodo: 'POST' });
+  expect(conteos.map(p => p.cuerpo.p_campo)).toEqual(expect.arrayContaining(['telefono', 'rut', 'direccion']));
   expect(await conDatosPersonales(page)).toBe(0);
   expect(errores).toEqual([]);
 });
 
+
+// S119: la Data API ya no da el dato sensible de la tabla, ni para filtrar; la RPC sí, de a pocos y anotado.
+test('S119: con la sesión del equipo, la tabla no da el RUT ni el teléfono; contacto_de trae la fila', async () => {
+  for (const ruta of ['contactos?select=rut&limit=1', 'contactos?select=persona_id&telefono=not.is.null&limit=1',
+    'contactos?select=*&limit=1']) await expect(leerBase(ruta), ruta).rejects.toThrow(/respondió 4\d\d/);
+  expect(await leerBase('contactos?select=persona_id,tarifa&limit=1')).toHaveLength(1);
+  const k = await contactoDe(await idConContacto());
+  expect(Object.keys(k).sort()).toEqual(COMPLETAS);
+  expect(k.rut).not.toBeNull();
+});

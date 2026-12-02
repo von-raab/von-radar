@@ -154,7 +154,7 @@ reset role;
 insert into auth.users (id, email, aud, role) values
   ('c8800000-0000-4000-8000-000000000009', 'prueba88.nadie@example.com', 'authenticated', 'authenticated');
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c8800000-0000-4000-8000-000000000009","role":"authenticated","aal":"aal1"}';
+select pruebas.claims('{"sub":"c8800000-0000-4000-8000-000000000009","role":"authenticated","aal":"aal1"}');
 select is_empty($$ select 1 from public.esperando_cliente() where propuesta_id between 880001 and 880006 $$,
   'quien no es del equipo no ve ninguna');
 reset role;

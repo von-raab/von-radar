@@ -53,6 +53,11 @@ const subirPorEditor = async (page, id, archivo) => {
   await page.click('#edGuardar');
   await page.waitForSelector('#cmpw:not(.on)');
   await enRadar(page, () => guardadosPendientes());
+  // al guardar, el editor abre la ficha de la persona a los 200 ms: se espera y se cierra, para que no se abra encima
+  // de lo que el test abra después (el editor otra vez, en 21.6)
+  await expect(page.locator('#ficha.on')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ovl.on')).toHaveCount(0);
 };
 const buscarCarta = async (page, usuario) => {
   // el editor abre la ficha de la persona al guardar: se cierra

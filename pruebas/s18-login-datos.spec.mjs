@@ -124,8 +124,8 @@ test('un usuario autenticado sin membresía ve "No tienes acceso" y no recibe ni
   for (const r of datos) expect(await filasDe(r)).toBe(0);
   expect(await page.evaluate(() => typeof window.__radar)).toBe('undefined');
   // y aunque pidiera los datos directo a la Data API con su sesión, la RLS no le da nada
-  // (despachos: el permiso de leer va por columna y sin el teléfono desde S104, así que `select=*` no pasa)
-  for (const [tabla, select] of [['personas', '*'], ['cuentas', '*'], ['contactos', '*'], ['despachos', 'id,nombre,rut'],
+  // (despachos desde S104 y contactos desde S119: el permiso de leer va por columna, así que `select=*` no pasa)
+  for (const [tabla, select] of [['personas', '*'], ['cuentas', '*'], ['contactos', 'persona_id,tarifa'], ['despachos', 'id,nombre,rut'],
     ['campanas', '*'], ['config_equipo', '*']]) {
     expect((await leerBase(`${tabla}?select=${select}&limit=5`, { rol: 'sinacceso' })).length, tabla).toBe(0);
   }

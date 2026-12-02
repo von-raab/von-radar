@@ -28,7 +28,7 @@ const cursorDe = filas => {
 };
 // Sin `silencioso`, la primera página reemplaza lo que había (al entrar o al cambiar el interruptor del sistema); con
 // él (volver a una ficha ya leída), lo nuevo se junta con lo que ya estaba y no se ve "Cargando".
-export const cargar = async (st, { silencioso = false } = {}) => {
+export const cargarHistorial = async (st, { silencioso = false } = {}) => {
   if (!silencioso && st.estado !== 'listo') { st.estado = 'cargando'; pintarLista(st); }
   const sistema = st.sistema;
   try {

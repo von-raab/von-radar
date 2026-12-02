@@ -10,6 +10,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -34,7 +35,7 @@ insert into public.responsables (campana_id, user_id)
    where c.id like 'prueba95:%' and m.email like 'prueba95.%' and m.user_id is not null;
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e9500000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e9500000-0000-4000-8000-000000000001","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.f95', public.crear_enlace_publico('formulario', p_campana_id => 'prueba95:camp', p_persona_id => 'prueba95:p1', p_max_usos => 3)->>'token', true);
@@ -67,12 +68,12 @@ select is((select string_agg(cmd || ' ' || array_to_string(roles, ','), '; ') fr
   where schemaname = 'public' and tablename = 'comunas_cl'), 'SELECT authenticated', 'una sola política: leer, TO authenticated');
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e9500000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e9500000-0000-4000-8000-000000000001","role":"authenticated"}');
 select is((select count(*)::int from public.comunas_cl), 346, 'un miembro lee las comunas');
 select throws_ok($$delete from public.comunas_cl$$, '42501', null::text, 'un miembro no las borra');
 reset role;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e9500000-0000-4000-8000-000000000003","role":"authenticated"}';
+select pruebas.claims('{"sub":"e9500000-0000-4000-8000-000000000003","role":"authenticated"}');
 select is((select count(*)::int from public.comunas_cl), 0, 'sin membresía: no las ve');
 reset role;
 set local role anon;

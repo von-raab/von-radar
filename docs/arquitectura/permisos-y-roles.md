@@ -10,6 +10,8 @@ tabla de tablas y políticas está en `docs/supabase.md`.
 - Con "Exigir código" encendido, un admin sin `aal2` cuenta como equipo (S76). Quien ya activó su código (un factor
   verificado) y entra sin él no es miembro para la base (`es_miembro`), con la exigencia encendida o apagada; la
   función `admin-usuarios` hace lo mismo desde S104 (SB-04: `repo.tieneCodigo`).
+- Y solo con su sesión viva (S118): la del JWT sigue en `auth.sessions`, es suya, no pasó su `not_after` ni tiene más
+  de `sesion_dias` días (`docs/arquitectura/acceso-y-sesion.md`, "La sesión se valida en la base").
 
 ## Vistas por rol en la pantalla (S79)
 
@@ -135,7 +137,15 @@ Migración `permisos_minimos` (`20261118121443_permisos_minimos.sql`); pgTAP `19
    `ediciones_sin_contacto` sobre `private.campo_sensible`, que lee `private.campos_sensibles()`; las dos con EXECUTE
    para `authenticated` y `service_role`, porque el check corre con el rol de quien escribe). pgTAP
    `44_ediciones_sin_contacto`. Borrar una persona manual se lleva su
-   contacto en cascada y deja `despachos.persona_id` en null.
+   contacto en cascada y deja `despachos.persona_id` en null. **S119 (SB-07):** `authenticated` lee de `contactos`
+   solo `persona_id`, `tarifa` y las fechas (grant por columna; lo demás da 42501, también para filtrar). La fila
+   completa va por `contacto_de(ids)` (hasta 1000 ids, solo miembros; anota cada persona en
+   `private.lecturas_contacto`). **Ajuste del 2026-12-02:** los creadores de las campañas que quien llama ve
+   (`private.campanas_visibles()`, la regla de S81) y todo lo de un admin no tienen tope; fuera de esas campañas,
+   pasadas 2000 personas distintas en la última hora, VR016 (migración `contactos_sin_tope_en_campanas`, con el
+   porqué del número; pgTAP `49_contactos_sin_tope_en_campanas`). Los conteos van por `contar_con_dato(campo, fuera)`
+   (rut, telefono, direccion o email). `contactos_vistos(user, desde)`: solo admin (Auditoría). Las tres de public son
+   invoker y llaman a su par security definer de `private`. pgTAP `48_contactos_de_a_uno`.
 3. `cuentas`: una política por comando (`cuentas: miembros agregan` une las de INSERT; no hay política "solo admin
    corrige el usuario"). **El único freno al cambio de usuario es el trigger `cuentas_normalizar`
    (`private.normalizar_cuenta`): no se borra.**
@@ -175,4 +185,6 @@ baja la app: lo que ninguna pantalla hace queda cerrado en la base.
 - Códigos de error propios (`VRnnn`): VR001 (tiene que quedar al menos un admin), VR002 y VR003 (quitar), VR004
   (responsable), VR010 (tope de lote), VR011 (no está en la campaña), VR012 (recordatorios), VR013 (favoritos), VR014
   (aprobación), VR015 (Deshacer de piezas quitadas: `no_es_tuya`, `vencida`, `no_existe` y, desde S111,
-  `sin_creador`; S103, en [campanas.md](campanas.md)). Cada uno se explica en su área.
+  `sin_creador`; S103, en [campanas.md](campanas.md)), VR016 (tope de contactos leídos por hora fuera de las
+  campañas de quien lee, S119: "Por seguridad, los contactos de creadores fuera de tus campañas quedaron en
+  pausa…"). Cada uno se explica en su área.

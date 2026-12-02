@@ -29,7 +29,7 @@ import { capturaCampanaHTML } from './captura-campana.js';
 import { PZ, fijarCtx, CTX, piezasDeCampana } from './publicaciones/estado.js';
 import { leer, tablaHTML, repintarTabla, repintarTablaSiNoSeEdita } from './publicaciones/tabla.js';
 import { pegadoDe, reconocer, prevHTML, guardarPegado } from './publicaciones/pegar.js';
-import { editarCifra, borrar, importar } from './publicaciones/cifras.js';
+import { editarCifra, borrar, importar, resCsvDe } from './publicaciones/cifras.js';
 import { notaCsv, capturaHTML, repintarCaptura, pedirCifras } from './publicaciones/actualizar-cifras.js';
 
 export { piezasDeCampana } from './publicaciones/estado.js';
@@ -61,7 +61,7 @@ export const publicacionesHTML = () => {
     </div>
     <div class="cv-pz-auto" id="cvPzAuto">${capturaHTML(c)}</div>
     <div id="cvCapCampana">${capturaCampanaHTML(c)}</div>
-    <p class="cv-pz-res" id="cvCsvRes" role="status"></p>
+    <p class="cv-pz-res" id="cvCsvRes" role="status">${esc(resCsvDe(c.id))}</p>
     <div id="cvPzTabla">${tablaHTML()}</div>`;
 };
 

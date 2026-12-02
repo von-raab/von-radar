@@ -258,3 +258,16 @@ describe('revisión v5.1: el link no se vacía en Por revisar ni en Aprobada', (
     V.cerrarPieza();
   });
 });
+
+// Falla 4 de la tercera corrida de la CI de v5: el panel se repinta mientras se escribe el link (llegan los comentarios,
+// un cambio en vivo) y el campo volvía al link guardado: "Guardar link" no guardaba nada y no avisaba.
+describe('el link del borrador escrito y sin guardar sobrevive a un repintado', () => {
+  const campo = (value, defaultValue, o = {}) => ({ value, defaultValue, readOnly: false, ...o });
+  it('lo escrito se queda; sin cambios, o en un campo de solo lectura, manda lo de la base', () => {
+    expect(V.borradorEscrito(campo('https://example.com/b', ''))).toBe('https://example.com/b');
+    expect(V.borradorEscrito(campo('', 'https://example.com/a'))).toBe('');
+    expect(V.borradorEscrito(campo('https://example.com/a', 'https://example.com/a'))).toBeNull();
+    expect(V.borradorEscrito(campo('x', '', { readOnly: true }))).toBeNull();
+    expect(V.borradorEscrito(null)).toBeNull();
+  });
+});

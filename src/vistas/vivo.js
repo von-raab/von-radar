@@ -65,9 +65,13 @@ const mostrarAviso = (texto, conActualizar) => {
 
 /* ---------- lo que se está editando ---------- */
 // La campaña de la vista, solo si hay un campo de esa vista en foco (por ejemplo, el estado de un creador).
+// Un campo de solo lectura o desactivado (el link de "Compartir revisión con el cliente", que queda elegido al crearlo)
+// no se está editando: un cambio en vivo se repinta al tiro (falla 42 de la CI de v5).
+/** @param {any} a */
+const editable = a => !!a?.matches?.('input, textarea, select, [contenteditable="true"]') && !a.readOnly && !a.disabled;
 const campanaEnEdicion = () => {
   const a = document.activeElement;
-  return a && a.closest?.('#vCampana') && a.matches?.('select, input, textarea') ? campanaVista() : null;
+  return a && a.closest?.('#vCampana') && editable(a) ? campanaVista() : null;
 };
 const edicion = () => ({ propuesta: scActual()?.id ?? null, campana: campanaEnEdicion() });
 
@@ -99,22 +103,33 @@ const quien = cambio => quienCambio(cambio, equipo);
 // está haciendo. Los datos quedan al día igual y la vista se repinta al salir del campo.
 const escribiendo = () => {
   const a = document.activeElement;
-  return !!a && a !== document.body && !!a.matches?.('input, textarea, select, [contenteditable="true"]');
+  return !!a && a !== document.body && editable(a);
 };
 /** @typedef {{tablas: string[], ids: Set<string>}} Alcance lo que cambió: las tablas y las personas tocadas */
 /** Lo que queda por repintar al salir del campo: nada (null), todo ('todo') o lo de estas tablas y personas.
  * @type {null | 'todo' | Alcance} */
 let alSalir = null;
+let apretando = false;   // hay un botón del mouse o un dedo apretado (pointerdown sin su pointerup todavía)
 /** @param {null | 'todo' | Alcance} a @param {Alcance | null} b */
 const juntarAlcance = (a, b) => (a === 'todo' || !b ? 'todo' : !a ? b
   : { tablas: [...new Set([...a.tablas, ...b.tablas])], ids: new Set([...a.ids, ...b.ids]) });
-const alSalirDelCampo = () => setTimeout(() => {
+const repintarAlSalir = () => {
   if (!alSalir || !escuchando) return;
   if (escribiendo()) return;
   const alcance = alSalir;
   alSalir = null;
   rearmar(true, alcance === 'todo' ? null : alcance);
-}, 0);
+};
+// Mientras se aprieta (un clic, un arrastre del tablero) no se repinta: se repinta al soltar. Repintar entre el
+// mousedown y el mouseup reemplazaba el botón y el clic se perdía (E2E s88 88.2, "Agregar" de "¿Qué sigue?" al salir
+// del campo), o soltaba la tarjeta que se estaba arrastrando (s93 93.1). El click llega en el mismo evento que el
+// pointerup: el setTimeout lo deja pasar primero.
+const alSalirDelCampo = () => { if (!apretando) setTimeout(repintarAlSalir, 0); };
+const alSoltar = () => {
+  if (!apretando) return;
+  apretando = false;
+  if (alSalir) setTimeout(repintarAlSalir, 0);
+};
 // Sin `alcance`, se rearma todo desde las filas (la relectura de bug #17, "Actualizar", una asignación de S81); con
 // él, solo lo que cambió (adaptarVivo) y la vista se repinta solo si lo muestra (main.js, vistaAfectada).
 /** @param {boolean} repintar @param {Alcance | null} [alcance] */
@@ -124,7 +139,7 @@ const rearmar = async (repintar, alcance = null) => {
   await guardadosPendientes();
   const filas = /** @type {any} */ (filasActuales());
   if (!filas) return;
-  const ahora = repintar && !escribiendo();
+  const ahora = repintar && !escribiendo() && !apretando;
   if (repintar && !ahora) alSalir = juntarAlcance(alSalir, alcance);
   await aplicar(alcance ? adaptarVivo(filas, alcance) : adaptar(filas), { repintar: ahora });
 };
@@ -349,6 +364,10 @@ export const montarVivo = aplicarDatos => {
   // S62: un guardado propio dejó las filas al día; la copia local también.
   avisoFilas(() => { guardarCopiaPronto(); });
   document.addEventListener('focusout', alSalirDelCampo);
+  document.addEventListener('pointerdown', () => { apretando = true; }, true);
+  document.addEventListener('pointerup', alSoltar, true);
+  document.addEventListener('pointercancel', alSoltar, true);
+  window.addEventListener('blur', alSoltar);   // se soltó fuera de la ventana: que no quede apretado para siempre
   window.addEventListener('pagehide', parar);
   // S106 (R9): lo pendiente de la copia local se escribe al ocultar la pestaña o salir de la página
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') copiaLocal.ya(); });

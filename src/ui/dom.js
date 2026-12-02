@@ -25,6 +25,14 @@ export const verClave = btn => {
   btn.textContent = ver ? 'Ocultar' : 'Mostrar';
 };
 
+/**
+ * Adónde vuelve el foco al cerrar un diálogo: a quien lo abrió, si sigue en la página; si se abrió con un atajo desde
+ * la página (el foco estaba en el body) o quien lo abrió ya no está, a `respaldo` (el botón que lo abre).
+ * @template T @param {any} volver @param {T} respaldo @param {any} [body] @returns {any}
+ */
+export const focoAlCerrar = (volver, respaldo, body = document.body) =>
+  volver && volver !== body && volver.isConnected ? volver : respaldo;
+
 // 2026-11-17: el último HTML que ponerHTML puso en cada elemento.
 const PUESTO = new WeakMap();
 /**

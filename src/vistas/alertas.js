@@ -97,15 +97,17 @@ export const pintarAlertas = () => {
     ? `<div class="hal-aviso hal-esq">${esqueleto(txtPasos, barra(240, 12))}</div>`
     : `<p class="hal-aviso" role="alert">${esc(txtPasos)}${ultima ? ` Última vez bien: ${esc(ultima)}.` : ''}
       <button type="button" class="lnk" data-accion="alertas-reintentar">Reintentar</button></p>`;
-  // S88: arriba, "Mi día: 3 vencidos · 2 para hoy →" (vistas/midia-resumen.js), si hay algo vencido o para hoy
+  // S88: "Mi día: 3 vencidos · 2 para hoy →" (vistas/midia-resumen.js), si hay algo vencido o para hoy. Va al final,
+  // debajo de la cabecera y de la lista (2026-12-01; antes, arriba): se arma con los pasos, que llegan después de
+  // pintar el Home, y arriba bajaba la cabecera al aparecer (S44: al llegar el dato no se corre nada).
   const md = lineaMiDia();
   if (!n) {
     abierto = false;
-    el.innerHTML = `${md}<div class="hal-cab cero" tabindex="-1"><span class="hal-txt">${esc(sinAlertasTxt(pasosEstado))}</span></div>${aviso}`;
+    el.innerHTML = `<div class="hal-cab cero" tabindex="-1"><span class="hal-txt">${esc(sinAlertasTxt(pasosEstado))}</span></div>${aviso}${md}`;
     return;
   }
   const porId = new Map(todasCampanas().map(c => [c.id, c]));
-  el.innerHTML = `${md}
+  el.innerHTML = `
     <button type="button" class="hal-cab" data-accion="alertas-abrir" aria-expanded="${abierto}" aria-controls="hAlLista">
       <span class="hal-pt" aria-hidden="true"></span>
       <span class="hal-txt">${esc(principal.texto)}</span>
@@ -124,7 +126,7 @@ export const pintarAlertas = () => {
             data-id="${esc(a.campanaId)}">Cerrar campaña</button>` : ''}
         </span>
       </div>`).join('')}
-    </div>`;
+    </div>${md}`;
 };
 
 /* ================= LA PESTAÑA CALENDARIO DE CAMPAÑAS ================= */

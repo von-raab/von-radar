@@ -42,6 +42,9 @@ const RAZONES = {
   VR012: ['tope-recordatorios', 'Tienes 200 recordatorios sin hacer: marca alguno como hecho antes de crear otro.'],
   // S91: el tope de favoritos por persona (trigger de la migración favoritos)
   VR013: ['tope-favoritos', 'Tienes 50 favoritos: quita alguno antes de agregar otro.'],
+  // S119: contacto_de, más de 2000 personas distintas en la última hora fuera de sus campañas
+  VR016: ['tope-contactos', 'Contactos fuera de tus campañas en pausa por seguridad (más de 2.000 en la última '
+    + 'hora): se reanudan solos antes de una hora.'],
 };
 
 // S103 y S111: por qué Deshacer ya no devuelve una pieza quitada (VR015 de restaurar_piezas_plan).

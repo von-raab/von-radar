@@ -8,6 +8,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -44,7 +45,7 @@ select is(
 -- 3. A crea: la base firma con A aunque el cliente mande otro autor
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"b0000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"b0000000-0000-4000-8000-000000000001","role":"authenticated"}');
 
 insert into public.propuestas (owner, nombre) values ('b0000000-0000-4000-8000-000000000001', 'P19');
 select is(
@@ -89,7 +90,7 @@ select is(
 insert into public.responsables (propuesta_id, user_id)
   select p.id, 'b0000000-0000-4000-8000-000000000002' from public.propuestas p where p.nombre = 'P19';
 insert into public.responsables (campana_id, user_id) values ('prueba19:camp', 'b0000000-0000-4000-8000-000000000002');
-set local request.jwt.claims to '{"sub":"b0000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select pruebas.claims('{"sub":"b0000000-0000-4000-8000-000000000002","role":"authenticated"}');
 
 update public.propuestas set nombre = 'P19 de B' where nombre = 'P19' and version = 1;
 select is(

@@ -103,7 +103,10 @@ test('la propuesta abierta no se pisa: "Hay cambios nuevos de otra persona · Ac
   // "Actualizar" trae lo de la otra persona.
   await equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-accion').click();
   await expect(equipo.page.locator('#scCli')).toHaveValue('Cliente dos');
-  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"]')).toBeHidden();
+  // el aviso de la pisada se va (con la suite en paralelo pueden llegar avisos informativos de otros tests, con la misma
+  // clave 'vivo': esos no piden "Actualizar")
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"]', { hasText: 'Hay cambios nuevos de otra persona' })).toHaveCount(0);
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-accion')).toHaveCount(0);
   expect(await enRadar(equipo.page, () => vivoPendiente())).toBe(false);
 
   await escribirBase(`propuestas?id=eq.${id}`, { rol: 'admin', metodo: 'DELETE' });

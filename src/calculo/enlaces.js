@@ -162,7 +162,9 @@ export const pedidoEnlace = (recurso, dias, ahora) => {
 const CODIGOS_RPC = new Set(['enlace_no_valido', 'lista_no_disponible', 'lista_confirmada', 'persona_ajena',
   'demasiadas_respuestas',
   // S97: la revisión del cliente (revisar_pieza)
-  'revision_no_disponible', 'decision_no_valida', 'falta_comentario', 'comentario_largo', 'pieza_ajena', 'pieza_no_por_revisar']);
+  'revision_no_disponible', 'decision_no_valida', 'falta_comentario', 'comentario_largo', 'pieza_ajena', 'pieza_no_por_revisar',
+  // S111 (BUG-2): el borrador que el cliente vio ya no es el de la pieza
+  'borrador_cambio']);
 
 /**
  * S77: el código de una RPC pública que falló, o null (un error técnico no se muestra ni se guarda).

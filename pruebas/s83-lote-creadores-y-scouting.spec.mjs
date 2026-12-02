@@ -26,9 +26,11 @@ const elegirDestino = async (page, panel, nombre) => {
   await page.fill('#loteDestino', nombre);
   await page.locator('#loteDestino-lista [role="option"]', { hasText: nombre }).click();
 };
-const deshacerConBoton = async page => {
+// `que`: el aviso de la acción que se deshace. El "Deshecho: …" se busca con ese texto: un "Deshecho" anterior puede
+// seguir a la vista (los avisos duran 5 s, caben 3 y se quedan con el mouse encima) y con 'Deshecho:' solo serían dos.
+const deshacerConBoton = async (page, que) => {
   await page.click('#bDeshacer');
-  await expect(aviso(page, 'Deshecho:')).toBeVisible();
+  await expect(aviso(page, `Deshecho: ${que}`)).toBeVisible();
   await esperarGuardados(page);
 };
 const personalidadDe = async ids => (await leerBase(`personas?select=id,personalidad&id=in.(${ids.map(x => `"${x}"`).join(',')})`));
@@ -50,11 +52,12 @@ test('83.1 · con el teclado: X en tres filas, Shift + clic, Ctrl/⌘ A elige to
   await page.keyboard.press('x');
   await expect(barra(page).locator('.n')).toContainText('2 elegidos');
 
-  // Shift + clic: del último marcado (la fila 4) a la 7
+  // Shift + clic: del último marcado (la fila 4) a la 7, y las que ya estaban (0 y 2) siguen: 2 + 4 = 6
   await casillasLista(page).nth(4).check();
   await casillasLista(page).nth(7).click({ modifiers: ['Shift'] });
-  await expect(barra(page).locator('.n')).toContainText('5 elegidos');
-  for (const i of [4, 5, 6, 7]) await expect(casillasLista(page).nth(i)).toBeChecked();
+  await expect(barra(page).locator('.n')).toContainText('6 elegidos');
+  for (const i of [0, 2, 4, 5, 6, 7]) await expect(casillasLista(page).nth(i)).toBeChecked();
+  for (const i of [1, 3, 8]) await expect(casillasLista(page).nth(i)).not.toBeChecked();
 
   // Ctrl/⌘ A con el foco en la lista: todo lo filtrado (no solo la página), y la barra lo dice
   const total = miles((await page.locator('#rc').innerText()).match(/^[\d.]+/)[0]);
@@ -121,7 +124,7 @@ test('83.2 · 20 a una propuesta y a una campaña y una etiqueta a 20, cada una 
       await expect(aviso(page, `20 agregados a «${propNom}»`)).toBeVisible();
       const prop = async () => (await leerBase(`propuestas?select=seleccion,version&nombre=eq.${q(propNom)}`))[0];
       expect([...(await prop()).seleccion].sort()).toEqual([...ids].sort());
-      await deshacerConBoton(page);
+      await deshacerConBoton(page, `20 agregados a «${propNom}»`);
       await expect.poll(async () => (await prop()).seleccion).toEqual([]);
 
       // a la campaña, con "Ocultar los que ya están": Deshacer con ⌘Z quita solo las filas que creó
@@ -153,7 +156,7 @@ test('83.2 · 20 a una propuesta y a una campaña y una etiqueta a 20, cada una 
       await page.click('#loteBarra [data-accion="lote-etiquetar"][data-poner="1"]');
       await expect(aviso(page, `«${etq}» puesta a 20`)).toBeVisible();
       await expect.poll(async () => (await personalidadDe(ids)).filter(f => f.personalidad.includes(etq)).length).toBe(20);
-      await deshacerConBoton(page);
+      await deshacerConBoton(page, `«${etq}» puesta a 20`);
       await expect.poll(async () => (await personalidadDe(ids)).filter(f => f.personalidad.includes(etq)).length).toBe(0);
 
       // Excel con los 20
@@ -214,7 +217,7 @@ test('83.3 · Scouting: quitar 5 de la propuesta con Deshacer y agregar desde la
       await expect(aviso(page, `2 agregados a «${propNom}»`)).toBeVisible();
       await esperarGuardados(page);
       await expect.poll(sel).toEqual([...ids, ...nuevos]);
-      await deshacerConBoton(page);
+      await deshacerConBoton(page, `2 agregados a «${propNom}»`);
       await expect.poll(sel).toEqual(ids);
     }
     expect(errores).toEqual([]);
@@ -243,11 +246,15 @@ test('83.4 · a 390 px la barra no tapa el último resultado y sus acciones cabe
   expect(caja.x).toBeGreaterThanOrEqual(0);
   expect(caja.x + caja.width).toBeLessThanOrEqual(390);
   // el último resultado de la página, llevado a la vista, queda sobre la barra
+  // (se mide cuando hay caja: un cambio en vivo de otro test, con la suite en paralelo, puede repintar la grilla justo
+  // al medir y boundingBox da null mientras el nodo se reemplaza)
   const ultimo = page.locator('#grid .item').last();
-  await ultimo.evaluate(el => el.scrollIntoView({ block: 'end' }));
-  await page.waitForTimeout(200);
-  const r = await ultimo.boundingBox(), b = await barra(page).boundingBox();
-  expect(r.y + r.height).toBeLessThanOrEqual(b.y + 1);
+  await expect.poll(async () => {
+    await ultimo.evaluate(el => el.scrollIntoView({ block: 'end' }));
+    await page.waitForTimeout(200);
+    const r = await ultimo.boundingBox(), b = await barra(page).boundingBox();
+    return r && b ? r.y + r.height - (b.y + 1) : null;
+  }).toBeLessThanOrEqual(0);
   expect(errores).toEqual([]);
 });
 

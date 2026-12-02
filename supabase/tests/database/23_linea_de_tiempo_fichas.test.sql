@@ -4,6 +4,7 @@
 --
 -- Todo sintético y sin depender del seed: E equipo (crea la campaña), D equipo2 (no la ve).
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -18,9 +19,9 @@ update public.config_equipo set exigir_codigo_admins = false where id;
 create schema pruebas86;
 grant usage on schema pruebas86 to authenticated;
 create function pruebas86.como(p_quien text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', case p_quien
+  select pruebas.claims(json_build_object('sub', case p_quien
       when 'E' then 'c8600000-0000-4000-8000-00000000000e' else 'c8600000-0000-4000-8000-00000000000d' end,
-    'role', 'authenticated', 'aal', 'aal1')::text, true);
+    'role', 'authenticated', 'aal', 'aal1')::text);
 $$;
 grant execute on function pruebas86.como(text) to authenticated;
 

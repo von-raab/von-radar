@@ -1,7 +1,7 @@
 /* ============================================================================================
    S88 · Mi día
      #navMiDia     la entrada de la barra (después de Home) con el número de vencidos (.cuenta)
-     .hal-midia    la línea "Mi día: 3 vencidos · 2 para hoy →" arriba del banner de alertas del Home
+     .hal-midia    la línea "Mi día: 3 vencidos · 2 para hoy →" al final del banner de alertas del Home
      #vMiDia       la vista: Vencido, Hoy, Próximos 7 días y Esperando a otros; cada ítem con su acción
      .md-marcada   la fila de la campaña que se abrió desde Mi día (se apaga sola)
    Todo bajo :root[data-diseno="b"].
@@ -23,8 +23,9 @@
   :root[data-diseno="b"] #navMiDia .cuenta{margin-left:2px}
 }
 
-/* ---------- la línea del Home ---------- */
-:root[data-diseno="b"] #vHome .hal-midia{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin:0 0 8px;
+/* ---------- la línea del Home ----------
+   Debajo de la cabecera del banner (y de su lista): la que llega con los pasos no corre la cabecera (S44). */
+:root[data-diseno="b"] #vHome .hal-midia{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin:8px 0 0;
   padding:0 14px;border:1px solid var(--app-border);border-radius:var(--app-r-control);background:var(--app-surface);
   color:var(--app-text);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
 :root[data-diseno="b"] #vHome .hal-midia:hover{background:var(--app-raised)}
@@ -32,8 +33,9 @@
 :root[data-diseno="b"] #vHome .hal-midia-txt{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root[data-diseno="b"] #vHome .hal-midia-ir{color:var(--app-muted);transition:transform .16s ease-out}
 :root[data-diseno="b"] #vHome .hal-midia:hover .hal-midia-ir{transform:translateX(3px)}
-/* con alertas, la caja del banner va debajo: la línea no se mete dentro de su borde */
-:root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab:not(.cero)){background:transparent;border:0}
+/* con alertas, la cabecera y su lista llevan su propia caja: la línea, debajo, no se mete dentro de su borde. El borde
+   del banner queda transparente y no en 0: si no, la cabecera sube 1 px cuando llega la línea (S44, E2E 44.1) */
+:root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab:not(.cero)){background:transparent;border-color:transparent}
 :root[data-diseno="b"] #vHome .halertas:has(.hal-midia) .hal-cab:not(.cero){border:1px solid var(--app-border);
   border-radius:var(--app-r-control);background:var(--app-surface)}
 :root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab[aria-expanded="true"]) .hal-cab{border-color:var(--app-control);

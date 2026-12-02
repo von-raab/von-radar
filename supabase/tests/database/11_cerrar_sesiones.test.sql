@@ -6,6 +6,7 @@
 --
 -- Todo lo de acá es sintético y no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -55,7 +56,7 @@ $$, 'PUBLIC no ejecuta ninguna de las dos');
 -- Un admin con sesión (authenticated) no puede cerrarle las sesiones a nadie por la API
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c6500000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.s65.a@vonraab.com"}';
+select pruebas.claims('{"sub":"c6500000-0000-4000-8000-000000000001","role":"authenticated","session_id":"c6500000-0000-4000-8000-0000000000a1","email":"prueba.s65.a@vonraab.com"}');
 select throws_ok(
   $$select public.cerrar_sesiones('c6500000-0000-4000-8000-000000000002')$$,
   '42501', null, 'authenticated (aunque sea admin): sin permiso'

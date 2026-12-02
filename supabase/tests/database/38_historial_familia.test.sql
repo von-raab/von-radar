@@ -4,6 +4,7 @@
 --
 -- Todo sintético y sin depender del seed: E equipo.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -15,8 +16,8 @@ update public.config_equipo set exigir_codigo_admins = false where id;
 create schema pruebas108;
 grant usage on schema pruebas108 to authenticated;
 create function pruebas108.como() returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', 'c1080000-0000-4000-8000-00000000000e',
-    'role', 'authenticated', 'aal', 'aal1')::text, true);
+  select pruebas.claims(json_build_object('sub', 'c1080000-0000-4000-8000-00000000000e',
+    'role', 'authenticated', 'aal', 'aal1')::text);
 $$;
 grant execute on function pruebas108.como() to authenticated;
 

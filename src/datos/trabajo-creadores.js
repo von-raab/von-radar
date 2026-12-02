@@ -8,7 +8,7 @@ import { supabase } from './cliente.js';
 import { filaPersona, filasCuentas, filaContacto } from '../../importador/mapeo.js';
 import { rutaFoto, validarSalida, separarDataUrl } from '../calculo/fotos.js';
 import { olvidarUrl } from './fotos.js';
-import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
+import { COLUMNAS_CARGA } from './cargar.js';
 import { anotarContactos } from './memoria.js';
 import { ErrorGuardado, pedir, alMenosUna, alDia, traducir } from './pedir.js';
 import { CAMPOS_DE_CONTACTO } from '../calculo/ediciones.js';
@@ -38,8 +38,9 @@ export const guardarAltas = async altas => {
   try {
     filasC = await pedir(supabase.from('cuentas').insert(altas.flatMap(a => a.cuentas)).select(COLUMNAS_CARGA.cuentas));
     const contactos = altas.map(a => a.contacto).filter(c => c !== null);   // filaContacto: la fila o null
-    // la fila completa (la carga de B trae de contactos solo la tarifa): lo recién escrito ya queda leído
-    if (contactos.length) filasK = await pedir(supabase.from('contactos').insert(contactos).select(COLUMNAS_CONTACTO));
+    // S119: sin pedirla de vuelta (el equipo no tiene grant de esas columnas); lo escrito es la fila completa y queda
+    // leído (la carga trae de contactos solo la tarifa)
+    if (contactos.length) { await pedir(supabase.from('contactos').insert(contactos)); filasK = contactos; }
   } catch (e) {
     await supabase.from('personas').delete().in('id', personas.map(f => f.id)).then(() => {}, () => {});
     throw e;

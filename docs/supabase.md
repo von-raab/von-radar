@@ -110,13 +110,14 @@ npm test
 Todas las tablas viven en `public`, con RLS activa y GRANT explícitos: `anon` no recibe nada, `authenticated` recibe
 solo lo que usa la app y `service_role` (la clave secreta del importador) lee y escribe todo. El rol de cada persona
 está en `miembros`, nunca en `user_metadata`. Los helpers `private.es_miembro()` y `private.rol_actual()` viven en un
-esquema que no se expone en la Data API.
+esquema que no se expone en la Data API. `es_miembro()` exige además que la sesión del JWT siga viva en `auth.sessions` y no
+tenga más de `sesion_dias` días (S118).
 
 | Tabla | Sin membresía | `equipo` | `admin` |
 |---|---|---|---|
 | `personas` | nada | lee; da de alta y borra **manuales**; edita `personalidad` y `foto` | igual que equipo |
 | `cuentas` | nada | lee; agrega una red a cualquier persona (S35) **sin cifras** (`seg`, `er`, `tramo`, `audiencia`, `extra` en sus valores por defecto; en sus altas manuales sí las escribe) y borra las de personas manuales; edita `audiencia_manual` y `link`; **no** cambia `usuario` | además corrige `usuario` (la base guarda el anterior en `extra.alias`) |
-| `contactos` (datos personales) | nada | lee y agrega (el contacto de un alta manual); no edita ni borra por la API (migración `permisos_minimos`): corrige RUT, teléfono, correo y dirección solo con la RPC `guardar_contacto` (S112). Al borrar una persona manual, su contacto se va en cascada | igual que equipo |
+| `contactos` (datos personales) | nada | lee y agrega (el contacto de un alta manual); no edita ni borra por la API (migración `permisos_minimos`): corrige RUT, teléfono, correo y dirección solo con la RPC `guardar_contacto` (S112). Desde S119 de la tabla lee solo `persona_id`, `tarifa` y las fechas: la fila completa, con `contacto_de` (hasta 1000 ids, con registro; sin tope en los creadores de sus campañas y para un admin; fuera de ellas, tope de 2000 personas por hora, VR016) y los conteos con `contar_con_dato`; `contactos_vistos` (Auditoría), solo admin. Al borrar una persona manual, su contacto se va en cascada | igual que equipo |
 | `despachos` (datos personales) | nada | nada (S104; los escribe el importador); al borrar una persona manual, sus despachos quedan con `persona_id` en null | solo lee, sin `telefono` (permiso por columna, S104) |
 | `campanas` | nada | lee; crea solo con `origen = 'radar'`; edita solo `nombre, cliente, desde, hasta, redes, extra, archivada_en`; **no borra** (S104: la app archiva). Lo que ve y edita, según los responsables (S81) | igual que equipo, en todas, y además borra |
 | `campana_creadores`, `piezas` | nada | lee y escribe; el estado de un creador (`extra.estado`) va por la RPC `guardar_estado_creador` (security invoker, misma RLS) y, en lote, `guardar_estado_creadores`; el responsable de cada creador (`campana_creadores.responsable`, S84, solo alguien del equipo) por `asignar_creadores` | igual que equipo |

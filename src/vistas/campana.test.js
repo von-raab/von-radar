@@ -58,7 +58,7 @@ vi.mock('./campana-lote.js', () => ({ montarLoteCampana: () => ({ verTodos() {} 
 // S93: el tablero tiene su propio módulo (vistas/tablero.test.js); acá se ve la tabla
 vi.mock('./tablero.js', () => ({ montarTablero: () => {}, modoActual: () => 'tabla', modoTablero: () => false,
   selectorModoHTML: () => '', tableroDeCampana: () => '', repintarTablero: () => {}, trasPintarTablero: () => {},
-  limpiarTablero: () => {} }));
+  limpiarTablero: () => {}, pintandoCampana: pintar => pintar() }));
 
 let V;
 beforeAll(async () => {

@@ -116,5 +116,19 @@ historial de ediciones, la marca de hecho) lo revisa antes y, si cambió, no se 
   relee las tablas en vivo (bug #17), salvo la primera vez si la carga completa terminó hace menos de 2 s (S115,
   CAR-6: `marcarCargaCompleta` y `msDesdeLaCarga` de `datos/memoria.js`, que anota `arranque.js`); tras un corte,
   siempre.
+- El repintado de la vista abierta (`repintarVista` de `main.js`) pasa por `conservarFoco` (`ui/foco.js`): si el foco
+  estaba en un nodo que el repintado reemplazó (el título de la campaña, una tarjeta del tablero) y quedó en el
+  `<body>`, vuelve al nodo nuevo (por su id, su `data-accion`/`data-id` o su `data-pid`). En la campaña, el HTML se pone
+  dentro de `pintandoCampana` (`vistas/tablero.js`): el focusout de la tarjeta vieja no suelta la levantada con el
+  teclado (2026-12-01, fallas 11 y 40 de la CI de v5).
+- Con un campo en foco (escribiendo), un cambio en vivo no se repinta hasta salir del campo, y en la campaña cuenta como
+  edición pisada ("Actualizar"). Un input de solo lectura o desactivado no cuenta (`editable` de `vistas/vivo.js`): el
+  link recién creado de "Compartir revisión con el cliente" queda elegido con el foco y la aprobación del cliente se ve
+  al tiro (falla 42). Mientras hay un puntero apretado (un clic, un arrastre del tablero) tampoco se repinta: se
+  repinta al soltar (pointerup); repintar entre el mousedown y el mouseup reemplazaba el botón y el clic se perdía
+  (s88 88.2, "¿Qué sigue?") o soltaba la tarjeta arrastrada (s93 93.1).
+- `reemplazarDatos` (`app/estado.js`) copia antes de vaciar (`vaciarEn`): el rearmado desde las filas en memoria
+  (`adaptar(filasActuales())`) trae el mismo objeto `bench` que `BENCH`, y lo dejaba vacío (EMV por impresión sin valor;
+  fallas 3 y 17).
 - Realtime publica además `notas`, `capturas`, `pieza_comentarios` y `respuestas_cliente` para quien las escucha aparte
   (Historial, captura, panel de la pieza, Scouting).

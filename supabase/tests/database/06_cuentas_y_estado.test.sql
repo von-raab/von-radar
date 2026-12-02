@@ -16,6 +16,7 @@
 --
 -- Todo lo de acá es sintético y no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -86,7 +87,7 @@ insert into public.responsables (campana_id, user_id)
    where c.id like 'pruebab:%' and m.email like 'prueba.%.b@%' and m.user_id is not null;
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo.b@vonraab.com"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo.b@vonraab.com"}');
 
 select lives_ok(
   $$insert into public.cuentas (persona_id, red, usuario, link) values ('pruebab:importada', 'YOUTUBE', '@NuevaRed', 'https://example.com/nuevared')$$,
@@ -179,7 +180,7 @@ reset role;
 -- admin: corrige el usuario; el handle anterior queda como alias
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin.b@vonraab.com"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin.b@vonraab.com"}');
 select isnt_empty(
   $$update public.cuentas set usuario = '@CorregidoB', link = 'https://example.com/corregidob'
     where persona_id = 'pruebab:importada' and red = 'INSTA' returning 1$$,
@@ -194,7 +195,7 @@ select results_eq(
 );
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin.b@vonraab.com"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin.b@vonraab.com"}');
 select isnt_empty(
   $$update public.cuentas set usuario = 'otraVezB' where persona_id = 'pruebab:importada' and red = 'INSTA' returning 1$$,
   'admin: lo corrige otra vez'
@@ -220,7 +221,7 @@ select is(
 -- sin membresía y anon
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso.b@vonraab.com"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso.b@vonraab.com"}');
 select throws_ok(
   $$insert into public.cuentas (persona_id, red, usuario) values ('pruebab:importada', 'TIK_TOK', 'sinb')$$,
   '42501', null::text, 'sin membresía: no agrega redes'

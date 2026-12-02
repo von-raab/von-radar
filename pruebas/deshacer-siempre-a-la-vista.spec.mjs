@@ -151,7 +151,8 @@ test('Borrar todo lo editado · pide confirmación con cuántas, no recarga la a
     await expect(aviso(page, 'Deshecho: 2 correcciones borradas de @sintetica_49')).toBeVisible();
     await expect.poll(() => vigentes(id)).toEqual(EDITADO);
     expect(await enRadar(page, x => EDITS[x], id)).toEqual(EDITADO);
-    expect(await enRadar(page, x => PID.get(x).contacto.nota_equipo, id)).toBe(EDITADO.nota);
+    // S86: la nota editada no pisa `nota_equipo` (la "Nota de la planilla"): las notas van al Historial
+    expect(await enRadar(page, x => PID.get(x).contacto.nota_equipo ?? null, id)).toBeNull();
     expect(await page.evaluate(() => window.__sinRecargar)).toBe('sí');
     expect(errores).toEqual([]);
   } finally {
@@ -162,15 +163,18 @@ test('Borrar todo lo editado · pide confirmación con cuántas, no recarga la a
 
 test('Editar un creador · "Deshacer" vuelve los campos, salvo que alguien los haya editado después', async ({ page }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_50');
+  // un campo de la plantilla que va a `ediciones`: la nota ya no está en el editor (S86, va al Historial) y RUT,
+  // teléfono, correo y dirección van a `contactos` (S112, SEG-1)
+  const CAMPO = 'comuna';
   try {
     const errores = await abrirRadar(page);
     await enRadar(page, () => duracionAvisos(1500));
     const editar = async valor => {
       await enRadar(page, x => abrirEditor(x), id);
-      await page.fill('#ed_nota', valor);
+      await page.fill(`#ed_${CAMPO}`, valor);
       await page.click('#edGuardar');
       await enRadar(page, () => guardadosPendientes());
-      await expect.poll(() => vigentes(id).then(v => v.nota ?? null)).toBe(valor || null);
+      await expect.poll(() => vigentes(id).then(v => v[CAMPO] ?? null)).toBe(valor || null);
     };
 
     // 1. editar y deshacer desde la barra cuando el aviso ya se fue
@@ -180,20 +184,20 @@ test('Editar un creador · "Deshacer" vuelve los campos, salvo que alguien los h
     await expect(page.locator('#bDeshacer')).toHaveAttribute('aria-label', /^Deshacer: edición de @sintetica_50 · /);
     await page.click('#bDeshacer');
     await expect(aviso(page, 'Deshecho: edición de @sintetica_50')).toBeVisible();
-    await expect.poll(() => vigentes(id).then(v => v.nota ?? null)).toBeNull();
+    await expect.poll(() => vigentes(id).then(v => v[CAMPO] ?? null)).toBeNull();
 
-    // 2. editar; otra persona edita la misma nota después; Ctrl/⌘ Z no la pisa y dice por qué
+    // 2. editar; otra persona edita el mismo campo después; Ctrl/⌘ Z no la pisa y dice por qué
     await editar(`Segunda ${SUF}`);
     await page.keyboard.press('Escape');
-    expect((await escribirBase('ediciones', { rol: 'equipo2', cuerpo: { persona_id: id, campo: 'nota', valor: `De otra ${SUF}` } })).status).toBe(201);
+    expect((await escribirBase('ediciones', { rol: 'equipo2', cuerpo: { persona_id: id, campo: CAMPO, valor: `De otra ${SUF}` } })).status).toBe(201);
     await page.evaluate(() => /** @type {HTMLElement | null} */ (document.activeElement)?.blur());
     await page.keyboard.press('ControlOrMeta+z');
     await expect(aviso(page, 'No se pudo deshacer: edición de @sintetica_50. La plantilla de @sintetica_50 se volvió a editar después de este cambio.')).toBeVisible();
-    expect((await vigentes(id)).nota).toBe(`De otra ${SUF}`);
+    expect((await vigentes(id))[CAMPO]).toBe(`De otra ${SUF}`);
     expect(await enRadar(page, () => entradasDeshacer().length)).toBe(0);
     expect(errores).toEqual([]);
   } finally {
-    await escribirBase('ediciones', { cuerpo: { persona_id: id, campo: 'nota', valor: null } });
+    await escribirBase('ediciones', { cuerpo: { persona_id: id, campo: CAMPO, valor: null } });
   }
 });
 

@@ -30,6 +30,16 @@ const tarjeta = (html, pid) => (html.match(new RegExp(`<li class="tb-tarj[^"]*"[
 const sinEtiquetas = s => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
 describe('tableroHTML', () => {
+  // E2E s93 93.1 y 93.2 con la suite en paralelo: un repintado en vivo a mitad de un arrastre con el puntero borraba la
+  // columna marcada, y uno después de mover con el teclado dejaba vacío lo que dijo #tbVivo
+  it('repintado a mitad de un arrastre: la columna de destino sigue marcada; #tbVivo conserva lo último que dijo', () => {
+    const html = tableroHTML(cols(), { equipo: EQUIPO, arrastre: { sobre: 'acepto', desde: 'invitado' }, vivo: 'Moviste a @ana' });
+    const c = columnas(html);
+    expect(c.map(x => / destino"/.test(x.split('>')[0] + '>'))).toEqual([false, true, false, false]);
+    expect(sinEtiquetas((html.match(/id="tbVivo"[^>]*>([\s\S]*?)<\/p>/) || [])[1] || '')).toBe('Moviste a @ana');
+    const quieto = tableroHTML(cols(), { equipo: EQUIPO, arrastre: { sobre: 'invitado', desde: 'invitado' } });
+    expect(quieto).not.toMatch(/tb-col \w+ destino/);
+  });
   it('cuatro columnas con su título y su número; una tarjeta por creador, elegible (data-sel-id) y con su casilla', () => {
     const html = tableroHTML(cols(), { equipo: EQUIPO });
     const c = columnas(html);
@@ -109,5 +119,16 @@ describe('selectorModoHTML', () => {
     const r = [...html.matchAll(/<button[^>]*role="radio"[^>]*aria-checked="(\w+)"[^>]*tabindex="(-?\d)"[^>]*>([^<]*)</g)]
       .map(m => [m[3], m[1], m[2]]);
     expect(r).toEqual([['Tabla', 'false', '-1'], ['Tablero', 'true', '0']]);
+  });
+});
+
+// Falla 40 de la CI de v5: un cambio en vivo de otra persona repinta la campaña entera (pintarCampana). Chrome avisa
+// focusout de la tarjeta levantada que se va con el HTML viejo, y el tablero la soltaba: la flecha siguiente ya no la
+// movía. Mientras se pinta la campaña entera, como mientras se repintan las columnas, ese foco perdido no suelta nada.
+describe('pintar la campaña entera no suelta la tarjeta levantada', () => {
+  it('pintandoCampana devuelve lo que pinta y, aunque falle, deja de pintar', async () => {
+    const { pintandoCampana } = await import('./tablero.js');
+    expect(pintandoCampana(() => 3)).toBe(3);
+    expect(() => pintandoCampana(() => { throw new Error('x'); })).toThrow('x');
   });
 });

@@ -142,6 +142,10 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   `itemsDe(yo, esperando)`, el número de `#navMiDia` (`.cuenta` con "N vencidos" para el lector) y `lineaMiDia` en el
   banner de `vistas/alertas.js`. Se pone al día con `radar:datos`, `radar:pasos`, `radar:plan` (de `vistas/plan.js`) y
   `visibilitychange`.
+  - **La línea va al final del banner**, debajo de la cabecera (`.hal-cab`) y de su lista; `pintarCuentaMiDia` la
+    agrega con `beforeend`. Los vencidos se arman con los pasos, que llegan después de pintar el Home: arriba, la línea
+    bajaba la cabecera 47 px al aparecer (S44: al llegar el dato no se corre nada; E2E 44.1). Decidido el 2026-12-01
+    al arreglar la CI de la v5, a revisar por el dueño. Tests: `alertas-midia.test.js`, `midia-resumen.test.js`.
 - `vistas/midia.js` (carga aparte, `cargadores.js` clave `midia`, precarga en reposo) + `pantallas/midia.css`:
   - grupos; Hecho (`marcarTareaHecha` de alertas.js) → "¿Qué sigue?" (`crearPasos` + `sumarPasos`; Deshacer `borrarPaso`
     + `quitarPasos`, acción `proximo-paso`);

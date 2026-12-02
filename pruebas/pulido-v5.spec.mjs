@@ -58,6 +58,9 @@ test('"Elegir todos" con algunos elegidos se ve distinto de una casilla vacía',
   const vacia = await todos.evaluate(e => getComputedStyle(e).backgroundColor);
   await page.locator('#vScout table.lst tbody input.selcas').first().check();
   await expect.poll(() => todos.evaluate(e => e.indeterminate)).toBe(true);
+  // el relleno entra con una transición (0,12 s): recién marcada todavía se ve blanca. Se lee el estilo (para que la
+  // transición arranque) y se espera a que termine
+  await todos.evaluate(e => { getComputedStyle(e).backgroundColor; return Promise.all(e.getAnimations().map(a => a.finished)); });
   const [fondo, raya] = await todos.evaluate(e => [getComputedStyle(e).backgroundColor, getComputedStyle(e, '::after').backgroundColor]);
   expect(fondo).not.toBe(vacia);
   expect(raya).toBe('rgb(20, 20, 19)');

@@ -7,7 +7,7 @@
 // final; la persona que se edita (sintetica_27) no la toca ningún otro test. El teléfono es un texto inventado.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, q, abrirComo, suscrita, tieneCampana } from './radar.mjs';
-import { escribirBase, leerBase, asignar, rpc } from './sesiones.mjs';
+import { escribirBase, leerBase, asignar, rpc, contactoDe } from './sesiones.mjs';
 
 const unico = () => `S62 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
@@ -27,7 +27,7 @@ const campanasDeLaCopia = page => page.evaluate(() => new Promise(ok => {
 test('un cambio en vivo de otra persona no deshace el teléfono que uno acaba de guardar', async ({ browser }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_27');
   // S112 (SEG-1): el teléfono va a contactos (guardar_contacto); al final se deja el que tenía (sintético, del seed)
-  const [{ telefono: antes } = { telefono: null }] = await leerBase(`contactos?select=telefono&persona_id=eq.${q(id)}`);
+  const { telefono: antes } = (await contactoDe(id)) || { telefono: null };   // S119: por la RPC
   const nombre = unico();
   const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
   expect(r.status).toBe(201);

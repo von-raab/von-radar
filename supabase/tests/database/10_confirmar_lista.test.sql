@@ -8,6 +8,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -27,7 +28,7 @@ insert into public.responsables (propuesta_id, user_id)
    where p.id in (990641, 990642, 990643) and m.email like 'prueba64.lista@%' and m.user_id is not null;
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e6400000-0000-4000-8000-000000000011","role":"authenticated"}';
+select pruebas.claims('{"sub":"e6400000-0000-4000-8000-000000000011","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.enviada', public.crear_enlace_publico('lista', 990641)->>'token', true);
@@ -64,7 +65,7 @@ select is(coalesce(current_setting('radar.cambio_del_cliente', true), ''), '', '
 -- 2. El autoguardado del dueño, con la versión que leyó antes de la confirmación
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e6400000-0000-4000-8000-000000000011","role":"authenticated"}';
+select pruebas.claims('{"sub":"e6400000-0000-4000-8000-000000000011","role":"authenticated"}');
 select isnt_empty(
   $$update public.propuestas set nombre = 'Prueba 64 enviada (v3)', seleccion = '["prueba64:l1"]'
      where id = 990641 and version = 2 returning 1$$,
@@ -78,7 +79,7 @@ select is((select estado from public.propuestas where id = 990641), 'aprobada', 
 -- 3. Un cambio de estado del equipo sigue siendo un cambio con versión
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e6400000-0000-4000-8000-000000000011","role":"authenticated"}';
+select pruebas.claims('{"sub":"e6400000-0000-4000-8000-000000000011","role":"authenticated"}');
 update public.propuestas set estado = 'enviada' where id = 990643;
 reset role;
 select is((select version from public.propuestas where id = 990643), 2, 'el equipo cambia el estado: sube la versión');

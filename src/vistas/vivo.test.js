@@ -221,6 +221,24 @@ describe('lo que se rearma con un cambio en vivo', () => {
     expect(h.aplicados[0].vivo).toBeUndefined();
     expect(Array.isArray(h.aplicados[0].personas)).toBe(true);
   });
+  // Falla 42 de la CI de v5 (s97 97.1): tras "Crear enlace" el foco queda en el link (un input de solo lectura). Ahí no
+  // se escribe nada: el cambio del cliente se repinta al tiro, sin pedir "Actualizar".
+  it('con el foco en un campo de solo lectura de la campaña, se repinta y no pide "Actualizar"', async () => {
+    h.doc.focusout();
+    await esperar();
+    h.aplicados.length = 0; h.opciones.length = 0; h.avisos.length = 0;
+    const link = { closest: s => (s === '#vCampana' ? {} : null), matches: () => true, readOnly: true };
+    vi.stubGlobal('document', { activeElement: link, body: {}, addEventListener: () => {} });
+    h.campanaVista = 'c1';
+    fijarFilas({ ...filasBase(), campana_creadores: [cc('invitado')] });
+    h.oyentes.alCambio(update('campana_creadores', cc('acepto', { updated_by: 'u-otra' })));
+    await esperar();
+    expect(h.opciones.at(-1).repintar).toBe(true);
+    expect(h.avisos.map(a => a.t)).not.toContain(V.TXT_PISADA);
+    expect(V.vivoPendiente()).toBe(false);
+    vi.stubGlobal('document', { activeElement: null, body: {}, addEventListener: () => {} });
+    h.campanaVista = null;
+  });
   it('con un campo en foco no se repinta; al salir, se aplica lo mismo y ahí sí se repinta', async () => {
     h.doc.focusout();   // lo que dejó pendiente otro test (un campo que nunca se soltó)
     await esperar();
@@ -239,6 +257,43 @@ describe('lo que se rearma con un cambio en vivo', () => {
     expect(h.aplicados.at(-1).vivo).toBe(true);
     expect(h.aplicados.at(-1).tablas).toEqual(['campana_creadores']);
     expect([...h.aplicados.at(-1).hist.keys()]).toEqual(['p1']);
+  });
+  // E2E s88 88.2 en la CI de v5: se escribe en "¿Qué sigue?" mientras llega un cambio de otro test y se hace clic en
+  // "Agregar". El mousedown saca el foco del campo y el repintado (de ese focusout) reemplazaba el botón antes del
+  // mouseup: el clic no llegaba. Si se sale del campo con un clic, se repinta cuando el clic terminó.
+  it('si se sale del campo con un clic, el repintado espera a que el clic termine', async () => {
+    h.doc.focusout();   // lo que dejó pendiente otro test
+    await esperar();
+    h.aplicados.length = 0; h.opciones.length = 0;
+    const campo = { closest: () => null, matches: () => true };
+    vi.stubGlobal('document', { activeElement: campo, body: {}, addEventListener: () => {} });
+    fijarFilas({ ...filasBase(), campana_creadores: [cc('invitado')] });
+    h.oyentes.alCambio(update('campana_creadores', cc('acepto', { updated_by: 'u-otra' })));
+    await esperar();
+    expect(h.opciones.at(-1).repintar).toBe(false);
+    vi.stubGlobal('document', { activeElement: null, body: {}, addEventListener: () => {} });
+    h.doc.pointerdown();
+    h.doc.focusout();
+    await esperar();
+    expect(h.aplicados).toHaveLength(1);          // todavía no: el clic sigue
+    h.doc.pointerup();
+    await esperar();
+    expect(h.aplicados).toHaveLength(2);
+    expect(h.opciones.at(-1).repintar).toBe(true);
+  });
+  it('mientras se arrastra (puntero apretado) un cambio ajeno no repinta; al soltar, sí (s93 93.1)', async () => {
+    h.doc.pointerup();   // nada apretado de antes
+    await esperar();
+    h.aplicados.length = 0; h.opciones.length = 0;
+    fijarFilas({ ...filasBase(), campana_creadores: [cc('invitado')] });
+    h.doc.pointerdown();
+    h.oyentes.alCambio(update('campana_creadores', cc('acepto', { updated_by: 'u-otra' })));
+    await esperar();
+    expect(h.opciones.at(-1).repintar).toBe(false);
+    h.doc.pointerup();
+    await esperar();
+    expect(h.aplicados).toHaveLength(2);
+    expect(h.opciones.at(-1).repintar).toBe(true);
   });
 });
 

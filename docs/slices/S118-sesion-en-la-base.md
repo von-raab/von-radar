@@ -89,3 +89,35 @@ Dos huecos con la misma causa: la base no mira la sesión, solo el JWT.
 - [ ] La evidencia de HECHO es `supabase/tests/database/47_sesion_en_la_base.test.sql` en `origin/v5`.
 
 ## Notas de ejecución
+
+- **2026-12-02, en `v5`** (sin PR, CI en pausa). Decisión del dueño (pregunta 2 del PRD): sí, el tope de la base es el
+  mismo `sesion_dias` (30), también para quien entra sin "Mantener sesión".
+- **Migración** `20261202125914_sesion_en_la_base.sql`: solo `create or replace function private.es_miembro()` con el
+  chequeo de la sesión del slice; el cast del `session_id` va detrás de un `case` con la forma de un uuid (ausente,
+  vacío o "no-es-un-uuid" dan false, sin error). Mismo `security definer`, `search_path = ''`, `revoke`/`grant`.
+- **`private.rol_actual()`** ya pasaba por `(select private.es_miembro())`: no cambió. Las demás funciones que leen
+  `miembros` sin `es_miembro()` (`es_del_equipo`, `puede_ver`, `siempre_un_admin`, `admin_con_cuenta`, el login) miran a
+  **otra** persona o corren antes de la sesión: no deciden el acceso de quien llama. Ninguna política llama a
+  `es_miembro()`/`rol_actual()` sin `(select …)` (revisado en `pg_policies` de base-local).
+- **Medición** (base-local, Postgres 17, 20.058 filas en `personas`, como miembro equipo): `select count(*) from
+  personas` sigue con `es_miembro` en un **InitPlan, una vez por consulta**: 0,07–0,10 ms antes, 0,15–0,19 ms después;
+  la consulta entera, ~1,2–1,3 ms antes y después. La función sola, 10.000 llamadas: 69 ms antes (6,9 µs) y ~190 ms
+  después (19 µs). `auth.sessions` se busca por su clave primaria (Index Scan); no hizo falta índice.
+- **pgTAP:** `47_sesion_en_la_base` (26 aserciones). `_como.psql`: `pruebas.claims` (security definer) crea o reutiliza
+  una sesión de ese usuario, con id fijo `md5('sesion ' || sub)::uuid`, y pone su `session_id`, salvo que los claims
+  ya traigan uno. Los 41 pgTAP que armaban claims con `sub` a mano pasan por `pruebas.claims` (y `\ir _como.psql`;
+  `03_acceso` dejó su `create schema pruebas`); `11_cerrar_sesiones` usa su sesión `…a1` para no sumar una tercera. Con
+  la función de antes, todo en verde (2733 aserciones, el mismo número); 47 en rojo antes de la migración; después,
+  67 archivos y 2759 aserciones en verde.
+- **`scripts/base-local.sh` / `imitacion.sql`:** sin cambios (la imitación de `auth.sessions` ya tenía `created_at` y
+  `not_after`). Vitest y E2E no cambian: las sesiones de Auth reales traen `session_id`.
+- **Docs en `v5`:** `salida-v5.md` (sección S118 y la cuenta: 27 migraciones, 68 después), `ESTADO.md`,
+  `arquitectura/acceso-y-sesion.md` ("La sesión se valida en la base"), `arquitectura/permisos-y-roles.md`,
+  `supabase.md`, `operacion.md` (fila "JWT expiry" y "Time-box") y `runbook.md` (dar de baja, la limpieza y el anexo B).
+- **No confirmado:** no corrió contra un Supabase real (sin Docker ni CI: `npx supabase test db` y los E2E, en la CI
+  de la rama cuando vuelva). Que Realtime y Storage evalúen `es_miembro()` con el `session_id` del JWT es lo esperado
+  (pasan los claims tal cual), sin probar acá.
+- **Para orden-archivos:** `docs/PRD-seguridad.md` §2, filas 5 y 8 → "Hecho (S118)" y la tabla de slices con
+  `47_sesion_en_la_base.test.sql`; §9 R5/R6 sin cambios. `node scripts/tipos-de-la-base.mjs` vive allá: misma firma,
+  no debería cambiar nada. Al juntar `orden-archivos` con `v5`, sus pgTAP 45 y 46 (y cualquiera nuevo que arme claims
+  con `sub` a mano) tienen que pasar por `pruebas.claims`/`pruebas.como_sub` o traer su sesión: si no, dan 0 filas.

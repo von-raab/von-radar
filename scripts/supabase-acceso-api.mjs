@@ -74,8 +74,9 @@ ok(!r.ok, 'registro abierto: cerrado para otro dominio', `status ${r.status}`);
 // comprobó esta CI. Si un admin crea la cuenta de alguien que no está en miembros, la cuenta existe pero
 // no ve nada: la barrera de fondo es la RLS (es_miembro). Por eso el orden es primero miembros, después la cuenta.
 // S104 (SB-05): despachos se lee por columna y sin el teléfono; `select=*` da 42501 aunque la RLS no deje ver ninguna
-// fila. Se piden columnas que la base da, para que lo que se pruebe sea la RLS (0 filas) y no el permiso.
-const SELECT_DE = { despachos: 'id,nombre,rut' };
+// fila. Se piden columnas que la base da, para que lo que se pruebe sea la RLS (0 filas) y no el permiso. S119: contactos
+// también va por columna (solo persona_id, tarifa y las fechas).
+const SELECT_DE = { despachos: 'id,nombre,rut', contactos: 'persona_id,tarifa' };
 const selectDe = tabla => SELECT_DE[tabla] ?? '*';
 const CLAVE_NO_MIEMBRO = clave();
 r = await crearComoAdmin(NO_MIEMBRO, CLAVE_NO_MIEMBRO);
@@ -124,6 +125,8 @@ r = await pedir('/rest/v1/personas?select=id&limit=5', comoMiembro);
 ok(r.ok && r.datos.length > 0, 'Data API: el miembro lee personas', `status ${r.status}`);
 r = await pedir('/rest/v1/contactos?select=persona_id&limit=1', comoMiembro);
 ok(r.ok && r.datos.length === 1, 'Data API: el miembro lee contactos', `status ${r.status}`);
+r = await pedir('/rest/v1/contactos?select=rut&limit=1', comoMiembro);
+ok(!r.ok, 'Data API (S119): el miembro no lee el RUT de la tabla, solo por contacto_de', `status ${r.status}`);
 r = await pedir('/rest/v1/config_equipo?id=eq.true', { metodo: 'PATCH', ...comoMiembro, cuerpo: { cfg: { x: 1 } }, extra: { Prefer: 'return=representation' } });
 ok(r.ok && Array.isArray(r.datos) && r.datos.length === 0, 'Data API: el miembro equipo no cambia la configuración (0 filas)', `status ${r.status}`);
 

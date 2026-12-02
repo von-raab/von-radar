@@ -12,6 +12,7 @@
 -- Dentro de la transacción now() no avanza: "hace más de 30 s" o "el minuto pasó" se simulan moviendo hacia atrás
 -- ultimo_uso o respuestas_desde. Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -65,7 +66,7 @@ select ok((select bool_and(p.prosecdef and exists (select 1 from unnest(p.procon
 -- 2. crear_enlace_publico: 14 días por defecto, reporte con 200 usos
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000001","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.lista', public.crear_enlace_publico('lista', 990771)->>'token', true);
@@ -98,7 +99,7 @@ select is(
 );
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000001","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.reporte50', public.crear_enlace_publico('reporte', p_campana_id => 'prueba77:camp',
@@ -110,7 +111,7 @@ select is(
   50, 'un reporte con otro max_usos lo respeta'
 );
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000001","role":"authenticated"}');
 select is(
   (public.crear_enlace_publico('lista', 990771, p_expira_en => now() + interval '7 days')->>'expira_en')::timestamptz,
   now() + interval '7 days', 'se puede pedir 7 días'
@@ -225,7 +226,7 @@ select is(
 
 -- el tope es de cada enlace: otro enlace (lista2 quedó revocada arriba; se crea otro) responde
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000001","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.lista3', public.crear_enlace_publico('lista', 990772)->>'token', true);

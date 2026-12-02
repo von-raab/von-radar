@@ -4,7 +4,7 @@
 import { describe, test, expect } from 'vitest';
 import { crearRepo } from './repo.js';
 
-const adminFalso = ({ factores = {}, fallaFactores = false } = {}) => {
+const adminFalso = ({ factores = {}, fallaFactores = false, borradas = [] } = {}) => {
   const llamadas = [];
   return {
     llamadas,
@@ -19,6 +19,7 @@ const adminFalso = ({ factores = {}, fallaFactores = false } = {}) => {
         listFactors: async ({ userId }) => {
           llamadas.push(['listFactors', userId]);
           if (fallaFactores) return { data: null, error: { code: 'unexpected_failure', status: 500 } };
+          if (borradas.includes(userId)) return { data: null, error: { code: 'user_not_found', status: 404 } };
           return { data: { factors: factores[userId] || [] }, error: null };
         },
       },
@@ -41,6 +42,14 @@ describe('datosDeCuentas', () => {
     const cuentas = await crearRepo(admin).datosDeCuentas(['u-a']);
     expect(admin.llamadas).toEqual([['listFactors', 'u-a']]);
     expect(cuentas.get('u-vigia')).toEqual({ ultimo: null, codigo: false });
+  });
+  test('una cuenta que se eliminó entre leer los miembros y preguntar sus factores no rompe la lista (sin código)',
+    async () => {
+    // E2E s82 con la suite en paralelo: otro test eliminó a su usuario de prueba mientras un admin abría Ajustes, y
+    // "listar" respondía 500 por esa cuenta que ya no está
+    const cuentas = await crearRepo(adminFalso({ borradas: ['u-b'] })).datosDeCuentas(['u-a', 'u-b']);
+    expect(cuentas.get('u-a')).toEqual({ ultimo: '2026-11-01T10:00:00Z', codigo: false });
+    expect(cuentas.get('u-b')).toEqual({ ultimo: null, codigo: false });
   });
   test('si Auth no responde los factores, lanza (el manejador responde 500)', async () => {
     await expect(crearRepo(adminFalso({ fallaFactores: true })).datosDeCuentas(['u-a'])).rejects.toThrow();

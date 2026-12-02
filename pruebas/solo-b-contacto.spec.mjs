@@ -5,7 +5,7 @@
 // Seed sintético: solo ids, conteos y usuarios del seed; los valores de contacto no se imprimen ni se comparan.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, abrirFicha } from './radar.mjs';
-import { leerBase } from './sesiones.mjs';
+import { leerBase, contactoDe } from './sesiones.mjs';
 
 // del seed: con contacto (RUT, teléfono, dirección, mail, tarifa y nombre para la ficha), como en S35
 const idConContacto = async () => (await leerBase('personas?select=id&usuario=eq.sintetica_20'))[0].id;
@@ -17,7 +17,8 @@ for (const rol of ['equipo', 'admin']) {
   test(`${rol}: en B la ficha trae la ficha de envío con el RUT y la dirección, y nada manda a la versión A`, async ({ page }) => {
     const errores = await abrirRadar(page, { rol });
     const id = await idConContacto();
-    expect((await leerBase(`contactos?select=persona_id&persona_id=eq.${encodeURIComponent(id)}&rut=not.is.null&direccion=not.is.null`)).length).toBe(1);
+    const k = await contactoDe(id, rol);   // S119: la tabla ya no deja filtrar por el RUT
+    expect(Boolean(k?.rut && k?.direccion)).toBe(true);
     await abrirFicha(page, id);
 
     // los cinco de S35 siguen arriba, igual

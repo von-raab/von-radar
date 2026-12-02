@@ -56,7 +56,9 @@ test('el flujo entero: borrador, revisión, pedir cambios (con comentario obliga
     const enviar = panel.locator('[data-accion="pieza-pasar"][data-estado="por_revisar"]');
     await expect(enviar).toHaveAttribute('aria-disabled', 'true');
     await expect(panel.locator('#pzPorQue-por_revisar')).toHaveText('Pega el link del borrador para enviarla a revisión.');
-    await enviar.click();
+    // aria-disabled no lo desactiva (se puede apretar y dice por qué), pero Playwright no hace clic en un botón con
+    // aria-disabled="true" si no se le fuerza: esperaba hasta el tope del test
+    await enviar.click({ force: true });
     expect((await piezaEnBase(id)).estado).toBe('pendiente');
 
     // el borrador: se guarda y se abre en otra pestaña, sin mandar quién lo abre
@@ -78,7 +80,7 @@ test('el flujo entero: borrador, revisión, pedir cambios (con comentario obliga
     const pedir = panel.locator('[data-accion="pieza-pasar"][data-estado="cambios"]');
     await expect(pedir).toHaveAttribute('aria-disabled', 'true');
     await expect(panel.locator('#pzPorQue-cambios')).toHaveText('Escribe qué hay que cambiar para pedir cambios.');
-    await pedir.click();
+    await pedir.click({ force: true });
     await expect(panel.locator('#pzTextoErr')).toHaveText('Escribe qué hay que cambiar para pedir cambios.');
     await expect(panel.locator('#pzTexto')).toBeFocused();
     expect((await piezaEnBase(id)).estado).toBe('por_revisar');

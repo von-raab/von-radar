@@ -160,6 +160,9 @@ export const crearCampanaPorPantalla = async (page, { nombre, cliente, creadores
   await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
   await enRadar(page, () => guardadosPendientes());
   const cod = (await page.textContent('#cvCod')).trim();
+  // las filas de los creadores se pintan después del código (y se repintan con los cambios en vivo de otros tests)
+  // (todas las pedidas: con "Armando tu campaña…" entran de a una; puede haber más, si ya venían elegidos de antes)
+  if (creadores > 0) await expect.poll(() => page.locator('#vCampana .cvt tbody tr[data-pid]').count()).toBeGreaterThanOrEqual(creadores);
   const pids = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
   return { cod, pids };
 };

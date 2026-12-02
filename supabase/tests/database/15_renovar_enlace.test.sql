@@ -9,6 +9,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -56,7 +57,7 @@ select ok(not has_function_privilege('public', 'public.renovar_enlace(bigint, in
 -- 2. El creador renueva: misma fila, mismo token, respuestas conservadas
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}');
 do $$
 declare r jsonb;
 begin
@@ -79,7 +80,7 @@ select lives_ok($$select public.responder_lista(current_setting('prueba.lista'),
 reset role;
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}');
 select is(
   public.renovar_enlace(current_setting('prueba.lista_id')::bigint, 30),
   jsonb_build_object('id', current_setting('prueba.lista_id')::bigint, 'expira_en', now() + interval '30 days'),
@@ -114,7 +115,7 @@ reset role;
 -- 3. Topes: 90 días y los 366 de la vigencia del enlace
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}');
 select is(
   (public.renovar_enlace(current_setting('prueba.lista_id')::bigint, 200)->>'expira_en')::timestamptz,
   now() + interval '90 days', 'más de 90 días queda en 90'
@@ -132,7 +133,7 @@ reset role;
 update public.enlaces_publicos set created_at = now() - interval '300 days', expira_en = now() + interval '2 days'
  where id = current_setting('prueba.reporte_id')::bigint;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}');
 select is(
   (public.renovar_enlace(current_setting('prueba.reporte_id')::bigint, 90)->>'expira_en')::timestamptz,
   now() + interval '66 days', 'un enlace viejo no pasa de los 366 días desde que se creó'
@@ -141,7 +142,7 @@ reset role;
 update public.enlaces_publicos set created_at = now() - interval '366 days', expira_en = now()
  where id = current_setting('prueba.reporte_id')::bigint;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}');
 select throws_ok(
   $$select public.renovar_enlace(current_setting('prueba.reporte_id')::bigint, 7)$$,
   '22023', null::text, 'un enlace que ya cumplió los 366 días no se renueva: hay que crear otro'
@@ -152,7 +153,7 @@ reset role;
 -- 4. Quién: otro equipo no; un admin sí; anon y quien no es miembro, no
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000012","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000012","role":"authenticated"}');
 select throws_ok(
   $$select public.renovar_enlace(current_setting('prueba.lista_id')::bigint, 7)$$,
   '42501', null::text, 'otro miembro equipo no renueva el enlace que no creó'
@@ -163,14 +164,14 @@ select is(
   now() + interval '90 days', 'y la fecha no cambió'
 );
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000013","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000013","role":"authenticated"}');
 select is(
   (public.renovar_enlace(current_setting('prueba.lista_id')::bigint, 7)->>'expira_en')::timestamptz,
   now() + interval '7 days', 'un admin renueva el de otro'
 );
 reset role;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000014","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000014","role":"authenticated"}');
 select throws_ok(
   $$select public.renovar_enlace(current_setting('prueba.lista_id')::bigint, 7)$$,
   '42501', null::text, 'quien no es miembro no renueva'
@@ -188,7 +189,7 @@ reset role;
 -- 5. Qué: ni el formulario, ni un enlace desactivado, ni uno que no existe
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}');
 select throws_ok(
   $$select public.renovar_enlace(current_setting('prueba.form_id')::bigint, 7)$$,
   '22023', null::text, 'el formulario no se renueva: vence con la campaña'
@@ -204,7 +205,7 @@ select is(
 );
 update public.enlaces_publicos set revocado_en = now() where id = current_setting('prueba.lista_id')::bigint;
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}';
+select pruebas.claims('{"sub":"e7700000-0000-4000-8000-000000000011","role":"authenticated"}');
 select throws_ok(
   $$select public.renovar_enlace(current_setting('prueba.lista_id')::bigint, 7)$$,
   '22023', null::text, 'un enlace desactivado no se renueva'

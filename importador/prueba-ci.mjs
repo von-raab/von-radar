@@ -279,8 +279,11 @@ const comandoCruce = async archivo => {
       'la publicación de C quedó "Sin #ad" (con el hashtag y la mención de la marca)');
     const corridas = await leer('importaciones', ['id', 'detalle']);
     const cruce = corridas[corridas.length - 1]?.detalle?.cruce;
-    ok(iguales(cruce?.por_campana?.[CAMP], { asignadas: 2, publicadas: 1, dudosas: 0, vencidas_sin_post: 1, sin_divulgacion: 2,
-      sin_hashtag: 0, sin_mencion: 0 }), 'importaciones.detalle.cruce guarda el resumen de la campaña (solo conteos)', JSON.stringify(cruce?.por_campana?.[CAMP]));
+    // detalle es jsonb: Postgres guarda las llaves en su orden (por largo), no en el que se escribieron
+    const ordenado = o => o && Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+    ok(iguales(ordenado(cruce?.por_campana?.[CAMP]), ordenado({ asignadas: 2, publicadas: 1, dudosas: 0, vencidas_sin_post: 1,
+      sin_divulgacion: 2, sin_hashtag: 0, sin_mencion: 0 })), 'importaciones.detalle.cruce guarda el resumen de la campaña (solo conteos)',
+    JSON.stringify(cruce?.por_campana?.[CAMP]));
 
     const antes = huella([await piezasDe(), await planDe()]);
     r = correr(['--archivo', archivo, '--sin-cambios']);

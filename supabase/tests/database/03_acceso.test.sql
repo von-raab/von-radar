@@ -12,6 +12,7 @@
 --
 -- Este archivo crea sus propios usuarios y filas (todo sintético) y no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -54,8 +55,6 @@ insert into public.actividad (user_id, tipo) values
 insert into storage.objects (bucket_id, name) values ('fotos', 'personas/prueba-fija.webp');
 
 -- Cuántas filas hay en cada tabla, para comparar con lo que ve cada identidad.
-create schema pruebas;
-grant usage on schema pruebas to authenticated, service_role;
 create table pruebas.esperado (tabla text primary key, n bigint not null);
 grant select on pruebas.esperado to authenticated, service_role;
 create procedure pruebas.recontar()
@@ -136,7 +135,7 @@ reset role;
 -- 2. Autenticado sin membresía: ve 0 filas y no escribe
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso@vonraab.com"}';
+select pruebas.claims('{"sub":"a0000000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso@vonraab.com"}');
 
 select is(private.es_miembro(), false, 'sin membresía: es_miembro() es false');
 select is(private.rol_actual(), null::text, 'sin membresía: rol_actual() es null');
@@ -202,7 +201,7 @@ reset role;
 -- 3. equipo: lee todo (menos actividad), guarda su trabajo, no administra
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo@vonraab.com"}';
+select pruebas.claims('{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo@vonraab.com"}');
 
 select is(private.es_miembro(), true, 'equipo: es_miembro() es true');
 select is(private.rol_actual(), 'equipo', 'equipo: rol_actual() es equipo');
@@ -328,7 +327,7 @@ select results_eq(
   'equipo: los contactos siguen todos (más el contacto de su alta)'
 );
 select is(
-  (select telefono from public.contactos where persona_id = 'prueba:importada'), '+00 0 0000 0000',
+  (select telefono from public.contacto_de(array['prueba:importada'])), '+00 0 0000 0000',
   'equipo: el teléfono sigue como estaba'
 );
 
@@ -381,7 +380,7 @@ select results_eq(
 -- =======================================================================================
 call pruebas.recontar();
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin@vonraab.com"}';
+select pruebas.claims('{"sub":"a0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin@vonraab.com"}');
 
 select is(private.rol_actual(), 'admin', 'admin: rol_actual() es admin');
 
@@ -444,7 +443,7 @@ reset role;
 -- =======================================================================================
 delete from public.miembros where email = 'prueba.equipo@vonraab.com';
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo@vonraab.com"}';
+select pruebas.claims('{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo@vonraab.com"}');
 
 select is_empty(format('select 1 from public.%I', t), 'ex miembro: ya no ve ' || t)
 from unnest(array['personas', 'contactos', 'despachos']) as t;
