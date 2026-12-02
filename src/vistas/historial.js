@@ -204,7 +204,7 @@ const cursorDe = filas => {
 };
 // Sin `silencioso`, la primera página reemplaza lo que había (al entrar o al cambiar el interruptor del sistema); con
 // él (volver a una ficha ya leída), lo nuevo se junta con lo que ya estaba y no se ve "Cargando".
-const cargar = async (st, { silencioso = false } = {}) => {
+const cargarHistorial = async (st, { silencioso = false } = {}) => {
   if (!silencioso && st.estado !== 'listo') { st.estado = 'cargando'; pintarLista(st); }
   const sistema = st.sistema;
   try {
@@ -467,7 +467,7 @@ const engancharRaiz = (st, raiz) => {
     st.sistema = t.checked;
     store.set(PREF_SISTEMA, st.sistema);
     sfx('tick');
-    void cargar(st);
+    void cargarHistorial(st);
   });
   const lista = raiz.querySelector('.hist-sug');
   lista?.addEventListener('mousedown', e => e.preventDefault());
@@ -525,8 +525,8 @@ export const montarHistorial = (contenedor, ficha) => {
   volverFoco(st);
   if (!equipoYaLeido()) leerEquipo().then(() => pintarLista(st), () => {});
   pintarLista(st);
-  if (st.estado === 'nada' || st.estado === 'error') { void cargar(st); void contarDelSistema(st); }
-  else if (st.estado === 'listo' && (!st.dejar || Date.now() - st.leidoEn > REFRESCO_MS)) { void cargar(st, { silencioso: true }); void contarDelSistema(st); }
+  if (st.estado === 'nada' || st.estado === 'error') { void cargarHistorial(st); void contarDelSistema(st); }
+  else if (st.estado === 'listo' && (!st.dejar || Date.now() - st.leidoEn > REFRESCO_MS)) { void cargarHistorial(st, { silencioso: true }); void contarDelSistema(st); }
   escuchar(st);
 };
 
@@ -568,7 +568,7 @@ export const montarHistoriales = () => {
       /** @type {HTMLElement | null} */ (st.raiz?.querySelector(`[data-grupo="${CSS.escape(g)}"]`))?.focus();
     },
     'hist-mas': el => { const st = stDe(el); if (st) void cargarMas(st); },
-    'hist-reintentar': el => { const st = stDe(el); if (st) { void cargar(st); void contarDelSistema(st); } },
+    'hist-reintentar': el => { const st = stDe(el); if (st) { void cargarHistorial(st); void contarDelSistema(st); } },
     'hist-editar': el => {
       const st = stDe(el); if (!st) return;
       const id = Number(el.dataset.id);
