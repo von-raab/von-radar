@@ -10,7 +10,8 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 - **`vercel.json`:** arma con `npm run build` y publica `dist/`. El Radar es una sola página en `/`; el único rewrite
   manda `/p/…` a `publico.html` (las páginas públicas, S53). `ignoreCommand` (S70): no despliega si desde el último
   despliegue (`VERCEL_GIT_PREVIOUS_SHA`; si no lo hay, `HEAD^`) solo cambiaron `docs/` o archivos `*.md`. Si ese commit
-  no está en el clon de Vercel, `git diff` falla y Vercel arma igual: nunca se salta un deploy a ciegas.
+  no está en el clon de Vercel (es poco profundo), sale con 1 y Vercel arma: nunca se salta un deploy a ciegas (antes
+  `git diff` salía con 128 y Vercel daba el deploy por fallido: el preview de la v5 del 2026-12-01).
 - **Caché (S70):** `/assets/*` (nombres con hash) va con `Cache-Control: public, max-age=31536000, immutable`;
   `/`, `/index.html`, `/publico.html` y `/p/…` con `no-cache`, para que un deploy nuevo se vea al recargar.
 - **Cabeceras en todas las rutas (S22a):** `X-Robots-Tag: noindex, nofollow, noarchive`, `Strict-Transport-Security`,
