@@ -63,14 +63,18 @@ export const inicioGuardado = () => { const n = Number(leerLocal(CLAVE_DESDE)); 
 export const anotarInicio = (ms) => escribirLocal(CLAVE_DESDE, String(ms));
 export const olvidarInicio = () => quitarLocal(CLAVE_DESDE);
 
-/** Antes de recargar tras cerrar una sesión que pasó sus días: la pantalla de entrar lo dice una vez. @param {number} dias */
+/**
+ * Antes de recargar tras cerrar una sesión que pasó sus días ('cerrada': la cerró la base, S118): la pantalla de
+ * entrar lo dice una vez. @param {number | 'cerrada'} dias
+ */
 export const anotarSesionVencida = (dias) => escribirLocal(CLAVE_AVISO_VENCIDA, String(dias));
-/** Los días con que venció la sesión, o null. Lo dice una sola vez. @returns {number | null} */
+/** Los días con que venció la sesión, 'cerrada', o null. Lo dice una sola vez. @returns {number | 'cerrada' | null} */
 export const tomarAvisoVencida = () => {
-  const n = Number(leerLocal(CLAVE_AVISO_VENCIDA));
-  if (!(n > 0)) return null;
+  const v = leerLocal(CLAVE_AVISO_VENCIDA);
+  const n = Number(v);
+  if (v !== 'cerrada' && !(n > 0)) return null;
   quitarLocal(CLAVE_AVISO_VENCIDA);
-  return n;
+  return v === 'cerrada' ? v : n;
 };
 
 // La actividad (S20, datos/actividad.js) y los errores (S48, datos/errores.js) se mandan también al ocultar la

@@ -33,7 +33,7 @@ describe('seguridadDe', () => {
 describe('leerSeguridad', () => {
   test('lee las tres columnas de la fila única', async () => {
     red.responder = () => ({ data: { exigir_codigo_admins: false, inactividad_horas: 6, sesion_dias: 7 }, error: null });
-    expect(await leerSeguridad()).toEqual({ exigir: false, horas: 6, dias: 7 });
+    expect(await leerSeguridad()).toEqual({ exigir: false, horas: 6, dias: 7, sinFila: false });
     expect(red.pedidos).toEqual(['exigir_codigo_admins, inactividad_horas, sesion_dias']);
     expect(seguridadActual()).toEqual({ exigir: false, horas: 6, dias: 7 });
   });
@@ -41,12 +41,20 @@ describe('leerSeguridad', () => {
     red.responder = (columnas) => (columnas.includes('sesion_dias')
       ? { data: null, error: { code: '42703', message: 'column config_equipo.sesion_dias does not exist' } }
       : { data: { exigir_codigo_admins: false, inactividad_horas: 6 }, error: null });
-    expect(await leerSeguridad()).toEqual({ exigir: false, horas: 6, dias: 30 });
+    expect(await leerSeguridad()).toEqual({ exigir: false, horas: 6, dias: 30, sinFila: false });
     expect(red.pedidos).toEqual(['exigir_codigo_admins, inactividad_horas, sesion_dias', 'exigir_codigo_admins, inactividad_horas']);
   });
   test('si falla todo, lo de por defecto, sin lanzar', async () => {
     red.responder = () => { throw new Error('sin red'); };
-    expect(await leerSeguridad()).toEqual({ exigir: true, horas: 12, dias: 30 });
+    expect(await leerSeguridad()).toEqual({ exigir: true, horas: 12, dias: 30, sinFila: false });
+  });
+  test('S118: la base contesta sin la fila (no lo deja leerla): lo de por defecto y sinFila', async () => {
+    red.responder = () => ({ data: null, error: null });
+    expect(await leerSeguridad()).toEqual({ exigir: true, horas: 12, dias: 30, sinFila: true });
+  });
+  test('S118: un error no es "sin fila"', async () => {
+    red.responder = () => ({ data: null, error: { code: '500', message: 'x' } });
+    expect((await leerSeguridad()).sinFila).toBe(false);
   });
 });
 

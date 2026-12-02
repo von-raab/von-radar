@@ -149,6 +149,20 @@ consulta 1 tiene que listar **14** secuencias (se suma `responsables_id_seq`), t
 `true` y `usa_utc` da `true`. Y el de [Lista pública sin ER imposible](#lista-pública-sin-er-imposible): `ya_filtra` da
 `false` y los conteos se parecen a los de esa sección. Si algo difiere, **detente**.
 
+Y justo antes del paso 5, el mismo día (revisión del 2026-12-02): `permisos_minimos` borra estas ocho políticas por su
+nombre, sin `if exists`. Si alguien cambió una en el panel, el push se corta a mitad de camino (42704). Tiene que dar
+vacío (`null`); si nombra alguna, **detente** y averigua qué se cambió:
+
+```sql
+select
+  (select string_agg(x.n, ' | ') from unnest(array[
+    'contactos: miembros editan', 'contactos: miembros borran', 'despachos: miembros agregan',
+    'despachos: miembros editan', 'despachos: miembros borran',
+    'cuentas: solo admin corrige el usuario', 'cuentas: miembros agregan a personas manuales',
+    'cuentas: miembros agregan redes sin cifras'
+    ]) x(n) where not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.policyname = x.n)) politicas_que_faltan;
+```
+
 ---
 
 ## La ventana

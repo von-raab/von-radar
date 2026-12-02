@@ -91,6 +91,12 @@ describe('las marcas del aparato', () => {
     expect(c.tomarAvisoVencida()).toBe(30);
     expect(c.tomarAvisoVencida()).toBeNull();
   });
+  test('S118: el aviso de sesión cerrada por la base se toma una sola vez', async () => {
+    const c = await cargar();
+    c.anotarSesionVencida('cerrada');
+    expect(c.tomarAvisoVencida()).toBe('cerrada');
+    expect(c.tomarAvisoVencida()).toBeNull();
+  });
 });
 
 describe('si el navegador no deja usar el almacenamiento', () => {

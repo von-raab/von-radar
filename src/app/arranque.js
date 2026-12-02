@@ -48,7 +48,7 @@ import { pasoDeCodigo } from '../calculo/codigo.js';
 import { cargaDespachos } from '../calculo/permisos.js';
 import { AVISO_INACTIVIDAD } from '../calculo/inactividad.js';
 import { vigiaInactividad, anotarCierrePorInactividad, tomarAvisoInactividad } from '../sesion/inactividad.js';
-import { inicioSesion, vencioSesion, avisoVencida } from '../calculo/sesion.js';
+import { inicioSesion, vencioSesion, avisoVencida, sesionCerradaEnLaBase } from '../calculo/sesion.js';
 import { crearSalida } from '../sesion/salida.js';
 import { errorDeAcceso, limitarTiempo, TOPE_ACCESO_MS } from '../calculo/carga.js';
 
@@ -290,6 +290,12 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   let seguridad, codigo;
   try { [seguridad, codigo] = await conTopeDeAcceso(Promise.all([leerSeguridad(), estadoCodigo()])); } catch (e) {
     return fallaAcceso(e);
+  }
+  // S118: la base ya no lo cuenta como miembro (sesión cerrada o más vieja que sesion_dias): sin esto vería el Radar
+  // vacío. Fuera, con el aviso.
+  if (sesionCerradaEnLaBase({ sinFila: seguridad.sinFila, actual: codigo.actual, siguiente: codigo.siguiente })) {
+    anotarSesionVencida('cerrada');
+    return salirYRecargar();
   }
   if (mantener) {
     // S82: manteniendo la sesión no hay cierre por inactividad; sí un máximo de días desde que se entró.

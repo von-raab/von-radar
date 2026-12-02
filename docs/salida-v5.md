@@ -194,6 +194,25 @@ Lo que se vio el **2026-11-19** (revisión final, producción todavía en `main`
 `tipos_enlace` con `lista`, `formulario` y `reporte`. El día de la v5 tienen que dar `41`, `20261118133549`, el mismo
 job y lo demás igual. Si algo difiere, **detente**.
 
+**Y justo antes del paso 5, el mismo día** (revisión del 2026-12-02), tres cosas que la CI no puede ver:
+
+```sql
+select has_table_privilege('postgres', 'auth.sessions', 'SELECT') lee_sesiones,
+  has_table_privilege('postgres', 'auth.mfa_factors', 'SELECT') lee_factores,
+  (select string_agg(x.n, ' | ') from unnest(array[
+    'campanas: admin, creador, responsable o importada (borrar)',
+    'respuestas_formulario: quien ve la campaña (borrar)', 'despachos: miembros leen',
+    'campanas: miembros agregan'
+    ]) x(n) where not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.policyname = x.n)) politicas_que_faltan;
+```
+
+- `lee_sesiones` y `lee_factores` tienen que dar `true`. `private.es_miembro()`, la que usan todas las políticas, lee
+  `auth.sessions` (S118) y `auth.mfa_factors` (S76). Sin ese permiso nadie ve nada, ni los admins. Si no, **detente**.
+- `politicas_que_faltan` tiene que dar vacío (`null`). La v5 borra esas cuatro por su nombre, sin `if exists`; si
+  alguien cambió una en el panel, el push se corta a mitad de camino (42704). Si nombra alguna, **detente**.
+- Que las migraciones de producción sean exactamente las del repo lo confirma el `--dry-run` del paso 5: si la base
+  tiene una versión que el repo no, se niega antes de aplicar nada.
+
 ---
 
 ## La ventana
