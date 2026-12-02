@@ -246,11 +246,15 @@ test('83.4 · a 390 px la barra no tapa el último resultado y sus acciones cabe
   expect(caja.x).toBeGreaterThanOrEqual(0);
   expect(caja.x + caja.width).toBeLessThanOrEqual(390);
   // el último resultado de la página, llevado a la vista, queda sobre la barra
+  // (se mide cuando hay caja: un cambio en vivo de otro test, con la suite en paralelo, puede repintar la grilla justo
+  // al medir y boundingBox da null mientras el nodo se reemplaza)
   const ultimo = page.locator('#grid .item').last();
-  await ultimo.evaluate(el => el.scrollIntoView({ block: 'end' }));
-  await page.waitForTimeout(200);
-  const r = await ultimo.boundingBox(), b = await barra(page).boundingBox();
-  expect(r.y + r.height).toBeLessThanOrEqual(b.y + 1);
+  await expect.poll(async () => {
+    await ultimo.evaluate(el => el.scrollIntoView({ block: 'end' }));
+    await page.waitForTimeout(200);
+    const r = await ultimo.boundingBox(), b = await barra(page).boundingBox();
+    return r && b ? r.y + r.height - (b.y + 1) : null;
+  }).toBeLessThanOrEqual(0);
   expect(errores).toEqual([]);
 });
 
