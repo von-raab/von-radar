@@ -88,7 +88,23 @@ export const PRUEBAS_DE_SHELL = ['scripts/base-local.test.js', 'scripts/cabecera
   'scripts/correo-produccion.test.js', 'scripts/limpiar-ramas.test.js', 'scripts/puente-libres.test.js',
   'scripts/tipos-de-la-base.test.js'];
 
-export default defineConfig(({ mode }) => ({
+// Seguridad (docs/PRD-seguridad.md, S-CI-3): toda variable VITE_ termina dentro del build, o sea en el navegador. Si
+// una trae la clave secreta de Supabase (sb_secret_) o un JWT de service_role (la clave legacy), el build falla en vez
+// de publicarla: con ella cualquiera se salta la RLS. Test: scripts/build-sin-claves.test.js.
+/** @param {Record<string, string>} env @returns {string[]} los nombres de las variables con una clave secreta */
+export const variablesConClaveSecreta = (env) => Object.entries(env).filter(([, v]) => {
+  const valor = String(v).trim();
+  if (valor.startsWith('sb_secret_')) return true;
+  try { return JSON.parse(Buffer.from(valor.split('.')[1], 'base64url').toString()).role === 'service_role'; } catch { return false; }
+}).map(([k]) => k);
+
+export default defineConfig(({ mode }) => {
+  const conClave = variablesConClaveSecreta(loadEnv(mode, process.cwd(), 'VITE_'));
+  if (conClave.length) {
+    throw new Error(`${conClave.join(', ')}: trae la clave secreta de Supabase y quedaría en el navegador. Va la ` +
+      'publishable (docs/despliegue.md); rota la secreta si ya se publicó (runbook, anexo B).');
+  }
+  return {
   // S115 (CAR-1): el CSS sale sin comentarios (scripts/css-sin-comentarios.js); fuera de eso, sin minificar.
   // S115 (CAR-2): la lista de archivos de main.js que arranque.js pide antes (scripts/archivos-del-radar.js).
   // S115 (CAR-3): el preconnect de publico.html con el origen de VITE_SUPABASE_URL.
@@ -156,4 +172,5 @@ export default defineConfig(({ mode }) => ({
       { extends: true, test: { name: 'shell', include: PRUEBAS_DE_SHELL, testTimeout: 30_000 } },
     ],
   },
-}));
+};
+});

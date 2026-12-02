@@ -34,6 +34,7 @@ jobs:
   #   árbol se revisó recién): así un valor inventado se permite con un commit más, sin reescribir la rama. Lo demás
   #   (una clave borrada en el commit siguiente, una línea cambiada) sigue en rojo: quedó en la historia. Si salta:
   #   docs/operacion.md, "Detector de claves".
+  # - Seguridad: npm audit de las dependencias de producción (altas y críticas).
   chequeos:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -94,6 +95,11 @@ jobs:
             fi
           done < <(jq -r '.[] | [.Commit, .File, .StartLine, .RuleID] | @tsv' "$RUNNER_TEMP/secretos-commits.json")
           test "$pendientes" -eq 0
+      # Seguridad (docs/PRD-seguridad.md, S-CI-1): las dependencias que llegan al navegador (dependencies del
+      # package-lock.json) sin vulnerabilidades altas ni críticas conocidas. Las de desarrollo no van en el build:
+      # las actualiza Dependabot. npm audit lee el lockfile (sin npm ci). Si sale en rojo: docs/hooks.md, "La CI".
+      - name: Dependencias de producción sin vulnerabilidades altas
+        run: npm audit --omit=dev --audit-level=high
 
   ci:
     runs-on: ubuntu-latest
