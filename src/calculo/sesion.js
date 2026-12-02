@@ -99,8 +99,18 @@ export const vencioSesion = (inicio, ahora, dias) => {
   return ahora - inicio > diasSesion(dias) * DIA_MS;
 };
 
-/** Lo que se muestra en la pantalla de entrar después del cierre. @param {unknown} dias @returns {string} */
+/**
+ * S118: ¿la base cerró esta sesión? Es miembro (miembros lo dice) pero config_equipo vuelve sin fila. Salvo un admin
+ * que todavía no puso su código (aal1 con aal2 posible): eso lo resuelve el paso del código, no es un cierre.
+ * @param {{sinFila: boolean, actual?: string | null, siguiente?: string | null}} p
+ * @returns {boolean}
+ */
+export const sesionCerradaEnLaBase = ({ sinFila, actual, siguiente }) =>
+  sinFila && !(actual === 'aal1' && siguiente === 'aal2');
+
+/** Lo que dice la pantalla de entrar después del cierre. 'cerrada': la cerró la base (S118). @param {unknown} dias @returns {string} */
 export const avisoVencida = (dias) => {
+  if (dias === 'cerrada') return 'Tu sesión se cerró: vuelve a entrar.';
   const d = diasSesion(dias);
   return d === 1 ? 'Pasó 1 día: vuelve a entrar.' : `Pasaron ${d} días: vuelve a entrar.`;
 };
