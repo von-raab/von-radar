@@ -75,12 +75,12 @@ set local role authenticated;
 select pruebas.como('E');
 select is(public.guardar_contacto('prueba112:p1', '{"telefono": " +00 0 0000 9999 "}'::jsonb) -> 'antes',
   '{"telefono": "+00 0 0000 1121"}'::jsonb, 'SEG-1: equipo corrige el teléfono; devuelve lo de antes (para Deshacer)');
-select is((select telefono from public.contactos where persona_id = 'prueba112:p1'), '+00 0 0000 9999',
+select is((select telefono from public.contacto_de(array['prueba112:p1'])), '+00 0 0000 9999',
   'SEG-1: el teléfono nuevo, sin espacios a los lados, está en contactos');
-select is((select array[rut, direccion, email, tarifa::text] from public.contactos where persona_id = 'prueba112:p1'),
+select is((select array[rut, direccion, email, tarifa::text] from public.contacto_de(array['prueba112:p1'])),
   array['FICTICIO-1121', 'Calle Ficticia 1121', 'ficticio1121@example.com', '150000'],
   'SEG-1: lo que no se mandó queda igual (RUT, dirección, correo y tarifa)');
-select is((select extra from public.contactos where persona_id = 'prueba112:p1'),
+select is((select extra from public.contacto_de(array['prueba112:p1'])),
   '{"nota_equipo": "de la planilla", "corregido": ["telefono"]}'::jsonb,
   'SEG-1: extra conserva lo de la planilla y marca el campo corregido (el importador no lo pisa)');
 select is((select count(*)::int from public.ediciones where persona_id = 'prueba112:p1' and campo = 'telefono'), 0,
@@ -97,7 +97,7 @@ select is(public.guardar_contacto('prueba112:p2', '{"direccion": "Pasaje Fictici
 select is(public.guardar_contacto('prueba112:p1', '{"telefono": "+00 0 0000 1121"}'::jsonb,
     '{"telefono": "+00 0 0000 0000"}'::jsonb), '{"conflicto": ["telefono"]}'::jsonb,
   'SEG-1: Deshacer con un esperado que ya no está → conflicto, sin cambiar nada');
-select is((select telefono from public.contactos where persona_id = 'prueba112:p1'), '+00 0 0000 9999',
+select is((select telefono from public.contacto_de(array['prueba112:p1'])), '+00 0 0000 9999',
   'SEG-1: el conflicto no tocó el teléfono');
 select is(public.guardar_contacto('prueba112:p1', '{"telefono": "+00 0 0000 1121"}'::jsonb,
     '{"telefono": "+00 0 0000 9999"}'::jsonb) -> 'antes', '{"telefono": "+00 0 0000 9999"}'::jsonb,

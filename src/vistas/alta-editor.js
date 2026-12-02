@@ -451,16 +451,18 @@ export const aplicarEdit = p => {
    fundida, juntos). Llega a las filas en memoria (anotarContactos) y a la persona (ponerContactos de estado.js), y
    aplicarEdit vuelve a poner encima lo que el equipo editó. Dos pedidos a la vez de la misma persona comparten uno. */
 const CONT_PEDIDOS = new Map();   // los ids (juntos) → el pedido en vuelo
-const CONT_FALLO = new Set();     // las personas cuya última lectura falló
+const CONT_FALLO = new Map();     // las personas cuya última lectura falló → 'error' o 'tope' (S119)
 const idsContacto = p => (p.fundida > 1 && Array.isArray(p.ids) ? p.ids : [p.id]).map(String);
 /**
- * 'listo' (ya está la fila de la persona), 'cargando' o 'error' (la última lectura falló).
- * @param {any} p @returns {'listo' | 'cargando' | 'error'}
+ * 'listo' (ya está la fila de la persona), 'cargando', 'error' (la última lectura falló) o 'tope' (la base frenó:
+ * más de 200 personas en la hora, S119).
+ * @param {any} p @returns {'listo' | 'cargando' | 'error' | 'tope'}
  */
 export const estadoContacto = p => (idsContacto(p).every(contactoLeido) ? 'listo'
-  : CONT_FALLO.has(String(p.id)) ? 'error' : 'cargando');
+  : CONT_FALLO.get(String(p.id)) || 'cargando');
 /**
- * Lee la fila de contactos del creador `id` y la pone en la persona. true si llegó; false si falló (queda en 'error').
+ * Lee la fila de contactos del creador `id` y la pone en la persona. true si llegó; false si falló (queda en 'error'
+ * o 'tope').
  * @param {string} id @returns {Promise<boolean>}
  */
 export const pedirContacto = id => {
@@ -474,7 +476,7 @@ export const pedirContacto = id => {
     anotarContactos(ids, filas);
     ponerContactos(ids).forEach(aplicarEdit);
     return true;
-  }, () => { CONT_FALLO.add(String(p.id)); return false; })
+  }, e => { CONT_FALLO.set(String(p.id), e?.motivo === 'tope-contactos' ? 'tope' : 'error'); return false; })
     .finally(() => CONT_PEDIDOS.delete(clave));
   CONT_PEDIDOS.set(clave, pedido);
   return pedido;

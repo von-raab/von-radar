@@ -9,7 +9,7 @@ import { red, reiniciar } from './consulta-falsa.js';
 import { fijarFilas, filasActuales, avisoFilas, contactoLeido } from './memoria.js';
 import { adaptar } from './adaptador.js';
 import { MSJ_SESION_SIN_RENOVAR } from '../calculo/red.js';
-import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
+import { COLUMNAS_CARGA } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
   restaurarCreadores, leerEdiciones, desmarcarPaso, guardarEstadoCreadores, asignarCreadores, borrarPaso, leerEsperando,
@@ -85,11 +85,13 @@ describe('cada guardado deja al día filasActuales()', () => {
   });
 
   it('un alta: la persona, sus cuentas y su contacto entran a las filas (y el rearmado la tiene)', async () => {
-    contesta([persona('m1', { origen: 'manual' })], [cuenta(9, 'm1')], [{ persona_id: 'm1', telefono: 'S62-tel', extra: {} }]);
-    const n = await guardarAltas([{ persona: { id: 'm1' }, cuentas: [{ persona_id: 'm1' }], contacto: { persona_id: 'm1' } }]);
+    contesta([persona('m1', { origen: 'manual' })], [cuenta(9, 'm1')], null);
+    const n = await guardarAltas([{ persona: { id: 'm1' }, cuentas: [{ persona_id: 'm1' }],
+      contacto: { persona_id: 'm1', telefono: 'S62-tel', extra: {} } }]);
     expect(n).toBe(1);
+    // S119: el contacto no se pide de vuelta (sin grant de esas columnas): lo escrito es la fila
     expect(red.llamadas.map(q => [q.destino, select(q)])).toEqual([
-      ['personas', COLUMNAS_CARGA.personas], ['cuentas', COLUMNAS_CARGA.cuentas], ['contactos', COLUMNAS_CONTACTO]]);
+      ['personas', COLUMNAS_CARGA.personas], ['cuentas', COLUMNAS_CARGA.cuentas], ['contactos', undefined]]);
     const datos = adaptar(filasActuales());
     expect(datos.personas.map(p => p.id)).toEqual(['p1', 'm1']);
     expect(datos.personas[1].manual).toBe(1);

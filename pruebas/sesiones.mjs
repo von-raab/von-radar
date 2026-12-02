@@ -115,9 +115,20 @@ export const escribirBase = async (ruta, { rol = 'equipo', metodo = 'POST', cuer
   return { status: r.status, filas: Array.isArray(filas) ? filas : null };
 };
 
+/**
+ * S119: la fila completa de `contactos` de una persona, por la RPC (como la ficha: la Data API ya no da el RUT, el
+ * teléfono ni la dirección de la tabla), con la sesión de `rol`; null si no tiene. Cuenta en el tope de la hora.
+ */
+export const contactoDe = async (pid, rol = 'equipo') => {
+  const r = await rpc('contacto_de', { p_ids: [pid] }, { rol });
+  if (!r.ok) throw new Error(`contacto_de respondió ${r.status}`);
+  return (await r.json())[0] || null;
+};
 /** El contacto (teléfono y dirección) de una persona antes de un test, para dejarlo igual al final; null si no tiene. */
-export const fotoContacto = async pid =>
-  (await leerBase(`contactos?select=persona_id,telefono,direccion&persona_id=eq.${encodeURIComponent(pid)}`))[0] || null;
+export const fotoContacto = async pid => {
+  const k = await contactoDe(pid);
+  return k && { persona_id: k.persona_id, telefono: k.telefono, direccion: k.direccion };
+};
 /** Deja el contacto de una persona como lo dejó la foto de fotoContacto (lo borra si no tenía). */
 export const restaurarContacto = async (pid, antes) => {
   const ruta = `contactos?persona_id=eq.${encodeURIComponent(pid)}`;

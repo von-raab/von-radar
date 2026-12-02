@@ -84,6 +84,14 @@ describe('contactoBHTML', () => {
     expect(h).toContain('data-id="p-sint-1"');
     expect(h).not.toContain('copiar-contacto');
   });
+  test('S119: pasado el tope de la hora (estado "tope") dice que espere, sin "revisa tu conexión", y ofrece reintentar', () => {
+    const h = contactoBHTML(persona({}), { estado: 'tope' });
+    expect(filas(h, 'contenvio')).toBeNull();
+    expect(texto(h)).toContain('Viste muchos contactos en la última hora: espera un rato y vuelve a intentarlo.');
+    expect(texto(h)).not.toContain('conexión');
+    expect(h).toContain('data-accion="contacto-reintentar"');
+    expect(h).not.toContain('copiar-contacto');
+  });
   test('con la fila leída (estado "listo", el de siempre) no hay aviso de carga', () => {
     const h = contactoBHTML(persona(COMPLETO), { estado: 'listo' });
     expect(h).not.toContain('contpend');

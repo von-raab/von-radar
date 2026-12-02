@@ -13,7 +13,7 @@ import { supabase } from './cliente.js';
 import { filaPersona, filasCuentas, filaContacto, filaCampana } from '../../importador/mapeo.js';
 import { rutaFoto, validarSalida, separarDataUrl } from '../calculo/fotos.js';
 import { olvidarUrl } from './fotos.js';
-import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
+import { COLUMNAS_CARGA } from './cargar.js';
 import { anotarFilas, quitarFilas, anotarContactos } from './memoria.js';
 import { motivoAprobacion } from '../calculo/aprobacion.js';
 import { paginar } from './paginar.js';
@@ -56,6 +56,8 @@ const RAZONES = {
   VR012: ['tope-recordatorios', 'Tienes 200 recordatorios sin hacer: marca alguno como hecho antes de crear otro.'],
   // S91: el tope de favoritos por persona (trigger de la migración favoritos)
   VR013: ['tope-favoritos', 'Tienes 50 favoritos: quita alguno antes de agregar otro.'],
+  // S119: contacto_de, más de 200 personas distintas en la última hora
+  VR016: ['tope-contactos', 'Viste muchos contactos en la última hora: espera un rato y vuelve a intentarlo.'],
 };
 
 // S103 y S111: por qué Deshacer ya no devuelve una pieza quitada (VR015 de restaurar_piezas_plan).
@@ -149,8 +151,9 @@ export const guardarAltas = async altas => {
   try {
     filasC = await pedir(supabase.from('cuentas').insert(altas.flatMap(a => a.cuentas)).select(COLUMNAS_CARGA.cuentas));
     const contactos = altas.map(a => a.contacto).filter(Boolean);
-    // la fila completa (la carga de B trae de contactos solo la tarifa): lo recién escrito ya queda leído
-    if (contactos.length) filasK = await pedir(supabase.from('contactos').insert(contactos).select(COLUMNAS_CONTACTO));
+    // S119: sin pedirla de vuelta (el equipo no tiene grant de esas columnas); lo escrito es la fila completa y queda
+    // leído (la carga trae de contactos solo la tarifa)
+    if (contactos.length) { await pedir(supabase.from('contactos').insert(contactos)); filasK = contactos; }
   } catch (e) {
     await supabase.from('personas').delete().in('id', personas.map(f => f.id)).then(() => {}, () => {});
     throw e;

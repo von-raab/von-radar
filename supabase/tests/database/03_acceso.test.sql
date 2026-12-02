@@ -327,7 +327,7 @@ select results_eq(
   'equipo: los contactos siguen todos (más el contacto de su alta)'
 );
 select is(
-  (select telefono from public.contactos where persona_id = 'prueba:importada'), '+00 0 0000 0000',
+  (select telefono from public.contacto_de(array['prueba:importada'])), '+00 0 0000 0000',
   'equipo: el teléfono sigue como estaba'
 );
 

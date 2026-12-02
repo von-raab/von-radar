@@ -378,6 +378,15 @@ describe('pedirContacto y estadoContacto', () => {
     expect(h.pedidosContacto).toHaveLength(2);
     expect(E.estadoContacto(h.PID.get('p1'))).toBe('listo');
   });
+
+  it('S119: si la base frenó por el tope de la hora queda en "tope" (otro aviso), y reintentar la vuelve a pedir', async () => {
+    h.leerContactos = async () => { throw Object.assign(new Error('tope'), { motivo: 'tope-contactos' }); };
+    expect(await E.pedirContacto('p1')).toBe(false);
+    expect(E.estadoContacto(h.PID.get('p1'))).toBe('tope');
+    h.leerContactos = null;
+    expect(await E.pedirContacto('p1')).toBe(true);
+    expect(E.estadoContacto(h.PID.get('p1'))).toBe('listo');
+  });
 });
 
 describe('Editar plantilla con los contactos a pedido', () => {

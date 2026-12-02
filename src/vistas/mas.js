@@ -18,7 +18,7 @@ import { REF_REDES, ajusteDeTramo, origenReferencia, tramosMedidos, refDeCampos 
 import { referenciaDe } from './referencia.js';
 import { leerPaquete, planImportar, resumenPlan } from '../calculo/trabajo.js';
 import { filasAlta, importarTrabajo } from '../datos/trabajo.js';
-import { contarConDato } from '../datos/contactos.js';
+import { contarConDato, leerContactosVistos } from '../datos/contactos.js';
 import { editadosCon } from '../calculo/contacto.js';
 import { vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
 import { resumirActividad, rangoPeriodo, PERIODOS, accionesAdmin } from '../calculo/actividad.js';
@@ -467,12 +467,14 @@ const pintarUso = async () => {
   caja.removeAttribute('data-quien');
   // S44: las ocho cifras con su etiqueta y una barra gris en el lugar del número
   caja.innerHTML = esqCifras({ que: 'Leyendo la actividad…', etiquetas: AUD_ETIQUETAS }) + esqLineas({ que: '', lineas: 3, alto: 12 });
-  let r, adm;
+  let r, adm, vistos;
   try {
     await vaciarActividad();               // lo de esta sesión también cuenta
-    const filas = await leerActividad(quien, rangoPeriodo(periodo).desde);
+    const { desde } = rangoPeriodo(periodo);
+    const [filas, v] = await Promise.all([leerActividad(quien, desde), leerContactosVistos(quien, desde)]);
     r = resumirActividad(filas);
     adm = accionesAdmin(filas);   // S76: lo que hizo como admin en Usuarios
+    vistos = v;                   // S119: las lecturas de contactos que anotó la base (contacto_de)
   } catch {
     if (pedido === AUD_PEDIDO && $('audCifras')) $('audCifras').innerHTML =
       errorBloque({ que: 'la actividad', clave: 'aud', accion: 'aud-reintentar' });
@@ -497,11 +499,22 @@ const pintarUso = async () => {
     ${vistas.length ? vistas.map(([k,n2]) => bar(VISTA_LBL[k] || k, n2, maxV)).join('')
       : '<p class="nota">Sin navegación registrada en este período.</p>'}
     ${r.ultima ? `<p class="nota" style="margin:12px 0 0">Último movimiento: ${esc(new Date(r.ultima).toLocaleString('es-CL'))}.</p>` : ''}
+    ${vistosHTML(vistos)}
     ${adm.length ? `<div class="aud-admin" id="audAdmin"><h4>Acciones de admin</h4>
       <p class="nota">Lo que hizo en Ajustes → Usuarios: crear, cambiar contraseñas o roles, eliminar y quitar códigos.</p>
       <ul>${adm.slice(0, 100).map(a => `<li data-tipo="${esc(a.tipo)}"><span>${esc(a.texto)}</span>
         <time datetime="${esc(a.creado)}">${esc(new Date(a.creado).toLocaleString('es-CL'))}</time></li>`).join('')}</ul></div>` : ''}`;
   $('audCifras').dataset.quien = quien;
+};
+// S119: cuántos creadores distintos vio (ficha o editor), por día; la base guarda a quién, nunca el dato.
+const vistosHTML = ({ total, dias }) => {
+  const max = Math.max(...dias.map(([, n]) => n), 1);
+  return `<div class="aud-admin" id="audVistos"><h4>Contactos vistos</h4>${total
+    ? `<p class="nota"><b>${nf(total)}</b> creadores distintos en el período, contando la ficha y el editor. Se guarda de
+        quién se vio el contacto, nunca el dato.</p>
+      ${dias.slice(0, 14).map(([dia, n]) => bar(new Date(dia + 'T12:00:00').toLocaleDateString('es-CL',
+        { weekday: 'short', day: 'numeric', month: 'short' }), n, max)).join('')}`
+    : '<p class="nota">No abrió el contacto de ningún creador en este período.</p>'}</div>`;
 };
 const AUD_ETIQUETAS = ['sesiones', 'tiempo de uso', 'plantillas abiertas', 'búsquedas', 'duelos comparados',
   'campañas creadas', 'creadores agregados a mano', 'ediciones'];

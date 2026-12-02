@@ -178,6 +178,10 @@ export const RPC = {
   estado_captura: () => null,
   gasto_campana: () => 0,
   cruzar_publicaciones: () => [],
+  // S119: los contactos van de a uno por RPC; Auditoría cuenta y lee las lecturas por RPC
+  contacto_de: a => contactos.filter(k => (a.p_ids || []).includes(k.persona_id)),
+  contar_con_dato: a => contactos.filter(k => k[a.p_campo] != null && !(a.p_fuera || []).includes(k.persona_id)).length,
+  contactos_vistos: () => [{ dia: null, personas: 3 }, { dia: dia(0), personas: 2 }, { dia: dia(-1), personas: 1 }],
   // lectura, páginas públicas (/p/…)
   enlace_publico_estado: a => ({ valido: true, tipo: a.p_tipo || (a.p_token === TOKEN_LISTA ? 'lista' : 'formulario'), vence: dia(10) + 'T03:00:00Z' }),
   formulario_publico: () => ({ marca: 'Marca Ficticia', campana: 'Verano Ficticio', desde: dia(-15), hasta: dia(20), usuario: 'sintetica_21',

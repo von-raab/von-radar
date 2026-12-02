@@ -43,10 +43,10 @@ const ESPERA = '<span class="svacio" title="Cargando">…</span>';
 const LOS_CUATRO = 'el celular, el mail, el RUT y la dirección';
 
 /**
- * La sección Contacto. `estado`: 'listo' (la fila de la persona ya llegó), 'cargando' (se está pidiendo) o
- * 'error' (no se pudo leer: "Reintentar").
+ * La sección Contacto. `estado`: 'listo' (la fila de la persona ya llegó), 'cargando' (se está pidiendo),
+ * 'error' (no se pudo leer: "Reintentar") o 'tope' (S119: la base frenó, pasadas 200 personas en la hora).
  * @param {any} p la persona
- * @param {{estado?: 'listo' | 'cargando' | 'error'}} [o]
+ * @param {{estado?: 'listo' | 'cargando' | 'error' | 'tope'}} [o]
  */
 export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
   const c = p.contacto || {};
@@ -66,9 +66,10 @@ export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
   const editables = faltan.filter(k => EDITABLES.includes(k));
   const resto = estado === 'cargando'
     ? `<p class="nota contpend" role="status" style="margin:12px 0 0">Cargando ${LOS_CUATRO}…</p>`
-    : estado === 'error'
-    ? `<div class="contpend" style="margin:12px 0 0"><p class="nota" role="status" style="margin:0">No se pudieron cargar
-        ${LOS_CUATRO}. Revisa tu conexión y vuelve a intentarlo.</p>
+    : estado === 'error' || estado === 'tope'
+    ? `<div class="contpend" style="margin:12px 0 0"><p class="nota" role="status" style="margin:0">${estado === 'tope'
+        ? 'Viste muchos contactos en la última hora: espera un rato y vuelve a intentarlo.'
+        : `No se pudieron cargar ${LOS_CUATRO}. Revisa tu conexión y vuelve a intentarlo.`}</p>
       <div class="fbtns" style="margin:10px 0 0"><button class="pbtn sec" data-accion="contacto-reintentar"
         data-id="${esc(p.id)}">Reintentar</button></div></div>`
     : `<span class="eyebrow conttit">Ficha de envío</span>
