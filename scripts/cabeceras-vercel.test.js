@@ -311,6 +311,17 @@ describe('ignoreCommand (S70)', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
+  // Preview de v5 (PR #112) en rojo: el clon de Vercel es poco profundo y el último commit desplegado de la rama ya no
+  // estaba ("fatal: bad object", git sale con 128). Vercel solo entiende 0 (se salta) y 1 (arma): con otro código falla
+  // el deploy. Sin ese commit, arma (1).
+  test('el último deploy no está en el clon (poco profundo): arma con 1, no falla con 128', () => {
+    const { dir, commit } = repo();
+    try {
+      commit('src/a.js', '1');
+      expect(correr(dir, { VERCEL_GIT_PREVIOUS_SHA: 'ea81dd098f8afc3eee7305f7a914b57a4de59272' })).toBe(1);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   test('solo docs o markdown desde el último deploy: se salta', () => {
     const { dir, commit } = repo();
     try {
