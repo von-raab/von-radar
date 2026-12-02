@@ -110,7 +110,8 @@ npm test
 Todas las tablas viven en `public`, con RLS activa y GRANT explícitos: `anon` no recibe nada, `authenticated` recibe
 solo lo que usa la app y `service_role` (la clave secreta del importador) lee y escribe todo. El rol de cada persona
 está en `miembros`, nunca en `user_metadata`. Los helpers `private.es_miembro()` y `private.rol_actual()` viven en un
-esquema que no se expone en la Data API.
+esquema que no se expone en la Data API. `es_miembro()` exige además que la sesión del JWT siga viva en `auth.sessions` y no
+tenga más de `sesion_dias` días (S118).
 
 | Tabla | Sin membresía | `equipo` | `admin` |
 |---|---|---|---|

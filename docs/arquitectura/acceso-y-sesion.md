@@ -58,6 +58,19 @@ y sesiones (S65)", "Usuarios del admin en B (S59)", "Correo de bienvenida (S80)"
 - `datos/cliente.js` es una de las excepciones a `store` (dónde queda la sesión, la casilla y sus marcas; con
   `ui/store.js`, el único que toca `sessionStorage`): corre antes del login.
 
+## La sesión se valida en la base (S118)
+
+- El navegador cierra la sesión a los `sesion_dias` y tras la inactividad; la base no le cree al navegador:
+  `private.es_miembro()` (y con ella `rol_actual()`, todas las políticas de miembros, Storage, Realtime y las RPC)
+  exige que la sesión del JWT (`session_id`) siga en `auth.sessions`, sea de ese usuario, no haya pasado su
+  `not_after` y no tenga más de `config_equipo.sesion_dias` días desde `created_at`, también sin "Mantener sesión".
+- Por eso cerrar una sesión (Salir, eliminar a alguien, cambiarle la clave, "Cerrar mis otras sesiones", la limpieza
+  diaria) corta la lectura **al tiro**, con el mismo JWT, y un refresh token robado deja de leer a los `sesion_dias`
+  aunque se siga renovando. Sin columna ni pantalla nueva: el tope es el de Ajustes → Seguridad.
+- Migración `20261202125914_sesion_en_la_base.sql`; pgTAP `47_sesion_en_la_base`. Los pgTAP entran con
+  `pruebas.claims` / `pruebas.como_sub` (`supabase/tests/database/_como.psql`), que crean la sesión y ponen su
+  `session_id`; un pgTAP que arma los claims a mano sin `session_id` no es miembro.
+
 ## Inactividad (`src/sesion/inactividad.js`, S76)
 
 - Como `app/tema-y-barra.js`: lo usa `arranque.js` y toca `localStorage` acá con try/catch.

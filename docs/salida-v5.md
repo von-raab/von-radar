@@ -10,9 +10,11 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  veintiséis migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan
+  veintisiete migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan
   null, o cierran permisos que la app no usa (S104), lo que el formulario copia (S110) o los datos de contacto en
-  `ediciones` (S112, un check que hoy ninguna fila rompe); ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
+  `ediciones` (S112, un check que hoy ninguna fila rompe); ninguna cambia ni borra filas existentes. **Una sola cosa
+  saca a alguien (S118):** quien tenga una sesión creada hace más de 30 días (`sesion_dias`) vuelve a entrar con su
+  clave apenas se aplica; el prevuelo de su sección dice cuántas sesiones son. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene), `reporte_publico` (igual sin
   piezas comprometidas) y `crear_enlace_publico` (S97: acepta también el tipo `revision`; los dos checks de
   `enlaces_publicos` se reemplazan y las filas que hay siguen valiendo) y `enviar_formulario` (S95: pide la dirección
@@ -27,7 +29,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final; y los arreglos de la v5.1, S103 a S109, con su revisión del 2026-11-30) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **26**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1), `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1), `20261130142846_borrador_y_papelera.sql` (revisión v5.1 de S103), `20261201144308_formulario_sin_contactos.sql` (S110, v5.2), `20261201144331_piezas_deshacer_y_revision.sql` (S111, v5.2) y `20261201144956_contactos_fuera_de_ediciones.sql` (S112, v5.2) |
+| Migraciones nuevas | **27**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1), `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1), `20261130142846_borrador_y_papelera.sql` (revisión v5.1 de S103), `20261201144308_formulario_sin_contactos.sql` (S110, v5.2), `20261201144331_piezas_deshacer_y_revision.sql` (S111, v5.2), `20261201144956_contactos_fuera_de_ediciones.sql` (S112, v5.2) y `20261202125914_sesion_en_la_base.sql` (S118) |
 | pg_cron | diez jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-piezas-quitadas` (cada día 04:20 UTC, S103), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
@@ -35,7 +37,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **67**, la última `20261201144956` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **68**, la última `20261202125914` |
 
 ## Resumen
 
@@ -46,7 +48,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 26 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 27 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99), y `admin-usuarios` (S104, S112) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -86,7 +88,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las veintiséis de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las veintisiete de
    "Datos fijos" con la columna Remote vacía.
 
 4. **La aprobación de contenido depende de S95.** S96 y S97 solo se ven en las campañas que piden aprobación, y eso se
@@ -116,7 +118,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
   campaña, cruce con el export, formulario del creador más completo, aprobación de contenido con el equipo y con el
   cliente, y la captura automática con Apify construida y APAGADA (S83 a S102, solo en B), más los arreglos de la
   v5.1 (S103 a S109).
-  Trae 26 migraciones que se aplican a producción ANTES del merge.
+  Trae 27 migraciones que se aplican a producción ANTES del merge.
   Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada), y admin-usuarios
   cambia (S104: con código activo, la contraseña sola no basta aunque la exigencia esté apagada).
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
@@ -204,7 +206,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente veintiséis, en este orden** (y ninguna otra):
+**Tiene que listar exactamente veintisiete, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -233,6 +235,7 @@ npx supabase db push --linked --dry-run
 20261201144308_formulario_sin_contactos.sql
 20261201144331_piezas_deshacer_y_revision.sql
 20261201144956_contactos_fuera_de_ediciones.sql
+20261202125914_sesion_en_la_base.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -244,8 +247,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las veintiséis con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `67`.
+1. `npx supabase migration list --linked`: las veintisiete con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `68`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -265,7 +268,8 @@ npx supabase db push --linked
    restaurado anota su publicación](#el-borrador-no-se-vacía-y-lo-restaurado-anota-su-publicación-revisión-v51-de-s103) y
    [El formulario no copia a contactos](#el-formulario-no-copia-a-contactos-s110) y [Piezas: Deshacer sin borrar
    trabajo y aprobar lo que se vio](#piezas-deshacer-sin-borrar-trabajo-y-aprobar-lo-que-se-vio-s111) y [Contacto fuera
-   de `ediciones`](#contacto-fuera-de-ediciones-s112): solo las
+   de `ediciones`](#contacto-fuera-de-ediciones-s112) y [La sesión vive en la
+   base](#la-sesión-vive-en-la-base-cerrada-o-vieja-no-lee-s118): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -2827,6 +2831,68 @@ ventana). Ninguna clave va al chat, al repo ni a un PR.
 3. **Encender el CAPTCHA** (SEG-3, `docs/despliegue.md` paso 6, en ese orden: primero la clave del sitio en Vercel y
    el redeploy, recién después el CAPTCHA en Supabase). **Verificar:** como dice ese paso (el widget en la pantalla de
    entrar, y entrar y "Cambiar mi contraseña" siguen andando).
+
+## La sesión vive en la base: cerrada o vieja, no lee (S118)
+
+**Migración:** `supabase/migrations/20261202125914_sesion_en_la_base.sql` (PRD de seguridad, §2 puntos 5 y 8, en
+`orden-archivos`). Va última, después de `contactos_fuera_de_ediciones` (S112); necesita `config_equipo.sesion_dias`
+(S82, ya en producción con la v4). pgTAP: `supabase/tests/database/47_sesion_en_la_base.test.sql`. Sin Edge Functions
+ni cambios en la app.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `private.es_miembro()` | fila en `miembros` y aal2 si tiene código (S76) | lo mismo **y** que la sesión del JWT (`session_id`) siga en `auth.sessions`, sea suya, no haya pasado su `not_after` y no tenga más de `sesion_dias` días (hoy 30) desde `created_at`, con o sin "Mantener sesión". Misma firma, `security definer`, `search_path` vacío y permisos |
+| Cerrar una sesión (Salir, cambiar la clave, eliminar a alguien, la limpieza diaria) | el JWT sigue leyendo hasta que vence (hasta 1 h) | corta al tiro, con el mismo JWT |
+| Una sesión que se sigue renovando | lee para siempre | deja de leer a los `sesion_dias` días de creada |
+
+### Prevuelo (solo lectura)
+
+```sql
+select (select count(*) from auth.sessions) sesiones,
+       (select count(*) from auth.sessions
+         where created_at < now() - make_interval(days => (select c.sesion_dias from public.config_equipo c where c.id)))
+         se_cortan,                                                                                  -- quienes vuelven a entrar
+       (select count(*) from auth.sessions where created_at is null) sin_fecha,                     -- 0
+       (select c.sesion_dias from public.config_equipo c where c.id) sesion_dias;                   -- 30
+```
+
+Solo conteos: ni ids ni correos. `se_cortan` es cuántas sesiones se cierran el día de la salida (cada persona tiene
+una por aparato). Si es más de lo que el dueño quiere, un admin sube **Ajustes → Seguridad → días de sesión** (hasta
+90) **antes** de aplicar: la base usa ese mismo número. `sin_fecha` tiene que ser 0 (Auth siempre la pone); si no,
+esas sesiones tampoco leen.
+
+### Riesgo en la ventana
+
+R5 del PRD de seguridad: **quien tenga una sesión creada hace más de `sesion_dias` (30) días vuelve a entrar** con
+su clave (y su código, si tiene) apenas se aplica la migración, aunque `mejoras` siga publicada: es lo que Ajustes ya
+promete ("Pasaron 30 días: vuelve a entrar"). Avísale al equipo antes de la ventana. Las demás sesiones no lo notan:
+sus JWT traen `session_id` desde siempre. R6: depende de `auth.sessions`, una tabla de Auth que ya usa
+`private.cerrar_sesiones` (S65).
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select pg_get_functiondef('private.es_miembro()'::regprocedure) ~ 'auth\.sessions' mira_sesion,       -- true
+       (select p.prosecdef from pg_proc p where p.oid = 'private.es_miembro()'::regprocedure) definer,  -- true
+       has_function_privilege('anon', 'private.es_miembro()', 'EXECUTE') anon;                         -- false
+```
+
+**Prueba de humo** (paso 8, con la cuenta `equipo`): entra en dos pestañas del mismo navegador y en una ventana
+privada; las tres cargan los creadores. En la ventana privada, **Salir**. En las otras dos, todo sigue igual (es otra
+sesión). Después, como admin, **Usuarios → Cambiar contraseña** a la cuenta `equipo`: sin recargar, en la pestaña
+abierta, la base ya no le da nada: guardar algo da error y una ficha que no estaba cargada sale vacía, sin esperar
+la hora que dura el JWT (antes de S118 seguía andando). Al recargar, pide entrar.
+
+### Vuelta atrás
+
+En el SQL Editor, volver a pegar `private.es_miembro()` de `20261110154349_segundo_factor_admins.sql` (sección 2) como
+`create or replace function`, con su `comment on function`, y `delete from supabase_migrations.schema_migrations where
+version = '20261202125914';`. No se pierde nada: no toca filas. Las sesiones que se cortaron no vuelven (ya no
+estaban en el navegador o se cerraron por vieja): esas personas entran de nuevo con su clave.
 
 ## El diseño clásico se retira (2026-11-19)
 

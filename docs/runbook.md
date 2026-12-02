@@ -99,7 +99,8 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
 - **Cambiar la contraseña de alguien a mano:** **Cambiar contraseña** → **Guardar contraseña**. Cierra todas sus
   sesiones.
 - **Cambiar rol:** **Hacer admin** / **Pasar a equipo**.
-- **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato. **Antes** (S81): abre **Equipo**, mira
+- **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato, también en una pestaña que tenga
+  abierta (S118: la base mira que su sesión exista). **Antes** (S81): abre **Equipo**, mira
   qué tiene a cargo y, en cada campaña y propuesta que deba seguir alguien, agrégale otro responsable. Lo que esa
   persona creó y queda sin responsables no se pierde, pero lo ven solo los admins hasta que asignen a alguien.
   Todo lo que creó, editó o marcó (campañas, propuestas, creadores, tareas, enlaces) se queda, sin su nombre: la base
@@ -248,7 +249,8 @@ inscribir y verificar. Viene habilitado por defecto en los proyectos de Supabase
   sesiones → Cerrar mis otras sesiones** desde otro aparato, o un admin le cambia la clave.
 - **Limpieza en la base (S82):** cada día a las 03:40 UTC, `pg_cron` corre `private.limpiar_sesiones_viejas()`, que
   borra de Auth las sesiones que nadie usa hace más de 30 días (o más de los días de arriba, si son más de 30), para
-  que no se acumulen. Una sesión en uso renueva su token cada hora y nunca cae ahí. Se ve en Supabase →
+  que no se acumulen. Una sesión en uso renueva su token cada hora y nunca cae ahí, pero igual deja de leer a los
+  `sesion_dias` días de creada: la base lo revisa en cada consulta (S118). Se ve en Supabase →
   **Integrations → Cron** (job `limpiar-sesiones-viejas`). Para correrla a mano o ver cuántas borraría, en el SQL
   Editor: `select private.limpiar_sesiones_viejas();` (devuelve cuántas borró).
 - **Código y sesiones → Cerrar mis otras sesiones** (en el menú de cada persona: el botón **Mi cuenta**, o **Más**
@@ -846,7 +848,7 @@ mismo día.
 - [ ] **Lo que tenía a cargo en el Radar** (S81): **Equipo** → su ficha → en cada campaña activa y propuesta abierta,
   agrega a quien la va a seguir en **Responsables**. Hazlo antes de eliminarlo.
 - [ ] **Su usuario del Radar:** **Ajustes y fórmulas → Usuarios → Eliminar** (si era admin, primero confirma que
-  quedan otros dos).
+  quedan otros dos). Eliminarlo ya corta su acceso, también en las pestañas que tenga abiertas (S118).
 - [ ] **Su acceso a los servicios:** sácalo de la organización de GitHub, del team de Vercel y de la organización de
   Supabase (y de Cloudflare, si aplica).
 - [ ] **Secret key de Supabase** (la del importador u otras): **Project Settings → API Keys → Secret keys**, crea una

@@ -10,6 +10,8 @@ tabla de tablas y políticas está en `docs/supabase.md`.
 - Con "Exigir código" encendido, un admin sin `aal2` cuenta como equipo (S76). Quien ya activó su código (un factor
   verificado) y entra sin él no es miembro para la base (`es_miembro`), con la exigencia encendida o apagada; la
   función `admin-usuarios` hace lo mismo desde S104 (SB-04: `repo.tieneCodigo`).
+- Y solo con su sesión viva (S118): la del JWT sigue en `auth.sessions`, es suya, no pasó su `not_after` ni tiene más
+  de `sesion_dias` días (`docs/arquitectura/acceso-y-sesion.md`, "La sesión se valida en la base").
 
 ## Vistas por rol en la pantalla (S79)
 
