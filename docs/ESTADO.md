@@ -76,7 +76,7 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
 2. **Consentimiento del formulario (SB-06): resuelto.** Decidido el 2026-12-01: opción A y las respuestas no se borran
    nunca. Hecho en `v5` por S110 (migración `formulario_sin_contactos`; sale con la v5).
 3. **La pausa de Supabase (SB-03):** plan Pro o un ping externo. Mientras tanto, entrar al Radar una vez por semana.
-4. **`contactos` legible por la API para todo el equipo (SB-07):** ¿se deja así? Cerrarlo cambia el producto.
+4. **`contactos` por la API para todo el equipo (SB-07):** ¿se deja así? Cerrarlo es S119 ([seguridad](PRD-seguridad.md)).
 5. **Borrar ramas** (pasos 6 y 7), **encender Apify** (topes: US$20 al mes, US$6 por campaña, US$2 por corrida), **el
    export de Lefty** (PRD v4 §4.3, S73) y, opcional, el respaldo con rol propio ([mejoras](salida-mejoras.md), 10).
 

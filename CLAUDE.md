@@ -78,6 +78,17 @@ un admin; nunca el teléfono de `despachos`. Por eso:
 - La CI busca claves con gitleaks (job `chequeos`); un valor inventado en un test lleva `gitleaks:allow` en su línea
   (`docs/arquitectura/ci-y-operacion.md`, "Detector de claves").
 
+### Seguridad en capas
+
+Cada riesgo importante tiene dos defensas independientes: no quites una porque "la otra ya lo cubre". Los 18 puntos,
+sus capas y lo que no se hace: `docs/PRD-seguridad.md`. Los hooks: `docs/hooks.md`.
+
+- `.claude/settings.json` trae los hooks del repo (la capa local; la CI es la remota): `git commit` y `git push` sin
+  claves ni datos personales; nada de escribir `.env` ni de editar una migración que ya está en origin (se crea
+  otra). No los apagues ni los esquives: saltarlos (`RADAR_HOOK_SALTAR`) lo hace una persona y queda anotado.
+- Al navegador solo va la clave publishable: el build falla si una variable `VITE_` trae la secreta.
+- Una clave filtrada se **rota** primero (runbook, anexo B); reescribir la historia de git lo decide el dueño.
+
 ### No instalar nada
 
 En el repo, `npm ci` (las dependencias tal cual el `package-lock.json`) y nada más. **No instales programas en el Mac**

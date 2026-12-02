@@ -7,7 +7,8 @@ estado de hoy (Actions en pausa) en `docs/ESTADO.md`.
 ## Los workflows
 
 - `ci.yml` (cada PR, push a `main` y `workflow_dispatch`): los jobs `ci` (lint, typecheck, unitarios, builds, puente,
-  tipos de la base, E2E) y `chequeos` (datos personales y detector de claves). **Tipos de la base** (S116, PT-2): tras
+  tipos de la base, E2E) y `chequeos` (datos personales, detector de claves y `npm audit --omit=dev --audit-level=high`:
+  las dependencias de producción sin vulnerabilidades altas ni críticas). **Tipos de la base** (S116, PT-2): tras
   "Levantar Supabase local", `node scripts/tipos-de-la-base.mjs --revisar --url <DB_URL de supabase status>` lee el
   catálogo de ese Postgres con el psql del runner y falla si `src/datos/tipos-de-la-base.js` no está al día (dice qué
   líneas cambian; la URL no se imprime). Lo que solo trae Supabase en `public` se filtra en el script
@@ -17,6 +18,8 @@ estado de hoy (Actions en pausa) en `docs/ESTADO.md`.
 - `supabase-sin-pausas.yml` (lunes y jueves): que el proyecto de Supabase no se pause.
 - `respaldo-semanal.yml` (domingo): el respaldo cifrado.
 - `vigilancia-produccion.yml` (diaria): la vigía; abre un issue `vigia` si producción falla.
+- `claves-historia.yml` (lunes y a mano): gitleaks sobre todas las ramas y toda la historia (~8 min), con el mismo
+  binario que `ci.yml`. Ve lo que se empujó directo a una rama sin PR. Seguridad en capas: [hooks.md](../hooks.md).
 
 - Todas las actions van por SHA. Antes de tocar un workflow, `actionlint`. `scripts/workflows.test.js` fija lo de abajo.
 
@@ -101,8 +104,11 @@ estado de hoy (Actions en pausa) en `docs/ESTADO.md`.
   cada regla con su entropía y sus excepciones.
 - Un PR cuya CI corrió con un `ci.yml` anterior no tiene el check `chequeos` y un Re-run no lo agrega: necesita un push
   nuevo.
-- El escaneo completo de la historia (`gitleaks git . --config .gitleaks.toml`, ~10 min) da 0: las cinco claves de
-  prueba viejas van en `.gitleaksignore` por huella exacta (commit:archivo:regla:línea), nunca por regex.
+- El escaneo completo de la historia (`gitleaks git . --config .gitleaks.toml`, ~10 min) da 0 (el 2026-12-02: 1.380
+  commits): las cinco claves de prueba viejas van en `.gitleaksignore` por huella exacta (commit:archivo:regla:línea),
+  nunca por regex. Desde la seguridad en capas lo corre `claves-historia.yml` cada lunes.
+- La capa local: el hook de Claude Code (`scripts/hooks/guardia.mjs`, [hooks.md](../hooks.md)) revisa lo que va en
+  un `git commit` o `git push` con las mismas reglas antes de que salga del Mac.
 - Si salta: `docs/operacion.md`, "Detector de claves".
 - **Logins fallidos:** no hay alerta (Supabase no los anota en `auth.audit_log_entries`); se miran a mano, runbook §7.
 

@@ -154,6 +154,7 @@ desde la terminal:
 gh workflow run supabase-sin-pausas.yml
 gh workflow run respaldo-semanal.yml
 gh workflow run vigilancia-produccion.yml
+gh workflow run claves-historia.yml
 gh run watch
 ```
 
@@ -272,7 +273,9 @@ El job `chequeos` de `ci.yml` (hasta las mejoras de después de la v4 era su pro
   que se subió y se borró en el commit siguiente igual lo pone en rojo: queda en la historia (ver abajo). Si el rango
   de commits no se puede resolver (por ejemplo, la rama base se reescribió), el job falla con un `::error` en vez de
   pasar en verde sin revisar. La historia vieja completa no se revisa en cada corrida (tarda ~8 minutos por los
-  `index.html` de la fase 1); se revisó a mano en S78 y solo trae los valores inventados de los tests.
+  `index.html` de la fase 1): la revisa `claves-historia.yml` cada lunes (y a mano), sobre todas las ramas, así que
+  también ve lo que se empujó directo a una rama sin PR. Antes de salir del Mac, el hook de Claude Code
+  ([hooks.md](hooks.md)) revisa lo que va en cada `git commit` y `git push` de un agente.
 - **Escaneo completo de la historia:** `gitleaks git . --config .gitleaks.toml --redact -v` (unos 10 minutos) termina
   en `no leaks found`. Los cinco hallazgos viejos (claves inventadas de `importador/*.test.js` y el token de
   `src/calculo/errores.test.js`) son claves de prueba ya revisadas: van en `.gitleaksignore` por su huella exacta
