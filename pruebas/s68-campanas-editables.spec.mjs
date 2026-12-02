@@ -12,6 +12,9 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, abrirNuevaCampana, SUF } from './radar.mjs';
 import { leerBase, escribirBase, rpc, borrarCampana } from './sesiones.mjs';
 
+// En orden y en el mismo worker (sin saltarse los siguientes si uno falla), como s19: 68.1 guarda su campaña editada
+// con la misma persona, y en paralelo "Seguir donde quedaste" de 68.2 podía ser esa y no la recién creada.
+test.describe.configure({ mode: 'default' });
 
 /** Crea una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre, { antes } = {}) => {
@@ -96,7 +99,7 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
     // en la lista de Campañas, con el nombre nuevo
     await page.click('#navCamps');
     await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText(nuevo);
-    await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText('2026-12-31');
+    await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText('31 de diciembre');   // UX-14: la lista con fechaTxt
 
     // el formulario público muestra Qué sí y Qué no
     await page.locator(`#cpsLista [data-camp="${cod}"]`).click();

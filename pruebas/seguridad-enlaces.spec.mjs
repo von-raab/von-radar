@@ -163,7 +163,8 @@ test('8.1 · ningún href armado con datos queda sin urlSegura en el código del
   let hallados = 0;
   for (const archivo of FUENTES) {
     const html = readFileSync(path.join(RAIZ, archivo), 'utf8');
-    for (const m of html.matchAll(/href\s*=\s*["']?\$\{/g)) {
+    // `[href="${…}"]` es un selector CSS (precarga-radar.js busca su <link> ya pedido), no un href que se arma
+    for (const m of html.matchAll(/(?<!\[)href\s*=\s*["']?\$\{/g)) {
       hallados++;
       // la expresión de la interpolación, hasta su "}" de cierre
       const ini = m.index + m[0].length;
