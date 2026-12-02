@@ -1,7 +1,7 @@
 # Estado del Radar
 
 Una página: qué está en producción, qué falta subir y en qué orden, qué no se ha probado, qué está apagado y qué
-espera una decisión del dueño. **Al 2026-12-01.** Quien cambie algo de esto, actualiza esta página.
+espera una decisión del dueño. **Al 2026-12-02.** Quien cambie algo de esto, actualiza esta página.
 
 ## En producción hoy
 
@@ -20,11 +20,11 @@ mergea. Las ramas están apiladas: `main` → `integracion-v4` → `mejoras` →
 |---|---|---|---|---|---|
 | 1 | v4: S76–S82, PR #92–#95 y arreglos | PR #107 (`integracion-v4`) | 11 | [salida-v4.md](salida-v4.md) | 38, última `20261117130347` |
 | 2 | Mejoras de la auditoría | `mejoras` | 3 | [salida-mejoras.md](salida-mejoras.md) | 41, última `20261118133549` |
-| 3 | v5: S83–S102, pulidos, revisión, v5.1, v5.2 (S110–S113) y S118 | `v5` | 27 | [salida-v5.md](salida-v5.md) | 68, última `20261202125914` |
+| 3 | v5: S83–S102, pulidos, revisión, v5.1, v5.2 (S110–S113), S118 y S119 | `v5` | 28 | [salida-v5.md](salida-v5.md) | 69, última `20261202125936` |
 
 La v4 además despliega `admin-usuarios` y el correo de Auth; la v5, `captura` (apagada) y otra vez `admin-usuarios`.
 La v5.1 (S103–S109, [PRD](PRD-v5-1-arreglos.md) §12) va entera en `v5`. La cuenta al día: "Datos fijos" de cada salida.
-La v5.2 ([PRD](PRD-v5-2.md), auditoría del 2026-12-01): S110–S113 en `v5`, S114–S117 en `orden-archivos`; S118, en `v5`.
+La v5.2 ([PRD](PRD-v5-2.md), auditoría del 2026-12-01): S110–S113, S118 y S119 en `v5`; S114–S117 en `orden-archivos`.
 
 ## Mañana (1 de diciembre): paso a paso
 
@@ -37,7 +37,7 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
    `integracion-v4`, con PR hacia ella, hasta que todo esté en verde. Hecho el 2026-12-01: #107 en verde (446 E2E).
 3. **Los tres despliegues**, cada uno con su doc entero (CI, respaldo, migraciones con `--dry-run`, funciones, merge a
    mano con merge commit, prueba de humo): [v4](salida-v4.md) (27 → 38 migraciones), [mejoras](salida-mejoras.md)
-   (→ 41) y [v5](salida-v5.md) (→ 68). El paso 1 de mejoras y de v5 trae lo que haya entrado a `main` desde la rama
+   (→ 41) y [v5](salida-v5.md) (→ 69). El paso 1 de mejoras y de v5 trae lo que haya entrado a `main` desde la rama
    anterior. Los "Documentos al día" de los tres cierres se anotan y van juntos en un PR de docs al final (paso 7).
    **Antes de la v5:** S110–S113 ([v5.2](PRD-v5-2.md)) en `v5`. **[Dueño]** Paneles de Auth: [salida-v5](salida-v5.md) 9b.
 4. **`orden-archivos` → `main`** (archivos partidos, typecheck y S114–S117; sin base ni funciones), desde el repo:
@@ -76,7 +76,7 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
 2. **Consentimiento del formulario (SB-06): resuelto.** Decidido el 2026-12-01: opción A y las respuestas no se borran
    nunca. Hecho en `v5` por S110 (migración `formulario_sin_contactos`; sale con la v5).
 3. **La pausa de Supabase (SB-03):** plan Pro o un ping externo. Mientras tanto, entrar al Radar una vez por semana.
-4. **`contactos` legible por la API para todo el equipo (SB-07):** ¿se deja así? Cerrarlo cambia el producto.
+4. **`contactos` por la API (SB-07): resuelto** el 2026-12-02 (sí, se cierra): S119 en `v5`, de a pocos con registro.
 5. **Borrar ramas** (pasos 6 y 7), **encender Apify** (topes: US$20 al mes, US$6 por campaña, US$2 por corrida), **el
    export de Lefty** (PRD v4 §4.3, S73) y, opcional, el respaldo con rol propio ([mejoras](salida-mejoras.md), 10).
 

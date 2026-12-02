@@ -87,20 +87,25 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
 
 - **De `contactos` la carga trae solo `persona_id, tarifa` de las filas con `tarifa` no nula** (un pedido chico; la fila
   entera trae RUT, teléfono, dirección y correo, y en producción eran 6.504 filas, 7 páginas y 1,29 MB).
-- La fila entera son las `COLUMNAS_CONTACTO`.
-- La fila completa de un creador la lee `contactos.js` (`leerContactos(ids)`, un pedido con los ids de la persona; los
-  de una fundida, juntos) al abrir su ficha o su editor.
+- **Desde S119 la Data API no da el resto de la tabla** (grant por columna: `persona_id`, `tarifa` y las fechas).
+- La fila completa de un creador la lee `contactos.js` (`leerContactos(ids)`: la RPC `contacto_de` con los ids de la
+  persona; los de una fundida, juntos) al abrir su ficha o su editor. La base anota la lectura (Auditoría) y, pasadas
+  200 personas distintas en la última hora, contesta VR016: la ficha dice "Viste muchos contactos en la última hora:
+  espera un rato y vuelve a intentarlo." con **Reintentar** (estado 'tope').
   - `memoria.js` la anota (`anotarContactos`, `contactoLeido`; queda en las filas en memoria sin avisar a la copia, y
     `fijarFilas` la vuelve a juntar con cada carga nueva).
   - `estado.js` la pone en las personas que la usan sin rearmar a nadie (`ponerContactos`, con `contactoDe` de
     `adaptador.js`, lo mismo que arma la carga; con algo editado, en `_orig`).
   - `vistas/alta-editor.js` lo orquesta: `pedirContacto(id)` (un pedido compartido si se pide dos veces, después
-    `aplicarEdit`) y `estadoContacto(p)` ('listo', 'cargando' o 'error').
+    `aplicarEdit`) y `estadoContacto(p)` ('listo', 'cargando', 'error' o 'tope').
 - La ficha lo pide cada vez que se abre (y repinta solo su sección Contacto, `#fcontacto`, si algo cambió); el editor,
   si falta, con "Buscando lo que tiene la base…" en el "en la base:" de teléfono, mail, RUT y dirección.
 - Auditoría y Kal.AI ("¿Qué me falta para poder despachar?") cuentan teléfono, RUT y dirección con `contarConDato`
-  (HEAD, count=exact, sin filas; lo editado por el equipo se suma una vez con `editadosCon` de `calculo/contacto.js`).
-- El alta pide de vuelta la fila completa y la deja leída. La búsqueda de invitados no mira `nombre_ficha`.
+  (RPC `contar_con_dato`, sin filas; lo editado por el equipo se suma una vez con `editadosCon` de
+  `calculo/contacto.js`). Auditoría también muestra los **contactos vistos** de una persona por día
+  (`leerContactosVistos`, RPC `contactos_vistos`, solo admin; el registro se borra a los 90 días).
+- El alta no pide de vuelta la fila (S119: sin grant de esas columnas); lo escrito es la fila completa y queda
+  leída. La búsqueda de invitados no mira `nombre_ficha`.
 - **El editor corrige RUT, teléfono, correo y dirección en `contactos`** (S112, SEG-1), con `guardarContacto` de
   `datos/trabajo.js` (RPC `guardar_contacto`): devuelve la fila (queda leída, `anotarContactos`) y lo de antes, para
   Deshacer. Nunca como fila de `ediciones`. Detalle en [creadores-y-scouting.md](creadores-y-scouting.md), "El alta y

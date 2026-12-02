@@ -135,7 +135,12 @@ Migración `permisos_minimos` (`20261118121443_permisos_minimos.sql`); pgTAP `19
    `ediciones_sin_contacto` sobre `private.campo_sensible`, que lee `private.campos_sensibles()`; las dos con EXECUTE
    para `authenticated` y `service_role`, porque el check corre con el rol de quien escribe). pgTAP
    `44_ediciones_sin_contacto`. Borrar una persona manual se lleva su
-   contacto en cascada y deja `despachos.persona_id` en null.
+   contacto en cascada y deja `despachos.persona_id` en null. **S119 (SB-07):** `authenticated` lee de `contactos`
+   solo `persona_id`, `tarifa` y las fechas (grant por columna; lo demás da 42501, también para filtrar). La fila
+   completa va por `contacto_de(ids)` (hasta 20 ids, solo miembros; anota cada persona en `private.lecturas_contacto`
+   y, pasadas 200 personas distintas en la última hora, VR016) y los conteos por `contar_con_dato(campo, fuera)`
+   (rut, telefono, direccion o email). `contactos_vistos(user, desde)`: solo admin (Auditoría). Las tres de public son
+   invoker y llaman a su par security definer de `private`. pgTAP `48_contactos_de_a_uno`.
 3. `cuentas`: una política por comando (`cuentas: miembros agregan` une las de INSERT; no hay política "solo admin
    corrige el usuario"). **El único freno al cambio de usuario es el trigger `cuentas_normalizar`
    (`private.normalizar_cuenta`): no se borra.**
@@ -175,4 +180,5 @@ baja la app: lo que ninguna pantalla hace queda cerrado en la base.
 - Códigos de error propios (`VRnnn`): VR001 (tiene que quedar al menos un admin), VR002 y VR003 (quitar), VR004
   (responsable), VR010 (tope de lote), VR011 (no está en la campaña), VR012 (recordatorios), VR013 (favoritos), VR014
   (aprobación), VR015 (Deshacer de piezas quitadas: `no_es_tuya`, `vencida`, `no_existe` y, desde S111,
-  `sin_creador`; S103, en [campanas.md](campanas.md)). Cada uno se explica en su área.
+  `sin_creador`; S103, en [campanas.md](campanas.md)), VR016 (tope de contactos leídos por hora, S119: "Viste muchos
+  contactos en la última hora"). Cada uno se explica en su área.
