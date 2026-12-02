@@ -281,6 +281,16 @@ describe('P1: la calle escrita a mano no se parte', () => {
     expect(p.$('#fc_calle').value).toBe('Pasaje 7');
     expect(p.$('#fc_numero').value).toBe('');
   });
+  // el corrector siempre llega como insertReplacementText: un input sin tipo y sin tecla sobre lo escrito sigue siendo
+  // el autocompletar (s95-formulario-completo.spec.mjs: escribe la calle, falla el número y la autocompleta)
+  test('BUG-7: escribir la calle y después autocompletarla (input sin tipo) la parte igual', async () => {
+    const p = await abrirFormulario();
+    await p.elegir('si');
+    await p.escribir('calle', 'Pasaje Ficticio');
+    await p.escribir('calle', 'Pasaje Ficticio 95', { tipo: '', tecla: false });
+    expect(p.$('#fc_calle').value).toBe('Pasaje Ficticio');
+    expect(p.$('#fc_numero').value).toBe('95');
+  });
   test('el autocompletar no pisa un Número ya escrito', async () => {
     const p = await abrirFormulario();
     await p.elegir('si');

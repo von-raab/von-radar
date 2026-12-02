@@ -137,7 +137,11 @@ describe('origenEscritura (P1)', () => {
     expect(entra('insertText', true)).toBe('mano');                  // "Psaje 7", tecla por tecla
     expect(entra('insertReplacementText', false)).toBe('mano');      // el corrector: "Pasaje 7"
     expect(origenEscritura('insertReplacementText', false, true)).toBe('mano');
-    expect(origenEscritura(undefined, false, true)).toBe('mano');
+  });
+  it('BUG-7: un input sin tipo y sin tecla no es el corrector: sobre lo escrito sigue siendo el autocompletar', () => {
+    expect(origenEscritura(undefined, false, true)).toBe('autocompletar');
+    expect(origenEscritura('', false, true)).toBe('autocompletar');
+    expect(origenEscritura(undefined, true, true)).toBe('mano');
   });
   it('BUG-7: sin nada escrito antes en el campo, el reemplazo sigue siendo el autocompletar', () => {
     expect(origenEscritura('insertReplacementText', false, false)).toBe('autocompletar');
