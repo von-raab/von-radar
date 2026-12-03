@@ -1,7 +1,7 @@
 # Estado del Radar
 
 Una página: qué está en producción, qué falta subir y en qué orden, qué no se ha probado, qué está apagado y qué
-espera una decisión del dueño. **Al 2026-12-02.** Quien cambie algo de esto, actualiza esta página.
+espera una decisión del dueño. **Al 2026-12-03.** Quien cambie algo de esto, actualiza esta página.
 
 ## En producción hoy
 
@@ -9,7 +9,7 @@ espera una decisión del dueño. **Al 2026-12-02.** Quien cambie algo de esto, a
 - **Base** (Supabase `fxnohhtyhchxvjhpedzd`, consultada de solo lectura el 2026-11-23): **27 migraciones**, la última
   `20261110140035`; un job de pg_cron (`limpiar-errores-cliente`); sin `pg_net`; cinco tablas en Realtime.
 - **Edge Functions:** solo `admin-usuarios` (versión 2).
-- **GitHub Actions en pausa desde el 2026-11-10** (sin minutos hasta el 2026-12-01): no corre la CI ni la operación.
+- **La base está pausada hoy, a propósito** (dueño, 2026-12-03; el plan gratis deja 2 proyectos activos). La CI corre.
 
 ## Qué falta subir, en este orden
 
@@ -26,7 +26,7 @@ La v4 además despliega `admin-usuarios` y el correo de Auth; la v5, `captura` (
 La v5.1 (S103–S109, [PRD](PRD-v5-1-arreglos.md) §12) va entera en `v5`. La cuenta al día: "Datos fijos" de cada salida.
 La v5.2 ([PRD](PRD-v5-2.md), auditoría del 2026-12-01): S110–S113, S118 y S119 en `v5`; S114–S117 en `orden-archivos`.
 
-## Mañana (1 de diciembre): paso a paso
+## Mañana (el día de la salida): paso a paso
 
 Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **[Dueño]** = no se sigue sin el dueño.
 
@@ -56,7 +56,7 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
 
 ## Qué NO se ha probado
 
-- **Los E2E ya corrieron** (2026-12-01, CI de #111 y #112). A revisar: la línea de Mi día va bajo las alertas (S44).
+- **Los E2E:** en verde el 2026-12-03 (`v5`: 557; `orden-archivos`: 564). A revisar: Mi día va bajo las alertas (S44).
 - **La base contra un Supabase de verdad:** solo `scripts/base-local.sh`; el hook de registro, los advisors y la API,
   solo `supabase.yml`. **`captura`:** nunca pasó `deno check` ni habló con Supabase real ni con Apify.
 - **Con lo real:** un lector de pantalla en las páginas públicas (S105), Realtime, el CAPTCHA y el SMTP de Auth, el
