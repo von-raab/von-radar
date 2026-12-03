@@ -14,13 +14,23 @@ const leer = async (consulta) => {
   return data;
 };
 
-/** @param {any} admin cliente de supabase-js con la clave secreta, sin sesión persistida */
-export const crearRepo = (admin) => ({
+/**
+ * @param {any} admin cliente de supabase-js con la clave secreta, sin sesión persistida
+ * @param {{comoUsuario: (token: string) => any}} o un cliente con la sesión de quien llama (su RLS)
+ */
+export const crearRepo = (admin, { comoUsuario }) => ({
   // S76: Auth valida el token (firma, vencimiento, sesión viva); recién entonces se lee su aal (aal2 = con código).
   usuarioDeToken: async (token) => {
     const { data, error } = await admin.auth.getUser(token);
     if (error || !data?.user) return null;
     return { ...data.user, aal: aalDelToken(token) };
+  },
+  // Revisión 2026-12-02 (S118): ¿la base todavía lo cuenta como miembro? Auth valida el token, pero no mira
+  // config_equipo.sesion_dias ni que la sesión siga en auth.sessions: eso lo hace private.es_miembro(), la regla de
+  // todas las políticas. Se lee config_equipo con la sesión de quien llama: sin fila, no entra. Un error tampoco abre.
+  sesionViva: async (token) => {
+    const { data, error } = await comoUsuario(token).from('config_equipo').select('id').eq('id', true).maybeSingle();
+    return !error && !!data;
   },
   // S76: "Exigir código a los admins" (config_equipo). Si no se puede leer, se exige: nunca se abre por un error.
   exigirCodigo: async () => {

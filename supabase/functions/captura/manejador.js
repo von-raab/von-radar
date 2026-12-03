@@ -194,6 +194,8 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
     // S109 (SB-04): quien activó su código no entra solo con la contraseña, con o sin "Exigir código" (la base hace lo
     // mismo: private.es_miembro() no lo cuenta como miembro). Con aal2 no hace falta preguntar.
     if (usuario.aal !== 'aal2' && (await repo.tieneCodigo(usuario.id))) falla(403, 'no_autorizado');
+    // Revisión 2026-12-02 (S118): la base cierra las sesiones viejas (sesion_dias) y las borradas; acá también.
+    if (!(await repo.sesionViva(token))) falla(401, 'no_autorizado');
     cuerpo = await leerCuerpo();
     const accion = String(cuerpo?.accion || '');
     que = accion || '-';
