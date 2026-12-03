@@ -66,7 +66,7 @@ for (let n = 1; n <= 50; n++) {
       ciudades: [['Santiago', 0.55]], muj: 0.64 } : {}, audiencia_manual: {}, extra: {} });
   if (n % 2 === 0) contactos.push({ persona_id: id, rut: `FICTICIO-${pad(n)}`, telefono: `+00 0 0000 00${pad(n)}`,
     direccion: `Calle Ficticia ${pad(n)}, Comuna de Prueba`, email: `${usuario}@example.com`,
-    tarifa: n % 4 === 0 ? 150000 : null, extra: { nombre_ficha: 'Ficha sintética' } });
+    tarifa: n % 4 === 0 ? 150000 : null, ficha_envio: null, tiene_email: null, extra: { nombre_ficha: 'Ficha sintética' } });
 }
 for (const p of personas.filter(p => /[05]$/.test(p.usuario))) {
   const red = p.id.startsWith('tt:') ? 'INSTA' : 'TIK_TOK';

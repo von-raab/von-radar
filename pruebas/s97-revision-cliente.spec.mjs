@@ -10,7 +10,7 @@
 // Todo sintético: lo que se crea lleva un nombre único por corrida y se borra al final (piezas, comentarios y enlaces
 // se van en cascada con la campaña).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, vigilarErrores } from './radar.mjs';
+import { abrirRadar, enRadar, vigilarErrores, isoEnDias } from './radar.mjs';
 import { escribirBase, leerBase, rpc, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -32,7 +32,7 @@ const campanaPorRevisar = async ({ aprobacion = true } = {}) => {
       extra: { estado: 'acepto', piezas_por_formato: { Reel: 1 } } } })).status).toBe(201);
   }
   const { status, filas } = await escribirBase('piezas_plan', { cuerpo: [
-    { campana_id: id, persona_id: 'ig:sintetica_01', red: 'INSTA', formato: 'Reel', fecha: '2027-05-10', orden: 0,
+    { campana_id: id, persona_id: 'ig:sintetica_01', red: 'INSTA', formato: 'Reel', fecha: isoEnDias(120), orden: 0,
       borrador_link: 'https://example.com/s97/borrador-1' },
     { campana_id: id, persona_id: 'ig:sintetica_02', red: 'INSTA', formato: 'Reel', fecha: '2027-05-12', orden: 0,
       borrador_link: 'https://example.com/s97/borrador-2' },

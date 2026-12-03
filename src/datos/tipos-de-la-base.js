@@ -507,6 +507,8 @@
  *           extra: any,
  *           created_at: string,
  *           updated_at: string,
+ *           ficha_envio: boolean | null,
+ *           tiene_email: boolean | null,
  *         },
  *         Insert: {
  *           persona_id: string,
@@ -518,6 +520,8 @@
  *           extra?: any,
  *           created_at?: string,
  *           updated_at?: string,
+ *           ficha_envio?: never,
+ *           tiene_email?: never,
  *         },
  *         Update: {
  *           persona_id?: string,
@@ -529,6 +533,8 @@
  *           extra?: any,
  *           created_at?: string,
  *           updated_at?: string,
+ *           ficha_envio?: never,
+ *           tiene_email?: never,
  *         },
  *         Relationships: [
  *           { foreignKeyName: 'contactos_persona_id_fkey', columns: ['persona_id'], isOneToOne: true, referencedRelation: 'personas', referencedColumns: ['id'] },

@@ -15,7 +15,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { preview } from 'vite';
-import { abrirRadar, enRadar, ponerSesion, vigilarErrores } from './radar.mjs';
+import { abrirRadar, enRadar, ponerSesion, vigilarErrores, isoEnDias } from './radar.mjs';
 import { escribirBase, leerBase, crearEnlacePublico, crearPropuestaPorApi } from './sesiones.mjs';
 
 // Los capítulos del manual (sus "## "): "el manual entero" es que /manual.html trae todos. Se cuentan en la fuente
@@ -142,10 +142,10 @@ test('75.8 · B: una campaña importada explica por qué no se edita; una del Ra
   await expect(page.locator('#cvImportada')).toHaveText('Viene del export de Lefty: se actualiza al importar.');
 
   // una armada en el Radar (en memoria, sin tocar la base) sí se edita y no trae la línea
-  await enRadar(page, () => {
-    cpsLeer().push({ id: 'S75-RADAR', nombre: 'S75 del Radar', tipo: 'campana', desde: '2026-12-01', hasta: '2026-12-20' });
+  await enRadar(page, fechas => {
+    cpsLeer().push({ id: 'S75-RADAR', nombre: 'S75 del Radar', tipo: 'campana', ...fechas });
     return abrirCampanaVista('S75-RADAR');
-  });
+  }, { desde: isoEnDias(-2), hasta: isoEnDias(60) });
   await expect(page.locator('#cvEditar')).toBeVisible();
   await expect(page.locator('#cvImportada')).toHaveCount(0);
   await enRadar(page, () => { cpsLeer().splice(cpsLeer().findIndex(c => c.id === 'S75-RADAR'), 1); });

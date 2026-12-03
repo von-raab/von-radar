@@ -5,7 +5,7 @@
 // los datos, vacíos. Todo sintético.
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ acciones: {}, nodos: {}, foco: null, teclas: [] }));
+const h = vi.hoisted(() => ({ acciones: {}, nodos: {}, foco: null, teclas: [], leerPasos: async () => [] }));
 
 // Un contenedor de mentira: guarda el HTML que se le escribe y encuentra un <button> por sus atributos en ese HTML.
 const botonDe = (html, selector) => {
@@ -34,11 +34,11 @@ vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m
 vi.mock('../ui/guardado.js', () => ({ guardando: async p => ({ ok: true, valor: await p }) }));
 vi.mock('../ui/avisos.js', () => ({ avisar: () => {} }));
 vi.mock('../app/estado.js', () => ({ T: { plan: [] }, todasCampanas: () => [] }));
-vi.mock('../datos/trabajo.js', () => ({ leerPasos: async () => [], marcarPaso: async () => ({}), desmarcarPaso: async () => ({}) }));
+vi.mock('../datos/trabajo.js', () => ({ leerPasos: (...a) => h.leerPasos(...a), marcarPaso: async () => ({}), desmarcarPaso: async () => ({}) }));
 vi.mock('./campana.js', () => ({ abrirSiTieneVista: async () => false, cerrarCampanaConAviso: async () => false }));
 vi.mock('./midia-resumen.js', () => ({ lineaMiDia: () => '' }));
 
-const { montarAlertas, pintarCalendarioCamps } = await import('./alertas.js');
+const { montarAlertas, pintarCalendarioCamps, cargarPasos, pasosLeidos, estadoPasos } = await import('./alertas.js');
 vi.stubGlobal('document', { activeElement: null, dispatchEvent: () => {}, querySelector: () => null });
 montarAlertas();
 
@@ -121,5 +121,25 @@ describe('P9: las pestañas Lista | Calendario son un tablist de verdad', () => 
     const e = tecla('a', pest().querySelector('[data-modo="lista"]'));
     expect(e.defaultPrevented).toBe(false);
     expect(h.foco).toBe(null);
+  });
+});
+
+describe('cargarPasos: un aviso en vivo que llega mientras se leen no se pierde (revisión del 2026-12-03)', () => {
+  test('al terminar la lectura en curso se lee otra vez, y los pasos quedan como los dejó la última', async () => {
+    await vi.waitFor(() => expect(estadoPasos()).toBe('ok'));   // la lectura que arrancó con montarAlertas
+    const lecturas = [];
+    h.leerPasos = () => new Promise(res => lecturas.push(res));
+    const primera = cargarPasos();            // en curso (sale antes de que alguien marque el paso)
+    expect(estadoPasos()).toBe('leyendo');
+    await cargarPasos();                      // el aviso en vivo del cambio llega mientras tanto: antes se descartaba
+    expect(lecturas).toHaveLength(1);
+    lecturas[0]([{ id: 1, paso: 'Despachar', hecho_at: null }]);
+    await primera;
+    await vi.waitFor(() => expect(lecturas).toHaveLength(2));
+    lecturas[1]([{ id: 1, paso: 'Despachar', hecho_at: '2026-12-03T12:00:00Z' }]);
+    await vi.waitFor(() => expect(pasosLeidos()).toEqual([{ id: 1, paso: 'Despachar', hecho_at: '2026-12-03T12:00:00Z' }]));
+    expect(estadoPasos()).toBe('ok');
+    expect(lecturas).toHaveLength(2);         // y no más: el aviso se atiende una vez
+    h.leerPasos = async () => [];
   });
 });

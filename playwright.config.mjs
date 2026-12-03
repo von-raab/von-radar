@@ -74,7 +74,7 @@ export default defineConfig({
     screenshot: 'off',
     video: 'off',
   },
-  // chromium, después tiempos (S9 y S41), config-compartida (S20) y segundo-factor (S76): ver pruebas/proyectos-e2e.mjs.
+  // chromium, después solos, tiempos (S9 y S41), config-compartida (S20) y segundo-factor (S76): ver pruebas/proyectos-e2e.mjs.
   projects: PROYECTOS.map((p) => ({ ...p, use: { ...devices['Desktop Chrome'] } })),
   webServer: {
     // vite preview con --mode test sirve dist-test/ (ver vite.config.js).

@@ -89,4 +89,17 @@ describe('ponerContactos', () => {
   it('un id que no es de nadie no toca a nadie', () => {
     expect(E.ponerContactos(['p-no-esta'])).toEqual([]);
   });
+
+  it('revisión 2026-12-03: con algo corregido, ficha_envio y tiene_email salen de contactos (a la copia si hay _orig); sin corrección no cambian', () => {
+    const p3 = E.PID.get('p3');
+    expect([p3._orig.ficha_envio, p3._orig.tiene_email]).toEqual([undefined, undefined]);
+    anotarContactos(['p3'], [completa('p3', { rut: 'FICTICIO-3', direccion: 'dir-3', telefono: 'tel-3', extra: { corregido: ['direccion'] } })]);
+    E.ponerContactos(['p3']);
+    expect([p3._orig.ficha_envio, p3._orig.tiene_email]).toEqual([1, 0]);
+    expect(p3.ficha_envio).toBeUndefined();   // hasta aplicarEdit, como el contacto
+    const p1 = E.PID.get('p1');
+    anotarContactos(['p1'], [CONTACTOS[0]]);
+    E.ponerContactos(['p1']);
+    expect([p1.ficha_envio, p1.tiene_email]).toEqual([undefined, undefined]);
+  });
 });

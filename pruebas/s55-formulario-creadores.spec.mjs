@@ -11,7 +11,7 @@
 // Todo sintético: campaña con nombre único por corrida que se borra al final (enlaces y respuestas caen en cascada) y
 // el contacto del creador vuelve a como estaba (desde S110 el formulario no lo toca: es la red de seguridad).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaPorPantalla, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaPorPantalla, SUF, isoEnDias, fechaTxt } from './radar.mjs';
 import { leerBase, supabaseLocal, borrarCampana, rpc, fotoContacto, restaurarContacto } from './sesiones.mjs';
 
 
@@ -43,7 +43,8 @@ const enviarApi = async (token, acepta, datos) => {
 
 /** Crea una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre) => {
-  const { cod, pids: [pid] } = await crearCampanaPorPantalla(page, { nombre, cliente: `Marca S55 ${SUF}` });
+  const FIN = isoEnDias(60);
+  const { cod, pids: [pid] } = await crearCampanaPorPantalla(page, { nombre, cliente: `Marca S55 ${SUF}`, hasta: FIN });
   return { cod, pid };
 };
 
@@ -103,7 +104,7 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
     await expect(anon.locator('h1')).toHaveText('Formulario de campaña');
     await expect(anon.locator('.fc-camp')).toHaveText(`Formulario ${SUF}`);
     await expect(anon.locator('.fc-marca')).toHaveText(`Marca S55 ${SUF}`);
-    await expect(anon.locator('.fc-fechas')).toContainText('20 de diciembre de 2026');
+    await expect(anon.locator('.fc-fechas')).toContainText(`${fechaTxt(FIN)} de ${FIN.slice(0, 4)}`);
     await expect(anon.locator('.fc-para')).toContainText('@');
     await sinDesborde(anon);
 

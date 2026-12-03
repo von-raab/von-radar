@@ -121,9 +121,9 @@ describe('sesionViva (S118)', () => {
   test('con la fila de config_equipo (la RLS lo deja leerla): viva', async () => {
     expect(await crearRepo({}, conFila({ id: true })).sesionViva('tok')).toBe(true);
   });
-  test('sin fila (la base ya no lo cuenta como miembro) o con error: no', async () => {
+  test('sin fila (la base ya no lo cuenta como miembro): no; si la base falla, lanza (500 con registro, no un 401)', async () => {
     expect(await crearRepo({}, conFila(null)).sesionViva('tok')).toBe(false);
-    expect(await crearRepo({}, conFila(null, { code: '500' })).sesionViva('tok')).toBe(false);
+    await expect(crearRepo({}, conFila(null, { code: '500' })).sesionViva('tok')).rejects.toThrow('500');
   });
   test('consulta con la sesión de quien llama, nunca con la clave secreta', async () => {
     const tokens = [];

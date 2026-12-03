@@ -18,7 +18,7 @@
 //   el orden en que corría ese código cuando todo estaba en main.js.
 import { datosCargados, miembroActual, filasActuales, anotarFilas } from '../datos/memoria.js';
 import { crearCampanas } from '../datos/trabajo.js';
-import { campanaDeFila, contactoDe } from '../datos/adaptador.js';
+import { campanaDeFila, contactoDe, banderasDe } from '../datos/adaptador.js';
 import { guardarConfig } from '../datos/config.js';
 import { guardando } from '../ui/guardado.js';
 import { hoyISO } from '../ui/fechas.js';
@@ -362,7 +362,9 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
  * P que la usan, sin rearmar a nadie más: el contacto de cada una sale como en la carga (contactoDe de
  * datos/adaptador.js) y, en una fundida, juntando el de sus plantillas con la base primero (como fundirPersonas). Si
  * la persona tiene algo editado, lo de la base va a la copia de lo original (`_orig`) y quien llama corre aplicarEdit
- * (vistas/alta-editor.js), que vuelve a poner lo editado encima. Devuelve las personas tocadas.
+ * (vistas/alta-editor.js), que vuelve a poner lo editado encima. Revisión 2026-12-03: también `ficha_envio` y
+ * `tiene_email` (banderasDe de datos/adaptador.js: con algo corregido mandan los datos de `contactos`; sin corrección,
+ * la planilla; en una fundida, la mayor, como fundirPersonas). Devuelve las personas tocadas.
  * @param {string[]} ids
  * @returns {any[]}
  */
@@ -378,8 +380,14 @@ export const ponerContactos = ids => {
   const contactoPor = new Map((filas.contactos || []).filter(k => necesito.has(String(k.persona_id)))
     .map(k => [String(k.persona_id), k]));
   tocadas.forEach(p => {
-    const base = Object.assign({}, ...idsDe(p).reverse().map(id => contactoDe(contactoPor.get(id), personaPor.get(id))));
-    if (p._orig) p._orig.contacto = base; else p.contacto = base;
+    const ids = idsDe(p);
+    const dest = p._orig || p;
+    dest.contacto = Object.assign({}, ...[...ids].reverse().map(id => contactoDe(contactoPor.get(id), personaPor.get(id))));
+    const banderas = ids.map(id => banderasDe(contactoPor.get(id)));
+    if (banderas.some(Boolean)) {
+      for (const k of ['ficha_envio', 'tiene_email'])
+        dest[k] = Math.max(...banderas.map((b, i) => (b ? b[k] : (personaPor.get(ids[i])?.extra?.[k] ? 1 : 0))));
+    }
   });
   personasCambiaron();
   return tocadas;

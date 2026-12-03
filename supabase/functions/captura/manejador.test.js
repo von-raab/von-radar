@@ -163,6 +163,13 @@ describe('autenticación', () => {
     expect((await pedir({ accion: 'estado' }, { token: 'tok-admin' })).status).toBe(401);
     repo.vencidas.delete('tok-admin');
   });
+  test('S118: si la base no responde al preguntar por la sesión → 500 con registro (no un 401 que saque a todos)', async () => {
+    const espia = vi.spyOn(console, 'error').mockImplementation(() => {});
+    repo.sesionViva = async () => { throw Object.assign(new Error('500'), { name: 'ErrorConfigEquipo' }); };
+    expect((await pedir({ accion: 'estado' }, { token: 'tok-admin' })).status).toBe(500);
+    expect(espia.mock.calls.flat().join(' ')).toContain('ErrorConfigEquipo');
+    espia.mockRestore();
+  });
   test('el JWT de quien no es miembro → 403', async () => {
     expect(await pedir({ accion: 'estado' }, { token: 'tok-nadie' })).toMatchObject({ status: 403, cuerpo: { motivo: 'no_autorizado' } });
     expect((await pedir({ accion: 'actualizar', campana_id: 'c1' }, { token: 'tok-nadie' })).status).toBe(403);

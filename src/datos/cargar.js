@@ -33,7 +33,9 @@ const INTENTOS = 3;
 
 // Qué se pide de cada tabla y en qué orden (el orden fija el de las listas en memoria); el cuarto elemento, si está,
 // filtra las filas. `contactos` (datos personales), desde las mejoras después de la v4, solo trae la tarifa de quien la
-// declaró: es lo único que se usa fuera de la ficha y el editor (el costo en Scouting y el canje de invitados). La fila
+// declaró: es lo único que se usa fuera de la ficha y el editor (el costo en Scouting y el canje de invitados) y, desde
+// la revisión del 2026-12-03, las banderas `ficha_envio` y `tiene_email` que la base calcula para quien tiene algo
+// corregido (null, y no se piden, para los demás: manda la planilla; datos/adaptador.js, banderasDe). La fila
 // completa de un creador se pide al abrir su ficha o su editor (datos/contactos.js, por RPC desde S119). `despachos`,
 // desde el 2026-11-18, solo si
 // quien llama lo pide (`despachos: true`: quien puede abrir Despacho, cargaDespachos de calculo/permisos.js) y sin el
@@ -54,7 +56,8 @@ const tabla = (tabla, columnas, orden, filtro) => (filtro ? [tabla, columnas, or
 const TABLAS = [
   tabla('personas', 'id, usuario, nombre, tramo, seg, er, comuna, nicho, origen, personalidad, foto, extra, updated_at', 'id'),
   tabla('cuentas', 'id, persona_id, red, usuario, link, seg, er, tramo, audiencia, audiencia_manual, extra', 'id'),
-  tabla('contactos', 'persona_id, tarifa', 'persona_id', q => q.not('tarifa', 'is', null)),
+  tabla('contactos', 'persona_id, tarifa, ficha_envio, tiene_email', 'persona_id',
+    q => q.or('tarifa.not.is.null,ficha_envio.not.is.null')),
   tabla('campanas', 'id, nombre, tipo, cliente, desde, hasta, redes, origen, influencers, perfiles, activos, piezas, impresiones, emv, archivo, carga, extra, version, updated_at, created_by, updated_by, archivada_en', 'id'),
   // S84: `responsable`, quién del equipo sigue a ese creador en esa campaña
   tabla('campana_creadores', 'campana_id, persona_id, piezas, activado, publico, impresiones, emv, extra, responsable', 'campana_id,persona_id'),
@@ -111,7 +114,8 @@ const conOrden = (q, orden) => orden.split(',').reduce((q2, col) => q2.order(col
  * @returns {Promise<{filas: any[], total: number | null}>}
  */
 const pedirPagina = ([tabla, columnas, orden, filtro], desde, { contar = false, signal } = {}) => {
-  const sel = supabase.from(tabla).select(columnas, contar ? { count: 'exact' } : undefined);
+  // `any`: la unión de las 20 tablas por sus columnas ya no la aguanta tsc (TS2590); cada select lo revisa `tabla()`.
+  const sel = /** @type {any} */ (supabase).from(tabla).select(columnas, contar ? { count: 'exact' } : undefined);
   let q = conOrden(filtro ? filtro(sel) : sel, orden).range(desde, desde + POR_PAGINA - 1);
   if (signal) q = q.abortSignal(signal);
   return q.then(({ data, error, count, status }) => {

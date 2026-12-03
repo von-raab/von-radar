@@ -11,7 +11,7 @@
 // Roles: equipo (crea la campaña). Todo sintético: una campaña con un nombre único por corrida que se borra al final; en
 // la base se miran ids y estados, nunca contactos.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, esperarGuardados, recargarAlDia, q, aviso } from './radar.mjs';
+import { abrirRadar, enRadar, esperarGuardados, recargarAlDia, q, aviso, isoEnDias } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -27,7 +27,7 @@ const crearCampana = async () => {
   const suf = SUF();
   const cod = `e2e93-${suf}`, nombre = `Tablero S93 ${suf}`;
   const c = await escribirBase('campanas', { cuerpo: { id: cod, nombre, tipo: 'campana', origen: 'radar',
-    cliente: `Marca S93 ${suf}`, desde: '2026-11-01', hasta: '2026-12-20', extra: { plataformas: ['INSTA'], formatos: ['Reel'] } } });
+    cliente: `Marca S93 ${suf}`, desde: isoEnDias(-30), hasta: isoEnDias(60), extra: { plataformas: ['INSTA'], formatos: ['Reel'] } } });
   expect(c.status).toBe(201);
   // los textos (aviso, #tbVivo) nombran al creador por su usuario (@sintetica_01), no por su id (ig:sintetica_01)
   const filas = await leerBase('personas?select=id,usuario&id=like.*sintetica_*&order=id&limit=8');
@@ -56,9 +56,29 @@ const abrirTablero = async (page, cod) => {
   return errores;
 };
 
+/**
+ * Aprieta con el mouse la tarjeta de `pid` y la lleva sobre la columna `estado`, sin soltar (quien llama suelta con
+ * `page.mouse.up()`). Sin coordenadas medidas antes: otro test escribe en la misma base y el Radar repinta el tablero
+ * entero con lo que llega, así que un nodo medido puede estar suelto al apretar. `hover()` busca el nodo otra vez, lo
+ * trae a la vista y reintenta en cada intento; entre apretar y soltar el Radar posterga esos repintados. Un solo
+ * movimiento pasa el umbral de 6 px: el fantasma y el destino salen en el mismo evento.
+ */
+const arrastrarConMouse = async (page, pid, estado) => {
+  await tarjeta(page, pid).locator('.tb-datos').hover({ position: { x: 10, y: 4 } });
+  await page.mouse.down();
+  await columna(page, estado).locator('.tb-ccab').hover();
+};
+
+/** La caja de un nodo, esperando a que exista: si un repintado en vivo lo reemplaza justo entonces, boundingBox da null. */
+const caja = async loc => {
+  let b = null;
+  await expect.poll(async () => (b = await loc.boundingBox()), { message: 'el nodo a medir' }).not.toBeNull();
+  return b;
+};
+
 /** Arrastra con eventos de puntero sintéticos (`pointerType`), como lo haría un dedo desde el asa. */
 const arrastrarConPuntero = async (page, desde, hasta, pointerType) => {
-  const a = await desde.boundingBox(), b = await hasta.boundingBox();
+  const a = await caja(desde), b = await caja(hasta);
   const x0 = a.x + a.width / 2, y0 = a.y + a.height / 2, x1 = b.x + b.width / 2, y1 = b.y + Math.min(60, b.height / 2);
   const asa = await desde.evaluate(el => `#cvTablero .tb-tarj[data-pid="${el.closest('.tb-tarj').dataset.pid}"] .tb-asa`);
   const evento = (tipo, x, y) => page.evaluate(([tipo, x, y, pointerType, sel]) => {
@@ -80,13 +100,7 @@ test('93.1 · Arrastrar una tarjeta de Invitado a Aceptó, con el mouse y con el
     await expect(columna(page, 'invitado').locator('.tb-n')).toHaveText('8');
 
     // con el mouse: la tarjeta se levanta y la columna de destino se marca
-    await tableroALaVista(page);
-    const t = await tarjeta(page, gente[0]).locator('.tb-datos').boundingBox();
-    const d = await columna(page, 'acepto').boundingBox();
-    await page.mouse.move(t.x + 10, t.y + 4);
-    await page.mouse.down();
-    await page.mouse.move(t.x + 40, t.y + 30, { steps: 4 });
-    await page.mouse.move(d.x + d.width / 2, d.y + 40, { steps: 10 });
+    await arrastrarConMouse(page, gente[0], 'acepto');
     await expect(columna(page, 'acepto')).toHaveClass(/destino/);
     await expect(page.locator('.tb-fantasma')).toHaveCount(1);
     await page.mouse.up();
@@ -216,13 +230,7 @@ test('93.3 · Elegir 4 tarjetas y "Mover a… No aceptó": salen de Invitados y 
     await page.keyboard.press('Escape');
     await expect(barra(page)).toBeHidden();
     for (const pid of gente.slice(0, 2)) await tarjeta(page, pid).locator('input[data-sel]').check();
-    await tableroALaVista(page);
-    const t = await tarjeta(page, gente[0]).locator('.tb-datos').boundingBox();
-    const d = await columna(page, 'acepto').boundingBox();
-    await page.mouse.move(t.x + 10, t.y + 4);
-    await page.mouse.down();
-    await page.mouse.move(t.x + 40, t.y + 30, { steps: 4 });
-    await page.mouse.move(d.x + d.width / 2, d.y + 40, { steps: 10 });
+    await arrastrarConMouse(page, gente[0], 'acepto');
     await page.mouse.up();
     await expect(aviso(page, '2 pasaron a «Aceptó»')).toBeVisible();
     await expect.poll(() => columnaDe(page, gente[1])).toBe('acepto');

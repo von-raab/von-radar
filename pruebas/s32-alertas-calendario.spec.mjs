@@ -32,8 +32,7 @@ test('campaña que termina mañana + paso vencido: 2 alertas en el banner; marca
   await expect(banner).toBeVisible();
   await expect(banner.locator('.hal-cab')).toContainText(/\d+ alertas?/);
   await expect.poll(() => banner.locator(`.hal-it[data-camp="${cod}"]`).count()).toBe(2);
-  const nTotal = Number(await banner.getAttribute('data-n'));
-  expect(nTotal).toBeGreaterThanOrEqual(2);
+  expect(Number(await banner.getAttribute('data-n'))).toBeGreaterThanOrEqual(2);
   // cerrado al entrar; la línea lo despliega
   await expect(page.locator('#hAlLista')).toBeHidden();
   await page.click('#hAlertas .hal-cab');
@@ -50,11 +49,11 @@ test('campaña que termina mañana + paso vencido: 2 alertas en el banner; marca
   await expect(mias.nth(1).locator('[data-accion="paso-hecho"]')).toHaveCount(0);
   await expect(mias.locator('[data-accion="alerta-abrir"]')).toHaveCount(2);
 
-  // marcar el paso: queda 1 alerta de esta campaña, el total baja en uno y la base lo firma con quien marcó
+  // marcar el paso: queda 1 alerta de esta campaña y la base lo firma con quien marcó (el total del banner no se cuenta:
+  // el otro worker crea alertas en la misma base todo el rato y el banner se repinta con lo que llega)
   await page.click(`#hAlertas [data-paso="${pasoId}"] [data-accion="paso-hecho"]`);
   await expect(banner.locator(`.hal-it[data-camp="${cod}"]`)).toHaveCount(1);
   await expect(banner.locator(`.hal-it[data-camp="${cod}"]`)).toContainText('termina mañana');
-  expect(Number(await banner.getAttribute('data-n'))).toBe(nTotal - 1);
   await expect(page.locator('#hAlLista')).toBeVisible();   // sigue desplegado
   await enRadar(page, () => guardadosPendientes());
   const [fila] = await leerBase(`campana_pasos?select=hecho_at,hecho_por&id=eq.${pasoId}`);

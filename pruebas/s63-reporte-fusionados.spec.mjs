@@ -2,7 +2,7 @@
 // es un solo creador en el reporte final, en el Radar y en /p/reporte/<token>, y los dos dicen las mismas cifras.
 // Datos sintéticos con un sufijo de esta corrida; se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, vigilarErrores, leerReporte, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores, leerReporte, SUF, isoEnDias } from './radar.mjs';
 import { escribirBase } from './sesiones.mjs';
 
 
@@ -24,7 +24,7 @@ test('63.6 · la persona con una fila por red es un solo creador, y el reporte d
       { persona_id: tt, red: 'TIK_TOK', usuario: norm, usuario_norm: norm, seg: 2000 },
     ] })).status).toBe(201);
     expect((await escribirBase('campanas', { cuerpo: { id: cod, nombre: `Campaña S63 ${SUF}`, tipo: 'campana',
-      cliente: 'Cliente S63', desde: '2026-10-01', hasta: '2026-12-20', origen: 'radar' } })).status).toBe(201);
+      cliente: 'Cliente S63', desde: isoEnDias(-60), hasta: isoEnDias(60), origen: 'radar' } })).status).toBe(201);
     expect((await escribirBase('campana_creadores', { cuerpo: [
       { campana_id: cod, persona_id: ig, piezas: 2, activado: true, impresiones: 3000, emv: 40000 },
       { campana_id: cod, persona_id: tt, piezas: 1, activado: false, impresiones: 500, emv: 6000 },

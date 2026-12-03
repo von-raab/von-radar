@@ -163,8 +163,16 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   min pagados por minuto); no 3, porque en esas 2 vCPU también corre el Supabase en Docker. Fuera de la CI, el valor por
   defecto.
 - Los specs con **umbral de tiempo** (S9: 500 y 1.500 ms; S41: 50 ms por tecla) corren aparte, solos (proyecto
-  `tiempos`, `workers: 1`, detrás de `chromium`), y la cadena sigue `tiempos` → `config-compartida` → `segundo-factor`.
+  `tiempos`, `workers: 1`), y la cadena es `chromium` → `solos` → `tiempos` → `config-compartida` → `segundo-factor`.
   Un spec nuevo con umbral de tiempo va a `TIEMPOS` de ese archivo.
+- Los specs que **actúan sobre una vista que se repinta en vivo** corren en el proyecto `solos` (`workers: 1`, detrás de
+  `chromium`, lista `SOLOS` de ese archivo). Los dos workers usan la misma base y la misma cuenta y el Radar se suscribe
+  a las campañas, los pasos, las propuestas, los responsables y las piezas: lo que escribe el otro worker repinta la
+  lista, el tablero o el banner justo cuando un test mide, aprieta o cuenta, y el clic cae en un nodo ya reemplazado. Se
+  parchó test por test (diez commits del 1 y 2 de diciembre de 2026) y fallaba otro: un spec que se vuelva intermitente
+  por eso se suma a `SOLOS`. En el spec, además: sin coordenadas medidas con `boundingBox()` para apretar o arrastrar
+  (`hover()` y `click()` buscan el nodo otra vez) y sin contar el total de una tabla compartida (se cuenta lo propio).
+  Sus fechas son relativas (`isoEnDias`): con un día fijo, el spec se rompe el día que la fecha pasa o queda a 3 días.
 - Sin `retries`: un choque entre tests en paralelo tiene que verse. Si un test se vuelve intermitente por el paralelo,
   se marca con `test.describe.configure({ mode: 'serial' })` o se mueve a un proyecto de la cadena; **nunca se relaja el
   umbral**.

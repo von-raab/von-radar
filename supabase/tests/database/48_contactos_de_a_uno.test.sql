@@ -45,8 +45,8 @@ insert into public.contactos (persona_id, rut, telefono, direccion, email, tarif
 select is(array(select column_name::text from information_schema.column_privileges
                  where grantee = 'authenticated' and table_schema = 'public' and table_name = 'contactos'
                    and privilege_type = 'SELECT' order by 1),
-  array['created_at', 'persona_id', 'tarifa', 'updated_at'],
-  'S119: authenticated lee de contactos solo persona_id, tarifa y las fechas');
+  array['created_at', 'ficha_envio', 'persona_id', 'tarifa', 'tiene_email', 'updated_at'],
+  'S119: authenticated lee de contactos solo persona_id, tarifa, las fechas y las dos banderas calculadas (revisión 2026-12-03)');
 select ok(not (array(select column_name::text from information_schema.column_privileges
                       where grantee = 'authenticated' and table_schema = 'public' and table_name = 'contactos'
                         and privilege_type = 'SELECT') && private.campos_sensibles()),

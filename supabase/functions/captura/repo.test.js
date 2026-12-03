@@ -34,6 +34,15 @@ const clienteFalso = (responder = () => ({ data: [], error: null })) => {
 };
 const paso = (q, metodo) => q.pasos.find(p => p[0] === metodo);
 
+describe('sesionViva (S118)', () => {
+  const con = (data, error = null) => crearRepo(clienteFalso(), { comoUsuario: () => clienteFalso(() => ({ data, error })) });
+  test('con la fila de config_equipo: viva; sin fila: no; si la base falla, lanza (500 con registro, no un 401)', async () => {
+    expect(await con({ id: true }).sesionViva('tok-ok')).toBe(true);
+    expect(await con(null).sesionViva('tok-ok')).toBe(false);
+    await expect(con(null, { code: '500' }).sesionViva('tok-ok')).rejects.toThrow('500');
+  });
+});
+
 describe('repo de la captura', () => {
   test('campanaVisible consulta con el cliente de la persona (su RLS), nunca con la clave secreta', async () => {
     const admin = clienteFalso();

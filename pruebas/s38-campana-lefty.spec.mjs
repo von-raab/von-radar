@@ -16,7 +16,7 @@ test('crear una campaña muestra "Armando tu campaña…", abre su vista con los
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
   await page.click('#cFmt [data-chip="Reel"]');
-  await page.fill('#cHasta', '2026-12-20');
+  await page.fill('#cHasta', iso(60));
   const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');
   for (let i = 0; i < 3; i++) await botones.first().click();
   await expect(page.locator('#selC')).toHaveText('3 creadores');
@@ -96,7 +96,7 @@ test('mientras se guarda el estado de un creador su casilla queda deshabilitada;
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
-  await page.fill('#cHasta', '2026-12-20');
+  await page.fill('#cHasta', iso(60));
   await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
   await page.fill('#cNom', `Estado ${SUF}`);
   await page.fill('#cCli', 'Cliente S38');
