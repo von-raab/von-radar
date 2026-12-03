@@ -36,7 +36,9 @@ export const crearRepo = (admin, { comoUsuario }) => ({
   // todas las políticas. Se lee config_equipo con la sesión de quien llama: sin fila, no entra. Un error tampoco abre.
   sesionViva: async (token) => {
     const { data, error } = await comoUsuario(token).from('config_equipo').select('id').eq('id', true).maybeSingle();
-    return !error && !!data;
+    // Revisión 2026-12-03: si la base no responde, 500 con registro (ErrorConfigEquipo), no un 401 que saque a todos
+    if (error) throw Object.assign(new Error(error.code || 'config_equipo'), { name: 'ErrorConfigEquipo' });
+    return !!data;
   },
   // "Exigir código a los admins" (config_equipo, S76). Si no se puede leer, se exige.
   exigirCodigo: async () => {

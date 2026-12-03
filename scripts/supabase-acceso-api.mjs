@@ -75,7 +75,7 @@ ok(!r.ok, 'registro abierto: cerrado para otro dominio', `status ${r.status}`);
 // no ve nada: la barrera de fondo es la RLS (es_miembro). Por eso el orden es primero miembros, después la cuenta.
 // S104 (SB-05): despachos se lee por columna y sin el teléfono; `select=*` da 42501 aunque la RLS no deje ver ninguna
 // fila. Se piden columnas que la base da, para que lo que se pruebe sea la RLS (0 filas) y no el permiso. S119: contactos
-// también va por columna (solo persona_id, tarifa y las fechas).
+// también va por columna (solo persona_id, tarifa, las fechas y las dos banderas calculadas ficha_envio y tiene_email).
 const SELECT_DE = { despachos: 'id,nombre,rut', contactos: 'persona_id,tarifa' };
 const selectDe = tabla => SELECT_DE[tabla] ?? '*';
 const CLAVE_NO_MIEMBRO = clave();

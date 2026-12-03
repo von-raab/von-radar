@@ -5,7 +5,7 @@ import { describe, test, expect } from 'vitest';
 import { crearFixture } from '../../importador/fixtures/sintetico.js';
 import { mapear } from '../../importador/mapeo.js';
 import { agruparPersonas, personaDeCuenta } from '../calculo/personas.js';
-import { campanaDeFila, adaptar, adaptarVivo } from './adaptador.js';
+import { campanaDeFila, adaptar, adaptarVivo, contactoDe, banderasDe } from './adaptador.js';
 
 // Lo que la base no distingue: null y "no está" son lo mismo, y hist/top_posts vacíos también.
 const normal = v => {
@@ -389,5 +389,46 @@ describe('S112 (SEG-1): contactoDe no pone extra.corregido en el contacto', () =
     const { contactoDe } = await import('./adaptador.js');
     expect(contactoDe({ persona_id: 'p1', telefono: 'tel', extra: { nota_equipo: 'n', corregido: ['telefono'] } }, null))
       .toEqual({ nota_equipo: 'n', telefono: 'tel' });
+  });
+});
+
+describe('banderasDe y contactoDe (revisión 2026-12-03): lo corregido en contactos manda sobre la planilla', () => {
+  const completa = o => ({ persona_id: 'p', rut: null, telefono: null, direccion: null, email: null, tarifa: null, extra: {}, ...o });
+  const fila = (id, extra) => ({ id, usuario: 'prueba_' + id, nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,
+    nicho: null, origen: 'import', extra });
+
+  test('la fila de la carga: las columnas calculadas de la base (null sin corrección: sin opinión)', () => {
+    expect(banderasDe(undefined)).toBe(null);
+    expect(banderasDe({ persona_id: 'p', tarifa: 1, ficha_envio: null, tiene_email: null })).toBe(null);
+    expect(banderasDe({ persona_id: 'p', tarifa: null, ficha_envio: true, tiene_email: false })).toEqual({ ficha_envio: 1, tiene_email: 0 });
+  });
+
+  test('la fila completa (contacto_de, guardar_contacto): la misma regla que la base, solo con algo corregido', () => {
+    const llena = { rut: 'FICTICIO-1', direccion: 'Calle Ficticia 1', telefono: '+00 0 0000 0001' };
+    expect(banderasDe(completa({ ...llena, email: 'ficticio1@example.com' }))).toBe(null);
+    expect(banderasDe(completa({ ...llena, extra: { corregido: ['telefono'] } }))).toEqual({ ficha_envio: 1, tiene_email: 0 });
+    expect(banderasDe(completa({ ...llena, direccion: '', email: 'ficticio1@example.com', extra: { corregido: ['email'] } })))
+      .toEqual({ ficha_envio: 0, tiene_email: 1 });
+  });
+
+  test('fundida con la de la carga (anotarContactos): mandan los campos, no las columnas viejas', () => {
+    expect(banderasDe(completa({ ficha_envio: true, tiene_email: true, email: 'ficticio1@example.com', extra: { corregido: ['rut'] } })))
+      .toEqual({ ficha_envio: 0, tiene_email: 1 });
+  });
+
+  test('adaptar pone las de la carga en la persona; sin opinión quedan las de la planilla', () => {
+    const { personas: ps } = adaptar({
+      personas: [fila('x:1', { ficha_envio: 1, tiene_email: 0 }), fila('x:2', { ficha_envio: 1 })],
+      contactos: [{ persona_id: 'x:1', tarifa: null, ficha_envio: false, tiene_email: true },
+        { persona_id: 'x:2', tarifa: 5, ficha_envio: null, tiene_email: null }],
+      cuentas: [], piezas: [], despachos: [], config_equipo: [], campanas: [], campana_creadores: [],
+    });
+    expect(ps.map(p => [p.ficha_envio, p.tiene_email])).toEqual([[0, 1], [1, undefined]]);
+  });
+
+  test('contactoDe: con el RUT corregido, el rut_ok de la planilla (del RUT viejo) no va; con otro campo corregido sí', () => {
+    expect(contactoDe(completa({ rut: 'FICTICIO-1', extra: { rut_ok: false, corregido: ['rut'] } }), undefined)).toEqual({ rut: 'FICTICIO-1' });
+    expect(contactoDe(completa({ rut: 'FICTICIO-1', extra: { rut_ok: false, corregido: ['email'] } }), undefined))
+      .toEqual({ rut: 'FICTICIO-1', rut_ok: false });
   });
 });

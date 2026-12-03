@@ -172,20 +172,41 @@ const trabajoVivoDe = filas => ({
 
 /**
  * El `contacto` de una persona: su fila de `contactos` (con `extra`) y el nicho, que es de `personas`. En B la carga
- * trae de contactos solo la tarifa; la fila completa llega al abrir la ficha o el editor (estado.js, ponerContactos,
- * arma lo mismo con esta función).
+ * trae de contactos solo la tarifa (y las banderas de banderasDe); la fila completa llega al abrir la ficha o el editor
+ * (estado.js, ponerContactos, arma lo mismo con esta función).
  * @param {any} k la fila de `contactos` (o undefined) @param {any} f la fila de `personas` (o undefined)
  */
 export const contactoDe = (k, f) => {
   // S112: extra.corregido (qué corrigió el equipo, para el importador) no es un dato de la ficha
   const { corregido, ...extra } = k?.extra || {};
-  void corregido;
   const c = {
     ...extra,
     ...conValor({ rut: k?.rut, telefono: k?.telefono, direccion: k?.direccion, email: k?.email, tarifa: num(k?.tarifa) }),
   };
+  // Revisión 2026-12-03: con el RUT corregido, `rut_ok` (de la planilla, para el RUT viejo) ya no vale: estadoRut lo valida
+  if (Array.isArray(corregido) && corregido.includes('rut')) delete c.rut_ok;
   if (f?.nicho !== null && f?.nicho !== undefined) c.nicho = f.nicho;
   return c;
+};
+
+/**
+ * Revisión del 2026-12-03: `ficha_envio` y `tiene_email` (0/1) según una fila de `contactos`, o null si la fila no
+ * tiene opinión. Las dos banderas vienen de la planilla (personas.extra) y una corrección del editor (S112) no las
+ * cambiaba. Con algo corregido (`extra.corregido`) mandan los datos de `contactos`: la carga trae las dos columnas
+ * calculadas de la base (null sin corrección); la fila completa (contacto_de, guardar_contacto) no las trae y se
+ * calculan igual que la base: RUT, dirección y teléfono con dato; correo con dato. Una fila completa fundida con la de
+ * la carga (anotarContactos) puede traer las columnas viejas: mandan los campos.
+ * @param {any} k la fila de `contactos` (o undefined)
+ * @returns {{ficha_envio: number, tiene_email: number} | null}
+ */
+export const banderasDe = k => {
+  if (!k) return null;
+  if ('rut' in k) {
+    if (!(Array.isArray(k.extra?.corregido) && k.extra.corregido.length)) return null;
+    return { ficha_envio: k.rut && k.direccion && k.telefono ? 1 : 0, tiene_email: k.email ? 1 : 0 };
+  }
+  if (typeof k.ficha_envio !== 'boolean') return null;
+  return { ficha_envio: k.ficha_envio ? 1 : 0, tiene_email: k.tiene_email ? 1 : 0 };
 };
 
 /**
@@ -229,6 +250,8 @@ export const adaptar = filas => {
     if (!Array.isArray(p.redes)) p.redes = [...new Set(p.cuentas.map(c => c.red))];
     // Todas las personas traen `contacto` (las vistas lo dan por hecho), aunque esté vacío.
     p.contacto = contactoDe(contactoPor.get(f.id), f);
+    // Revisión 2026-12-03: con algo corregido en `contactos`, sus banderas de envío y correo pisan las de la planilla
+    Object.assign(p, banderasDe(contactoPor.get(f.id)));
     const hist = (histPor.get(f.id) || []).map(h => histDe(h, campPorId.get(h.campana_id)));
     if (hist.length) p.hist = hist;
     const piezas = (piezasPor.get(f.id) || []).map(piezaDe);

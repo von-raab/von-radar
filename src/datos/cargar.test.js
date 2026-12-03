@@ -98,6 +98,8 @@ const crearBase = (tamanos = TAMANOS) => {
         // SEG-1: `campo=not.in.(rut,telefono,…)`
         const ni = /^not\.in\.\((.*)\)$/.exec(v);
         if (ni) return !ni[1].split(',').map(x => x.replace(/^"|"$/g, '')).includes(String(f[k]));
+        // Revisión 2026-12-03: de `contactos`, la tarifa o las banderas calculadas (`or=(tarifa.not.is.null,…)`)
+        if (k === 'or' && v === '(tarifa.not.is.null,ficha_envio.not.is.null)') return f.tarifa != null || f.ficha_envio != null;
         // S89: los recordatorios sin hacer o hechos desde una fecha (`or=(hecho_en.is.null,hecho_en.gte.<instante>)`)
         const o = k === 'or' && /^\(hecho_en\.is\.null,hecho_en\.gte\.(.+)\)$/.exec(v);
         if (o) return f.hecho_en == null || f.hecho_en >= o[1];
@@ -421,19 +423,29 @@ describe('SEG-1: de ediciones no baja ningún campo sensible', () => {
   });
 });
 
-describe('cargarFilas: de contactos, solo la tarifa de quien la tiene', () => {
+describe('cargarFilas: de contactos, solo la tarifa y las banderas calculadas de quien las tiene', () => {
   const conTarifa = () => base.ordenadas('contactos').filter(f => f.tarifa !== null)
     .map(f => ({ persona_id: f.persona_id, tarifa: f.tarifa }));
 
-  test('un solo pedido chico: persona_id y tarifa, con la tarifa no nula', async () => {
+  test('un solo pedido chico: persona_id, tarifa y las dos banderas, con tarifa o con algo corregido', async () => {
     const { cargarFilas, COLUMNAS_CARGA } = await cargarModulo();
     await cargarFilas();
     expect(de('contactos')).toHaveLength(1);
     const [p] = de('contactos');
-    expect(p.select.split(',')).toEqual(['persona_id', 'tarifa']);
-    expect(p.filtros).toEqual({ tarifa: 'not.is.null' });
-    expect(COLUMNAS_CARGA.contactos.replace(/\s/g, '')).toBe('persona_id,tarifa');
-    for (const c of ['rut', 'telefono', 'direccion', 'email', 'extra']) expect(p.select).not.toContain(c);
+    expect(p.select.split(',')).toEqual(['persona_id', 'tarifa', 'ficha_envio', 'tiene_email']);
+    expect(p.filtros).toEqual({ or: '(tarifa.not.is.null,ficha_envio.not.is.null)' });
+    expect(COLUMNAS_CARGA.contactos.replace(/\s/g, '')).toBe('persona_id,tarifa,ficha_envio,tiene_email');
+    // ningún dato de contacto: ni el RUT, ni el teléfono, ni la dirección, ni el correo, ni `extra`
+    for (const c of ['rut', 'telefono', 'direccion', 'email', 'extra']) expect(p.select.split(',')).not.toContain(c);
+  });
+
+  test('revisión 2026-12-03: también llega quien tiene algo corregido (la base calcula las banderas), con o sin tarifa', async () => {
+    const b = crearBase();
+    b.insertar('contactos', { persona_id: 'p-corregida', n: 99999, tarifa: null, ficha_envio: false, tiene_email: true });
+    const { cargarFilas } = await cargarModulo(b);
+    const filas = await cargarFilas();
+    expect(filas.contactos).toHaveLength(67);
+    expect(filas.contactos.find(f => f.persona_id === 'p-corregida')).toMatchObject({ ficha_envio: false, tiene_email: true });
   });
 
   test('llegan solo las filas con tarifa (66 de 6.504), en orden', async () => {

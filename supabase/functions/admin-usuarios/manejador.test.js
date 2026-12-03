@@ -102,6 +102,15 @@ describe('acceso', () => {
     expect((await pedir({ accion: 'crear', usuario: 'ficticio.z', rol: 'admin', clave: 'abc123' }, { token: 'tok-admin' })).status).toBe(401);
     expect(repo.cuentas.size).toBe(cuentasAntes);
   });
+  test('S118: si la base no responde al preguntar por la sesión: 500 con registro (no un 401 que saque a todos) y no se hace nada', async () => {
+    const espia = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const cuentasAntes = repo.cuentas.size;
+    repo.sesionViva = async () => { throw Object.assign(new Error('500'), { name: 'ErrorConfigEquipo' }); };
+    expect((await pedir({ accion: 'crear', usuario: 'ficticio.z', rol: 'admin', clave: 'abc123' }, { token: 'tok-admin' })).status).toBe(500);
+    expect(repo.cuentas.size).toBe(cuentasAntes);
+    expect(espia.mock.calls.flat().join(' ')).toContain('ErrorConfigEquipo');
+    espia.mockRestore();
+  });
   test('con un token que Auth no reconoce: 401', async () => {
     expect((await pedir({ accion: 'listar' }, { token: 'tok-falso' })).status).toBe(401);
   });

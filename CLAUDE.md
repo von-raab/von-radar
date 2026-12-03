@@ -49,8 +49,8 @@ Las que más vas a ver. Todas, en el [glosario](docs/arquitectura/README.md#glos
 ### Datos personales
 
 `contactos` trae RUT, teléfono, dirección y correo reales, y `despachos` nombre, RUT y comuna de quien recibe. En B la
-carga trae de `contactos` solo la tarifa (la ficha pide la fila de una persona al abrirse) y los despachos solo los baja
-un admin; nunca el teléfono de `despachos`. Por eso:
+carga trae de `contactos` solo la tarifa y dos banderas calculadas por la base (`ficha_envio`, `tiene_email`: sí o no,
+sin el dato; la ficha pide la fila de una persona al abrirse) y los despachos solo los baja un admin; nunca el teléfono de `despachos`. Por eso:
 
 - No copies esos valores a commits, PRs, issues, logs, tests ni mensajes. En los tests usa conteos o ids, no datos de
   contacto. Los fixtures son **sintéticos**: nunca copies datos reales a `pruebas/`, `supabase/seed.sql` ni al
