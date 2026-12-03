@@ -101,6 +101,8 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
     if (usuario.aal !== 'aal2' && ((await repo.exigirCodigo()) || (await repo.tieneCodigo(usuario.id)))) {
       falla(403, SIN_CODIGO);
     }
+    // Revisión 2026-12-02 (S118): la base cierra las sesiones viejas (sesion_dias) y las borradas; acá también.
+    if (!(await repo.sesionViva(token))) falla(401, 'La sesión venció. Vuelve a entrar.');
 
     let cuerpo;
     try { cuerpo = await req.json(); } catch { falla(400, 'El pedido no es JSON.'); }

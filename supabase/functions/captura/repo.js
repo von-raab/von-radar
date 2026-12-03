@@ -31,6 +31,13 @@ export const crearRepo = (admin, { comoUsuario }) => ({
     return { id: data.user.id, aal: aalDelToken(token) };
   },
   miembroPorUserId: (/** @type {string} */ id) => leer(admin.from('miembros').select('rol').eq('user_id', id).maybeSingle(), 'miembros'),
+  // Revisión 2026-12-02 (S118): ¿la base todavía lo cuenta como miembro? Auth valida el token, pero no mira
+  // config_equipo.sesion_dias ni que la sesión siga en auth.sessions: eso lo hace private.es_miembro(), la regla de
+  // todas las políticas. Se lee config_equipo con la sesión de quien llama: sin fila, no entra. Un error tampoco abre.
+  sesionViva: async (token) => {
+    const { data, error } = await comoUsuario(token).from('config_equipo').select('id').eq('id', true).maybeSingle();
+    return !error && !!data;
+  },
   // "Exigir código a los admins" (config_equipo, S76). Si no se puede leer, se exige.
   exigirCodigo: async () => {
     const { data, error } = await admin.from('config_equipo').select('exigir_codigo_admins').eq('id', true).maybeSingle();

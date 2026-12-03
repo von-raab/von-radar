@@ -22,10 +22,18 @@ const secretaNueva = (): string | undefined => {
   try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}')?.default; } catch { return undefined; }
 };
 const url = Deno.env.get('SUPABASE_URL') ?? '';
+const publicaNueva = (): string | undefined => {
+  try { return JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}')?.default; } catch { return undefined; }
+};
 const secreta = secretaNueva() || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-if (!url || !secreta) console.error('admin-usuarios: faltan SUPABASE_URL o la clave secreta en el entorno');
+const publica = publicaNueva() || Deno.env.get('SUPABASE_ANON_KEY') || '';
+if (!url || !secreta || !publica) console.error('admin-usuarios: faltan SUPABASE_URL o las claves en el entorno');
 
-const admin = createClient(url, secreta, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+const sinSesion = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
+const admin = createClient(url, secreta, { auth: sinSesion });
+// Con la sesión de quien llama: para preguntar si la base todavía lo cuenta como miembro (S118, repo.sesionViva).
+const comoUsuario = (token: string) =>
+  createClient(url, publica, { auth: sinSesion, global: { headers: { Authorization: `Bearer ${token}` } } });
 const origenesExtra = origenesDeEntorno(Deno.env.get('RADAR_ORIGENES'));
 
-Deno.serve(crearManejador({ repo: crearRepo(admin), origenesExtra }));
+Deno.serve(crearManejador({ repo: crearRepo(admin, { comoUsuario }), origenesExtra }));

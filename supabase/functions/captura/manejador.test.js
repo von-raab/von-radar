@@ -53,6 +53,9 @@ const repoFalso = () => {
     ahora, tokens, miembros, visibles, ajustes: config, equipo: configEquipo, campanas, piezas, capturas, reparto, escrituras,
     exigir: { valor: true },
     usuarioDeToken: async t => (tokens.has(t) ? { ...tokens.get(t) } : null),
+    // S118: la base ya no cuenta como miembro a quien está en `vencidas` (sesión de más de sesion_dias, o borrada)
+    vencidas: new Set(),
+    sesionViva: async function (t) { return !this.vencidas.has(t); },
     miembroPorUserId: async id => miembros.get(id) || null,
     exigirCodigo: async function () { return this.exigir.valor; },
     tieneCodigo: async id => conCodigo.has(id),
@@ -155,6 +158,10 @@ describe('autenticación', () => {
   test('sin sesión → 401; sesión vencida → 401', async () => {
     expect(await pedir({ accion: 'estado' }, { token: '' })).toMatchObject({ status: 401, cuerpo: { ok: false, motivo: 'no_autorizado' } });
     expect((await pedir({ accion: 'estado' }, { token: 'tok-falso' })).status).toBe(401);
+    // S118: Auth lo reconoce, pero la base ya no lo cuenta como miembro (más de sesion_dias)
+    repo.vencidas.add('tok-admin');
+    expect((await pedir({ accion: 'estado' }, { token: 'tok-admin' })).status).toBe(401);
+    repo.vencidas.delete('tok-admin');
   });
   test('el JWT de quien no es miembro → 403', async () => {
     expect(await pedir({ accion: 'estado' }, { token: 'tok-nadie' })).toMatchObject({ status: 403, cuerpo: { motivo: 'no_autorizado' } });

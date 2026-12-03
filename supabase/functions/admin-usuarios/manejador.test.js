@@ -24,9 +24,13 @@ const repoFalso = () => {
   const reloj = { ahora: new Date('2026-11-16T12:00:00Z') };   // S80: la hora de las filas del registro
   const correos = { enviados: [], falla: '' };
   const sesiones = new Map([[ADMIN.id, 1], ['u-eq', 2]]);   // cuántas sesiones abiertas tiene cada cuenta
+  const vencidas = new Set();
   return {
     cuentas, miembros, tokens, sesiones, factores, registro, config, reloj, correos,
     usuarioDeToken: async t => (tokens.has(t) ? { ...tokens.get(t) } : null),
+    // S118: la base ya no cuenta como miembro a quien está en `vencidas` (sesión de más de sesion_dias, o borrada)
+    vencidas,
+    sesionViva: async t => !vencidas.has(t),
     exigirCodigo: async () => config.exigir,
     tieneCodigo: async id => (factores.get(id) || 0) > 0,
     miembroPorUserId: async id => [...miembros.values()].find(m => m.user_id === id) || null,
@@ -90,6 +94,13 @@ describe('acceso', () => {
   });
   test('sin sesión: 401', async () => {
     expect(await json(await pedir({ accion: 'listar' }, { token: null }))).toMatchObject({ status: 401, error: expect.stringMatching(/sesión/) });
+  });
+  test('S118: un token válido para Auth cuya sesión la base ya no cuenta (más de sesion_dias): 401', async () => {
+    const cuentasAntes = repo.cuentas.size;
+    repo.vencidas.add('tok-admin');
+    expect(await json(await pedir({ accion: 'listar' }, { token: 'tok-admin' }))).toMatchObject({ status: 401, error: expect.stringMatching(/venció/) });
+    expect((await pedir({ accion: 'crear', usuario: 'ficticio.z', rol: 'admin', clave: 'abc123' }, { token: 'tok-admin' })).status).toBe(401);
+    expect(repo.cuentas.size).toBe(cuentasAntes);
   });
   test('con un token que Auth no reconoce: 401', async () => {
     expect((await pedir({ accion: 'listar' }, { token: 'tok-falso' })).status).toBe(401);
