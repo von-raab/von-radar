@@ -9,15 +9,18 @@
 //   * U6: "Copiar el brief" está siempre, también después de recargar (se arma desde la campaña y su `extra`).
 // Todo sintético: campañas y propuestas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, abrirNuevaCampana, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, abrirNuevaCampana, SUF, isoEnDias, fechaTxt } from './radar.mjs';
 import { leerBase, escribirBase, rpc, borrarCampana } from './sesiones.mjs';
+
+// Fechas que no vencen con el calendario (antes, "2026-12-01", "2026-12-20" y "2026-12-31" a mano)
+const DESDE = isoEnDias(-2), HASTA = isoEnDias(60), HASTA_NUEVA = isoEnDias(70);
 
 
 /** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre, { antes } = {}) => {
   await abrirNuevaCampana(page);
-  await page.fill('#cDesde', '2026-12-01');
-  await page.fill('#cHasta', '2026-12-20');
+  await page.fill('#cDesde', DESDE);
+  await page.fill('#cHasta', HASTA);
   await page.click('#cFmt [data-chip="Reel"]');
   if (antes) await antes();
   await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
@@ -63,7 +66,7 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
     await page.waitForSelector('#vCamp:not(.oculto)[data-editando]');
     await expect(page.locator('#vCamp h1')).toHaveText('Editar campaña');
     await expect(page.locator('#cNom')).toHaveValue(nom);
-    await expect(page.locator('#cHasta')).toHaveValue('2026-12-20');
+    await expect(page.locator('#cHasta')).toHaveValue(HASTA);
     await expect(page.locator('#cFmt [data-chip="Reel"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#cDos')).toHaveValue('Mostrar el producto en uso');
     await expect(page.locator('#bCrear')).toBeHidden();   // lo de crear (a quién invitar, poner en marcha) no está
@@ -76,12 +79,12 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
 
     const nuevo = `Editada ${SUF}`;
     await page.fill('#cNom', nuevo);
-    await page.fill('#cHasta', '2026-12-31');
+    await page.fill('#cHasta', HASTA_NUEVA);
     await page.fill('#cDonts', 'Hablar de la competencia\nUsar filtros que cambien el color');
     await page.click('#bGuardarCamp');
     await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
     await expect(page.locator('#cvTit')).toHaveText(nuevo);
-    await expect(page.locator('#vCampana .cv-sub')).toContainText('31 de diciembre');
+    await expect(page.locator('#vCampana .cv-sub')).toContainText(fechaTxt(HASTA_NUEVA));
     await expect(page.locator('#vCampana .cv-brief')).toContainText('Hablar de la competencia');
     await expect(page.locator('#avisos')).toContainText('Campaña guardada');
     await expect(page.locator('#vCampana .cvt tbody tr')).toHaveCount(1);   // sus creadores siguen ahí
@@ -89,14 +92,14 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
     // en la base: con la versión siguiente, y extra juntado (lo que ya tenía sigue)
     await enRadar(page, () => guardadosPendientes());
     [fila] = await leerBase(`campanas?select=nombre,hasta,version,extra&id=eq.${q(cod)}`);
-    expect(fila).toMatchObject({ nombre: nuevo, hasta: '2026-12-31', version: version + 1 });
+    expect(fila).toMatchObject({ nombre: nuevo, hasta: HASTA_NUEVA, version: version + 1 });
     expect(fila.extra).toMatchObject({ formatos: ['Reel'], dos: ['Mostrar el producto en uso'],
       donts: ['Hablar de la competencia', 'Usar filtros que cambien el color'] });
 
     // en la lista de Campañas, con el nombre nuevo
     await page.click('#navCamps');
     await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText(nuevo);
-    await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText('2026-12-31');
+    await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText(HASTA_NUEVA);
 
     // el formulario público muestra Qué sí y Qué no
     await page.locator(`#cpsLista [data-camp="${cod}"]`).click();
@@ -191,7 +194,7 @@ test('68.3 · "Copiar el brief" está después de recargar y trae el brief guard
     const brief = await copiarBrief(page);
     expect(brief).toContain(`CAMPAÑA: ${nom}`);
     expect(brief).toContain(`Código: ${cod}`);
-    expect(brief).toContain('Periodo de tracking: 1 de diciembre al 20 de diciembre (2026-12-01 al 2026-12-20)');
+    expect(brief).toContain(`Periodo de tracking: ${fechaTxt(DESDE)} al ${fechaTxt(HASTA)} (${DESDE} al ${HASTA})`);
     expect(brief).toContain('Formatos: Reel');
     expect(brief).toContain('QUÉ SÍ');
     expect(brief).toContain('Decir el código de descuento');

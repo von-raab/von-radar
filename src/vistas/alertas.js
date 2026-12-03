@@ -32,6 +32,7 @@ import { lineaMiDia } from './midia-resumen.js';
 let PASOS = [];
 /** @type {'sin-leer' | 'leyendo' | 'ok' | 'error'} */
 let pasosEstado = 'sin-leer';
+let pasosPendiente = false;          // llegó un aviso mientras se leía: esa lectura pudo salir antes del cambio
 let abierto = false;                 // el desplegable del banner
 /** @type {'lista' | 'calendario'} */
 let cpsModo = 'lista';               // la pestaña de Campañas
@@ -62,11 +63,14 @@ export const sumarPasos = filas => {
 
 /**
  * Lee los pasos de la base. Tolera la falla: sin la tabla (migración sin aplicar) o sin red, se queda sin
- * pasos y el Home sigue igual, con las alertas de fechas. Se vuelve a intentar al llamar de nuevo.
+ * pasos y el Home sigue igual, con las alertas de fechas. Se vuelve a intentar al llamar de nuevo. Si se llama mientras
+ * se lee (un cambio en vivo de otra persona, o el eco del propio), no se pierde: al terminar se lee otra vez, porque la
+ * lectura en curso pudo salir antes de ese cambio y dejaría los pasos como estaban (revisión del 2026-12-03).
  */
 export const cargarPasos = async () => {
-  if (pasosEstado === 'leyendo') return;
+  if (pasosEstado === 'leyendo') { pasosPendiente = true; return; }
   pasosEstado = 'leyendo';
+  pasosPendiente = false;
   try {
     PASOS = await leerPasos();
     pasosEstado = 'ok';
@@ -77,6 +81,7 @@ export const cargarPasos = async () => {
     console.warn('No se pudieron leer los pasos de las campañas:', e?.message || e);
   }
   repintar();
+  if (pasosPendiente) void cargarPasos();
 };
 
 /* ================= EL BANNER DEL HOME ================= */

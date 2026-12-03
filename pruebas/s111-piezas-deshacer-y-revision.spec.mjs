@@ -8,7 +8,7 @@
 // Todo sintético: la campaña lleva un nombre único por corrida y se borra al final (sus piezas y enlaces, en cascada).
 // Arma lo mismo que campanaPorRevisar de s97-revision-cliente.spec.mjs, con una sola pieza.
 import { test, expect } from '@playwright/test';
-import { vigilarErrores } from './radar.mjs';
+import { vigilarErrores, isoEnDias } from './radar.mjs';
 import { escribirBase, leerBase, rpc, crearEnlacePublico, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -23,7 +23,7 @@ const piezaPorRevisar = async () => {
   expect((await escribirBase('campana_creadores', { cuerpo: { campana_id: id, persona_id: 'ig:sintetica_01',
     extra: { estado: 'acepto', piezas_por_formato: { Reel: 1 } } } })).status).toBe(201);
   const { status, filas } = await escribirBase('piezas_plan', { cuerpo: { campana_id: id, persona_id: 'ig:sintetica_01',
-    red: 'INSTA', formato: 'Reel', fecha: '2027-05-10', orden: 0, borrador_link: CORTE_A } });
+    red: 'INSTA', formato: 'Reel', fecha: isoEnDias(120), orden: 0, borrador_link: CORTE_A } });
   expect(status).toBe(201);
   const pieza = filas[0].id;
   expect((await rpc('cambiar_estado_pieza', { p_id: pieza, p_estado: 'por_revisar' }, { rol: 'equipo' })).status).toBe(200);

@@ -11,7 +11,7 @@
 // Roles: equipo (crea la campaña), equipo2 (a cargo de la campaña, cambia cosas desde la API) y admin. Todo sintético:
 // campañas con un nombre único por corrida que se borran al final; en la base se miran ids y estados, nunca contactos.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, esperarGuardados, q, aviso } from './radar.mjs';
+import { abrirRadar, enRadar, esperarGuardados, q, aviso, isoEnDias } from './radar.mjs';
 import { leerBase, escribirBase, asignar, idDe, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -26,7 +26,7 @@ const crearCampana = async ({ medidos = 0 } = {}) => {
   const suf = SUF();
   const cod = `e2e84-${suf}`, nombre = `Lote S84 ${suf}`;
   const c = await escribirBase('campanas', { cuerpo: { id: cod, nombre, tipo: 'campana', origen: 'radar',
-    cliente: `Marca S84 ${suf}`, desde: '2026-11-01', hasta: '2026-12-20', extra: { plataformas: ['INSTA'], formatos: ['Reel'] } } });
+    cliente: `Marca S84 ${suf}`, desde: isoEnDias(-30), hasta: isoEnDias(60), extra: { plataformas: ['INSTA'], formatos: ['Reel'] } } });
   expect(c.status).toBe(201);
   const gente = (await leerBase('personas?select=id&id=like.*sintetica_*&order=id&limit=10')).map(p => p.id);
   expect(gente).toHaveLength(10);

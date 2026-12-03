@@ -10,7 +10,7 @@
 //     campaña") y marcar una tarea como hecha en la vista de la campaña también se deshace (si nadie la cambió).
 // Todo sintético: campañas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, abrirNuevaCampana, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, abrirNuevaCampana, SUF, isoEnDias } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 // la cifra de la franja por su etiqueta ("Invitados", "Piezas"…)
@@ -20,7 +20,7 @@ const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: pag
 const crearCampana = async (page, nombre) => {
   await abrirNuevaCampana(page);
   await page.click('#cFmt [data-chip="Reel"]');
-  await page.fill('#cHasta', '2026-12-20');
+  await page.fill('#cHasta', isoEnDias(60));
   const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');
   for (let i = 0; i < 3; i++) await botones.first().click();
   await expect(page.locator('#selC')).toHaveText('3 creadores');

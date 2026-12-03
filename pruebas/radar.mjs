@@ -147,7 +147,7 @@ export const abrirNuevaCampana = async page => {
  * guarde y devuelve su código y los ids de sus creadores. Las fechas van antes de elegir (no cambian los sugeridos) y
  * `antes(page)` corre justo antes de "Crear".
  */
-export const crearCampanaEnB = async (page, { nombre, cliente, creadores = 1, desde = null, hasta = '2026-12-20', antes = null }) => {
+export const crearCampanaEnB = async (page, { nombre, cliente, creadores = 1, desde = null, hasta = isoEnDias(60), antes = null }) => {
   await abrirNuevaCampana(page);
   if (desde) await page.fill('#cDesde', desde);
   await page.fill('#cHasta', hasta);
@@ -175,6 +175,11 @@ export const isoEnDias = n => {
   const [a, m, d] = FECHA_CHILE.format(new Date()).split('-').map(Number);
   return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
 };
+
+// Cómo muestra la app una fecha corta (fechaTxt de src/ui/formato.js): "20 de diciembre". Los specs ya no fijan un día
+// de 2026 para el fin de sus campañas (con "2026-12-20" a mano, desde el 17 de diciembre esas campañas "terminaban
+// pronto", con alerta en el Home, y desde el 21 ya estaban cerradas): usan isoEnDias(60) y arman el texto con esto.
+export const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
 
 // Una página nueva, en su propio contexto, con la sesión de `rol`; con `ancho`, una pantalla de ese ancho (y 844 de alto).
 export const abrirComo = async (browser, rol, { ancho } = {}) => {

@@ -4,7 +4,7 @@
 // formato y el canje, que se guardan en campana_creadores.extra. Todo lo que se escribe es
 // sintético (el fixture del importador) y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, abrirNuevaCampana, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, q, abrirNuevaCampana, SUF, isoEnDias } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 
@@ -65,7 +65,7 @@ test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agrega
   await abrirNuevaCampana(page);
   await page.click('#cFmt [data-chip="Reel"]');
   await page.click('#cFmt [data-chip="Story"]');
-  await page.fill('#cHasta', '2026-12-15');
+  await page.fill('#cHasta', isoEnDias(60));
 
   const primero = page.locator('#sug [data-add]').first();
   const id = await primero.getAttribute('data-add');
