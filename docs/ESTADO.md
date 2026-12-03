@@ -37,9 +37,8 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
    mano con merge commit, prueba de humo): [v4](salida-v4.md) (27 → 38 migraciones), [mejoras](salida-mejoras.md)
    (→ 41) y [v5](salida-v5.md) (→ 72). El paso 1 de mejoras y de v5 trae lo que haya entrado a `main` desde la rama
    anterior. Los "Documentos al día" de los tres cierres se anotan y van juntos en un PR de docs al final (paso 7).
-   **Antes de la v5**, tres arreglos de la revisión del 2026-12-02: el check `ediciones_sin_contacto` (S112) falla si
-   alguien corrige un contacto con la v4 o `mejoras` publicadas (mover esas filas a `contactos` antes); `guardar_contacto`
-   da la ficha sin tope ni registro (S119); `admin-usuarios`/`captura` no miran `sesion_dias` (S118). **[Dueño]** Auth: 9b.
+   Los tres arreglos de la revisión del 2026-12-02 ya van en `v5` (dos migraciones más y las dos funciones). **[Dueño]**
+   Paneles de Auth: [salida-v5](salida-v5.md) 9b.
 4. **`orden-archivos` → `main`** (archivos partidos, typecheck y S114–S117; sin base ni funciones), desde el repo:
    `gh pr create --base main --head orden-archivos`, `gh pr checks <n> --watch` en verde y `gh pr merge <n> --merge`.
    Vercel publica solo: entrar, Home, Creadores, una ficha y una campaña, sin errores en la consola.
