@@ -1,7 +1,7 @@
 # Estado del Radar
 
 Una página: qué está en producción, qué falta subir y en qué orden, qué no se ha probado, qué está apagado y qué
-espera una decisión del dueño. **Al 2026-12-02.** Quien cambie algo de esto, actualiza esta página.
+espera una decisión del dueño. **Al 2026-12-03.** Quien cambie algo de esto, actualiza esta página.
 
 ## En producción hoy
 
@@ -11,6 +11,7 @@ espera una decisión del dueño. **Al 2026-12-02.** Quien cambie algo de esto, a
 - **Edge Functions:** solo `admin-usuarios` (versión 2).
 - **GitHub Actions funciona de nuevo desde el 2026-12-01.** CI por PR: #107 (`integracion-v4` → `main`) y los
   borradores #111 (`mejoras`), #112 (`v5`) y #113 (`orden-archivos`), que solo corren la CI: no se mergean así.
+- **La base está pausada hoy, a propósito** (dueño, 2026-12-03; el plan gratis deja 2 proyectos activos).
 
 ## Qué falta subir, en este orden
 
@@ -55,7 +56,7 @@ Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **
 
 ## Qué NO se ha probado
 
-- **Los E2E ya corrieron** (2026-12-02, CI de los cuatro PRs). A revisar: la línea de Mi día va bajo las alertas (S44).
+- **Los E2E:** en verde el 2026-12-03 (`v5`: 557; `orden-archivos`: 564). A revisar: Mi día va bajo las alertas (S44).
 - **La base contra un Supabase de verdad:** solo `scripts/base-local.sh`; el hook de registro, los advisors y la API,
   solo `supabase.yml`. **`captura`:** nunca pasó `deno check` ni habló con Supabase real ni con Apify.
 - **Con lo real:** un lector de pantalla en las páginas públicas (S105), Realtime, el CAPTCHA y el SMTP de Auth, el
