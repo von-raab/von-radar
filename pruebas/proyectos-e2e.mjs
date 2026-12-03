@@ -17,10 +17,11 @@ const TIEMPOS = [/s9-sin-esperas\.spec/, /s41-buscador-global\.spec/];
 // un solo worker nadie escribe al lado. Se parcheó test por test (diez commits del 1 y 2 de diciembre) y el siguiente
 // seguía cayendo: estos specs, que fallaron al azar en la CI, corren solos.
 const SOLOS = [
-  /no-acepto-y-quitar\.spec/, /pulido-v5\.spec/, /s102-captura-ajustes\.spec/, /s11-exportar-datos\.spec/,
-  /s32-alertas-calendario\.spec/, /s44-cargas-sin-espera\.spec/, /s56-captura-publicaciones\.spec/, /s57-reporte-final\.spec/,
-  /s58-panel-clientes\.spec/, /s79-vistas-por-rol\.spec/, /s83-lote-creadores-y-scouting\.spec/, /s88-mi-dia\.spec/,
-  /s93-tablero-de-la-campana\.spec/, /s96-aprobacion-equipo\.spec/, /s97-revision-cliente\.spec/,
+  /deshacer-siempre-a-la-vista\.spec/, /no-acepto-y-quitar\.spec/, /pulido-v5\.spec/, /s102-captura-ajustes\.spec/,
+  /s11-exportar-datos\.spec/, /s32-alertas-calendario\.spec/, /s44-cargas-sin-espera\.spec/,
+  /s56-captura-publicaciones\.spec/, /s57-reporte-final\.spec/, /s58-panel-clientes\.spec/, /s79-vistas-por-rol\.spec/,
+  /s83-lote-creadores-y-scouting\.spec/, /s88-mi-dia\.spec/, /s93-tablero-de-la-campana\.spec/,
+  /s96-aprobacion-equipo\.spec/, /s97-revision-cliente\.spec/,
 ];
 const CONFIG_COMPARTIDA = /s20-config-compartida\.spec/;
 const SEGUNDO_FACTOR = /s76-segundo-factor-compartida\.spec/;
