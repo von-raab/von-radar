@@ -30,7 +30,7 @@ import { queTareaHecha } from '../calculo/alertas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
 import { P, PID, T, todasCampanas, cpsCambiar } from '../app/estado.js';
 import { guardarEstadoCreador, marcarPaso, editarCampana, quitarCreador, restaurarCreadores } from '../datos/trabajo.js';
-import { pasosLeidos, repintarAlertas, estadoPasos, desmarcarTarea } from './alertas.js';
+import { pasosLeidos, repintarAlertas, estadoPasos, desmarcarTarea, pasoGuardado } from './alertas.js';
 import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
@@ -575,8 +575,10 @@ const marcarTarea = async (caja) => {
   sfx(hecho ? 'listo' : 'menos');
   repintarAlertas();
   const r = await guardando(marcarPaso(id, hecho), 'la tarea', { id });
-  if (r.ok) Object.assign(x, r.valor);
-  else x.hecho_at = antes;
+  if (r.ok) {
+    pasoGuardado();
+    Object.assign(pasosLeidos().find(f => f.id === id) ?? x, r.valor);   // una lectura pudo cambiar la lista
+  } else x.hecho_at = antes;
   repintarAlertas();
   const hechoEn = r.ok && hecho ? r.valor?.hecho_at : null;
   if (hechoEn) avisar(textoAviso('tarea-hecha', x.paso || ''), { que: queTareaHecha(x.paso), deshacer: () => desmarcarTarea(id, hechoEn) });

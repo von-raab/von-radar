@@ -57,10 +57,11 @@ test('en el celular (390 px) el botón y su texto caben en la pantalla', async (
   await crearCampana(page, `Captura celular ${SUF}`);
   await page.locator('#cvPzActualizar').click();
   await expect(page.locator('#cvPzCapturaTxt')).toHaveText('No hay publicaciones de Instagram o TikTok con link para actualizar');
-  // el botón y su texto caben en la pantalla (la tabla de piezas tiene su propio scroll, desde S56)
+  // el botón y su texto caben en la pantalla (la tabla de piezas tiene su propio scroll, desde S56); con la suite en
+  // paralelo un cambio en vivo puede repintar justo al medir (boundingBox da null): se mide cuando hay caja
   for (const sel of ['#cvPzActualizar', '#cvPzCapturaTxt']) {
-    const caja = await page.locator(sel).boundingBox();
-    expect(caja.x + caja.width, sel).toBeLessThanOrEqual(390);
+    await expect.poll(async () => { const c = await page.locator(sel).boundingBox(); return c && c.x + c.width; }, { message: sel })
+      .toBeLessThanOrEqual(390);
   }
   expect(errores).toEqual([]);
 });

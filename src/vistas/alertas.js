@@ -33,6 +33,7 @@ let PASOS = [];
 /** @type {'sin-leer' | 'leyendo' | 'ok' | 'error'} */
 let pasosEstado = 'sin-leer';
 let pasosPendiente = false;          // llegó un aviso mientras se leía: esa lectura pudo salir antes del cambio
+let pasosGuardados = 0;              // cambios de pasos hechos desde acá: una lectura que empezó antes de uno no vale
 let abierto = false;                 // el desplegable del banner
 /** @type {'lista' | 'calendario'} */
 let cpsModo = 'lista';               // la pestaña de Campañas
@@ -45,6 +46,8 @@ export const alertasActuales = () => alertasDe({ campanas: todasCampanas(), paso
 export const pasosLeidos = () => PASOS;
 /** Cómo va la lectura de los pasos (S44: la vista de campaña pinta su esqueleto o su error). */
 export const estadoPasos = () => pasosEstado;
+/** Anota un cambio de pasos hecho desde acá (también lo llama vistas/campana.js): la lectura en curso salió antes de él. */
+export const pasoGuardado = () => { pasosGuardados++; };
 
 // Vuelve a pintar lo que esté a la vista (el banner del Home y el calendario de Campañas). S38: avisa con
 // `radar:pasos` para que la vista de campaña (vistas/campana.js) repinte sus tareas a mano.
@@ -58,6 +61,7 @@ const repintar = repintarAlertas;
 /** Suma los pasos recién creados (S38, al poner en marcha una campaña) sin volver a leer la base. @param {any[]} filas */
 export const sumarPasos = filas => {
   PASOS.push(...filas.filter(f => !PASOS.some(x => x.id === f.id)));
+  pasoGuardado();
   repintar();
 };
 
@@ -65,14 +69,18 @@ export const sumarPasos = filas => {
  * Lee los pasos de la base. Tolera la falla: sin la tabla (migración sin aplicar) o sin red, se queda sin
  * pasos y el Home sigue igual, con las alertas de fechas. Se vuelve a intentar al llamar de nuevo. Si se llama mientras
  * se lee (un cambio en vivo de otra persona, o el eco del propio), no se pierde: al terminar se lee otra vez, porque la
- * lectura en curso pudo salir antes de ese cambio y dejaría los pasos como estaban (revisión del 2026-12-03).
+ * lectura en curso pudo salir antes de ese cambio y dejaría los pasos como estaban (revisión del 2026-12-03). Y si lo que
+ * cambió fue un paso guardado desde acá mientras se leía, esa lectura se descarta y se lee otra vez: traía lo de antes y
+ * habría pisado el cambio (la tarea recién marcada volvía a pendiente hasta el próximo aviso en vivo).
  */
 export const cargarPasos = async () => {
   if (pasosEstado === 'leyendo') { pasosPendiente = true; return; }
   pasosEstado = 'leyendo';
   pasosPendiente = false;
+  const guardados = pasosGuardados;
   try {
-    PASOS = await leerPasos();
+    const leidos = await leerPasos();
+    if (guardados === pasosGuardados) PASOS = leidos; else pasosPendiente = true;
     pasosEstado = 'ok';
     marcarBien('pasos');
   } catch (e) {
@@ -258,6 +266,7 @@ export const desmarcarTarea = async (id, hechoEn) => {
   const r = await guardando(desmarcarPaso(id, hechoEn), 'la tarea', { id });
   if (!r.ok) return false;
   if (!r.valor) return { ok: false, motivo: MOTIVO_TAREA_CAMBIADA };
+  pasoGuardado();
   const p = PASOS.find(x => x.id === id); if (p) Object.assign(p, r.valor);
   repintar();
   return true;
@@ -276,18 +285,21 @@ export const marcarTareaHecha = async id => {
   sfx('listo'); repintar();
   const r = await guardando(marcarPaso(id, true), 'el paso', { id });
   if (!r.ok) { p.hecho_at = antes; repintar(); return null; }
-  Object.assign(p, r.valor);
+  pasoGuardado();
+  const actual = PASOS.find(x => x.id === id) ?? p;   // una lectura pudo cambiar la lista mientras se guardaba
+  Object.assign(actual, r.valor);
   const hechoEn = r.valor?.hecho_at;
-  if (hechoEn) avisar(textoAviso('tarea-hecha', p.paso || ''),
-    { que: queTareaHecha(p.paso), deshacer: () => desmarcarTarea(id, hechoEn) });
+  if (hechoEn) avisar(textoAviso('tarea-hecha', actual.paso || ''),
+    { que: queTareaHecha(actual.paso), deshacer: () => desmarcarTarea(id, hechoEn) });
   repintar();
-  return p;
+  return actual;
 };
 
 /** S88: saca pasos de la lista en memoria (Deshacer "¿Qué sigue?" de Mi día, que borró el que acababa de crear). @param {number[]} ids */
 export const quitarPasos = ids => {
   const fuera = new Set(ids);
   PASOS = PASOS.filter(x => !fuera.has(x.id));
+  pasoGuardado();
   repintar();
 };
 

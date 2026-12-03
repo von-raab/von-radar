@@ -18,6 +18,8 @@ test('cerrar desde la alerta "sigue sin cerrar" del Home: la alerta se va, el ca
   async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const errores = await abrirRadar(page);
+  // el aviso "Campaña cerrada" dura 5 s y el test navega antes de pulsar su Deshacer: se alarga para que siga ahí
+  await enRadar(page, () => duracionAvisos(60000));
   const nom = `Vencida cerrar ${SUF}`;
   const cod = await crearCampana(page, nom, iso(-20), iso(-2));
   try {

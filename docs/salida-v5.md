@@ -3002,10 +3002,10 @@ Anota la primera consulta: es lo que deja la "Vuelta atrás". Solo catálogos: n
 
 R7 del PRD de seguridad: **una pantalla que leía `contactos` directo.** En la v5 ninguna (el `grep` de `src/` está en
 las notas del slice: la ficha, el editor, el alta, Auditoría y Kal.AI pasan por las RPC; la carga pide solo
-`persona_id, tarifa`). Pero entre el paso 5 y el 7 sigue publicada `mejoras`: su plantilla dice "No se pudieron cargar
-el celular, el mail, el RUT y la dirección", Auditoría y Kal.AI "No se pudo contar", y **un alta a mano con datos de
-contacto no se guarda** (pide la fila de vuelta). Que nadie dé de alta creadores en ese rato; al recargar con la v5
-anda todo. Lo demás no cambia.
+`persona_id, tarifa` y las dos banderas calculadas, `ficha_envio` y `tiene_email`). Pero entre el paso 5 y el 7 sigue
+publicada `mejoras`: su plantilla dice "No se pudieron cargar el celular, el mail, el RUT y la dirección", Auditoría y
+Kal.AI "No se pudo contar", y **un alta a mano con datos de contacto no se guarda** (pide la fila de vuelta). Que
+nadie dé de alta creadores en ese rato; al recargar con la v5 anda todo. Lo demás no cambia.
 
 ### Aplicar
 
@@ -3016,7 +3016,7 @@ En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
 ```sql
 select array(select column_name::text from information_schema.column_privileges
               where grantee = 'authenticated' and table_schema = 'public' and table_name = 'contactos'
-                and privilege_type = 'SELECT' order by 1) columnas,               -- {created_at,persona_id,tarifa,updated_at}
+                and privilege_type = 'SELECT' order by 1) columnas,               -- {created_at,ficha_envio,persona_id,tarifa,tiene_email,updated_at}
        has_function_privilege('authenticated', 'public.contacto_de(text[])', 'EXECUTE') rpc,          -- true
        has_function_privilege('anon', 'public.contacto_de(text[])', 'EXECUTE') anon,                  -- false
        has_function_privilege('authenticated', 'public.contar_con_dato(text, text[])', 'EXECUTE') contar, -- true

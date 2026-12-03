@@ -10,7 +10,7 @@
 // Tres sesiones: `equipo` (crea), `equipo2` (ajeno / asignado) y `admin`. Todo sintético, con nombre único por
 // corrida, y se borra al final. Sin datos de creadores.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, abrirComo, suscrita, tieneCampana } from './radar.mjs';
+import { abrirRadar, enRadar, q, abrirComo, suscrita, tieneCampana, isoEnDias } from './radar.mjs';
 import { leerBase, escribirBase, asignar, idDe, crearPropuestaPorApi, borrarCampana, borrarPropuesta } from './sesiones.mjs';
 
 const unico = () => `S81 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -104,7 +104,7 @@ test('81.2 · en la vista de la campaña, quien la creó agrega y quita responsa
 test('81.3 · al asignado le llega "Te asignaron a «X»", la ve en Tus campañas con su marca y no puede cambiar los responsables',
   async ({ browser }) => {
     const nombre = unico();
-    const cid = await crearCampana(nombre, { extra: { desde: '2026-11-01', hasta: '2027-01-31' } });
+    const cid = await crearCampana(nombre, { extra: { desde: '2026-11-01', hasta: isoEnDias(60) } });
     const asignado = await abrirComo(browser, 'equipo2');
     await suscrita(asignado.page);
     expect(await tieneCampana(asignado.page, nombre)).toBe(false);
@@ -162,7 +162,7 @@ test('81.4 · en Scouting, la propuesta abierta muestra sus responsables y quien
 test('81.5 · la vista Equipo es solo del admin: por persona, sus campañas activas, propuestas abiertas y tareas pendientes',
   async ({ browser }) => {
     const nombre = unico();
-    const cid = await crearCampana(nombre, { extra: { desde: '2026-11-01', hasta: '2027-01-31' } });
+    const cid = await crearCampana(nombre, { extra: { desde: '2026-11-01', hasta: isoEnDias(60) } });
     const pid = await crearPropuesta(nombre);
     const paso = `Tarea ${nombre}`;
     expect((await escribirBase('campana_pasos', { cuerpo: { campana_id: cid, paso, vence: '2026-01-15' } })).status).toBe(201);

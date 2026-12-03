@@ -85,9 +85,12 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
 
 ## Contactos a pedido
 
-- **De `contactos` la carga trae solo `persona_id, tarifa` de las filas con `tarifa` no nula** (un pedido chico; la fila
-  entera trae RUT, teléfono, dirección y correo, y en producción eran 6.504 filas, 7 páginas y 1,29 MB).
-- **Desde S119 la Data API no da el resto de la tabla** (grant por columna: `persona_id`, `tarifa` y las fechas).
+- **De `contactos` la carga trae solo `persona_id, tarifa, ficha_envio, tiene_email`** de las filas con `tarifa` o con
+  algo corregido (`or=(tarifa.not.is.null,ficha_envio.not.is.null)`): un pedido chico; la fila entera trae RUT,
+  teléfono, dirección y correo, y en producción eran 6.504 filas, 7 páginas y 1,29 MB.
+- **Desde S119 la Data API no da el resto de la tabla** (grant por columna: `persona_id`, `tarifa` y las fechas, y desde
+  el 2026-12-03 las dos banderas que la base calcula de lo corregido: `null` mientras nadie corrigió nada, y ahí manda
+  la de la planilla).
 - La fila completa de un creador la lee `contactos.js` (`leerContactos(ids)`: la RPC `contacto_de` con los ids de la
   persona; los de una fundida, juntos) al abrir su ficha o su editor. La base anota la lectura (Auditoría). Los
   creadores de las campañas que la persona ve no tienen tope (un admin, nunca); fuera de ellas, pasadas 2000 personas

@@ -5,7 +5,7 @@
 // los datos, vacíos. Todo sintético.
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ acciones: {}, nodos: {}, foco: null, teclas: [], leerPasos: async () => [] }));
+const h = vi.hoisted(() => ({ acciones: {}, nodos: {}, foco: null, teclas: [], leerPasos: async () => [], marcarPaso: async () => ({}) }));
 
 // Un contenedor de mentira: guarda el HTML que se le escribe y encuentra un <button> por sus atributos en ese HTML.
 const botonDe = (html, selector) => {
@@ -34,11 +34,11 @@ vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m
 vi.mock('../ui/guardado.js', () => ({ guardando: async p => ({ ok: true, valor: await p }) }));
 vi.mock('../ui/avisos.js', () => ({ avisar: () => {} }));
 vi.mock('../app/estado.js', () => ({ T: { plan: [] }, todasCampanas: () => [] }));
-vi.mock('../datos/trabajo.js', () => ({ leerPasos: (...a) => h.leerPasos(...a), marcarPaso: async () => ({}), desmarcarPaso: async () => ({}) }));
+vi.mock('../datos/trabajo.js', () => ({ leerPasos: (...a) => h.leerPasos(...a), marcarPaso: (...a) => h.marcarPaso(...a), desmarcarPaso: async () => ({}) }));
 vi.mock('./campana.js', () => ({ abrirSiTieneVista: async () => false, cerrarCampanaConAviso: async () => false }));
 vi.mock('./midia-resumen.js', () => ({ lineaMiDia: () => '' }));
 
-const { montarAlertas, pintarCalendarioCamps, cargarPasos, pasosLeidos, estadoPasos } = await import('./alertas.js');
+const { montarAlertas, pintarCalendarioCamps, cargarPasos, pasosLeidos, estadoPasos, marcarTareaHecha } = await import('./alertas.js');
 vi.stubGlobal('document', { activeElement: null, dispatchEvent: () => {}, querySelector: () => null });
 montarAlertas();
 
@@ -141,5 +141,29 @@ describe('cargarPasos: un aviso en vivo que llega mientras se leen no se pierde 
     expect(estadoPasos()).toBe('ok');
     expect(lecturas).toHaveLength(2);         // y no más: el aviso se atiende una vez
     h.leerPasos = async () => [];
+  });
+});
+
+describe('cargarPasos: un paso guardado desde acá mientras se lee no lo pisa la lectura vieja (revisión del 2026-12-03)', () => {
+  test('la lectura que salió antes del cambio se descarta, se lee otra vez y la tarea queda hecha', async () => {
+    await vi.waitFor(() => expect(estadoPasos()).toBe('ok'));
+    const viejo = { id: 7, paso: 'Despachar', hecho_at: null };
+    const hecho = { id: 7, paso: 'Despachar', hecho_at: '2026-12-03T12:00:00Z' };
+    h.leerPasos = async () => [{ ...viejo }];
+    await cargarPasos();                                       // el paso está, pendiente
+    const lecturas = [];
+    h.leerPasos = () => new Promise(res => lecturas.push(res));
+    const enCurso = cargarPasos();                             // una lectura en vuelo: saldrá con el paso pendiente
+    h.marcarPaso = async () => ({ ...hecho });
+    expect(await marcarTareaHecha(7)).toMatchObject({ hecho_at: hecho.hecho_at });   // se marca y se guarda mientras tanto
+    lecturas[0]([{ ...viejo }]);                               // llega la lectura de antes del cambio
+    await enCurso;
+    expect(pasosLeidos()[0].hecho_at).toBe(hecho.hecho_at);    // antes la pisaba: la tarea volvía a pendiente
+    expect(lecturas).toHaveLength(2);                          // y se lee otra vez, por si cambió algo más
+    lecturas[1]([{ ...hecho }]);
+    await vi.waitFor(() => expect(estadoPasos()).toBe('ok'));
+    expect(pasosLeidos()).toEqual([hecho]);
+    expect(lecturas).toHaveLength(2);                          // sin más lecturas: no hay vuelta que dar
+    h.leerPasos = async () => []; h.marcarPaso = async () => ({});
   });
 });
