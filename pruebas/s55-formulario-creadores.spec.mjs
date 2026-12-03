@@ -14,6 +14,8 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaPorPantalla, SUF, isoEnDias, fechaTxt } from './radar.mjs';
 import { leerBase, supabaseLocal, borrarCampana, rpc, fotoContacto, restaurarContacto } from './sesiones.mjs';
 
+// El término de la campaña, relativo a hoy: con un día fijo el spec se rompe el día que pasa.
+const FIN = isoEnDias(60);
 
 // Datos de envío sintéticos (no son de nadie). Desde S95 la dirección va por partes: región y comuna de la lista
 // (Providencia, 13123, es de la Metropolitana, 13), calle y número; el teléfono es un celular chileno.
@@ -43,7 +45,6 @@ const enviarApi = async (token, acepta, datos) => {
 
 /** Crea una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre) => {
-  const FIN = isoEnDias(60);
   const { cod, pids: [pid] } = await crearCampanaPorPantalla(page, { nombre, cliente: `Marca S55 ${SUF}`, hasta: FIN });
   return { cod, pid };
 };

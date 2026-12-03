@@ -55,11 +55,11 @@ test('con la copia local abierta, la ficha no espera la carga de fondo: pide la 
     };
   }))).toBe(true);
 
-  // segunda entrada: abre con la copia y la carga real se queda esperando en `contactos` (el pedido de las tarifas)
-  // hasta que el test la suelta; el de la ficha (persona_id=in.…) pasa
+  // segunda entrada: abre con la copia y la carga real se queda esperando en `contactos` (el pedido de las tarifas y
+  // las banderas: `or=(tarifa.not.is.null,…)`) hasta que el test la suelta; el de la ficha (rpc/contacto_de) pasa
   let soltar;
   const suelta = new Promise(r => { soltar = r; });
-  await page.route(/\/rest\/v1\/contactos\?.*tarifa=not\.is\.null/, async route => { await suelta; await route.continue(); });
+  await page.route(/\/rest\/v1\/contactos\?.*tarifa\.not\.is\.null/, async route => { await suelta; await route.continue(); });
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
   await expect(page.locator('#copiaAviso')).toBeVisible();

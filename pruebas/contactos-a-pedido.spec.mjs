@@ -1,8 +1,9 @@
 // Mejoras después de la v4 · Contactos a pedido. Antes la carga bajaba de `contactos` el RUT, el teléfono, la
 // dirección, el correo y `extra` de todos (en producción, 6.504 filas en 7 páginas y 1,29 MB): una copia masiva de
 // datos personales en cada navegador, para usarla casi solo en la ficha y el editor. Ahora:
-//   - al entrar, un pedido chico: `contactos?select=persona_id,tarifa&tarifa=not.is.null` (la tarifa la usan Scouting
-//     y el canje de invitados);
+//   - al entrar, un pedido chico a `contactos` (persona_id, tarifa y, desde el 2026-12-03, las banderas ficha_envio y
+//     tiene_email) de las filas con tarifa o con algo corregido (la tarifa la usan Scouting y el canje de invitados;
+//     las banderas, la ficha de envío y el correo de quien tiene un contacto corregido);
 //   - al abrir la ficha (o el editor), un pedido de la fila de esa persona; la ficha dice "Cargando…" mientras llega y
 //     "Reintentar" si falla;
 //   - Auditoría y Kal.AI cuentan con la base (HEAD, count=exact), sin bajar filas.
@@ -54,10 +55,10 @@ test('al entrar: un solo pedido chico a contactos (persona_id y tarifa) y ningú
   expect(pedidos).toHaveLength(1);
   const [p] = pedidos;
   expect(p.metodo).toBe('GET');
-  expect(p.select).toBe('persona_id,tarifa');
-  expect(p.filtros).toEqual({ tarifa: 'not.is.null' });
-  expect(p.claves).toEqual(['persona_id', 'tarifa']);
-  // las filas con tarifa del seed, y nada más
+  expect(p.select).toBe('persona_id,tarifa,ficha_envio,tiene_email');
+  expect(p.filtros).toEqual({ or: '(tarifa.not.is.null,ficha_envio.not.is.null)' });
+  expect(p.claves).toEqual(['ficha_envio', 'persona_id', 'tarifa', 'tiene_email']);
+  // las filas con tarifa del seed (más las que tengan algo corregido), y nada más
   const conTarifa = await leerBase('contactos?select=persona_id&tarifa=not.is.null', { contar: true });
   expect(conTarifa).toBeGreaterThan(0);
   expect(p.bytes).toBeLessThan(200 * conTarifa + 100);

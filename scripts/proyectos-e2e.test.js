@@ -61,7 +61,7 @@ describe('proyectos de los E2E', () => {
 
   test('los specs que se repintan en vivo con lo que escribe el otro worker corren solos, no junto a chromium', () => {
     expect(enProyecto('solos').sort()).toEqual([
-      'no-acepto-y-quitar.spec.mjs', 'pulido-v5.spec.mjs', 's102-captura-ajustes.spec.mjs', 's11-exportar-datos.spec.mjs',
+      'deshacer-siempre-a-la-vista.spec.mjs', 'no-acepto-y-quitar.spec.mjs', 'pulido-v5.spec.mjs', 's102-captura-ajustes.spec.mjs', 's11-exportar-datos.spec.mjs',
       's32-alertas-calendario.spec.mjs', 's44-cargas-sin-espera.spec.mjs', 's56-captura-publicaciones.spec.mjs',
       's57-reporte-final.spec.mjs', 's58-panel-clientes.spec.mjs', 's79-vistas-por-rol.spec.mjs',
       's83-lote-creadores-y-scouting.spec.mjs', 's88-mi-dia.spec.mjs', 's93-tablero-de-la-campana.spec.mjs',
