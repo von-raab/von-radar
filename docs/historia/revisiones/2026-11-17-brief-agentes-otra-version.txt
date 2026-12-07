@@ -19,7 +19,7 @@ CÓMO TRABAJAR
 5. pgTAP sin Docker: usa `bash scripts/base-local.sh todo` (o iniciar / migrar [--seed] / probar / parar) que vive en el repo (Postgres 17 + pgTAP de Homebrew, con la imitación mínima de Supabase en supabase/tests/imitacion.sql). Si todavía no está en origin/integracion-v4, otro agente lo está agregando: haz git fetch hasta que aparezca.
 6. Antes de commitear: npm run lint (0 errores), npx vitest run --testTimeout=120000 (todo verde), npm run build, node scripts/chequeo-datos.js.
 7. Migraciones con `npx supabase migration new <nombre> < /dev/null` (timestamp posterior a 20261112180006).
-8. Commits de un solo propósito, autor ya configurado (von-raab); cada mensaje termina con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+8. Commits de un solo propósito, autor ya configurado (von-raab); cada mensaje termina con la línea Co-Authored-By de Claude.
 9. Actualiza CLAUDE.md en lo que cambió, "## Notas de ejecución" en tu slice, manual y runbook.
 10. Push y PR con `gh pr create -R von-raab/von-radar --base integracion-v4 --body-file -` (cuerpo en español; termina con `🤖 Generated with [Claude Code](https://claude.com/claude-code)`). No esperes la CI.
 11. Reporta: PR, qué hiciste (con test), qué no y por qué, checks locales, supuestos que tomaste, y qué debe hacer el usuario al desplegar.
