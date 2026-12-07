@@ -10,9 +10,8 @@ import { sfx } from '../ui/sonido.js';
 import { percentilEmp, erConfiable } from '../calculo/engagement.js';
 import { tramoDe, TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { Phi, mediana, logStats, ajusteLineal, porSeguidor } from '../calculo/estadistica.js';
-import { B, M, P, CFG, versionP } from '../estado.js';
+import { B, M, P, CFG, versionP } from '../app/estado.js';
 import { inventarioHTML, rendimientoHTML } from './home.js';
-import { esB } from '../ui/version.js';
 import { leerCampoNum, prepararCamposNum } from '../ui/campos-num.js';
 import { grafico, engancharGraficos } from '../ui/graficos.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
@@ -386,15 +385,10 @@ const cerrarNfo = () => { $('nfow').classList.remove('on'); sfx('cerrar'); cerra
 
 /* ================= LA VISTA ================= */
 export const pintarEst = () => {
-  // Rendimiento (B, S31): "Dónde rinde mejor cada seguidor", que en A sigue en el Home. Si la pestaña quedó
-  // elegida y se vuelve a A, se pasa a la primera pregunta (al cambiar A ↔ B main.js vuelve a llamar acá).
-  $('estSub').textContent = esB()
-    ? 'Tres preguntas comerciales y el rendimiento por categoría y por red, con lo que la agencia ya midió. Nada de esto es por campaña: es la cartera completa.'
-    : 'Tres preguntas comerciales, respondidas con lo que la agencia ya midió. Nada de esto es por campaña: es la cartera completa.';
-  if (EST_MODO === 'rendimiento') {
-    if (esB()) { $('estSalida').innerHTML = `<div class="campana rendimiento">${rendimientoHTML()}</div>`; return; }
-    EST_MODO = 'reparto'; aplicarModo();
-  }
+  // Rendimiento (S31): "Dónde rinde mejor cada seguidor"
+  $('estSub').textContent =
+    'Tres preguntas comerciales y el rendimiento por categoría y por red, con lo que la agencia ya midió. Nada de esto es por campaña: es la cartera completa.';
+  if (EST_MODO === 'rendimiento') { $('estSalida').innerHTML = `<div class="campana rendimiento">${rendimientoHTML()}</div>`; return; }
   const fuente = eF(), V = eV(), varId = $('eVar').value;
   const red = $('eRed').value, tramo = aplicaAlModo('eTramo') ? $('eTramo').value : '';
   // Ningún control que el modo no muestra puede pesar en lo que se pinta: igual que el filtro
@@ -541,12 +535,12 @@ export const pintarEst = () => {
       <th class="r">Para ${nf(seg)} seguidores</th>
     </tr></thead><tbody>
       ${tarifas.map(({t,r}) => r
-        ? `<tr><td><span class="pt" style="background:${COLOR_Q[t]}"></span>${esc(TRAMO_LBL[t])}</td>
+        ? `<tr><td>${esc(TRAMO_LBL[t])}</td>
             <td class="r">${r.n}</td><td class="r">${fmtRazon(r.centro)}</td>
             <td class="r">${fmtRazon(r.alcance)}</td>
             <td class="r"><b>${clp(r.porMil)}</b></td>
             <td class="r">${clp(r.porMil*seg/1000*pz)}</td></tr>`
-        : `<tr class="sinDatos"><td><span class="pt" style="background:var(--line2)"></span>${esc(TRAMO_LBL[t])}</td>
+        : `<tr class="sinDatos"><td>${esc(TRAMO_LBL[t])}</td>
             <td class="r">0</td><td class="r" colspan="4">nunca hemos medido una publicación de esta categoría</td></tr>`).join('')}
     </tbody></table></div>
     <p class="aviso"><b>Cómo se lee.</b> El tarifario invierte la distribución: busca el alcance del

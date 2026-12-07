@@ -56,6 +56,10 @@ describe('fichaContacto', () => {
     expect(r.otros.find(f => f.k === 'tarifa')).toEqual({ k: 'tarifa', lbl: 'Tarifa base declarada', tipo: 'clp', valor: 150000 });
     expect(fichaContacto(COMPLETO).otros).toEqual([]);
   });
+  test('S86: la nota que trae la planilla se llama "Nota de la planilla" (las notas del equipo van al Historial)', () => {
+    const r = fichaContacto({ nota_equipo: 'Prefiere mail' });
+    expect(r.otros.find(f => f.k === 'nota_equipo')?.lbl).toBe('Nota de la planilla');
+  });
   test('no cambia el contacto que recibe', () => {
     const c = { rut: '1-9' };
     fichaContacto(c, { comuna: 'X', nombre: 'Y' });

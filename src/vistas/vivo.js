@@ -1,9 +1,8 @@
-// S47, cambios en vivo (solo en B): lo que cambia otro miembro en campañas, participaciones, tareas y propuestas
+// S47, cambios en vivo: lo que cambia otro miembro en campañas, participaciones, tareas y propuestas
 // aparece sin recargar. La suscripción es de datos/vivo.js; lo puro (si es ajeno, cómo se aplica, qué dice el
 // aviso), de calculo/vivo.js. Acá: aplicar a las filas en memoria, rearmar el estado (como la carga fresca de
 // S45), repintar la vista sin perder el lugar y avisar.
 //
-// - En A no se abre ninguna suscripción; al pasar de A a B se abre y al volver a A se cierra.
 // - Lo propio se aplica a las filas sin repintar ni avisar: ya se ve. Salvo que traiga algo que memoria no tiene
 //   (bug #8: lo hizo la misma persona en otra pestaña u otro aparato): se rearma sin aviso, y si es la propuesta
 //   abierta y esta pestaña no tiene esa versión, "Hay cambios tuyos de otra pestaña o aparato · Actualizar".
@@ -13,19 +12,18 @@
 // - Si toca lo que se está editando (la propuesta abierta en Scouting o un campo en foco en la vista de esa
 //   campaña) no se pisa: "Hay cambios nuevos de otra persona · Actualizar".
 // - La copia local de S45 queda al día (sin contactos ni despachos: la arma calculo/cache.js).
-import { esB } from '../ui/version.js';
 import { avisar, quitarAvisos } from '../ui/avisos.js';
-import { YO, todasCampanas, quitarDelTrabajo } from '../estado.js';
+import { YO, todasCampanas, quitarDelTrabajo } from '../app/estado.js';
 import { filasActuales, avisoFilas, anotarFilas, anotarCambio, releerComoCarga } from '../datos/memoria.js';
 import { guardadosPendientes } from '../ui/guardado.js';
 import { adaptar, adaptarVivo } from '../datos/adaptador.js';
 import { COLUMNAS_CARGA } from '../datos/cargar.js';
 import { guardarCopia } from '../datos/cache.js';
 import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo, leerPiezasDe } from '../datos/vivo.js';
-import { armarCopia } from '../calculo/cache.js';
+import { armarCopia, crearCopiaEspaciada } from '../calculo/cache.js';
 import { esAjeno, aplicarCambio, pisaEdicion, quienCambio, textoAviso, resumirAvisos, columnasDeSelect,
   autorDe, campanaDe, traeAlgoNuevo, mismasFilas, personasDeCambios, TABLAS_VIVO } from '../calculo/vivo.js';
-import { efectoAsignacion, textoAsignacion, recursoDe } from '../calculo/responsables.js';
+import { efectoAsignacion, textoAsignacion, recursoDe, creadorAsignado, textoCreadoresAsignados } from '../calculo/responsables.js';
 import { scActual, scPropuestas, scAbrirPropuesta, scGuardarYa } from './scouting.js';
 import { campanaVista } from './campana.js';
 import { cargarPasos, pasosLeidos } from './alertas.js';
@@ -41,13 +39,18 @@ let aplicar = async () => {};
  * @type {{cambio: import('../calculo/vivo.js').Cambio, texto: string}[]} */
 let lote = [];
 /** @type {ReturnType<typeof setTimeout> | null} */
-let relojLote = null, relojCopia = null;
+let relojLote = null;
 let escuchando = false;
 let hayPisada = false;
 /** @type {{user_id: string, nombre: string | null}[]} */
 let equipo = [];
 // Los últimos avisos, uno por cambio (sin resumir): los miran los E2E, que corren junto a otros que también cambian cosas.
 const HISTORIAL = [];
+const anotar = t => { HISTORIAL.push(t); if (HISTORIAL.length > 50) HISTORIAL.shift(); };
+// S84: los creadores que otra persona me dejó a cargo en este lote de cambios, por campaña: un solo aviso por campaña
+// ("Te asignaron 3 creadores en «X»") en vez del genérico "Ana cambió los creadores de «X»".
+/** @type {Map<string, number>} */
+const ASIGNADOS = new Map();
 
 /* ---------- el aviso ----------
    Los avisos breves de S44 (ui/avisos.js), con la clave 'vivo': uno a la vez (el nuevo reemplaza al anterior).
@@ -62,21 +65,29 @@ const mostrarAviso = (texto, conActualizar) => {
 
 /* ---------- lo que se está editando ---------- */
 // La campaña de la vista, solo si hay un campo de esa vista en foco (por ejemplo, el estado de un creador).
+// Un campo de solo lectura o desactivado (el link de "Compartir revisión con el cliente", que queda elegido al crearlo)
+// no se está editando: un cambio en vivo se repinta al tiro (falla 42 de la CI de v5).
+/** @param {any} a */
+const editable = a => !!a?.matches?.('input, textarea, select, [contenteditable="true"]') && !a.readOnly && !a.disabled;
 const campanaEnEdicion = () => {
   const a = document.activeElement;
-  return a && a.closest?.('#vCampana') && a.matches?.('select, input, textarea') ? campanaVista() : null;
+  return a && a.closest?.('#vCampana') && editable(a) ? campanaVista() : null;
 };
 const edicion = () => ({ propuesta: scActual()?.id ?? null, campana: campanaEnEdicion() });
 
-/* ---------- la copia local (S45) ---------- */
-const guardarCopiaPronto = () => {
-  if (relojCopia) clearTimeout(relojCopia);
-  relojCopia = setTimeout(() => {
-    relojCopia = null;
+/* ---------- la copia local (S45) ----------
+   S106 (R9): como mucho cada 60 s y cuando el navegador queda libre, no 1 s después de cada cambio (el clon de ~6 MB
+   trababa la escritura); al ocultar la pestaña o salir de la página, al tiro (calculo/cache.js, crearCopiaEspaciada). */
+const enReposo = f => (typeof requestIdleCallback === 'function'
+  ? requestIdleCallback(() => f(), { timeout: 10_000 }) : setTimeout(f, 0));
+const copiaLocal = crearCopiaEspaciada({
+  escribir: () => {
     const filas = filasActuales();
     if (filas && YO.id) guardarCopia(armarCopia(filas, YO.id, Date.now()));
-  }, 1000);
-};
+  },
+  programar: (f, ms) => setTimeout(f, ms), cancelar: id => clearTimeout(id), enReposo,
+});
+const guardarCopiaPronto = () => copiaLocal.pronto();
 
 /* ---------- los nombres ---------- */
 // Primero en las filas (al día con lo propio, que no repinta), después en lo que se ve.
@@ -92,22 +103,33 @@ const quien = cambio => quienCambio(cambio, equipo);
 // está haciendo. Los datos quedan al día igual y la vista se repinta al salir del campo.
 const escribiendo = () => {
   const a = document.activeElement;
-  return !!a && a !== document.body && !!a.matches?.('input, textarea, select, [contenteditable="true"]');
+  return !!a && a !== document.body && editable(a);
 };
 /** @typedef {{tablas: string[], ids: Set<string>}} Alcance lo que cambió: las tablas y las personas tocadas */
 /** Lo que queda por repintar al salir del campo: nada (null), todo ('todo') o lo de estas tablas y personas.
  * @type {null | 'todo' | Alcance} */
 let alSalir = null;
+let apretando = false;   // hay un botón del mouse o un dedo apretado (pointerdown sin su pointerup todavía)
 /** @param {null | 'todo' | Alcance} a @param {Alcance | null} b */
 const juntarAlcance = (a, b) => (a === 'todo' || !b ? 'todo' : !a ? b
   : { tablas: [...new Set([...a.tablas, ...b.tablas])], ids: new Set([...a.ids, ...b.ids]) });
-const alSalirDelCampo = () => setTimeout(() => {
+const repintarAlSalir = () => {
   if (!alSalir || !escuchando) return;
   if (escribiendo()) return;
   const alcance = alSalir;
   alSalir = null;
   rearmar(true, alcance === 'todo' ? null : alcance);
-}, 0);
+};
+// Mientras se aprieta (un clic, un arrastre del tablero) no se repinta: se repinta al soltar. Repintar entre el
+// mousedown y el mouseup reemplazaba el botón y el clic se perdía (E2E s88 88.2, "Agregar" de "¿Qué sigue?" al salir
+// del campo), o soltaba la tarjeta que se estaba arrastrando (s93 93.1). El click llega en el mismo evento que el
+// pointerup: el setTimeout lo deja pasar primero.
+const alSalirDelCampo = () => { if (!apretando) setTimeout(repintarAlSalir, 0); };
+const alSoltar = () => {
+  if (!apretando) return;
+  apretando = false;
+  if (alSalir) setTimeout(repintarAlSalir, 0);
+};
 // Sin `alcance`, se rearma todo desde las filas (la relectura de bug #17, "Actualizar", una asignación de S81); con
 // él, solo lo que cambió (adaptarVivo) y la vista se repinta solo si lo muestra (main.js, vistaAfectada).
 /** @param {boolean} repintar @param {Alcance | null} [alcance] */
@@ -117,7 +139,7 @@ const rearmar = async (repintar, alcance = null) => {
   await guardadosPendientes();
   const filas = /** @type {any} */ (filasActuales());
   if (!filas) return;
-  const ahora = repintar && !escribiendo();
+  const ahora = repintar && !escribiendo() && !apretando;
   if (repintar && !ahora) alSalir = juntarAlcance(alSalir, alcance);
   await aplicar(alcance ? adaptarVivo(filas, alcance) : adaptar(filas), { repintar: ahora });
 };
@@ -166,6 +188,17 @@ const procesarLote = async () => {
   const textos = cambios.map(x => x.texto).filter(Boolean);
   if (pisadas.length) { hayPisada = true; mostrarAviso(pisadas.some(x => x.texto) ? TXT_PISADA : TXT_PISADA_PROPIA, true); }
   else if (!hayPisada && textos.length) mostrarAviso(resumirAvisos(textos), false);
+  avisarAsignados();
+};
+/** S84: "Te asignaron 3 creadores en «X»", uno por campaña (S92 lo suma a la bandeja). */
+const avisarAsignados = () => {
+  const lista = [...ASIGNADOS];
+  ASIGNADOS.clear();
+  lista.forEach(([cid, n]) => {
+    const texto = textoCreadoresAsignados(n, nombres.campana(cid));
+    anotar(texto);
+    avisar(texto, { clave: `asignados:${cid}`, duracion: AVISO_MS });
+  });
 };
 
 /* ---------- releer (bug #17) ----------
@@ -222,8 +255,7 @@ const alCambioResponsables = async cambio => {
   guardarCopiaPronto();
   if (!meToca || !recurso) return;
   const texto = textoAsignacion(efecto, recurso.tipo, antes || nombreRecurso(recurso));
-  HISTORIAL.push(texto);
-  if (HISTORIAL.length > 50) HISTORIAL.shift();
+  anotar(texto);
   avisar(texto, { clave: 'asignacion', duracion: AVISO_MS });
 };
 
@@ -241,10 +273,15 @@ const alCambio = cambio => {
   // Bug #8: lo propio que trae algo que memoria no tiene viene de otra pestaña u otro aparato (el eco de un guardado
   // de esta pestaña ya está en memoria con su versión): se rearma igual que lo ajeno, pero sin aviso.
   const deOtraPestana = !ajeno && traeAlgoNuevo(cambio, filas[cambio.tabla], columnas);
-  const texto = ajeno ? textoAviso(cambio, quien(cambio), nombres) : '';
+  // S84: si otra persona me dejó a cargo de un creador, el aviso es ese (se juntan por campaña al procesar el lote)
+  const antes = cambio.tabla === 'campana_creadores' ? (filas.campana_creadores || []).find(f =>
+    f.campana_id === cambio.nueva?.campana_id && f.persona_id === cambio.nueva?.persona_id) : null;
+  const meAsignaron = creadorAsignado(cambio, YO.id, antes);
+  if (meAsignaron) ASIGNADOS.set(String(cambio.nueva.campana_id), (ASIGNADOS.get(String(cambio.nueva.campana_id)) || 0) + 1);
+  const texto = ajeno && !meAsignaron ? textoAviso(cambio, quien(cambio), nombres) : '';
   filas[cambio.tabla] = aplicarCambio(filas[cambio.tabla], cambio, columnas);
   anotarCambio(cambio, columnas);   // bug #17: si corre una carga completa (pudo leer la tabla antes), que no lo pise
-  if (ajeno || deOtraPestana) encolar(cambio, texto);
+  if (ajeno || deOtraPestana || meAsignaron) encolar(cambio, texto);
   else guardarCopiaPronto();
 };
 const encolar = (cambio, texto = textoAviso(cambio, quien(cambio), nombres)) => {
@@ -254,8 +291,7 @@ const encolar = (cambio, texto = textoAviso(cambio, quien(cambio), nombres)) => 
   // Alguien que no está en la lista (entró después): se vuelve a leer, sin esperar.
   const autor = autorDe(cambio.nueva, cambio.tipo);
   if (autor && !equipo.some(m => m.user_id === autor)) leerNombresEquipo().then(l => { if (l.length) equipo = l; });
-  HISTORIAL.push(texto);
-  if (HISTORIAL.length > 50) HISTORIAL.shift();
+  anotar(texto);
 };
 
 // Al quedar suscrito (la primera vez o después de un corte): lo que cambió mientras tanto se relee entero (sin
@@ -304,8 +340,8 @@ const parar = () => {
   ocultarAviso();
   quitarAvisos('asignacion');
 };
-/** Abre o cierra la suscripción según la versión (solo en B). */
-export const sincronizarVivo = () => (esB() ? empezar() : parar());
+/** Abre la suscripción (al arrancar y al volver a una página guardada por el navegador). */
+export const sincronizarVivo = () => empezar();
 /** Cómo está la suscripción: 'cerrado', 'conectando', 'suscrito' o 'cortado' (lo usan los E2E). */
 export const suscripcionVivo = () => estadoVivo();
 /** Los últimos avisos, uno por cambio ajeno (lo usan los E2E). */
@@ -320,11 +356,17 @@ export const vivoPendiente = () => hayPisada;
  */
 export const montarVivo = aplicarDatos => {
   aplicar = aplicarDatos;
-  // S62: un guardado propio dejó las filas al día; la copia local también (solo B la tiene).
-  avisoFilas(() => { if (esB()) guardarCopiaPronto(); });
-  document.addEventListener('radar:diseno', sincronizarVivo);
+  // S62: un guardado propio dejó las filas al día; la copia local también.
+  avisoFilas(() => { guardarCopiaPronto(); });
   document.addEventListener('focusout', alSalirDelCampo);
+  document.addEventListener('pointerdown', () => { apretando = true; }, true);
+  document.addEventListener('pointerup', alSoltar, true);
+  document.addEventListener('pointercancel', alSoltar, true);
+  window.addEventListener('blur', alSoltar);   // se soltó fuera de la ventana: que no quede apretado para siempre
   window.addEventListener('pagehide', parar);
+  // S106 (R9): lo pendiente de la copia local se escribe al ocultar la pestaña o salir de la página
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') copiaLocal.ya(); });
+  window.addEventListener('pagehide', () => copiaLocal.ya());
   window.addEventListener('pageshow', e => { if (e.persisted) sincronizarVivo(); });
   sincronizarVivo();
 };

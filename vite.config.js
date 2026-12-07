@@ -8,8 +8,8 @@ import { conManual } from './scripts/manual.js';
 // npm run build:test  → dist-test/: igual, con el puente de pruebas (ver main.js).
 //
 // Desde S18 los datos no van en el bundle: la app los lee de Supabase después del login, y el build ya no es
-// de un solo archivo (sin vite-plugin-singlefile: no se publica más en el artifact). src/arranque.js es la
-// entrada: login y carga; src/main.js, el Radar, se importa recién con los datos en memoria y queda en su
+// de un solo archivo (sin vite-plugin-singlefile: no se publica más en el artifact). src/app/arranque.js es la
+// entrada: login y carga; src/app/main.js, el Radar, se importa recién con los datos en memoria y queda en su
 // propio archivo.
 
 // S53: las páginas públicas (/p/<tipo>/<token>) son otra entrada, publico.html, sin la app del Radar. En Vercel
@@ -47,6 +47,19 @@ const manualDelRadar = () => ({
   },
 });
 
+// El puente de pruebas (la última línea de src/app/main.js) es un eval directo a propósito, y solo existe en el build
+// de test: ahí Rolldown avisaba [EVAL] en cada `npm run build:test`. Se calla ese aviso y solo ese; cualquier otro eval
+// o aviso sigue saliendo. Test: scripts/ruido-de-pruebas.test.js.
+const callarEvalDelPuente = (nivel, log, seguir) => {
+  if (log.code === 'EVAL' && /(^|[\\/])src[\\/]app[\\/]main\.js$/.test(log.id || '')) return;
+  seguir(nivel, log);
+};
+
+// Node 25 trae un localStorage propio y cada worker de Vitest avisaba "`--localstorage-file` was provided without a
+// valid path". Con Node 24 (.nvmrc, la CI) no se agrega nada; con 25 o más, los workers corren sin ese localStorage.
+/** @param {string} version la de Node, como process.versions.node @returns {string[]} */
+export const argsDeNode = (version) => (Number(String(version).split('.')[0]) >= 25 ? ['--no-experimental-webstorage'] : []);
+
 export default defineConfig(({ mode }) => ({
   plugins: [rutasPublicas(), manualDelRadar()],
   // S46: en producción las vistas que no necesita el Home (vistas/cargadores.js) van cada una en su archivo y se
@@ -66,6 +79,7 @@ export default defineConfig(({ mode }) => ({
     // gzip. El build de test queda exactamente igual. Test: scripts/build-sin-espacios.test.js.
     minify: false,
     rollupOptions: {
+      ...(mode === 'test' ? { onLog: callarEvalDelPuente } : {}),
       // S53: dos páginas. index.html es el Radar; publico.html, las páginas públicas (src/publico/). S75: y manual.html.
       input: {
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
@@ -101,5 +115,8 @@ export default defineConfig(({ mode }) => ({
   preview: mode === 'test' ? {} : { headers: ((env) => cabecerasDePreview(leerVercel(), env.VITE_SUPABASE_URL,
     env.VITE_TURNSTILE_SITE_KEY))(loadEnv(mode, process.cwd(), 'VITE_')) },
   // Vitest: los tests unitarios de src/, los del importador (S17), los de scripts/ (S22) y los de las Edge Functions (S59). Los E2E de pruebas/ son de Playwright.
-  test: { include: ['src/**/*.test.js', 'importador/**/*.test.js', 'scripts/**/*.test.js', 'supabase/functions/**/*.test.js'] },
+  test: {
+    include: ['src/**/*.test.js', 'importador/**/*.test.js', 'scripts/**/*.test.js', 'supabase/functions/**/*.test.js'],
+    execArgv: argsDeNode(process.versions.node),
+  },
 }));

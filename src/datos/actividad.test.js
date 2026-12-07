@@ -120,6 +120,17 @@ describe('crearCola', () => {
   });
 });
 
+describe('S83: el evento de un lote', () => {
+  it('lleva qué acción fue y a cuántos (sin nombres ni ids de a uno)', async () => {
+    const s = espia();
+    const c = crearCola({ enviar: s.enviar });
+    c.registrar('lote', { accion: 'poner-etiqueta', n: 20, nombre: 'Gracioso' });
+    c.registrar('lote', { accion: 'Algo Raro!', n: -1 });
+    await c.vaciar();
+    expect(s.lotes[0]).toEqual([{ tipo: 'lote', detalle: { accion: 'poner-etiqueta', n: 20 } }, { tipo: 'lote', detalle: {} }]);
+  });
+});
+
 describe('engancharCola', () => {
   it('cada 30 s manda lo pendiente y suma el tiempo solo con la pestaña visible', async () => {
     vi.useFakeTimers();

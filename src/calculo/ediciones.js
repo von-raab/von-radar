@@ -2,6 +2,9 @@
 // cada campo es la que vale y null es "volver a lo de la base"): lo puro. Desde el 2026-11-17 sirve también para
 // deshacer una edición o "Borrar todo lo editado" sin pisar lo que otra persona editó después, y para la confirmación
 // de ese borrado.
+// S112 (SEG-1): RUT, teléfono, correo y dirección ya no son ediciones: el editor los corrige en `contactos`
+// (separarContacto dice qué va a cada lado) y la base rechaza en `ediciones` todo CAMPOS_PERSONALES.
+import { CAMPOS_PERSONALES } from './cache.js';
 
 /**
  * Lo que cambió entre dos versiones de lo editado de una persona: una fila por campo, null = "volver a lo de la base".
@@ -65,4 +68,28 @@ export const textoBorrarCorrecciones = (etiquetas, usuario) => {
     detalle: `${enumerar(etiquetas)} ${n === 1 ? 'vuelve' : 'vuelven'} a lo que trae la base. Puedes deshacerlo.`,
     boton: n === 1 ? 'Borrar 1 corrección' : `Borrar ${n} correcciones`,
   };
+};
+
+/** S112 (SEG-1): los campos del editor que se corrigen en `contactos` (guardar_contacto), en este orden. */
+export const CAMPOS_DE_CONTACTO = Object.freeze(['rut', 'telefono', 'email', 'direccion']);
+
+/**
+ * Lo que el editor guarda, partido en dos: los datos de contacto que cambiaron contra lo que tiene la base (van a
+ * `contactos`) y el resto (va a `ediciones`), sin ningún campo de CAMPOS_PERSONALES. Sin la fila de la base (null: no
+ * se pudo leer) se manda lo escrito.
+ * @param {Record<string, any>} nuevo lo del editor, campo → texto (vacío ya no viene)
+ * @param {Record<string, any> | null} base el contacto que trae la base (sin lo editado encima)
+ * @returns {{contacto: Record<string, string>, resto: Record<string, any>}}
+ */
+export const separarContacto = (nuevo, base) => {
+  /** @type {Record<string, string>} */
+  const contacto = {};
+  CAMPOS_DE_CONTACTO.forEach(k => {
+    const v = nuevo[k];
+    if (v == null || v === '') return;
+    if (base && String(base[k] ?? '') === String(v)) return;
+    contacto[k] = String(v);
+  });
+  const resto = Object.fromEntries(Object.entries(nuevo).filter(([k]) => !CAMPOS_PERSONALES.includes(k)));
+  return { contacto, resto };
 };

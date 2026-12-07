@@ -1,15 +1,9 @@
 // S34, Creadores v2 (solo en B): el rango de seguidores con sus atajos, sin las tres etiquetas de flag,
 // "+ Agregar creador" como botón principal, armar una campaña marcando plantillas, y las medidas nuevas de
-// la plantilla (Eng/100, Eng/1000, likes y comentarios collab). En A nada cambia. Fixture sintético.
+// la plantilla (Eng/100, Eng/1000, likes y comentarios collab). Fixture sintético.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar, irACreadores } from './radar.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-const irACreadores = async page => {
-  await page.click('#navBusca');
-  await page.waitForSelector('#vBusca:not(.oculto)');
-  await page.waitForSelector('#grid .carta');
-};
 // cuántos creadores deja la búsqueda y si todos caen en el rango de seguidores [desde, hasta]
 const enRango = (page, desde, hasta) => enRadar(page, (d, h) => {
   const r = filtrar();
@@ -17,7 +11,6 @@ const enRango = (page, desde, hasta) => enRadar(page, (d, h) => {
 }, desde, hasta);
 
 test('34.1 · en B, el rango 10.000–100.000 deja solo cuentas en ese rango y los atajos ponen los cortes', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await irACreadores(page);
   await expect(page.locator('#fSeg')).toBeVisible();
@@ -51,16 +44,15 @@ test('34.1 · en B, el rango 10.000–100.000 deja solo cuentas en ese rango y l
   expect(errores).toEqual([]);
 });
 
-test('34.2 · en B no están las tres etiquetas y la plantilla trae Eng/100 y Eng/1000; en A nada cambia', async ({ page }) => {
-  await enB(page);
+test('34.2 · no están las tres etiquetas y la plantilla trae Eng/100 y Eng/1000', async ({ page }) => {
   const errores = await abrirRadar(page);
   await irACreadores(page);
   const flags = page.locator('#tags .tag[data-t="flag"]');
   await expect(flags).toHaveCount(0);
   expect(await page.locator('#tags .tag').count()).toBeGreaterThan(0);
-  await expect(page.locator('#grid .carta .cstats span[data-b="Eng/100"]').first()).toBeAttached();
-  await expect(page.locator('#grid .carta .cstats span[data-b="Eng/1000"]').first()).toBeAttached();
-  await expect(page.locator('#grid .carta .cstats span[data-b="Likes collab"]').first()).toBeAttached();
+  await expect(page.locator('#grid .carta .cstats li > span', { hasText: /^Eng\/100$/ }).first()).toBeAttached();
+  await expect(page.locator('#grid .carta .cstats li > span', { hasText: /^Eng\/1000$/ }).first()).toBeAttached();
+  await expect(page.locator('#grid .carta .cstats li > span', { hasText: /^Likes collab$/ }).first()).toBeAttached();
   await expect(page.locator('#bArmarCamp')).toBeVisible();
   // el engagement por 100 de la primera plantilla es el que calcula calculo/plantilla.js
   const ok = await enRadar(page, () => {
@@ -71,27 +63,10 @@ test('34.2 · en B no están las tres etiquetas y la plantilla trae Eng/100 y En
     return v == null ? txt === '—' : txt === v.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   });
   expect(ok).toBe(true);
-
-  // en A: las tres etiquetas están, el rango y Crear campaña no se ven, y la plantilla es la de siempre
-  await cambiarDiseno(page, 'a');
-  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-  await expect(flags).toHaveCount(3);
-  await expect(page.locator('#fSeg')).toBeHidden();
-  await expect(page.locator('#bArmarCamp')).toBeHidden();
-  await expect(page.locator('#armarBarra')).toBeHidden();
-  await expect(page.locator('#grid .carta .cstats span[data-b="Eng/100"]')).toHaveCount(0);
-  await expect(page.locator('#grid .carta .cstats span[data-b="Eng."]').first()).toBeAttached();
-  // una etiqueta de flag apretada en A se suelta al pasar a B (no puede filtrar sin su botón)
-  await page.click('#tags .tag[data-v="act"]');
-  await expect.poll(() => enRadar(page, () => F.flag.has('act'))).toBe(true);
-  await cambiarDiseno(page, 'b');
-  await expect(flags).toHaveCount(0);
-  await expect.poll(() => enRadar(page, () => F.flag.size)).toBe(0);
   expect(errores).toEqual([]);
 });
 
 test('34.3 · marcar 3 creadores y "Crear campaña" abre Crear campaña con los 3 invitados', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await irACreadores(page);
   await expect(page.locator('#grid .celegir')).toHaveCount(0);

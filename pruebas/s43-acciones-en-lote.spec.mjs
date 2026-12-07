@@ -1,15 +1,13 @@
 // S43 · Acciones en lote en la vista de lista de Creadores (solo en B): una casilla por fila y "toda la página"
 // en la cabecera; con alguien elegido, una barra con "N elegidos", Agregar a campaña…, Agregar a propuesta…,
-// Exportar a Excel y Quitar selección. La selección sobrevive al cambiar de página y se limpia (con aviso) al
-// cambiar los filtros. En A no hay casillas. La campaña y la propuesta son sintéticas, con nombre único por
+// Exportar a Excel y Quitar selección. La selección sobrevive al cambiar de página y, desde S83, también a los filtros
+// (la barra dice cuántos no se ven). La campaña y la propuesta son sintéticas, con nombre único por
 // corrida, y se borran al final. En la base y en el Excel se miran conteos e ids, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
 import readXlsxFile from 'read-excel-file/node';
-import { abrirRadar } from './radar.mjs';
+import { abrirRadar, q } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-const q = s => encodeURIComponent(s);
 const irALista = async page => {
   await page.click('#navBusca');
   await page.waitForSelector('#vBusca:not(.oculto)');
@@ -17,7 +15,7 @@ const irALista = async page => {
   await page.click('#bLista');
   await page.waitForSelector('#lbody tr');
 };
-const casillas = page => page.locator('#lbody input[data-accion="lote"]');
+const casillas = page => page.locator('#lbody input[data-sel]');
 const barra = page => page.locator('#loteBarra');
 const elegirDestino = async (page, panel, nombre) => {
   await page.click(`#loteBarra [data-panel="${panel}"]`);
@@ -36,7 +34,6 @@ test('43.1 · en B: elegir 3, agregarlos a una campaña (repetir no duplica), a 
     const pr = await escribirBase('propuestas', { cuerpo: { nombre: propNom, brief: {}, seleccion: [] } });
     expect(pr.status).toBe(201);
     try {
-      await enB(page);
       const errores = await abrirRadar(page);
       await irALista(page);
       await expect(page.locator('#vBusca th.lsel')).toBeVisible();
@@ -45,33 +42,33 @@ test('43.1 · en B: elegir 3, agregarlos a una campaña (repetir no duplica), a 
       // elegir 3: la barra dice cuántos y la cabecera queda a medias
       for (let i = 0; i < 3; i++) await casillas(page).nth(i).check();
       await expect(barra(page)).toBeVisible();
-      await expect(barra(page).locator('.n')).toHaveText('3 elegidos');
+      await expect(barra(page).locator('.n')).toContainText('3 elegidos');
       expect(await page.locator('#loteTodos').evaluate(el => el.indeterminate)).toBe(true);
-      const ids = await casillas(page).evaluateAll(els => els.slice(0, 3).map(el => el.dataset.id));
+      const ids = await casillas(page).evaluateAll(els => els.slice(0, 3).map(el => el.dataset.sel));   // S83: data-sel
       // un clic en la casilla no abre la ficha
       await expect(page.locator('#ovl.on, .ovl.on')).toHaveCount(0);
 
       // la selección sobrevive al cambiar de página
       await page.click('#masw [data-pg="2"]');
       await expect(page.locator('#masw [aria-current="page"]')).toHaveText('2');
-      await expect(barra(page).locator('.n')).toHaveText('3 elegidos');
+      await expect(barra(page).locator('.n')).toContainText('3 elegidos');
       await page.click('#masw [data-pg="1"]');
       await expect(casillas(page).nth(0)).toBeChecked();
       await expect(casillas(page).nth(2)).toBeChecked();
 
       // a la campaña: entran los 3
       await elegirDestino(page, 'campana', campNom);
-      await expect(barra(page).locator('.lotemsg')).toContainText('Agregados 3, ya estaban 0.');
+      await expect(barra(page).locator('.lotemsg')).toContainText(`3 agregados a «${campNom}»`);
       const ruta = `campana_creadores?select=persona_id&campana_id=eq.${q(campId)}`;
       expect((await leerBase(ruta)).map(f => f.persona_id).sort()).toEqual([...ids].sort());
       // otra vez la misma: nadie se repite
       await elegirDestino(page, 'campana', campNom);
-      await expect(barra(page).locator('.lotemsg')).toContainText('Agregados 0, ya estaban 3.');
+      await expect(barra(page).locator('.lotemsg')).toContainText(`Ninguno nuevo: los 3 ya estaban en «${campNom}»`);
       expect(await leerBase(ruta)).toHaveLength(3);
 
       // a la propuesta: su selección suma los 3 y sube de versión
       await elegirDestino(page, 'propuesta', propNom);
-      await expect(barra(page).locator('.lotemsg')).toContainText('Agregados 3, ya estaban 0.');
+      await expect(barra(page).locator('.lotemsg')).toContainText(`3 agregados a «${propNom}»`);
       const [prop] = await leerBase(`propuestas?select=seleccion,version&nombre=eq.${q(propNom)}`);
       expect([...prop.seleccion].sort()).toEqual([...ids].sort());
       expect(prop.version).toBe(2);
@@ -90,11 +87,12 @@ test('43.1 · en B: elegir 3, agregarlos a una campaña (repetir no duplica), a 
       for (const no of ['rut', 'teléfono', 'telefono', 'dirección', 'direccion', 'correo', 'email', 'contacto'])
         expect(cab.some(x => x.includes(no))).toBe(false);
 
-      // cambiar los filtros limpia la selección, con aviso
+      // S83: cambiar los filtros ya no limpia la selección (la barra dice cuántos no se ven, si alguno)
       await page.locator('#tags .tag[data-t="red"]').first().click();
-      await expect(page.locator('#loteAviso')).toContainText('Cambiaron los filtros');
+      await expect(barra(page).locator('.n')).toContainText('3 elegidos');
+      await page.locator('#tags .tag[data-t="red"]').first().click();
+      await page.click('#loteBarra [data-accion="lote-quitar"]');
       await expect(barra(page)).toBeHidden();
-      await expect(casillas(page).first()).not.toBeChecked();
 
       // "toda la página" y "Quitar selección"
       await page.locator('#loteTodos').check();
@@ -109,11 +107,3 @@ test('43.1 · en B: elegir 3, agregarlos a una campaña (repetir no duplica), a 
     }
   });
 
-test('43.2 · en A la lista no tiene casillas ni barra', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await irALista(page);
-  await expect(casillas(page)).toHaveCount(0);
-  await expect(page.locator('#vBusca th.lsel')).toBeHidden();
-  await expect(barra(page)).toBeHidden();
-  expect(errores).toEqual([]);
-});

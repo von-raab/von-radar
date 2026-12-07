@@ -1,25 +1,9 @@
 // S81: los responsables desde el Radar. Sin red: supabase-js es de mentira y contesta lo que el test le pone en la
-// cola (como datos/trabajo.test.js). Todo sintético.
+// cola (datos/consulta-falsa.js). Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const red = vi.hoisted(() => {
-  const r = { respuestas: [], llamadas: [] };
-  r.consulta = destino => {
-    const q = { destino, pasos: [] };
-    r.llamadas.push(q);
-    const proxy = new Proxy(q, {
-      get: (t, k) => (k === 'then'
-        ? (ok, mal) => Promise.resolve(r.respuestas.shift() ?? { data: [], error: null }).then(ok, mal)
-        : (...a) => { t.pasos.push([k, a]); return proxy; }),
-    });
-    return proxy;
-  };
-  return r;
-});
-vi.mock('./cliente.js', () => ({
-  supabase: { from: t => red.consulta(t), rpc: n => red.consulta('rpc:' + n) },
-}));
-
+vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso));
+import { red, reiniciar } from './consulta-falsa.js';
 import { fijarFilas, filasActuales } from './memoria.js';
 import { leerEquipo, olvidarEquipo, equipoYaLeido, agregarResponsable, quitarResponsable } from './responsables.js';
 
@@ -28,7 +12,7 @@ const fila = (id, o = {}) => ({ id, campana_id: 'c1', propuesta_id: null, user_i
 beforeEach(() => {
   // en Node no hay navigator: sin esto todo se leería como "sin conexión"
   vi.stubGlobal('navigator', { onLine: true });
-  red.respuestas.length = 0; red.llamadas.length = 0;
+  reiniciar();
   fijarFilas({ responsables: [fila(1, { user_id: 'u-a' })] });
   olvidarEquipo();
 });

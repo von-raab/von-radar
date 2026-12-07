@@ -13,8 +13,9 @@
 //     de PostgREST pone en null las que falten. Las columnas del equipo (personas.personalidad, personas.foto,
 //     cuentas.audiencia_manual, piezas.campana_id, despachos.fecha…) no aparecen: el importador no las toca.
 import { agruparPersonas, normU0 } from '../src/calculo/personas.js';
+import { textoDe } from '../src/calculo/cruce.js';
 import { ErrorImportador } from './errores.js';
-import { revisar, textoBloqueos } from './revision.js';
+import { revisar, textoBloqueos, fechaRara } from './revision.js';
 
 // La función vive en calculo/personas.js (la misma que arma `P` en el Radar); se reexporta acá
 // porque los tests del importador la piden por este módulo.
@@ -24,7 +25,10 @@ export { agruparPersonas };
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const entero = v => (num(v) === null ? null : Math.round(v));
 const texto = v => (v === undefined || v === null ? null : String(v));
-const fecha = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
+/** AAAA-MM-DD o null. BUG-8: una fecha que no existe (2026-02-30) también es null; la revisión la cuenta. */
+const fecha = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) && !fechaRara(v) ? v.slice(0, 10) : null);
+/** BUG-3: un texto vacío o solo espacios es "la fuente no lo trae". */
+const lleno = v => { const t = texto(v); return t !== null && t.trim() !== '' ? t : null; };
 
 /**
  * Deja un valor listo para una columna jsonb: sin `undefined` ni números que JSON no puede escribir.
@@ -85,17 +89,19 @@ export const filasCuentas = p => (p.cuentas || []).map(c => ({
 }));
 
 const COLUMNAS_CONTACTO = new Set(['rut', 'telefono', 'direccion', 'email', 'tarifa']);
-/** Una fila por persona con `contacto`. Son datos personales: tabla aparte, solo para miembros (RLS). */
+/**
+ * Una fila por persona con `contacto`. Son datos personales: tabla aparte, solo para miembros (RLS).
+ * BUG-3: rut, teléfono, dirección, email y tarifa van solo si la fuente los trae. Lo que viene vacío no se manda, así
+ * que reimportar no deja en null lo que ya está en la base (tablas.js, `siLasTrae`; plan.js no lo compara).
+ */
 export const filaContacto = p => {
   const c = p.contacto;
   if (!c || typeof c !== 'object' || !Object.keys(c).length) return null;
+  const valores = { rut: lleno(c.rut), telefono: lleno(c.telefono), direccion: lleno(c.direccion), email: lleno(c.email),
+    tarifa: num(c.tarifa) };
   return {
     persona_id: String(p.id),
-    rut: texto(c.rut),
-    telefono: texto(c.telefono),
-    direccion: texto(c.direccion),
-    email: texto(c.email),
-    tarifa: num(c.tarifa),
+    ...Object.fromEntries(Object.entries(valores).filter(([, v]) => v !== null)),
     extra: resto(c, COLUMNAS_CONTACTO),
   };
 };
@@ -148,12 +154,15 @@ export const filasHist = (p, campanaPorNombre, faltas) => (p.hist || []).flatMap
 });
 
 /* ---------- piezas (top_posts) ---------- */
+const conTexto = (extra, texto) => (texto ? { ...extra, texto } : extra);
 const COLUMNAS_PIEZA = new Set(['network', 'tipo', 'fecha', 'link', 'impresiones', 'reach', 'likes', 'comentarios',
   'shares', 'er', 'emv_clp']);
 /**
  * `top_posts` → piezas. La clave es (persona, link): una pieza sin link no se puede cargar de forma idempotente y
  * una repetida se carga una vez. Las dos se cuentan en `avisos`. `campana_id` no se escribe: el JSON no sabe de
  * qué campaña es cada pieza.
+ * S94: `extra.texto` = lo que el cruce necesita del texto del post (calculo/cruce.js, textoDe): hashtags, menciones y
+ * si el caption declara la publicidad. El caption no entra a `texto`; sin nada que leer, no hay `texto`.
  */
 export const filasPiezas = (p, avisos) => {
   const vistos = new Set();
@@ -176,7 +185,7 @@ export const filasPiezas = (p, avisos) => {
       compartidos: num(t.shares),
       er: num(t.er),
       emv: num(t.emv_clp),
-      extra: resto(t, COLUMNAS_PIEZA),
+      extra: conTexto(resto(t, COLUMNAS_PIEZA), textoDe(t)),
     });
   }
   return filas;
@@ -224,9 +233,10 @@ export const filasDespachos = (filas, personas) => {
 
 /* ---------- el id de una persona fundida, estable entre exports ---------- */
 /**
- * fundirPersonas toma como base la plantilla con más seguidores y su id pasa a ser personas.id. Si en el export
- * siguiente otra plantilla de la misma persona la supera, el id cambiaría: sus cuentas ya están en la base con el
- * id anterior, la carga contaría choques y se detendría (o, sin esa barrera, dejaría una persona huérfana).
+ * Hasta S108 fundirPersonas tomaba como base la plantilla con más seguidores y su id pasaba a ser personas.id; desde
+ * S108 (C3) la base es estable (la de menor id), pero las personas ya cargadas siguen con el id de la regla de antes.
+ * Si la fusión diera otro id que el de la base, sus cuentas ya están ahí con el anterior: la carga contaría choques y
+ * se detendría (o, sin esa barrera, dejaría una persona huérfana).
  *
  * Por eso el id se resuelve una vez por persona, ANTES de repartir filas, contra lo que ya está en la base. De los
  * `p.ids` de cada persona se miran los que ya son personas con origen 'import' (una persona manual nunca se adopta:

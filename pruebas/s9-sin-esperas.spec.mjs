@@ -1,6 +1,6 @@
 // S9 — Sin esperas falsas y búsqueda fluida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, verificarPuente, ponerSesion } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, verificarPuente, ponerSesion, unico } from './radar.mjs';
 
 // Abre el Radar SIN tocar radar_intro_modo, para poder mirar el valor por defecto.
 // abrirRadar siempre deja una preferencia guardada, así que acá se repite a mano el resto de
@@ -16,12 +16,12 @@ const abrirSinPreferencia = async (page) => {
 // Deja la vista de Crear campaña con n creadores elegidos, como en los tests de S5.
 // Desde S19 las campañas creadas quedan en el Supabase local que comparten todos los tests: cada una
 // lleva un nombre único, o la de otro test haría saltar el aviso de código repetido.
-const unico = (base) => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const armarSeleccion = async (page, {n = 1, nom = 'Prueba S9', cli = 'Cliente S9'} = {}) => {
   await page.click('#navCamps');
   await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  for (let i = 0; i < n; i++) await page.click('#sug [data-add]');
+  const libre = '#sug [data-add]:not([aria-disabled="true"])';
+  await page.waitForSelector(`#vCamp:not(.oculto) ${libre}`);
+  for (let i = 0; i < n; i++) await page.click(libre);
   await page.fill('#cNom', unico(nom));
   await page.fill('#cCli', cli);
 };
@@ -79,21 +79,6 @@ test('armar la proyección termina en menos de 500 ms', async ({ page }) => {
   });
 
   await expect(page.locator('#proyKpis')).toBeVisible();
-  expect(ms).toBeLessThan(500);
-  expect(errores).toEqual([]);
-});
-
-test('crear la campaña termina en menos de 500 ms', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await armarSeleccion(page, {n: 2, nom: 'Rápida', cli: 'Cliente S9'});
-
-  const ms = await enRadar(page, async () => {
-    const t = performance.now();
-    await $('bCrear').onclick();
-    return performance.now() - t;
-  });
-
-  await expect(page.locator('#flujo .fcab')).toBeVisible();
   expect(ms).toBeLessThan(500);
   expect(errores).toEqual([]);
 });
@@ -169,12 +154,15 @@ test('el texto normalizado de cada persona se arma una sola vez', async ({ page 
 
 test('PID indexa a todas las personas por id', async ({ page }) => {
   const errores = await abrirRadar(page);
+  // desde S108 (C3) una persona fundida entra a PID con cada id de p.ids: el tamaño es el de todos los ids, no P.length
   const r = await enRadar(page, () => ({
-    tamano: PID.size, personas: P.length,
+    tamano: PID.size, ids: new Set(P.flatMap(p => [p.id, ...(p.ids || [])].map(String))).size,
+    todas: P.every(p => [p.id, ...(p.ids || [])].every(id => PID.get(String(id)) === p)),
     primera: PID.get(P[0].id) === P[0],
     ultima: PID.get(P[P.length-1].id) === P[P.length-1],
   }));
-  expect(r.tamano).toBe(r.personas);
+  expect(r.tamano).toBe(r.ids);
+  expect(r.todas).toBe(true);
   expect(r.primera).toBe(true);
   expect(r.ultima).toBe(true);
   expect(errores).toEqual([]);
@@ -188,7 +176,8 @@ test('el alta manual deja a la persona nueva en el índice', async ({ page }) =>
     $('ma_u').value = u; $('ma_seg').value = '12345';
     $('maGuardar').onclick();
     const p = P[P.length-1];
-    return {id: p.id, indexada: PID.get(p.id) === p, tamano: PID.size === P.length};
+    return {id: p.id, indexada: PID.get(p.id) === p,
+      tamano: PID.size === new Set(P.flatMap(x => [x.id, ...(x.ids || [])].map(String))).size};
   }, u);
   expect(r.id).toBe('man:' + u);
   expect(r.indexada).toBe(true);
@@ -197,7 +186,7 @@ test('el alta manual deja a la persona nueva en el índice', async ({ page }) =>
 });
 
 test('escribir rápido en Estadística repinta una sola vez', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Estadística es del admin
   await page.click('#navEst');
   await page.waitForSelector('#estSalida svg');
 

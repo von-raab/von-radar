@@ -11,46 +11,26 @@
 // Datos sintéticos: propuestas con la selección del seed (o personas creadas acá, con un sufijo de esta corrida) que
 // se borran al final; los enlaces y las respuestas caen en cascada.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores } from './radar.mjs';
+import { escribirBase, leerBase, rpc, crearEnlacePublico, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
 
 // el texto de la tarjeta de un creador que el equipo sacó (FUERA_DE_LA_SELECCION de src/publico/lista.js)
 const FUERA_DE_LA_SELECCION = 'Este creador ya no está en la selección: no hace falta responder.';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02', 'tt:sintetica_03'];
-const q = encodeURIComponent;
 
-const crearPropuesta = async (seleccion = SELECCION) => {
-  const { status, filas } = await escribirBase('propuestas', { cuerpo: {
-    nombre: `Prueba bugs públicos ${SUF()}`, estado: 'enviada', seleccion, brief: { cli: 'Cliente Ficticio' } } });
-  expect(status).toBe(201);
-  return filas[0].id;
-};
-const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
+const crearPropuesta = async (seleccion = SELECCION) => (await crearPropuestaPorApi({
+  nombre: `Prueba bugs públicos ${SUF()}`, estado: 'enviada', seleccion, brief: { cli: 'Cliente Ficticio' } })).id;
 
 // Una RPC por la Data API: con la sesión del equipo (crear el enlace) o sin sesión (anon, como la página pública).
-const rpc = async (nombre, cuerpo, conSesion = false) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(conSesion ? { Authorization: `Bearer ${sesionDe('equipo').access_token}` } : {}) },
-    body: JSON.stringify(cuerpo) });
-};
-const crearEnlace = async propuestaId => {
-  const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuestaId }, true);
-  expect(r.status).toBe(200);
-  return (await r.json()).token;
-};
+const crearEnlace = async propuestaId => (await crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId })).token;
 
 // El cliente, sin sesión, en el celular. Devuelve la página y sus errores.
 const abrirCliente = async (browser, token, { antes } = {}) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const cli = await ctx.newPage();
-  const errores = [];
-  await bloquearRedExterna(cli, errores);
-  cli.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-  cli.on('pageerror', e => errores.push(String(e)));
+  const errores = await vigilarErrores(cli);
   if (antes) await antes(cli);
   await cli.goto(`/p/lista/${token}`);
   await expect(cli.locator('#pub')).not.toHaveAttribute('data-estado', 'cargando');

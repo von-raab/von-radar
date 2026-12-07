@@ -1,43 +1,22 @@
 // S56 · Captura de publicaciones (solo en B): en la vista de la campaña, "Publicaciones": pegar links → se reconoce
 // la red (y el usuario, si el link lo trae) → a qué creador va cada uno → Guardar crea filas en `piezas` con la
 // campaña; la primera pieza de un creador lo deja en "Publicó". Las cifras se editan en línea (ER y EMV se
-// recalculan) o se importan de un CSV, y las cifras de la campaña las suman. En A no aparece nada nuevo.
+// recalculan) o se importan de un CSV, y las cifras de la campaña las suman.
 // Todos los links son sintéticos y llevan un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar, q, crearCampanaEnB, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const DIGITOS = String(Date.now()) + String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
-const q = encodeURIComponent;
 
-const abrirEnB = async page => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page);
-};
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
 /** Crea en B una campaña con `n` creadores y devuelve su código y los ids de sus creadores. */
-const crearCampana = async (page, n, nombre) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cHasta', '2026-12-20');
-  const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');
-  for (let i = 0; i < n; i++) await botones.first().click();
-  await page.fill('#cNom', nombre);
-  await page.fill('#cCli', 'Cliente S56');
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
-  const pids = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
-  return { cod, pids };
-};
+const crearCampana = (page, n, nombre) => crearCampanaEnB(page, { nombre, cliente: 'Cliente S56', creadores: n });
 
-test('en B, pegar 2 links, asignar creador y guardar: quedan en la tabla y en la base, los creadores pasan a "Publicó" y editar una cifra recalcula el EMV; en A no aparece nada',
+test('en B, pegar 2 links, asignar creador y guardar: quedan en la tabla y en la base, los creadores pasan a "Publicó" y editar una cifra recalcula el EMV',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page, 2, `Publicaciones ${SUF}`);
   expect(pids).toHaveLength(2);
   await expect(page.locator('#cvPubs h2')).toHaveText('Publicaciones');
@@ -100,20 +79,11 @@ test('en B, pegar 2 links, asignar creador y guardar: quedan en la tabla y en la
   await likes.press('Enter');
   await expect(likes).toHaveValue('');
   await expect(likes).toHaveAttribute('aria-invalid', 'true');
-
-  // en A no hay vista de campaña ni Publicaciones: vuelve a la lista de siempre
-  await cambiarDiseno(page, 'a');
-  await page.waitForSelector('#vCamps:not(.oculto)');
-  await expect(page.locator('#vCampana')).toBeHidden();
-  await expect(page.locator('#cvLinks')).toHaveCount(0);
-  await page.click(`#cpsLista [data-camp="${cod}"]`);
-  await expect(page.locator('#cvLinks')).toHaveCount(0);
-  await expect(page.locator('#cvPiezas')).toHaveCount(0);
   expect(errores).toEqual([]);
 });
 
 test('en B, importar un CSV actualiza las cifras de las piezas registradas y dice qué links no están', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page, 1, `CSV ${SUF}`);
   const link = `https://www.youtube.com/shorts/S56${SUF}`;
   await page.fill('#cvLinks', link + '?si=prueba');
@@ -140,19 +110,9 @@ test('en B, importar un CSV actualiza las cifras de las piezas registradas y dic
 
 test('en B, una campaña con piezas registradas muestra las mismas cifras en su vista, en la lista de Campañas y en el panel de Clientes, sin recargar',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const cliente = `Cliente S56 ${SUF}`;
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cHasta', '2026-12-20');
-  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
-  await page.fill('#cNom', `Mismas cifras ${SUF}`);
-  await page.fill('#cCli', cliente);
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
+  const { cod } = await crearCampanaEnB(page, { nombre: `Mismas cifras ${SUF}`, cliente });
 
   // una pieza registrada con impresiones: sube piezas, alcance y EMV
   await page.fill('#cvLinks', `https://www.instagram.com/reel/S56m${SUF}/`);
@@ -202,7 +162,7 @@ test('en B, una campaña con piezas registradas muestra las mismas cifras en su 
 // hv-2 (2026-11-18): un PATCH que falla al importar ya no queda en silencio, y la importación entera se deshace de una vez.
 test('en B, si al importar fallan 2 guardados, se dice cuántos no se guardaron y "Deshacer" devuelve las cifras de antes',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page, 1, `CSV cortado ${SUF}`);
   const links = [1, 2, 3, 4].map(i => `https://www.youtube.com/shorts/S56c${i}${SUF}`);
   await page.fill('#cvLinks', links.join('\n'));
@@ -245,7 +205,7 @@ test('en B, si al importar fallan 2 guardados, se dice cuántos no se guardaron 
 // hv-5 (2026-11-18): borrar la única pieza de un creador no deja un «Publicó» falso sin decirlo.
 test('en B, borrar la única publicación de un creador avisa que sigue como «Publicó» y "Volver a Aceptó" lo corrige',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page, 1, `Borrar pieza ${SUF}`);
   await page.fill('#cvLinks', `https://www.youtube.com/shorts/S56b${SUF}`);
   await expect(page.locator('#cvPrev select[data-prev-i="0"]')).toHaveValue(pids[0]);

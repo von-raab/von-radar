@@ -6,9 +6,11 @@ const h = vi.hoisted(() => ({
   P: [], PID: new Map(), T: { pers: {}, ediciones: {}, firmas: {} }, dom: new Map(), b: true,
   ediciones: [], cuentas: [], alGuardarCuentas: null, alSubirFoto: null,
   // bug #16: la personalidad en la "base" (cambiar_personalidad pone o quita una sobre esta lista) y lo que se mandó
-  enBase: {}, enviadas: [], acciones: {}, avisos: [], agregadas: [], foco: null,
+  enBase: {}, enviadas: [], enviadasA: [], acciones: {}, avisos: [], agregadas: [], foco: null,
   // contactos a pedido: los ids ya leídos (datos/memoria.js de mentira), los pedidos y qué contesta la base
   leidos: new Set(), pedidosContacto: [], leerContactos: null, contactoBase: {},
+  // SEG-1: lo que se mandó a guardar_contacto y, si se pone, qué contesta la base
+  contactos: [], alGuardarContacto: null,
 }));
 const nodo = id => {
   if (!h.dom.has(id)) h.dom.set(id, { id, value: '', innerHTML: '', disabled: false, onclick: null, onchange: null,
@@ -23,7 +25,7 @@ vi.mock('../datos/trabajo.js', () => ({
   guardarEdiciones: async filas => { h.ediciones.push(...filas); return filas.map(() => ({ autor: 'u-yo', creado: '2026-11-16' })); },
   guardarPersonalidad: async (id, lista) => { h.enviadas.push(lista); h.enBase[id] = lista; return [{ id, personalidad: lista }]; },
   cambiarPersonalidad: async (id, v, poner) => {
-    h.enviadas.push([v, poner]);
+    h.enviadas.push([v, poner]); h.enviadasA.push(id);
     const l = h.enBase[id] || [];
     h.enBase[id] = poner ? (l.includes(v) ? l : [...l, v]) : l.filter(x => x !== v);
     return [{ id, personalidad: h.enBase[id] }];
@@ -31,6 +33,13 @@ vi.mock('../datos/trabajo.js', () => ({
   filasAlta: () => ({}), guardarAltas: async () => 0,
   guardarCuentas: async (id, redes) => { h.cuentas.push(redes); await h.alGuardarCuentas?.(); return 1; },
   subirFoto: async id => { await h.alSubirFoto?.(); return `personas/${id}.webp`; }, borrarFoto: async () => {},
+  guardarContacto: async (id, campos, esperado = null) => {
+    h.contactos.push({ id, campos, esperado });
+    if (h.alGuardarContacto) return h.alGuardarContacto(id, campos, esperado);
+    const antes = Object.fromEntries(Object.keys(campos).map(k => [k, h.contactoBase[k] ?? null]));
+    Object.assign(h.contactoBase, campos);
+    return { fila: { persona_id: id, ...h.contactoBase }, antes };
+  },
 }));
 vi.mock('../datos/contactos.js', () => ({
   leerContactos: async ids => { h.pedidosContacto.push(ids); return h.leerContactos ? h.leerContactos(ids) : []; },
@@ -43,15 +52,14 @@ vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: tru
   guardadosPendientes: () => h.pendientes || Promise.resolve() }));
 vi.mock('../ui/fotos.js', () => ({ imgFoto: () => '', montarFotos: () => {} }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
-vi.mock('../ui/version.js', () => ({ esB: () => h.b }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
 vi.mock('../ui/modal.js', () => ({ cabeceraModal: () => '' }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../datos/actividad.js', () => ({ registrar: () => {} }));
 vi.mock('./creadores.js', () => ({ render: () => {}, primeraPagina: () => {} }));
-vi.mock('./ficha.js', () => ({ abrir: () => {}, fichaAbierta: () => null }));
+vi.mock('./ficha.js', () => ({ abrir: () => {}, fichaAbierta: () => null, abrirEnHistorial: id => { h.enHistorial = id; } }));
 vi.mock('./duelo.js', () => ({ cerrarDuelo: () => {}, abrirModal: () => {} }));
-vi.mock('../estado.js', () => ({
+vi.mock('../app/estado.js', () => ({
   get P() { return h.P; }, get PID() { return h.PID; }, CFG: { er_tope: 0.25 }, F: {}, get T() { return h.T; },
   YO: { id: 'u-yo' }, prepararPersona: x => x, agregarPersona: x => { h.agregadas.push(x); return x; }, quitarPersona: () => {},
   personasCambiaron: () => {}, esAdmin: () => false,
@@ -86,20 +94,54 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.leidos.clear(); h.pedidosContacto.length = 0; h.leerContactos = null; h.contactoBase = {}; h.pendientes = null;
-  h.dom.clear(); h.ediciones.length = 0; h.agregadas.length = 0; h.foco = null; h.b = true; h.cuentas.length = 0; h.alGuardarCuentas = null; h.alSubirFoto = null;
+  h.contactos.length = 0; h.alGuardarContacto = null; h.avisos.length = 0;
+  h.dom.clear(); h.ediciones.length = 0; h.agregadas.length = 0; h.foco = null; h.cuentas.length = 0; h.alGuardarCuentas = null; h.alSubirFoto = null;
   Object.keys(h.T.ediciones).forEach(k => delete h.T.ediciones[k]);
   const p = persona(); h.P.splice(0, h.P.length, p); h.PID.clear(); h.PID.set(p.id, p);
 });
 
-describe('el editor abierto durante un cambio en vivo (bug #9)', () => {
-  it('la nota guardada se ve en la persona que pintan la grilla y la ficha (PID), no en la vieja', async () => {
+describe('S86: en B la nota va al Historial, no al editor', () => {
+  it('el editor de B no tiene "Nota del equipo": tiene el enlace al Historial, que abre la ficha ahí', () => {
     E.abrirEditor('p1');
-    rearmar();                                   // llega un cambio de otra persona con el editor abierto
-    nodo('ed_nota').value = 'Escribe solo por DM';
-    await nodo('edGuardar').onclick();
-    expect(h.ediciones).toEqual([{ persona_id: 'p1', campo: 'nota', valor: 'Escribe solo por DM' }]);
-    expect(h.PID.get('p1').contacto.nota_equipo).toBe('Escribe solo por DM');
+    const html = nodo('cmpbox').innerHTML;
+    expect(html).not.toContain('id="ed_nota"');
+    expect(html).toContain('data-accion="ed-historial"');
+    expect(html).toContain('Escribe notas en el Historial');
+    E.montarAltaEditor();
+    h.acciones['ed-historial']({ dataset: { id: 'p1' } });
+    expect(h.enHistorial).toBe('p1');
   });
+  it('guardar en B no toca la nota de antes (ni la borra ni la cambia)', async () => {
+    h.T.ediciones.p1 = { nota: 'Nota vieja', comuna: 'Centro' };
+    E.abrirEditor('p1');
+    nodo('ed_nota').value = 'algo que no debería guardarse';
+    nodo('ed_comuna').value = 'Costa';
+    await nodo('edGuardar').onclick();
+    expect(h.ediciones.map(f => f.campo)).toEqual(['comuna']);
+    expect(h.T.ediciones.p1.nota).toBe('Nota vieja');
+  });
+  it('la nota vieja del editor no pisa la "Nota de la planilla"', () => {
+    h.T.ediciones.p1 = { nota: 'Nota del editor' };
+    const p = h.PID.get('p1');
+    p.contacto = { nota_equipo: 'Nota de la planilla' };
+    E.aplicarEdit(p);
+    expect(p.contacto.nota_equipo).toBe('Nota de la planilla');
+  });
+});
+
+describe('Editar plantilla: los campos', () => {
+  it('S35: muestra los de contacto, en orden, y no los seguidores, el engagement ni el usuario (aunque tenga dos redes)', () => {
+    rearmar({ cuentas: [{ red: 'INSTA', u: 'ficticia_1', seg: 1000 }, { red: 'TIK_TOK', u: 'ficticia_1', seg: 500 }] });
+    E.abrirEditor('p1');
+    const html = nodo('cmpbox').innerHTML;
+    expect([...html.matchAll(/id="ed_(\w+)"/g)].map(m => m[1]))
+      .toEqual(['nom', 'comuna', 'nicho', 'tarifa', 'telefono', 'email', 'rut', 'direccion']);
+    expect(html).not.toContain('redes sumadas');
+    expect(html).not.toContain('edErLee');
+  });
+});
+
+describe('el editor abierto durante un cambio en vivo (bug #9)', () => {
 
   it('la red nueva queda una vez en la persona de PID, aunque el rearmado llegue mientras se guarda', async () => {
     E.abrirEditor('p1');
@@ -174,6 +216,46 @@ describe('la personalidad (bug #16)', () => {
   });
 });
 
+// C3 (v5.1, S108): las etiquetas de un creador fundido viven en la fila de cada plantilla (personas.personalidad). La
+// ficha las junta todas, con cualquiera de sus ids; las nuevas van al id de la persona y quitar una la saca de la fila
+// donde está.
+describe('C3: la personalidad de un creador fundido', () => {
+  const fundida = () => {
+    const p = { ...persona(), id: 'f1', ids: ['f1', 'f2'], fundida: 2 };
+    h.P.splice(0, h.P.length, p); h.PID.clear(); h.PID.set('f1', p); h.PID.set('f2', p);
+    return p;
+  };
+  beforeEach(() => {
+    Object.keys(h.T.pers).forEach(k => delete h.T.pers[k]);
+    Object.keys(h.enBase).forEach(k => delete h.enBase[k]);
+    h.enviadas.length = 0; h.enviadasA.length = 0; h.avisos.length = 0;
+  });
+  it('junta las etiquetas de todas sus filas, sin repetir, con cualquiera de sus ids', () => {
+    const p = fundida();
+    h.T.pers.f1 = ['Gracioso']; h.T.pers.f2 = ['Serio', 'Gracioso'];
+    expect(E.persDe('f1')).toEqual(['Gracioso', 'Serio']);
+    expect(E.persDe('f2')).toEqual(['Gracioso', 'Serio']);
+    expect(E.persChips(p, false)).toContain('Serio');
+  });
+  it('quitar una que está en la otra fila la saca de esa fila', async () => {
+    fundida();
+    h.T.pers.f2 = ['Serio']; h.enBase.f2 = ['Serio'];
+    const r = await E.persToggle('f1', 'Serio');
+    expect(r.ok).toBe(true);
+    expect(h.enviadasA).toEqual(['f2']);
+    expect(h.enviadas).toEqual([['Serio', false]]);
+    expect(h.enBase.f2).toEqual([]);
+    expect(E.persDe('f1')).toEqual([]);
+  });
+  it('poner una que no tiene va al id de la persona', async () => {
+    fundida();
+    h.T.pers.f2 = ['Serio']; h.enBase.f2 = ['Serio'];
+    await E.persToggle('f1', 'Cercano');
+    expect(h.enviadasA).toEqual(['f1']);
+    expect(E.persDe('f1')).toEqual(['Cercano', 'Serio']);
+  });
+});
+
 // Paquete alta-y-editor-de-creador (2026-11-18): en "Agregar creador" y en "Editar plantilla" los seguidores y la tarifa
 // eran <input type="number"> leídos con +valor, así que "150.000" quedaba en 150 y "12.000" en 12, sin aviso. Ahora
 // cada campo dice su tipo (data-num) y se lee con él (leerCampoNum); en B, lo que no se entiende no se guarda.
@@ -218,13 +300,6 @@ describe('Agregar creador: los seguidores y la tarifa se leen con su tipo', () =
       expect(nodo('ma_seg').getAttribute('aria-invalid'), seg).toBe('true');
     }
   });
-  it('en A, como siempre: "12000" son doce mil', () => {
-    h.b = false;
-    E.abrirAlta(); desdePlantilla();
-    llenar({ ma_u: 'ficticia_alta', ma_seg: '12000', ma_tarifa: '300000' });
-    nodo('maGuardar').onclick();
-    expect([h.agregadas[0].seg, h.agregadas[0].contacto.tarifa]).toEqual([12000, 300000]);
-  });
 });
 
 describe('Editar plantilla: la tarifa se lee con su tipo y se guarda ya leída', () => {
@@ -246,14 +321,6 @@ describe('Editar plantilla: la tarifa se lee con su tipo y se guarda ya leída',
     expect(nodo('edAviso').innerHTML).toContain('¿Son miles? Escríbelos con punto: 150.000.');
     expect(h.foco).toBe('ed_tarifa');
     expect(nodo('ed_tarifa').getAttribute('aria-invalid')).toBe('true');
-  });
-  it('en A, lo escrito se guarda como siempre', async () => {
-    h.b = false;
-    E.abrirEditor('p1'); desdePlantilla();
-    nodo('ed_tarifa').value = '300000';
-    await nodo('edGuardar').onclick();
-    await new Promise(r => setTimeout(r, 0));
-    expect(h.ediciones.filter(f => f.campo === 'tarifa').map(f => f.valor)).toEqual(['300000']);
   });
 });
 
@@ -311,6 +378,15 @@ describe('pedirContacto y estadoContacto', () => {
     expect(h.pedidosContacto).toHaveLength(2);
     expect(E.estadoContacto(h.PID.get('p1'))).toBe('listo');
   });
+
+  it('S119: si la base frenó por el tope de la hora queda en "tope" (otro aviso), y reintentar la vuelve a pedir', async () => {
+    h.leerContactos = async () => { throw Object.assign(new Error('tope'), { motivo: 'tope-contactos' }); };
+    expect(await E.pedirContacto('p1')).toBe(false);
+    expect(E.estadoContacto(h.PID.get('p1'))).toBe('tope');
+    h.leerContactos = null;
+    expect(await E.pedirContacto('p1')).toBe(true);
+    expect(E.estadoContacto(h.PID.get('p1'))).toBe('listo');
+  });
 });
 
 describe('Editar plantilla con los contactos a pedido', () => {
@@ -333,13 +409,76 @@ describe('Editar plantilla con los contactos a pedido', () => {
     expect(nodo('edo_telefono').innerHTML).toBe('No se pudo leer lo que tiene la base');
   });
 
-  it('con la fila ya leída no la vuelve a pedir, y en A nunca la pide (carga los contactos enteros)', () => {
+  it('con la fila ya leída no la vuelve a pedir', () => {
     h.leidos.add('p1');
     E.abrirEditor('p1');
     expect(nodo('cmpbox').innerHTML).not.toContain('Buscando lo que tiene la base');
-    h.leidos.clear(); h.b = false;
+  });
+});
+
+describe('SEG-1: el editor guarda el contacto en contactos, nunca en ediciones', () => {
+  const conBase = base => {
+    h.contactoBase = { ...base }; h.leidos.add('p1');
+    const p = h.PID.get('p1'); p.contacto = { ...base };
+  };
+  const ultimoAviso = () => h.avisos[h.avisos.length - 1];
+
+  it('el teléfono y el RUT van a guardar_contacto; a ediciones solo lo demás, y nada sensible', async () => {
+    conBase({ telefono: 'tel-base' });
     E.abrirEditor('p1');
-    expect(h.pedidosContacto).toEqual([]);
-    expect(nodo('cmpbox').innerHTML).not.toContain('Buscando lo que tiene la base');
+    nodo('ed_telefono').value = 'tel-nuevo';
+    nodo('ed_rut').value = '12.345.678-5';
+    nodo('ed_comuna').value = 'Costa';
+    await nodo('edGuardar').onclick();
+    expect(h.contactos).toEqual([{ id: 'p1', campos: { telefono: 'tel-nuevo', rut: '12.345.678-5' }, esperado: null }]);
+    expect(h.ediciones.map(f => f.campo)).toEqual(['comuna']);
+    expect(h.T.ediciones.p1).toEqual({ comuna: 'Costa' });
+    expect(h.PID.get('p1').contacto.telefono).toBe('tel-nuevo');
+  });
+
+  it('un dato igual al de la base no se manda (y sin cambios no hay pedido)', async () => {
+    conBase({ telefono: 'tel-base' });
+    E.abrirEditor('p1');
+    nodo('ed_telefono').value = 'tel-base';
+    await nodo('edGuardar').onclick();
+    expect(h.contactos).toEqual([]);
+    expect(h.ediciones).toEqual([]);
+  });
+
+  it('Deshacer vuelve el contacto a lo de antes, sin pisar lo que otro cambió (manda lo esperado)', async () => {
+    conBase({ telefono: 'tel-base' });
+    E.abrirEditor('p1');
+    nodo('ed_telefono').value = 'tel-nuevo';
+    nodo('ed_email').value = 'nuevo@example.com';
+    await nodo('edGuardar').onclick();
+    const { o } = ultimoAviso();
+    expect(o.que).toBe('edición de @ficticia_1');
+    expect(await o.deshacer()).toBe(true);
+    expect(h.contactos[1]).toEqual({ id: 'p1', campos: { telefono: 'tel-base', email: null },
+      esperado: { telefono: 'tel-nuevo', email: 'nuevo@example.com' } });
+    expect(h.PID.get('p1').contacto.telefono).toBe('tel-base');
+  });
+
+  it('si otro lo cambió después, Deshacer no lo pisa y dice por qué', async () => {
+    conBase({ telefono: 'tel-base' });
+    E.abrirEditor('p1');
+    nodo('ed_telefono').value = 'tel-nuevo';
+    await nodo('edGuardar').onclick();
+    h.alGuardarContacto = async () => ({ conflicto: ['telefono'] });
+    expect(await ultimoAviso().o.deshacer()).toEqual({ ok: false,
+      motivo: 'Los datos de contacto de @ficticia_1 se volvieron a editar después de este cambio.' });
+  });
+
+  it('si la base no acepta el contacto, el editor sigue abierto, dice por qué y no guarda lo demás', async () => {
+    conBase({});
+    h.alGuardarContacto = async () => { throw new Error('La base no te dejó guardar.'); };
+    E.abrirEditor('p1');
+    nodo('ed_telefono').value = 'tel-nuevo';
+    nodo('ed_comuna').value = 'Costa';
+    await nodo('edGuardar').onclick();
+    expect(nodo('edAviso').innerHTML).toContain('No se pudieron guardar los datos de contacto.');
+    expect(h.ediciones).toEqual([]);
+    expect(h.T.ediciones.p1).toBeUndefined();
+    expect(nodo('edGuardar').disabled).toBe(false);
   });
 });

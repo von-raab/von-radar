@@ -8,6 +8,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -68,7 +69,7 @@ reset role;
 -- 3. Autenticado sin membresía: ve 0 filas y no escribe
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000003","role":"authenticated"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000003","role":"authenticated"}');
 select is_empty('select 1 from public.campana_pasos', 'sin membresía: no ve pasos');
 select throws_ok(
   $$insert into public.campana_pasos (campana_id, paso) values ('prueba32:camp', 'sin')$$,
@@ -85,7 +86,7 @@ reset role;
 -- 4. Miembro A: lee, agrega y marca; la firma la pone la base
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000001","role":"authenticated"}');
 
 select results_eq(
   'select count(*)::int from public.campana_pasos where campana_id = ''prueba32:camp''',
@@ -132,7 +133,7 @@ reset role;
 -- 5. Miembro B: ve lo de A, no puede cambiar la firma, sí desmarcar y volver a marcar
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select pruebas.claims('{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated"}');
 
 select results_eq(
   'select count(*)::int from public.campana_pasos where campana_id = ''prueba32:camp''',

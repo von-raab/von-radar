@@ -1,5 +1,5 @@
-// S82 — "Mantener mi sesión iniciada" (docs/slices/S82-mantener-sesion.md):
-//   1. La casilla de la pantalla de acceso, marcada por defecto, con su ayuda (en A y en B).
+// S82 — "Mantener mi sesión iniciada" (docs/historia/slices/S82-mantener-sesion.md):
+//   1. La casilla de la pantalla de acceso, marcada por defecto, con su ayuda.
 //   2. Marcada: la sesión queda en localStorage, sobrevive a cerrar la pestaña, no se cierra por inactividad y dura
 //      como máximo los días del equipo (30) desde que se entró: después, "Pasaron 30 días: vuelve a entrar.".
 //   3. Sin marcar: la sesión queda en sessionStorage (otra pestaña pide entrar), el aparato recuerda la casilla y en B
@@ -10,7 +10,7 @@
 //
 // Cuentas sintéticas (e2e.s76.s82.*), creadas por la función y eliminadas al final aunque falle.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, configSinGuardar, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar, configSinGuardar, vigilarErrores } from './radar.mjs';
 import { refrescar, crearCuentas, abrirConSesion, entrarPorPantalla, sesionDeLaPagina, dondeQuedoLaSesion } from './codigo.mjs';
 
 const DIA = 24 * 3600 * 1000;
@@ -22,33 +22,28 @@ test.afterAll(() => cuentas.eliminar());
 
 /* ---------- 1. la casilla ---------- */
 
-for (const diseno of ['a', 'b']) {
-  test(`en ${diseno.toUpperCase()}, la pantalla de acceso trae la casilla marcada y su ayuda`, async ({ page }) => {
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('pageerror', (err) => errores.push(String(err)));
-    await page.addInitScript((d) => localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0'), diseno);
-    await page.goto('/');
-    await expect(page.locator('#accEntrar')).toBeVisible();
-    const casilla = page.getByRole('checkbox', { name: 'Mantener mi sesión iniciada en este aparato' });
-    await expect(casilla).toBeVisible();
-    await expect(casilla).toBeChecked();
-    await expect(casilla).toHaveAccessibleDescription('Desmárcala en un computador compartido.');
-    await expect(page.locator('#accMantenerDe')).toBeVisible();
-    // se marca y desmarca con el teclado y apretando su texto
-    await casilla.focus();
-    await page.keyboard.press('Space');
-    await expect(casilla).not.toBeChecked();
-    await page.getByText('Mantener mi sesión iniciada en este aparato').click();
-    await expect(casilla).toBeChecked();
-    // sin entrar, nada queda anotado en el aparato
-    expect(await guardado(page, 'radar_mantener_sesion')).toBeNull();
-    // la pantalla cabe a 390 px sin desbordarse
-    await page.setViewportSize({ width: 390, height: 800 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    expect(errores).toEqual([]);
-  });
-}
+test('la pantalla de acceso trae la casilla marcada y su ayuda', async ({ page }) => {
+  const errores = await vigilarErrores(page, { consola: false });
+  await page.goto('/');
+  await expect(page.locator('#accEntrar')).toBeVisible();
+  const casilla = page.getByRole('checkbox', { name: 'Mantener mi sesión iniciada en este aparato' });
+  await expect(casilla).toBeVisible();
+  await expect(casilla).toBeChecked();
+  await expect(casilla).toHaveAccessibleDescription('Desmárcala en un computador compartido.');
+  await expect(page.locator('#accMantenerDe')).toBeVisible();
+  // se marca y desmarca con el teclado y apretando su texto
+  await casilla.focus();
+  await page.keyboard.press('Space');
+  await expect(casilla).not.toBeChecked();
+  await page.getByText('Mantener mi sesión iniciada en este aparato').click();
+  await expect(casilla).toBeChecked();
+  // sin entrar, nada queda anotado en el aparato
+  expect(await guardado(page, 'radar_mantener_sesion')).toBeNull();
+  // la pantalla cabe a 390 px sin desbordarse
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(errores).toEqual([]);
+});
 
 /* ---------- 2. marcada ---------- */
 
@@ -177,7 +172,6 @@ test('quien entraba sin la casilla y ahora la marca: la sesión pasa a localStor
 /* ---------- 4. Ajustes → Seguridad ---------- */
 
 test('Ajustes → Seguridad: un admin elige los días de la sesión mantenida, entre 1 y 90', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'admin' });
   await configSinGuardar(page);
   await enRadar(page, () => irA('cfg'));
@@ -200,26 +194,17 @@ test('Ajustes → Seguridad: un admin elige los días de la sesión mantenida, e
   expect(errores).toEqual([]);
 });
 
-// Antes había un solo test, como `equipo` en B: desde S79 irA('cfg') lo deja en el Home, así que nunca llegaba a
-// Ajustes y pasaba sin probar nada. Ahora: un admin en A (que sí abre Ajustes) y un `equipo` en B.
-test('en A, un admin abre Ajustes y no ve los días de la sesión (en B, sí)', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
+// Antes había un solo test, como `equipo`: desde S79 irA('cfg') lo deja en el Home, así que nunca llegaba a Ajustes y
+// pasaba sin probar nada. Ahora: un admin (que sí abre Ajustes) y un `equipo`.
+test('un admin abre Ajustes y ve los días de la sesión', async ({ page }) => {
   const errores = await abrirRadar(page, { rol: 'admin' });
   await enRadar(page, () => irA('cfg'));
   await expect(page.locator('#vCfg')).toBeVisible();
   await expect(page.locator('#cfgSesionDias')).toBeVisible();
-  // a A sin recargar: Ajustes se vuelve a pintar (radar:diseno) y la sección Seguridad, solo de B, se esconde
-  await cambiarDiseno(page, 'a');
-  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-  await expect(page.locator('#vCfg')).toBeVisible();
-  await expect(page.locator('#cfgSalida .cfgrid').first()).toBeVisible();
-  await expect(page.locator('#cfgSeguridad')).toBeHidden();
-  await expect(page.locator('#cfgSesionDias')).toBeHidden();
   expect(errores).toEqual([]);
 });
 
 test('en B, a un equipo Ajustes no se le abre y la sección Seguridad no le pinta los días', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page);   // equipo, en B
   // S79: Ajustes es de admin; irA lo deja en el Home
   await enRadar(page, () => irA('cfg'));

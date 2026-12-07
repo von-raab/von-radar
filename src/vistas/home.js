@@ -1,24 +1,24 @@
 // El Home: las cifras de la cartera, los tops, dónde rinde cada seguidor, las noticias de
 // influencers y las plantillas destacadas. También el inventario por categoría, que se ve en
 // Estadística y lleva a Creadores.
-// En B (S31) es el Home personal: se llama "Home" y dice la versión, trae "Tus campañas" y el "+" de
-// la cabecera, no muestra flechas de demostración, y "Dónde rinde mejor cada seguidor" se va a la
-// pestaña Rendimiento de Estadística (rendimientoHTML). Lo decide esB() al pintar, nunca al montar.
+// Es el Home personal (S31): se llama "Home" y dice la versión, trae "Tus campañas" y el "+" de la cabecera, no
+// muestra flechas de demostración, y "Dónde rinde mejor cada seguidor" vive en la pestaña Rendimiento de Estadística
+// (rendimientoHTML).
 import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $, ponerHTML } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
-import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js';
+import { tend, flecha } from '../ui/tendencias.js';
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { idsACargo } from '../calculo/responsables.js';
 import { erFueraDeRango, porQueErImposible } from '../calculo/engagement.js';
 import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, kpisCampanas } from '../calculo/campanas.js';
-import { esB, VERSION } from '../ui/version.js';
+import { VERSION } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
-import { P, M, T, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
+import { P, M, T, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../app/estado.js';
 import { carta, badges, render, primeraPagina } from './creadores.js';
 import { abrirModal, cerrarDuelo } from './duelo.js';
 import { scAbrirPropuesta, scUltimaMia } from './scouting.js';
@@ -66,53 +66,28 @@ const fila = (p, i, valor, sub) => `<div class="hfila" data-accion="ficha" data-
   <span class="val"><b>${valor}</b>${sub || ''}</span></div>`;
 
 export const pintarHome = () => {
-  const b = esB();
-  pintarAlertas();   // S32 (B): el banner de alertas arriba de todo
+  pintarAlertas();   // S32: el banner de alertas arriba de todo
   pintarMias();
   pintarSeguir();
   const T = homeTot();
-  // En B no hay flechas de demostración: solo variaciones reales (con dos capturas o más).
-  const demo = b ? false : DEMO_TR;
-  const dg = (v) => { // variación agregada: real si existe, demo si no
+  // Sin flechas de demostración: solo variaciones reales (con dos capturas o más).
+  const dg = () => { // variación agregada, si hay datos reales
     const reales = P.map(p => p.d_seg).filter(x => x != null);
-    if (reales.length) return {v: reales.reduce((a,b)=>a+b,0)/reales.length, demo:false};
-    return demo ? {v: demoD('total'+v, 0.02, 0.14), demo:true} : null;
+    return reales.length ? {v: reales.reduce((a,b)=>a+b,0)/reales.length, demo:false} : null;
   };
-  const tendH = (p, campo) => { const t = tend(p, campo); return t && t.demo && b ? null : t; };
-  $('hTit').textContent = b ? 'Home' : 'Panorámica de la cartera';
+  $('hTit').textContent = 'Home';
   $('hSub').textContent = `${nf(M.n_personas)} creadores · ${nf(M.n_cuentas)} cuentas · ` +
     (M.n_scouting ? `${nf(M.n_medidos)} con métricas medidas y ${nf(M.n_scouting)} con ficha de ` +
-      `scouting · ` : '') + `última carga ${M.generado}` + (b ? ` · Versión ${VERSION}` : '');
-  $('hBanner').innerHTML = demo
-    ? `<span class="demochip">demo</span><span>Las <b>flechas ▲▼</b> que ves en las cifras son
-       <b>variaciones de demostración</b>: la base tiene una sola captura (${M.generado}), así que
-       todavía no hay con qué comparar. Cuando cargues un segundo export salen de datos reales sin
-       tocar nada.</span>
-       <button class="pbtn sec" id="hToggle">Ocultar las flechas</button>`
-    : b && !M.historia ? ''   // en B, con una sola captura no hay flechas ni aviso que dar
-    : DEMO_TR === false && !M.historia
-    ? `<span class="demochip">flechas apagadas</span><span>Las variaciones están ocultas.</span>
-       <button class="pbtn sec" id="hToggle">Mostrar las flechas</button>`
-    : `<span>Las flechas comparan la primera y la última captura de la base
-       (${M.capturas} capturas).</span>`;
-  // qué está mostrando el aviso, para el CSS: 'demo' (flechas de demostración), 'apagadas', 'real' o
-  // 'nada' (B con una sola captura)
-  $('hBanner').dataset.estado = demo ? 'demo' : b && !M.historia ? 'nada'
-    : DEMO_TR === false && !M.historia ? 'apagadas' : 'real';
-  $('hBanner').classList.toggle('oculto', b && !M.historia);
+      `scouting · ` : '') + `última carga ${M.generado}` + ` · Versión ${VERSION}`;
 
-  // en B, sin las archivadas (S75), como Tus campañas, las alertas y el calendario; A cuenta todas, como siempre
-  const todasC = todasCampanas();
-  const { activas: cAct, finalizadas: cFin } = b ? kpisCampanas(todasC, estadoCamp) : {
-    activas: todasC.filter(c => estadoCamp(c) === 'activa').length,
-    finalizadas: todasC.filter(c => estadoCamp(c) === 'fin').length,
-  };
+  // sin las archivadas (S75), como Tus campañas, las alertas y el calendario
+  const { activas: cAct, finalizadas: cFin } = kpisCampanas(todasCampanas(), estadoCamp);
   $('hKpis').innerHTML = [
-    ['Creadores en la base', nf(M.n_personas), dg('a'), M.n_personas],
-    ['Cuentas perfiladas',   nf(M.n_cuentas),  dg('b'), M.n_cuentas],
+    ['Creadores en la base', nf(M.n_personas), dg(), M.n_personas],
+    ['Cuentas perfiladas',   nf(M.n_cuentas),  dg(), M.n_cuentas],
     ['Campañas activas',     nf(cAct),         null,    cAct],
     ['Campañas finalizadas', nf(cFin),         null,    cFin],
-    ['Ya trabajaron con nosotros', nf(T.act),  dg('e'), T.act],
+    ['Ya trabajaron con nosotros', nf(T.act),  dg(), T.act],
   ].map(([l,v,t,raw],i) => `<div class="hk" style="--i:${i}"><b>${v}</b><div class="lb">${esc(l)}</div>
     ${t && raw ? flecha(t) : `<span class="tr fl">${raw ? '' : 'sin dato aún'}</span>`}</div>`).join('');
 
@@ -123,16 +98,15 @@ export const pintarHome = () => {
   // 2026-11-17: con lo mismo no se reemplazan los nodos (ui/dom.js)
   ponerHTML($('hTops'), `
     <div class="hcard"><h4>Mayor alcance</h4><div class="de">Suma de seguidores de todas sus redes</div>
-      ${porSeg.map((p,i) => fila(p, i, kf(p.seg), flecha(tendH(p,'seg')))).join('')}</div>
+      ${porSeg.map((p,i) => fila(p, i, kf(p.seg), flecha(tend(p,'seg')))).join('')}</div>
     <div class="hcard"><h4>Mejor engagement</h4><div class="de">Solo cuentas con engagement confiable</div>
-      ${porEr.map((p,i) => fila(p, i, pf(p.er), flecha(tendH(p,'er')))).join('')}</div>
+      ${porEr.map((p,i) => fila(p, i, pf(p.er), flecha(tend(p,'er')))).join('')}</div>
     <div class="hcard"><h4>Más EMV con nosotros</h4><div class="de">Generado en campañas reales</div>
       ${porEmv.length ? porEmv.map((p,i) => fila(p, i, clpk(p.emv_hist))).join('')
         : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`);
 
-  // ---- bloque estratégico: dónde está la plata. En B vive en Estadística → Rendimiento (S31) ----
+  // ---- las noticias. Dónde está la plata vive en Estadística → Rendimiento (S31) ----
   $('hDist').innerHTML = `
-    ${b ? '' : `<div class="hcard">${rendimientoHTML()}</div>`}
     <div class="hcard noti"><div class="chead"><h4>Noticias de influencers</h4>
       <span class="nfo" data-nfo="noticias" role="button" tabindex="0" title="Para qué sirve">?</span></div>
       <div class="de">Lo que hay que saber antes de proponerle alguien a un cliente</div>
@@ -143,28 +117,25 @@ export const pintarHome = () => {
 
   // ---- abajo: las plantillas, no una tabla ----
   pintarHCards();
-
-  const tg = $('hBanner').querySelector('#hToggle');
-  if (tg) tg.onclick = () => { alternarDemo();
-    sfx('click'); pintarHome(); render(); };
 };
 
 /* ================= DÓNDE RINDE MEJOR CADA SEGUIDOR =================
-   EMV por seguidor por categoría y EMV por pieza por red, medidos en las campañas cargadas. En A es
-   una tarjeta del Home; en B (S31) es la pestaña Rendimiento de Estadística. Devuelve lo de adentro
-   de la tarjeta: cada pantalla pone su marco (.hcard o .campana). */
+   EMV por seguidor por categoría y EMV por pieza por red, medidos en las campañas cargadas: la pestaña
+   Rendimiento de Estadística (S31). Devuelve lo de adentro de la tarjeta: quien lo pinta pone su marco (.campana). */
+const emvSeg = x => x.emv/(x.seguidores||1);
+/** Las categorías de M.eficiencia, de la que más EMV saca por seguidor a la que menos (también en Reportes). */
+export const eficienciaOrdenada = () => (M.eficiencia||[]).slice().sort((a,b) => emvSeg(b) - emvSeg(a));
+/** Cuántas veces rinde más la primera categoría que la última, o null si no hay dos. */
+export const vecesRinde = E => (E.length >= 2 ? emvSeg(E[0]) / emvSeg(E[E.length-1]) : null);
 export const rendimientoHTML = () => {
-  const EF = (M.eficiencia||[]).slice().sort((a,b) =>
-    (b.emv/(b.seguidores||1)) - (a.emv/(a.seguidores||1)));
+  const EF = eficienciaOrdenada();
   const maxEfi = Math.max(...EF.map(x => x.emv/(x.seguidores||1)), 0.0001);
   const ER2 = M.eficiencia_red || [];
   const maxRed = Math.max(...ER2.map(x => x.emv/(x.piezas||1)), 1);
   // Cuántas veces rinde más la primera categoría que la última. Si la última no generó EMV, el
   // cociente da Infinity, y si su EMV es negativo da negativo: en esos casos no hay comparación
   // que mostrar.
-  const efVeces = EF.length >= 2
-    ? (EF[0].emv/(EF[0].seguidores||1)) / (EF[EF.length-1].emv/(EF[EF.length-1].seguidores||1))
-    : null;
+  const efVeces = vecesRinde(EF);
   return `<div class="chead"><h4>Dónde rinde mejor cada seguidor</h4>
       <span class="nfo" data-nfo="emvseg" role="button" tabindex="0" title="Cómo se calcula">?</span></div>
       <div class="de">EMV generado por seguidor, medido en las campañas cargadas</div>
@@ -188,15 +159,13 @@ export const rendimientoHTML = () => {
       </div>`;
 };
 
-/* ================= TUS CAMPAÑAS (B, S31) =================
+/* ================= TUS CAMPAÑAS (S31) =================
    Las campañas que creó quien entró (campanas.created_by = YO.id), con su estado por fechas, el
-   periodo y el enlace a cada una. Sin ninguna, la frase y el botón para crear la primera. En A el
-   bloque queda oculto y vacío. */
+   periodo y el enlace a cada una. Sin ninguna, la frase y el botón para crear la primera. */
 const fechaCorta = iso => iso
   ? new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', {day: 'numeric', month: 'short'}) : '';
 const pintarMias = () => {
   const el = $('hMias');
-  if (!esB()) { el.classList.add('oculto'); el.innerHTML = ''; return; }
   // S81: las que creó y las que tiene a cargo (también una importada, si un admin lo asignó)
   const aCargo = idsACargo(T.responsables, YO.id).campanas;
   const mias = campanasDe([...cpsLeer(), ...M.campanas.filter(c => aCargo.has(String(c.id)))], YO.id, aCargo);
@@ -224,7 +193,7 @@ const pintarMias = () => {
         <button type="button" class="pbtn sec" data-accion="mas-campana">Crear la primera</button></div>`}`;
 };
 
-/* ================= EL "+" DE LA CABECERA (B, S31) ================= */
+/* ================= EL "+" DE LA CABECERA (S31) ================= */
 const masAbierto = () => $('hMasBtn').getAttribute('aria-expanded') === 'true';
 const masMostrar = abrir => {
   $('hMasBtn').setAttribute('aria-expanded', String(abrir));
@@ -347,7 +316,7 @@ const abrirNoti = () => {
       </div>
     </div>`;
   abrirModal({ foco: $('nt_tipo') });
-  $('cmpX').onclick = $('ntCancelar').onclick = cerrarDuelo;
+  $('ntCancelar').onclick = cerrarDuelo;
   $('ntGuardar').onclick = () => {
     const tit = $('nt_tit').value.trim();
     if (!tit) { $('ntAviso').innerHTML = '<b style="color:var(--bad)">Falta el titular.</b>'; return; }

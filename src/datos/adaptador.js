@@ -8,12 +8,12 @@
 //
 // Es una función pura: sin red, sin DOM y sin globales. Su test (adaptador.test.js) hace la vuelta
 // completa con el fixture sintético del importador: JSON → filas (mapear) → adaptar → las mismas personas.
-import { TRAMO_LBL, TRAMO_ORDEN } from '../calculo/personas.js';
+import { TRAMO_ORDEN } from '../calculo/personas.js';
 
 /**
  * @typedef {{personas: any[], cuentas: any[], contactos: any[], campanas: any[], campana_creadores: any[],
  *   piezas: any[], despachos: any[], config_equipo: any[], propuestas?: any[], ediciones?: any[],
- *   responsables?: any[]}} Filas
+ *   responsables?: any[], piezas_plan?: any[], recordatorios?: any[], favoritos?: any[], avisos?: any[]}} Filas
  */
 
 /* ---------- helpers ---------- */
@@ -64,6 +64,8 @@ const histDe = (f, camp) => {
     pub: num(f.piezas) ?? 0,
     imp: num(f.impresiones) ?? 0,
     emv: num(f.emv) ?? 0,
+    // S84: quién del equipo lo sigue en esta campaña (solo si hay alguien)
+    ...(f.responsable ? { resp: f.responsable } : {}),
   };
 };
 
@@ -108,6 +110,8 @@ const despachosDe = filas => {
       // validan (con `rut_ok`, del importador).
       rut: d.rut ?? null, comuna: d.comuna ?? null, producto: d.producto ?? null,
       bultos: num(d.bultos),
+      // S88: la fecha del despacho, si la tiene (Mi día da por entregado el envío unos días después)
+      ...(d.fecha ? { fecha: d.fecha } : {}),
       // Con qué persona se cruzó. Lo que cargó el importador trae su metaid o su handle; lo que se cruzó en la
       // base (persona_id) sin ninguno de los dos se muestra como cruzado igual.
       metaid: x.metaid ?? (d.persona_id && !x.handle ? d.persona_id : null),
@@ -122,7 +126,6 @@ const despachosDe = filas => {
     cruzados: lista.filter(f => f.persona_id || f.metaid || f.handle).length,
     rut_malos: lista.filter(f => f.rut && (f.rut_ok === 0 || f.rut_ok === false)).length,
     por_comuna: contar(lista.filter(f => f.comuna), f => f.comuna),
-    por_planilla: contar(lista, f => f.hoja),
     por_producto: contar(lista.filter(f => f.producto), f => f.producto),
     archivos: [...new Set(lista.map(f => f.archivo).filter(Boolean))],
   };
@@ -157,21 +160,53 @@ const trabajoVivoDe = filas => ({
   campanas: (filas.campanas || []).filter(c => c.origen === 'radar').map(campanaDeFila),
   propuestas: (filas.propuestas || []).map(x => ({ ...x })),
   responsables: (filas.responsables || []).map(x => ({ ...x })),
+  // S87: las piezas comprometidas con fecha (calculo/plan.js las lee)
+  plan: (filas.piezas_plan || []).map(x => ({ ...x })),
+  // S89: los recordatorios de quien entra (calculo/recordatorios.js los lee)
+  recordatorios: (filas.recordatorios || []).map(x => ({ ...x })),
+  // S91: los favoritos de quien entra (la barra de B y ⌘K)
+  favoritos: (filas.favoritos || []).map(x => ({ ...x })),
+  // S92: los avisos sin leer de quien entra (la campana de B; vistas/bandeja.js)
+  avisos: (filas.avisos || []).map(x => ({ ...x })),
 });
 
 /**
  * El `contacto` de una persona: su fila de `contactos` (con `extra`) y el nicho, que es de `personas`. En B la carga
- * trae de contactos solo la tarifa; la fila completa llega al abrir la ficha o el editor (estado.js, ponerContactos,
- * arma lo mismo con esta función).
+ * trae de contactos solo la tarifa (y las banderas de banderasDe); la fila completa llega al abrir la ficha o el editor
+ * (estado.js, ponerContactos, arma lo mismo con esta función).
  * @param {any} k la fila de `contactos` (o undefined) @param {any} f la fila de `personas` (o undefined)
  */
 export const contactoDe = (k, f) => {
+  // S112: extra.corregido (qué corrigió el equipo, para el importador) no es un dato de la ficha
+  const { corregido, ...extra } = k?.extra || {};
   const c = {
-    ...(k?.extra || {}),
+    ...extra,
     ...conValor({ rut: k?.rut, telefono: k?.telefono, direccion: k?.direccion, email: k?.email, tarifa: num(k?.tarifa) }),
   };
+  // Revisión 2026-12-03: con el RUT corregido, `rut_ok` (de la planilla, para el RUT viejo) ya no vale: estadoRut lo valida
+  if (Array.isArray(corregido) && corregido.includes('rut')) delete c.rut_ok;
   if (f?.nicho !== null && f?.nicho !== undefined) c.nicho = f.nicho;
   return c;
+};
+
+/**
+ * Revisión del 2026-12-03: `ficha_envio` y `tiene_email` (0/1) según una fila de `contactos`, o null si la fila no
+ * tiene opinión. Las dos banderas vienen de la planilla (personas.extra) y una corrección del editor (S112) no las
+ * cambiaba. Con algo corregido (`extra.corregido`) mandan los datos de `contactos`: la carga trae las dos columnas
+ * calculadas de la base (null sin corrección); la fila completa (contacto_de, guardar_contacto) no las trae y se
+ * calculan igual que la base: RUT, dirección y teléfono con dato; correo con dato. Una fila completa fundida con la de
+ * la carga (anotarContactos) puede traer las columnas viejas: mandan los campos.
+ * @param {any} k la fila de `contactos` (o undefined)
+ * @returns {{ficha_envio: number, tiene_email: number} | null}
+ */
+export const banderasDe = k => {
+  if (!k) return null;
+  if ('rut' in k) {
+    if (!(Array.isArray(k.extra?.corregido) && k.extra.corregido.length)) return null;
+    return { ficha_envio: k.rut && k.direccion && k.telefono ? 1 : 0, tiene_email: k.email ? 1 : 0 };
+  }
+  if (typeof k.ficha_envio !== 'boolean') return null;
+  return { ficha_envio: k.ficha_envio ? 1 : 0, tiene_email: k.tiene_email ? 1 : 0 };
 };
 
 /**
@@ -213,9 +248,10 @@ export const adaptar = filas => {
     else delete p.foto;
     if (!p.ini) p.ini = iniciales(f.usuario);
     if (!Array.isArray(p.redes)) p.redes = [...new Set(p.cuentas.map(c => c.red))];
-    if (!p.tramo_lbl) p.tramo_lbl = String(TRAMO_LBL[p.tramo] || p.tramo || '').toUpperCase();
     // Todas las personas traen `contacto` (las vistas lo dan por hecho), aunque esté vacío.
     p.contacto = contactoDe(contactoPor.get(f.id), f);
+    // Revisión 2026-12-03: con algo corregido en `contactos`, sus banderas de envío y correo pisan las de la planilla
+    Object.assign(p, banderasDe(contactoPor.get(f.id)));
     const hist = (histPor.get(f.id) || []).map(h => histDe(h, campPorId.get(h.campana_id)));
     if (hist.length) p.hist = hist;
     const piezas = (piezasPor.get(f.id) || []).map(piezaDe);
@@ -244,8 +280,6 @@ export const adaptar = filas => {
   const { generado, ...deCampanas } = metaDeCampanas(filas, todas);
   const meta = {
     generado,
-    capturas: 1,
-    historia: false,
     bench,
     ...deCampanas,
     eficiencia_red,

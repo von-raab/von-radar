@@ -1,16 +1,14 @@
-// Eficiencia (S33): la pestaña del administrador, solo en B. Qué hizo cada persona del equipo por semana (sesiones,
+// Eficiencia (S33): la pestaña del administrador. Qué hizo cada persona del equipo por semana (sesiones,
 // vistas, campañas y propuestas creadas), qué cargó el importador en el período (fecha, fuente, filas, cuentas,
 // duración, si terminó bien) con su total, y el lugar para el costo del scraping de la fase 4 (Apify), sin cifras
 // inventadas. Se lee de la base cada vez que cambia el período; cambiar la cifra que se muestra no vuelve a pedir.
 // Desde S48, también los errores de la app de los últimos 7 días (errores_cliente), agrupados por mensaje; se leen
 // aparte, y si fallan (por ejemplo, la tabla aún no existe) el resto de la pestaña sigue igual.
-// esB() se decide acá, al pintar: al cambiar A ↔ B main.js vuelve a llamar a pintarEficiencia() (S30).
-import { esc, nf, fechaHora } from '../ui/formato.js';
+import { esc, nf, fechaHora, kpi } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
-import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { barra, esqueleto, esqTabla, errorBloque, marcarBien } from '../ui/esqueleto.js';
-import { esAdmin } from '../estado.js';
+import { esAdmin } from '../app/estado.js';
 import { leerMiembros, vaciarActividad } from '../datos/actividad.js';
 import { leerActividadEquipo, leerCampanasCreadas, leerPropuestasCreadas, leerImportaciones } from '../datos/eficiencia.js';
 import { rangoPeriodo, PERIODOS } from '../calculo/actividad.js';
@@ -35,8 +33,6 @@ const controles = () => `
   <label><span class="eyebrow">Cifra por semana</span><select id="efMetrica">
     ${METRICAS.map(([k, l]) => `<option value="${k}"${k === EF_METRICA ? ' selected' : ''}>${esc(l)}</option>`).join('')}
   </select></label>`;
-
-const kpi = (v, l, s2, i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`;
 
 /** La semana en que estamos, para marcarla en la tabla. */
 const claveHoy = () => semanasDe({ desde: new Date(), maximo: 1 })[0].clave;
@@ -183,17 +179,15 @@ acciones({
   'ef-errores-reintentar': () => leerYPintarErrores(),
 });
 
-/** Pinta la pestaña. En A (o sin ser admin) solo deja el aviso: Eficiencia es parte de la versión B. */
+/** Pinta la pestaña. Sin ser admin solo deja el aviso. */
 export const pintarEficiencia = () => {
   const v = $('vEfic'); if (!v) return;
-  const activa = esB() && esAdmin();
+  const activa = esAdmin();
   $('efSecciones').hidden = !activa;
   $('efControles').innerHTML = activa ? controles() : '';
   delete v.dataset.estado;
   if (!activa) {
-    $('efKpis').innerHTML = `<p class="nota">${esAdmin()
-      ? 'Eficiencia es parte de la <b>versión B</b> del diseño.'
-      : 'Eficiencia es solo para quien administra el Radar.'}</p>`;
+    $('efKpis').innerHTML = '<p class="nota">Eficiencia es solo para quien administra el Radar.</p>';
     $('pieEfic').innerHTML = '';
     return;
   }

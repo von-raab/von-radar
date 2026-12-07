@@ -1,7 +1,7 @@
 // S39: los reportes a Google Slides y Google Sheets. Primera entrega: se descargan un .pptx y un .xlsx con el
 // contenido del reporte, que Google abre tal cual (Archivo → Abrir, o arrastrarlos a Drive). La segunda
 // (crear el archivo directo en Drive con las APIs de Slides y Sheets) requiere un cliente OAuth de la agencia
-// y ampliar la CSP: queda documentada en docs/slices/S39-reportes-google.md.
+// y ampliar la CSP: queda documentada en docs/historia/slices/S39-reportes-google.md.
 //
 // Lo puro (filas, láminas, nombre del archivo) está en calculo/exportar-reporte.js. Acá: leer el reporte ya
 // pintado (#repSalida .doc), llamar a las librerías y descargar. Las dos librerías (write-excel-file y
@@ -11,9 +11,9 @@ import { RED } from './redes.js';
 import { columnasSheet, filasSheet, laminas, nombreArchivo } from '../calculo/exportar-reporte.js';
 // S46: descargar vive aparte, para que Creadores (Exportar a Excel) no arrastre este módulo al entrar.
 import { descargar } from './descargar.js';
-export { descargar };
+import { importarOAvisar } from './version-nueva.js';
 
-/** Los dos botones, solo en B (reportes.js los pinta con esB()). */
+/** Los dos botones (reportes.js los pinta). */
 export const botonesGoogle = () => `
   <button class="pbtn sec" data-accion="google-slides">Google Slides</button>
   <button class="pbtn sec" data-accion="google-sheets">Google Sheets</button>
@@ -58,12 +58,12 @@ export const leerDoc = doc => {
 
 /** El .xlsx del reporte (Google Sheets lo abre tal cual). */
 export const exportarSheets = async doc => {
-  const { default: writeXlsxFile } = await import('write-excel-file/browser');
+  const { default: writeXlsxFile } = await importarOAvisar(() => import('write-excel-file/browser'));   // S106 (R7)
   const blob = await writeXlsxFile(filasSheet(doc), { columns: columnasSheet(doc), sheet: 'Reporte' }).toBlob();
   descargar(blob, nombreArchivo(doc.archivo ?? doc.titulo, 'xlsx'));
 };
 
-// La paleta de B (src/estilos/b/base.css), en hex sin # como pide pptxgenjs.
+// La paleta de B (src/estilos/pantallas/base.css), en hex sin # como pide pptxgenjs.
 const TINTA = '141413', GRIS = '5A5D59', CLARO = 'F3F3EF', LINEA = 'E5E5DF', AMARILLO = 'F3DA28';
 const TITULAR = 'Barlow Condensed', LETRA = 'Archivo';
 const ANCHO = 10, ALTO = 5.625, MARGEN = 0.5;   // 16:9, en pulgadas
@@ -148,5 +148,6 @@ export const pptxDe = async ({ PptxGenJS, JSZip }, doc) => {
 
 /** El .pptx del reporte (Google Slides lo abre tal cual). */
 export const exportarSlides = async doc => {
-  descargar(await pptxDe(await import('./pptx-libs.js'), doc), nombreArchivo(doc.archivo ?? doc.titulo, 'pptx'));
+  descargar(await pptxDe(await importarOAvisar(() => import('./pptx-libs.js')), doc),   // S106 (R7)
+    nombreArchivo(doc.archivo ?? doc.titulo, 'pptx'));
 };

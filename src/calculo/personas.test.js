@@ -64,7 +64,7 @@ const tiktok = () => ({
 });
 
 describe('fundirPersonas', () => {
-  test('la base es la medida con más seguidores, aunque llegue segunda', () => {
+  test('la foto es la de la medida con más seguidores, aunque llegue segunda', () => {
     const p = fundirPersonas([tiktok(), insta()]);
     expect(p.id).toBe('a1');
     expect(p.ids).toEqual(['a1', 'b1']);
@@ -205,6 +205,39 @@ test('EDADES son los seis rangos de la audiencia, de menor a mayor', () => {
   expect(EDADES).toEqual(['13-17', '18-24', '25-34', '35-44', '45-64', '65+']);
 });
 
+// C3 (v5.1, S108): el id de un creador fundido no depende de los seguidores. Si dependiera, un import que da vuelta las
+// cifras le cambiaría el id y lo guardado con el de antes (notas, favorito, recordatorios, etiquetas) quedaría colgando.
+describe('C3: el id de una fundida es estable', () => {
+  const cuenta = (id, red, seg, extra = {}) => ({ id, u: 'creadora_sintetica', sc: 0, seg, er: 0.03, foto: `foto-${id}`,
+    cuentas: [{ red, u: 'creadora_sintetica', seg }], ...extra });
+
+  test('dos imports con los seguidores cruzados dejan el mismo p.id, y p.ids trae los dos', () => {
+    const antes = agruparPersonas([cuenta('ig:creadora_sintetica', 'INSTA', 50000), cuenta('tt:creadora_sintetica', 'TIK_TOK', 48000)]);
+    const despues = agruparPersonas([cuenta('ig:creadora_sintetica', 'INSTA', 50000), cuenta('tt:creadora_sintetica', 'TIK_TOK', 52000)]);
+    expect(antes).toHaveLength(1);
+    expect(despues[0].id).toBe(antes[0].id);
+    expect(antes[0].id).toBe('ig:creadora_sintetica');   // el menor id
+    expect([...despues[0].ids].sort()).toEqual(['ig:creadora_sintetica', 'tt:creadora_sintetica']);
+    expect(despues[0].ids[0]).toBe(despues[0].id);         // la base primero, como dice fundirHist
+  });
+  test('la foto y las cifras siguen saliendo de la medida con más seguidores', () => {
+    const p = fundirPersonas([cuenta('ig:creadora_sintetica', 'INSTA', 50000), cuenta('tt:creadora_sintetica', 'TIK_TOK', 52000)]);
+    expect(p.id).toBe('ig:creadora_sintetica');
+    expect(p.foto).toBe('foto-tt:creadora_sintetica');
+    expect(p.seg).toBe(102000);
+  });
+  test('si una es un alta manual, el id es el de esa, aunque otro id vaya antes', () => {
+    const p = fundirPersonas([cuenta('ig:creadora_sintetica', 'INSTA', 50000), cuenta('man:creadora_sintetica', 'TIK_TOK', 100, { manual: 1 })]);
+    expect(p.id).toBe('man:creadora_sintetica');
+    expect(p.ids).toEqual(['man:creadora_sintetica', 'ig:creadora_sintetica']);
+  });
+  test('una de scouting con más seguidores no manda la foto: manda la medida', () => {
+    const p = fundirPersonas([cuenta('tt:creadora_sintetica', 'TIK_TOK', 90000, { sc: 1 }), cuenta('ig:creadora_sintetica', 'INSTA', 5000)]);
+    expect(p.id).toBe('ig:creadora_sintetica');
+    expect(p.foto).toBe('foto-ig:creadora_sintetica');
+  });
+});
+
 describe('fundirHist (2026-11-17: el historial de una fundida, sin volver a fundirla entera)', () => {
   test('da el mismo historial y la misma cuenta de campañas que fundirPersonas, en el orden de `ids`', () => {
     const p = fundirPersonas([tiktok(), insta()]);
@@ -290,7 +323,7 @@ describe('rangoDeTramos', () => {
   });
 });
 
-// Revisión de código 2026-11-16, #3: en un creador fundido (Instagram en la plantilla m1, TikTok en m2, base m2) las
+// Revisión de código 2026-11-16, #3: en un creador fundido (Instagram en la plantilla m1, TikTok en m2, base m1) las
 // cuentas de las dos plantillas quedan en `p.cuentas`, pero el id de la persona es el de la base. Lo que se guarda de una
 // cuenta (la audiencia manual, la corrección del usuario) va a la fila de esa cuenta, no a la de la base.
 describe('personaDeCuenta', () => {
@@ -298,7 +331,7 @@ describe('personaDeCuenta', () => {
   const m2 = { id: 'm2', u: 'Ana', seg: 900000, cuentas: [{ red: 'TIK_TOK', u: 'ana', seg: 900000, persona_id: 'm2' }] };
   test('en un fundido, cada cuenta es de su plantilla aunque la persona tenga el id de la base', () => {
     const [p] = agruparPersonas([m1, m2]);
-    expect(p.id).toBe('m2');
+    expect(p.id).toBe('m1');   // el menor id (C3, S108), aunque TikTok tenga más seguidores
     expect(personaDeCuenta(p, p.cuentas.find(c => c.red === 'INSTA'))).toBe('m1');
     expect(personaDeCuenta(p, p.cuentas.find(c => c.red === 'TIK_TOK'))).toBe('m2');
   });

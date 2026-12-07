@@ -1,4 +1,4 @@
-// S48 — Registro de errores de la app. Ver docs/slices/S48-registro-errores.md y docs/PRD-v2-1-opcion-b.md (fila 11).
+// S48 — Registro de errores de la app. Ver docs/historia/slices/S48-registro-errores.md y docs/historia/PRD-v2-1-opcion-b.md (fila 11).
 //
 // La base es compartida por todos los tests de la corrida (ver "Cómo probar" en CLAUDE.md): cada test marca sus
 // errores con una palabra al azar (solo letras: los números largos se limpian) y los busca por esa marca.
@@ -8,13 +8,12 @@ import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const marca = () => 'sxlviii' + Array.from({ length: 10 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('');
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const errorForzado = m => `Falla forzada ${m} para ficticio.uno@example.com rut 12.345.678-5 tel 987654321 `
   + `en https://radar.example.com/rest/v1/personas?usuario=eq.alguien`;
 
 test('48.1 · un error sin atrapar queda en la tabla limpio, a nombre de quien entró, una sola vez', async ({ page }) => {
   const m = marca();
-  const errores = await abrirRadar(page);              // A y rol equipo: el registro corre igual en las dos versiones
+  const errores = await abrirRadar(page);              // rol equipo
   const lanzar = texto => page.evaluate(t => { setTimeout(() => { throw new Error(t); }, 0); }, texto);
   await lanzar(errorForzado(m));
   await lanzar(errorForzado(m));                       // el mismo mensaje no se manda dos veces
@@ -31,7 +30,7 @@ test('48.1 · un error sin atrapar queda en la tabla limpio, a nombre de quien e
   expect(f.mensaje).toContain('https://radar.example.com/rest/v1/personas?…');
   for (const dato of ['@example.com', '12.345.678-5', '987654321', 'usuario=eq', 'alguien']) expect(f.mensaje).not.toContain(dato);
   expect(f.vista).toBe('home');
-  expect(f.version).toBe('1.0-a');
+  expect(f.version).toBe('1.0-b');                     // un solo diseño: la "b" sigue (main.js, contextoErrores)
   expect(f.navegador).toBeTruthy();
   expect(f.navegador.length).toBeLessThanOrEqual(200);
   expect(f.mensaje.length).toBeLessThanOrEqual(500);
@@ -67,7 +66,6 @@ test('48.3 · en B, el admin ve en Eficiencia los errores de los últimos 7 día
   for (const vista of ['busca', 'camps']) {
     expect((await escribirBase('errores_cliente', { rol: 'admin', cuerpo: { mensaje, vista, version: '1.0-b' } })).status).toBe(201);
   }
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await page.click('[data-ir-b="efic"]');
   await page.waitForSelector('#vEfic:not(.oculto)');
@@ -82,10 +80,3 @@ test('48.3 · en B, el admin ve en Eficiencia los errores de los últimos 7 día
   expect(errores).toEqual([]);
 });
 
-test('48.4 · en A el panel no se ve (Eficiencia es de B) y la app sigue sin errores', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });
-  await enRadar(page, () => irA('efic'));
-  await page.waitForSelector('#vEfic:not(.oculto)');
-  await expect(page.locator('#efErrores')).toBeHidden();
-  expect(errores).toEqual([]);
-});

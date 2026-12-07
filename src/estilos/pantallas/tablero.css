@@ -1,0 +1,110 @@
+/* ============================================================================================
+   Campaña · Tablero (S93): el selector Tabla | Tablero y las cuatro columnas (Invitado, Aceptó, Publicó, No aceptó),
+   con una tarjeta por creador. Columnas en gris claro con la cabecera fija, tarjetas blancas sin sombra (solo la que se
+   arrastra flota), "No aceptó" en gris como en la tabla. La columna de destino se marca con el amarillo de la marca en
+   el borde y su tinte; el estado nunca va solo en color: la columna dice su nombre y la fecha dice "Vencida".
+   A 390 px las columnas se recorren de lado con scroll-snap, una casi entera a la vista.
+   ============================================================================================ */
+
+/* el selector Tabla | Tablero (un radiogroup, como un control segmentado) */
+:root[data-diseno="b"] #vCampana .tb-modo{display:inline-flex;gap:2px;padding:2px;margin-left:4px;background:var(--b-raised);
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control)}
+:root[data-diseno="b"] #vCampana .tb-modop{min-height:28px;padding:0 12px;border:0;border-radius:4px;background:transparent;
+  font:500 13px/1 var(--b-letra);color:var(--b-muted);cursor:pointer}
+:root[data-diseno="b"] #vCampana .tb-modop:hover{color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .tb-modop[aria-checked="true"]{background:var(--b-surface);color:var(--b-text);
+  box-shadow:inset 0 0 0 1px var(--b-border)}
+:root[data-diseno="b"] #vCampana .tb-modop:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+
+/* las columnas */
+:root[data-diseno="b"] #vCampana .tb-cols{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;
+  align-items:start;overflow-x:auto;padding-bottom:4px}
+:root[data-diseno="b"] #vCampana .tb-col{display:flex;flex-direction:column;min-width:0;max-height:min(72vh,720px);
+  overflow-y:auto;overscroll-behavior:contain;background:var(--b-raised);border:1px solid transparent;
+  border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #vCampana .tb-col.destino{background:var(--b-am-100);border-color:var(--b-am-borde);
+  box-shadow:inset 0 0 0 1px var(--b-am-borde)}
+:root[data-diseno="b"] #vCampana .tb-ccab{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;
+  padding:10px 12px 8px;background:inherit;border-radius:var(--b-r-card) var(--b-r-card) 0 0}
+:root[data-diseno="b"] #vCampana .tb-ccab h3{margin:0;font:600 13.5px/1.3 var(--b-letra);color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .tb-ccab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--b-control-borde)}
+:root[data-diseno="b"] #vCampana .tb-col.acepto .tb-ccab::before{background:var(--b-am)}
+:root[data-diseno="b"] #vCampana .tb-col.publico .tb-ccab::before{background:var(--b-pos)}
+:root[data-diseno="b"] #vCampana .tb-col.rechazo .tb-ccab::before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--b-control-borde)}
+:root[data-diseno="b"] #vCampana .tb-n{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:999px;background:var(--b-surface);
+  font:600 12px/1.5 var(--b-letra);font-variant-numeric:tabular-nums;color:var(--b-muted);text-align:center}
+:root[data-diseno="b"] #vCampana .tb-lista{display:flex;flex-direction:column;gap:8px;margin:0;padding:0 8px 8px;list-style:none;
+  min-height:56px}
+:root[data-diseno="b"] #vCampana .tb-vacia{margin:-48px 8px 8px;padding:14px 8px;border:1px dashed var(--b-control);
+  border-radius:var(--b-r-control);font-size:12.5px;color:var(--b-muted);text-align:center;pointer-events:none}
+
+/* la tarjeta */
+:root[data-diseno="b"] #vCampana .tb-tarj{position:relative;display:flex;flex-direction:column;gap:8px;padding:10px 10px 8px;
+  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-control);cursor:grab;
+  touch-action:manipulation}
+:root[data-diseno="b"] #vCampana .tb-tarj:hover{border-color:var(--b-control)}
+:root[data-diseno="b"] #vCampana .tb-tarj:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] #vCampana .tb-tarj.elegida{border-color:var(--b-am-borde);box-shadow:inset 3px 0 0 var(--b-am)}
+:root[data-diseno="b"] #vCampana .tb-tarj.levantada{border-color:var(--b-text);box-shadow:var(--b-flota)}
+:root[data-diseno="b"] #vCampana .tb-tarj.origen{opacity:.4;border-style:dashed}
+:root[data-diseno="b"] #vCampana .tb-tarj.guardando{cursor:progress;opacity:.7}
+:root[data-diseno="b"] #vCampana .tb-tarj.rechazo :is(.tb-u,.tb-tarifa,.tb-fecha){color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .tb-tcab{display:flex;align-items:center;gap:8px;min-width:0}
+:root[data-diseno="b"] #vCampana .tb-selbox{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;
+  cursor:pointer}
+:root[data-diseno="b"] #vCampana .tb-u{min-width:0;padding:0;border:0;background:none;font:600 14px/1.3 var(--b-letra);
+  color:var(--b-text);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+:root[data-diseno="b"] #vCampana .tb-u:hover{text-decoration:underline;text-underline-offset:3px}
+:root[data-diseno="b"] #vCampana .tb-red{display:inline-flex;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .tb-red .redlogo{width:14px;height:14px}
+:root[data-diseno="b"] #vCampana .tb-asa{margin-left:auto;padding:2px 4px;font-size:15px;line-height:1;color:var(--b-faint);
+  cursor:grab;touch-action:none;user-select:none}
+:root[data-diseno="b"] #vCampana .tb-datos{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;line-height:1.4;
+  color:var(--b-text);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vCampana .tb-tarifa.nada{color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .tb-fecha{color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .tb-fecha.vencida{color:var(--b-neg-ink);font-weight:600}
+:root[data-diseno="b"] #vCampana .tb-form{flex-basis:100%;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .tb-form.si{color:var(--b-pos-ink)}
+:root[data-diseno="b"] #vCampana .tb-pie{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+:root[data-diseno="b"] #vCampana .tb-resp{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
+  border-radius:50%;background:var(--b-am-100);border:1px solid var(--b-am-borde);font:600 11px/1 var(--b-letra);color:var(--b-am-tinta)}
+:root[data-diseno="b"] #vCampana .tb-resp.nadie{background:transparent;border:1px dashed var(--b-control-borde);color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .tb-mov{display:contents}
+:root[data-diseno="b"] #vCampana .tb-mover{margin-left:auto;min-height:28px;font-size:12.5px}
+
+/* "Mover a…": las otras columnas se abren dentro de la tarjeta, bajo el botón (la columna tiene su propio desplazamiento:
+   un menú flotante quedaría cortado) */
+:root[data-diseno="b"] #vCampana .tb-menu{flex-basis:100%;display:flex;flex-direction:column;padding:4px;background:var(--b-raised);
+  border-radius:var(--b-r-control)}
+:root[data-diseno="b"] #vCampana .tb-mit{min-height:34px;padding:0 10px;border:0;border-radius:4px;background:none;text-align:left;
+  font:500 13.5px/1 var(--b-letra);color:var(--b-text);cursor:pointer}
+:root[data-diseno="b"] #vCampana .tb-mit:is(:hover,:focus-visible){background:var(--b-active);outline:none}
+:root[data-diseno="b"] #vCampana .tb-mit:focus-visible{box-shadow:inset 0 0 0 2px var(--b-text)}
+
+/* la que se arrastra flota bajo el puntero */
+:root[data-diseno="b"] #vCampana .tb-tarj.tb-fantasma{position:fixed;left:0;top:0;z-index:60;margin:0;pointer-events:none;
+  box-shadow:var(--b-flota);border-color:var(--b-text);opacity:.96}
+:root[data-diseno="b"].tb-arrastrando,
+:root[data-diseno="b"].tb-arrastrando *{cursor:grabbing!important;user-select:none}
+
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #vCampana .tb-tarj{transition:border-color .12s ease,box-shadow .12s ease,opacity .12s ease}
+  :root[data-diseno="b"] #vCampana .tb-col{transition:background-color .12s ease,border-color .12s ease}
+}
+
+/* tacto: blancos de 44 px */
+@media (pointer:coarse){
+  :root[data-diseno="b"] #vCampana :is(.tb-modop,.tb-mover,.tb-mit){min-height:44px}
+  :root[data-diseno="b"] #vCampana .tb-selbox{width:44px;height:44px;margin:-12px -8px -12px -12px}
+  :root[data-diseno="b"] #vCampana .tb-asa{display:inline-flex;align-items:center;justify-content:center;min-width:44px;
+    min-height:44px;margin:-12px -10px -12px auto;font-size:18px}
+}
+
+/* celular: una columna casi entera a la vista, de lado con scroll-snap; la cabecera de cada una queda fija */
+@media (max-width:720px){
+  :root[data-diseno="b"] #vCampana .tb-cols{display:flex;gap:10px;margin:0 -16px;padding:0 16px 6px;scroll-snap-type:x mandatory;
+    scroll-padding:0 16px}
+  :root[data-diseno="b"] #vCampana .tb-col{flex:0 0 84%;scroll-snap-align:start;max-height:70dvh}
+  :root[data-diseno="b"] #vCampana .tb-modo{margin-left:0}
+}

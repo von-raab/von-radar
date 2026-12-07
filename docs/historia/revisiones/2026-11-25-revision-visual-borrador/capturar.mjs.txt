@@ -1,0 +1,63 @@
+// node capturar.mjs <nombre> <puerto> <carpeta-salida> [solo-vista]
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { enganchar, desconocidos, SESION, AHORA, TOKEN_FORM, TOKEN_LISTA } from './base-falsa.mjs';
+const require = createRequire('/Users/balu/von-radar-verif-limpieza/package.json');
+const { chromium } = require('playwright');
+
+const [, , nombre, puerto, salida, solo] = process.argv;
+const BASE = `http://127.0.0.1:${puerto}`;
+mkdirSync(salida, { recursive: true });
+const consola = {};
+
+const clic = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error('no está ' + s); e.click(); }, sel);
+const quieto = async page => {
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(700);
+};
+
+const VISTAS = [
+  ['home', async p => { await p.waitForSelector('#hKpis .hk');
+    if (process.env.QUITAR_FL) console.log('reglas quitadas:', await p.evaluate(() => { let n = 0; for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch { continue; }
+      for (let i = rs.length - 1; i >= 0; i--) if (rs[i].selectorText?.includes('.cstats li span::first-letter')) { sh.deleteRule(i); n++; } } return n; })); await p.waitForSelector('#copiaAviso', { state: 'hidden', timeout: 20000 }).catch(() => {}); }],
+  ['creadores', async p => { await clic(p, '#navBusca'); await p.waitForSelector('#grid .carta'); }],
+  ['ficha', async p => { await clic(p, '#grid .carta'); await p.waitForSelector('#ficha:not([inert])'); }],
+  ['scouting', async p => { await p.keyboard.press('Escape'); await p.waitForTimeout(300); await clic(p, '#navScout'); await p.waitForSelector('#vScout:not(.oculto)'); }],
+  ['campanas', async p => { await clic(p, '#navCamps'); await p.waitForSelector('#cpsLista [data-camp]'); }],
+  ['campana-tablero', async p => { await clic(p, '#cpsLista [data-camp="camp-activa"]'); await p.waitForSelector('#vCampana:not(.oculto) #cvCod'); }],
+  ['midia', async p => { await clic(p, '#navMiDia'); await p.waitForSelector('#vMiDia:not(.oculto)'); }],
+  ['ajustes', async p => { await clic(p, '[data-ir-b="cfg"]'); await p.waitForSelector('#vCfg:not(.oculto)'); }],
+];
+
+const browser = await chromium.launch();
+for (const tema of ['light', 'dark']) for (const ancho of [1280, 390]) {
+  const ctx = await browser.newContext({ viewport: { width: ancho, height: ancho > 500 ? 860 : 844 }, colorScheme: tema,
+    reducedMotion: 'reduce', bypassCSP: true, locale: 'es-CL', timezoneId: 'America/Santiago', deviceScaleFactor: 1 });
+  await ctx.clock.setFixedTime(AHORA);
+  await enganchar(ctx);
+  await ctx.addInitScript(([s, t]) => {
+    localStorage.setItem('radar-sesion', s);
+    localStorage.setItem('radar_intro_modo', 'nunca');
+    localStorage.setItem('radar_tema', t);
+    localStorage.setItem('radar_campana_vista', 'tablero');
+  }, [JSON.stringify(SESION), tema]);
+  const page = await ctx.newPage();
+  const clave = `${tema}-${ancho}`;
+  const anotar = t => (consola[clave] ||= []).push(t.replace(/:\d{4}\//g, ':PUERTO/').replace(/-[A-Za-z0-9_]{8}\.js/g, '-HASH.js'));
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') anotar(`[${m.type()}] ${m.text()}`); });
+  page.on('pageerror', e => anotar('[pageerror] ' + e.message));
+  await page.goto(BASE + '/');
+  for (const [vista, ir] of VISTAS) {
+    try { await ir(page); await quieto(page); } catch (e) { anotar(`[captura] ${vista}: ${e.message.split('\n')[0]}`); }
+    if (!solo || solo === vista) await page.screenshot({ path: `${salida}/${vista}-${clave}.png`, fullPage: true, animations: 'disabled', caret: 'hide' });
+  }
+  for (const [vista, ruta, sel] of [['publico-form', `/p/form/${TOKEN_FORM}`, '#fcForm'], ['publico-lista', `/p/lista/${TOKEN_LISTA}`, '.pl-lista']]) {
+    try { await page.goto(BASE + ruta); await page.waitForSelector(sel); await quieto(page); } catch (e) { anotar(`[captura] ${vista}: ${e.message.split('\n')[0]}`); }
+    if (!solo || solo === vista) await page.screenshot({ path: `${salida}/${vista}-${clave}.png`, fullPage: true, animations: 'disabled', caret: 'hide' });
+  }
+  await ctx.close();
+}
+await browser.close();
+writeFileSync(`${salida}/consola.json`, JSON.stringify({ consola, desconocidos: [...desconocidos].sort() }, null, 1));
+console.log(nombre, 'listo;', [...desconocidos].length, 'pedidos sin respuesta propia');

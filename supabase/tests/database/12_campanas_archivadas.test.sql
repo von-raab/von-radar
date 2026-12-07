@@ -8,6 +8,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -36,7 +37,7 @@ select is((select archivada_en from public.campanas where id = 'prueba68:camp'),
 -- 2. Sin membresía: no archiva
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c6800000-0000-4000-8000-000000000003","role":"authenticated"}';
+select pruebas.claims('{"sub":"c6800000-0000-4000-8000-000000000003","role":"authenticated"}');
 select is_empty(
   $$update public.campanas set archivada_en = now() where id = 'prueba68:camp' returning 1$$,
   'sin membresía: no puede archivar'
@@ -47,7 +48,7 @@ reset role;
 -- 3. Un miembro archiva: la fecha la pone la base, y sube la versión con su firma
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c6800000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"c6800000-0000-4000-8000-000000000001","role":"authenticated"}');
 
 select isnt_empty(
   $$update public.campanas set archivada_en = '2000-01-01' where id = 'prueba68:camp' returning 1$$,

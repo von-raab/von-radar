@@ -11,7 +11,7 @@
 // Sin Supabase: la página pública se abre con las dos RPC contestadas acá (page.route) con un reporte sintético de
 // 40 creadores y 60 piezas. Ningún dato real.
 import { test, expect } from '@playwright/test';
-import { bloquearRedExterna } from './radar.mjs';
+import { vigilarErrores } from './radar.mjs';
 
 const TOKEN = 'R'.repeat(43);
 const RUTA = `/p/reporte/${TOKEN}`;
@@ -36,9 +36,7 @@ const reporte = () => {
 };
 
 const abrir = async (page, { width, height = 900 }) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', e => errores.push(String(e)));
+  const errores = await vigilarErrores(page, { consola: false });
   await page.route('**/rest/v1/rpc/enlace_publico_estado*', route => route.fulfill({ status: 200, contentType: 'application/json',
     body: JSON.stringify({ valido: true, tipo: 'reporte', vence: '2099-01-01T00:00:00Z' }) }));
   await page.route('**/rest/v1/rpc/reporte_publico*', route => route.fulfill({ status: 200, contentType: 'application/json',

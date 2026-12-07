@@ -1,9 +1,9 @@
-// Los filtros guardados de Creadores (S42, solo en B): qué se guarda de los filtros de la búsqueda (`F` de
+// Los filtros guardados de Creadores (S42): qué se guarda de los filtros de la búsqueda (`F` de
 // estado.js), cómo se vuelve a poner lo guardado y las reglas del nombre. Lógica pura: recibe F por parámetro.
 //
 // Lo guardado es un objeto chico y estable, el que va a `filtros_guardados.filtros`:
 //   {q, red[], tramo[], comuna, nicho, orden, segDesde, segHasta}
-// con solo lo que filtra (sin filtros = {}). Los flags de A no se guardan: B no los muestra.
+// con solo lo que filtra (sin filtros = {}). Los flags no se guardan: Creadores no los muestra.
 import { rangoDeTramos } from './personas.js';
 
 /** Los órdenes del selector de Creadores (`#orden`), con cómo se dicen en el resumen. */
@@ -74,7 +74,7 @@ export const leerFiltros = (obj, op = {}) => {
 };
 
 /**
- * Pone en F lo guardado y deja en blanco lo demás (también los flags de A). Cambia F por dentro: los Set
+ * Pone en F lo guardado y deja en blanco lo demás (también los flags). Cambia F por dentro: los Set
  * son los mismos que ya tienen los otros módulos.
  * @param {Filtros} F
  * @param {unknown} guardados

@@ -1,8 +1,8 @@
 # PRD — Radar v5 "Trabajo diario": menos clics, nada se pierde, cifras solas
 
-**Fecha:** 2026-11-17 · **Estado:** plan aprobado en sus decisiones por el usuario (2026-11-17); se implementa
-**después** de que `integracion-v4` entre a `main`, en la rama `v5` (§8) · **Slices:** S83–S102 · **Base:** `main`
-con la v4 (S60–S82, "No aceptó", "Quitar" y "Deshacer siempre a la vista") · **Diseño de Apify:**
+**Fecha:** 2026-11-17 · **Estado:** plan aprobado en sus decisiones por el usuario (2026-11-17); se implementa en
+la rama `v5`, que sale de `mejoras` (§8, ajuste del 2026-11-18) · **Slices:** S83–S102 · **Base:** la v4 (S60–S82,
+"No aceptó", "Quitar" y "Deshacer siempre a la vista") más los paquetes de `mejoras` (`docs/salida-mejoras.md`) · **Diseño de Apify:**
 `docs/captura-automatica.md`.
 
 > **Prompt para Conductor (en cada slice):** el paso 0 es `bash scripts/prerrequisitos.sh SXX`. Si no dice
@@ -166,22 +166,31 @@ El orden de producto es el del usuario (U1). Los `requiere` de `scripts/prerrequ
   responsable por creador (S84) lo usan S88, S92 y S93.
 - **Externas:** GitHub Actions con cuota (para la CI y los E2E; mientras no haya, cada slice deja verificado todo lo
   local, §9). Una cuenta de Apify y su plan, solo para **activar** (runbook de `docs/captura-automatica.md` §11).
-  El usuario responde las preguntas de §13 antes de S84 (pregunta 3), S88 (pregunta 4), S100 (pregunta 2) y S102
-  (pregunta 1).
+  Las preguntas de §13 tocan S84 (pregunta 3), S88 (pregunta 4), S100 (pregunta 2) y S102 (pregunta 1); mientras el
+  usuario no responda, se construye con lo propuesto (§13).
 
 ## 8. Qué va en la rama
 
-1. **Nada de la v5 se implementa antes de que `integracion-v4` entre a `main`** (`docs/salida-v4.md`). Estos docs
-   (PRD, slices, `captura-automatica.md`, el script) viajan en `integracion-v4` y llegan a `main` con ella.
-2. Ese día, quien coordina crea la rama **`v5`** desde `main` y la sube (`git push origin main:v5`). Es la base de
-   todos los slices de la v5: `prerrequisitos.sh` evalúa la v5 contra `origin/v5`.
-3. Cada slice: su rama `sNN-…` desde `origin/v5` y un PR **contra `v5`** (`gh pr create --base v5`), con su CI.
-4. Cuando la v5 (o una ola) esté completa y probada, entra a `main` en un solo PR con merge commit, como la salida de
-   la v4: antes, respaldo y las migraciones aplicadas en orden (runbook §9) y la función `captura` desplegada (apagada:
-   sin `APIFY_TOKEN` no hace nada); después, prueba de humo. Se escribe `docs/salida-v5.md` con el paso a paso (lo
-   hace el último slice de la ola que salga).
+**Ajuste del 2026-11-18.** GitHub Actions está en pausa (sin minutos) y la v4 todavía no entra a `main`. Para no
+esperar, la v5 se construye sobre `mejoras` en vez de `main`. El orden de salida a producción queda: v4
+(`docs/salida-v4.md`) → `mejoras` (`docs/salida-mejoras.md`) → v5 (`docs/salida-v5.md`).
+
+1. La rama **`v5`** sale de `mejoras` (que ya contiene toda la v4). `prerrequisitos.sh` evalúa la v5 contra
+   `origin/v5` y da por cumplida la v4 si está en `origin/main` o en `origin/v5`.
+2. **Mientras la CI esté en pausa:** cada slice se construye en su worktree desde `origin/v5`, se verifica en local (lint,
+   typecheck, vitest, los dos builds, `chequeo-datos`, `puente-libres` y, si toca la base, `scripts/base-local.sh
+   todo`) y se empuja directo a `v5`. Los E2E se escriben para la CI y corren la primera vez que vuelva Actions.
+   **Con la CI andando**, vuelve lo de siempre: rama `sNN-…` desde `origin/v5` y PR **contra `v5`**
+   (`gh pr create --base v5`).
+3. Si `mejoras` cambia después (por ejemplo, arreglos de su primera CI), se mergea `mejoras` en `v5` (merge, no
+   rebase: `v5` ya está en GitHub).
+4. La v5 (o una ola) entra a `main` en un solo PR con merge commit, **después** de `mejoras` y con la CI completa en
+   verde. Antes, respaldo y las migraciones aplicadas en orden (runbook §9) y la función `captura` desplegada (apagada:
+   sin `APIFY_TOKEN` no hace nada); después, prueba de humo. `docs/salida-v5.md` tiene el paso a paso (cada slice con
+   migración agrega su sección; la revisión final de la ola lo completa).
 5. Los docs del plan (este PRD, slices) se corrigen directo en `v5`; cada slice solo agrega "Notas de ejecución" al
-   suyo.
+   suyo. CLAUDE.md describe el presente (un mapa); el detalle va al archivo de su área en
+   `docs/arquitectura/` (índice en `docs/arquitectura/README.md`).
 
 ## 9. Límites
 
@@ -249,7 +258,8 @@ Despacho con número de seguimiento (si el usuario no lo pide en §13); recordat
 
 ## 12. Criterios generales (todos los slices)
 
-- Lo del equipo va **solo en B** (`esB()`); A no se toca y sus E2E siguen en verde.
+- ~~Lo del equipo va **solo en B** (`esB()`); A no se toca y sus E2E siguen en verde.~~ 2026-11-19: el diseño clásico (A)
+  se retiró; hay un solo diseño y ya no existe `esB()`.
 - **Tests primero** (`superpowers:test-driven-development`): lo puro en `src/calculo/` con Vitest; la base con pgTAP
   (`bash scripts/base-local.sh todo`); el flujo con E2E `pruebas/sNN-*.spec.mjs`.
 - **Base (S81 manda):** toda tabla nueva tiene RLS; las que cuelgan de una campaña o propuesta usan
@@ -273,6 +283,20 @@ Despacho con número de seguimiento (si el usuario no lo pide en §13); recordat
 ## 13. Preguntas para el usuario
 
 Solo las que cambian lo que se construye. Mientras no respondas, cada slice usa lo propuesto (en negrita).
+
+> **Respuesta del usuario (2026-11-19): confirmado lo propuesto.** (1) Perfiles **semanales** para los creadores de
+> campañas activas y de propuestas abiertas, con la base completa cada 90 días construida y apagada; (2) historias de
+> Instagram **construidas y apagadas** (S100); (3) el responsable **por creador dentro de cada campaña** (S84); (4) el
+> despacho **entregado estimado a los 5 días**, sin botón. Lo que se construyó con lo propuesto queda como está.
+> **Para más adelante, por decisión del usuario:** Apify (contratar el plan y encender la captura: el runbook de
+> `docs/captura-automatica.md` §11) y el export de Lefty. Hasta entonces la captura sale a producción apagada y el
+> tope propuesto (US$20 al mes, US$6 por campaña, US$2 por corrida) queda como valor de fábrica, sin uso.
+>
+> **Al 2026-11-18 no había respuesta**, y el usuario pidió seguir con todo lo pendiente. Se construye con lo propuesto
+> (decisión de Claude, reversible): (1) perfiles **semanal** para campañas activas y propuestas abiertas, la base
+> completa construida y apagada, con el tope propuesto; (2) historias **construidas y apagadas** (S100), además de la
+> alternativa del creador cuando llegue S95/S97; (3) responsable **por creador dentro de cada campaña**; (4) despacho
+> **entregado estimado** a los 5 días, sin botón. Cambiar cualquiera después es un slice chico.
 
 1. **Perfiles de creadores con Apify (cadencia y gasto).** Propuesta: **semanal para los creadores de campañas activas
    y de propuestas abiertas (≈ US$3 al mes)**; la **base completa cada 90 días** (≈ US$7,4 más al mes) **construida

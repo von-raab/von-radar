@@ -6,6 +6,7 @@
 --
 -- Todo lo de acá es sintético y no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -23,13 +24,13 @@ insert into public.personas (id, usuario, usuario_norm, origen, personalidad) va
 -- dos miembros etiquetan al mismo creador sin ver lo del otro
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c1600000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.bea.b16@vonraab.com"}';
+select pruebas.claims('{"sub":"c1600000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.bea.b16@vonraab.com"}');
 select results_eq(
   $$select personalidad from public.cambiar_personalidad('b16:p1', 'Gracioso', true)$$,
   $$values ('["Gracioso"]'::jsonb)$$,
   'Bea pone "Gracioso" y recibe la lista que quedó'
 );
-set local request.jwt.claims to '{"sub":"c1600000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.ana.b16@vonraab.com"}';
+select pruebas.claims('{"sub":"c1600000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.ana.b16@vonraab.com"}');
 select results_eq(
   $$select personalidad from public.cambiar_personalidad('b16:p1', 'Serio', true)$$,
   $$values ('["Gracioso", "Serio"]'::jsonb)$$,
@@ -45,13 +46,13 @@ select results_eq(
   $$values ('["Cercano"]'::jsonb)$$,
   'quitar saca solo esa'
 );
-set local request.jwt.claims to '{"sub":"c1600000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.bea.b16@vonraab.com"}';
+select pruebas.claims('{"sub":"c1600000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.bea.b16@vonraab.com"}');
 select results_eq(
   $$select personalidad from public.cambiar_personalidad('b16:p2', 'Gracioso', true)$$,
   $$values ('["Cercano", "Gracioso"]'::jsonb)$$,
   'Bea pone otra mientras tanto'
 );
-set local request.jwt.claims to '{"sub":"c1600000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.ana.b16@vonraab.com"}';
+select pruebas.claims('{"sub":"c1600000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.ana.b16@vonraab.com"}');
 select results_eq(
   $$select personalidad from public.cambiar_personalidad('b16:p2', 'Serio', true)$$,
   $$values ('["Cercano", "Gracioso", "Serio"]'::jsonb)$$,
@@ -78,7 +79,7 @@ reset role;
 -- sin membresía y anon
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"c1600000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso.b16@vonraab.com"}';
+select pruebas.claims('{"sub":"c1600000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso.b16@vonraab.com"}');
 select is_empty($$select * from public.cambiar_personalidad('b16:p1', 'Elegante', true)$$, 'sin membresía: no toca nada');
 reset role;
 select is((select personalidad from public.personas where id = 'b16:p1'), '["Gracioso", "Serio"]'::jsonb,

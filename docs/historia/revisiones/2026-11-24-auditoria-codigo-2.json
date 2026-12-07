@@ -1,0 +1,1508 @@
+{
+  "summary": "Segunda auditoría del código del Radar (origin/v5): líneas de más y código simplificable, con barrido mecánico y verificación",
+  "agentCount": 8,
+  "logs": [
+    "57 hallazgos confirmados, ~1124 líneas menos"
+  ],
+  "result": {
+    "confirmados": [
+      {
+        "zona": "calculo-datos",
+        "id": "H01",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/datos/fuentes/fuente.js",
+          "src/datos/fuentes/manual.js",
+          "src/datos/fuentes/apify.js",
+          "src/datos/fuentes/fuente.test.js",
+          "src/vistas/publicaciones.js",
+          "src/vistas/publicaciones.test.js",
+          "docs/arquitectura/publicaciones-y-cruce.md",
+          "docs/arquitectura/captura-apify.md"
+        ],
+        "que": "El «enchufe» de proveedores de S56 (datos/fuentes/) no lo usa nadie. Ni `traerMetricas` ni `PROVEEDORES` ni `esFuente` se llaman fuera de su test. La única llamada de la app es `fuenteActiva('apify').nombre === 'manual'` en `notaCsv` (vistas/publicaciones.js:292), y eso equivale exactamente a `!capturaVisible(estadoCapturaGuardado())`: apify.disponible() es esa misma expresión, y si no hay captura fuenteActiva devuelve manual. publicaciones.js ya importa las dos funciones y las usa en la línea 297.",
+        "propuesta": "En notaCsv, cambiar la condición por `!capturaVisible(estadoCapturaGuardado())`. Quitar el import de fuente.js (publicaciones.js:35) y su vi.mock en publicaciones.test.js:21. Borrar la carpeta src/datos/fuentes/ entera: fuente.js, manual.js, apify.js y fuente.test.js. Ajustar la línea de la doc de arquitectura (publicaciones-y-cruce.md §Fuentes y captura-apify.md:104) y el comentario de calculo/captura.js:3.",
+        "lineas_menos": 136,
+        "riesgo": "bajo",
+        "evidencia": "`grep -rn \"fuenteActiva\\|traerMetricas\\|fuentes/\" src --include=*.js` fuera de src/datos/fuentes/: solo publicaciones.js:35 (import), publicaciones.js:292 (`fuenteActiva('apify').nombre === 'manual'`) y el mock de publicaciones.test.js:21. traerMetricas: 0 usos fuera de fuentes/. apify.js: `disponible: () => capturaVisible(estadoCapturaGuardado())`. wc -l: fuente.js 40, manual.js 10, apify.js 18, fuente.test.js 71 = 139, menos ~2 líneas que se tocan.",
+        "veredicto": {
+          "id": "H01",
+          "real": true,
+          "lineas_menos": 136,
+          "motivo": "Confirmado. Fuera de src/datos/fuentes/ solo se usa `fuenteActiva` en publicaciones.js:35 (import), en :292 y en el mock de publicaciones.test.js:21. traerMetricas, PROVEEDORES y esFuente tienen 0 usos en src, importador, pruebas y scripts (lo que aparece como 'fuentes/' en esos lugares es estilos/fuentes o importador/fuentes, que son otra cosa). La equivalencia es exacta: fuenteActiva('apify') llama a apify.disponible() = capturaVisible(estadoCapturaGuardado()), y si es false devuelve manual. Además estadoCapturaGuardado sale del mismo módulo, datos/captura.js, que publicaciones.js ya importa y usa en capturaHTML (:297). El test de publicaciones no mockea datos/captura.js, así que con el mock quitado la nota sale igual que el botón. Hay un detalle que la propuesta no vio: src/textos.test.js:14 hace `deCarpeta('src/datos/fuentes')`, y esa línea hay que sacarla o fallará al leer una carpeta que ya no existe. También hay que ajustar el comentario de publicaciones.js:10 y las docs (publicaciones-y-cruce.md §Fuentes, captura-apify.md:104 y captura-automatica.md:5/673). El ahorro es de unas 139 líneas menos 2 o 3."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "H02",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/datos/formularios.test.js",
+          "src/datos/aprobacion.test.js",
+          "src/datos/seguidores.test.js",
+          "src/datos/historias-capturadas.test.js",
+          "src/datos/captura.test.js",
+          "src/datos/captura-ajustes.test.js",
+          "src/datos/personalidad.test.js",
+          "src/datos/consulta-falsa.js"
+        ],
+        "que": "T1 creó datos/consulta-falsa.js (el supabase-js de mentira con la consulta Proxy), pero 7 tests de datos/ siguen con su propia copia del Proxy en el vi.hoisted/vi.mock: 139 líneas de setup en total. formularios y aprobacion son copias idénticas de 16 líneas; seguidores, historias-capturadas, captura, captura-ajustes y personalidad son la misma consulta con otros nombres (tabla/destino, consultas/llamadas, respuesta/respuestas).",
+        "propuesta": "Que usen `vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso))` con `red`, `reiniciar` y `paso`. Las que necesitan más que la consulta (storage.createSignedUrls en historias-capturadas, functions.invoke en captura y captura-ajustes) esparcen `m.clienteFalso.supabase` y suman solo eso. Para que una respuesta sea un Error rechazado (captura-ajustes), consulta-falsa necesita una línea más. Las aserciones cambian `q.tabla`→`q.destino`, `red.consultas`→`red.llamadas` y `red.respuesta = x`→`red.respuestas.push(x)`. En aprobacion, los args de la RPC pasan de `pasos[0]` a `q.args`.",
+        "lineas_menos": 80,
+        "riesgo": "bajo",
+        "evidencia": "Setup propio por archivo, de vi.hoisted hasta el primer import del módulo: formularios 5-20 (16), aprobacion 5-20 (16), seguidores 4-17 (14), historias-capturadas 5-19 (15), captura 5-33 (29), captura-ajustes 5-26 (22), personalidad 5-31 (27) = 139. ventanas.mjs: aprobacion.test.js:10-12 y formularios.test.js:10-12 son las mismas líneas (`const proxy = new Proxy(q, {` / `get: (t, k) => (k === 'then'` / `? (ok, mal) => Promise.resolve(r.respuestas.shift() ?? ...`), iguales a consulta-falsa.js:14-17. Quedan unas 40 líneas de extras y ajustes: ahorro honesto de ~80.",
+        "veredicto": {
+          "id": "H02",
+          "real": true,
+          "lineas_menos": 45,
+          "motivo": "Es real, pero el ahorro neto es bastante menor que 80. T1 (commit 3d22736) solo migró avisos, favoritos, plan, recordatorios, responsables, trabajo e historial; estos 7 quedaron fuera. Migrar formularios y aprobacion es directo: tienen el mismo bloque de 14 líneas, la `paso` local equivale a la de consulta-falsa y el beforeEach pasa a ser reiniciar(); salen unas 14 o 15 líneas por archivo. En aprobacion la RPC guarda los args como paso 'args' y hay que cambiar esas aserciones a q.args. seguidores (~10) e historias-capturadas (~6, porque storage necesita su propio estado hoisted para `firmas` y una respuesta fija que pasa a cola) también convienen. Las otras tres casi no ahorran y obligan a reescribir tests: (1) captura.test ya usa `red.respuestas` como cola de functions.invoke, choca con la cola de consulta-falsa, y su canal mock tiene otra forma (c.ons, sin suscrito) y from devuelve datos fijos; (2) en captura-ajustes los pasos se anotan como `[k, ...a]` (esparcidos) y no como `[k, a]`, la rpc es {rpc, args} y no destino 'rpc:…', y además necesita rechazar con Error, así que cambian todas las aserciones de paso; (3) personalidad responde con `red.leer(q)`, que depende de la consulta, y no con una cola. Mi estimación es de unas 45 líneas, con los 4 primeros."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "H03",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/datos/adaptador.js",
+          "src/vistas/home.js",
+          "index.html",
+          "src/estilos/radar.css",
+          "src/estilos/b/home.css",
+          "src/estilos/b/base.css",
+          "src/ui/tendencias.js"
+        ],
+        "que": "El adaptador deja fijo `meta.capturas: 1, historia: false`, y nada más escribe `historia`. Por eso el banner de flechas del Home (#hBanner) siempre queda vacío y `oculto`: home.js:83-88 calcula un innerHTML, un data-estado y un toggle que nunca cambian. El CSS del banner tampoco se usa, incluido el del banner de demostración de A (`.demochip`, `.hbanner .pbtn`, `:has(b)`), que se retiró en dd47122 y no tiene JS que lo pinte.",
+        "propuesta": "Sacar `capturas: 1, historia: false` de `meta` en adaptar. Sacar de home.js las 6 líneas de hBanner y el `<div class=\"hbanner\" id=\"hBanner\">` de index.html:274. Borrar `.hbanner` en radar.css:159-162, el bloque «las flechas de variación» de b/home.css:146-158 y 322-323, y `.hbanner,` del grupo de b/base.css:295. En ui/tendencias.js queda `DEMO_TR = g === '1'`. Toca archivos de otras zonas: conviene coordinarlo con quien audita vistas y estilos.",
+        "lineas_menos": 29,
+        "riesgo": "bajo",
+        "evidencia": "`grep -rn \"historia\" src/datos/adaptador.js` → solo `historia: false,` (dentro de meta). Lectores: home.js:84,87,88 y ui/tendencias.js:13 (`&& !M.historia`). `grep -rn \"demochip\" src --include=*.js` → 0. `grep -rn \"hBanner\\|hbanner\" pruebas` → 0. Commit dd47122: «se van … el banner de flechas de demostración». Las clases .hbanner solo las lleva index.html:274.",
+        "veredicto": {
+          "id": "H03",
+          "real": true,
+          "lineas_menos": 31,
+          "motivo": "Confirmado. El adaptador es el único que escribe meta.historia, y siempre con false (también importador/fixtures/sintetico.js, pero eso es la forma del JSON y nadie lo lee como M). Por eso #hBanner siempre queda vacío y con la clase oculto, y en tendencias.js `&& !M.historia` siempre vale true. Las reglas de .demochip, .hbanner .pbtn y :has(b) no tienen JS que las pinte. La evidencia tiene un error: pruebas/s31-home-v2.spec.mjs:37-38 sí usa '#hBanner' (`not.toContainText('demostración')` / `'flechas apagadas'`), así que esas 2 líneas hay que borrarlas junto con el div. Además, en ui/tendencias.js el `import { M }` queda sin uso y también sale. La cuenta: adaptador 2, home.js 6, index 1, radar.css 4, b/home.css ~15, b/base.css 1, spec 2 y import 1, unas 31 líneas. Toca las zonas de vistas y estilos, así que hay que coordinarlo."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "H04",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/calculo/aprobacion.js",
+          "src/calculo/aprobacion.test.js",
+          "src/calculo/enlaces.js",
+          "src/calculo/enlaces.test.js"
+        ],
+        "que": "Hay cosas que solo existen para su test.\n- `transicionValida` (con `TRANSICIONES`, que solo usa ella) no la llama nadie: las transiciones de la pantalla salen de `accionesPosibles` y las de verdad las valida la base (private.transicion_pieza).\n- `ESTADOS_PIEZA` es `Object.keys(ROTULO_ESTADO)`.\n- `TIPOS_ENLACE` (enlaces.js) es `Object.keys(RUTA_DE_TIPO)`, y su test incluso compara las dos.\nEs el mismo caso que M4 de la pasada anterior.",
+        "propuesta": "Borrar transicionValida, TRANSICIONES, ESTADOS_PIEZA y TIPOS_ENLACE. El test contra la migración compara el check con `Object.keys(ROTULO_ESTADO)`. Los pares de transicion_pieza se comparan, ordenados, con los que arma `accionesPosibles(e, {tieneBorrador: true})` para cada estado. Así el test prueba algo mejor: que los botones son las transiciones de la base. Fuera el describe('transicionValida') (16 líneas) y el test de TIPOS_ENLACE se simplifica.",
+        "lineas_menos": 24,
+        "riesgo": "bajo",
+        "evidencia": "internos.mjs: `aprobacion.js transicionValida usosEnCodigo=0`, `aprobacion.js ESTADOS_PIEZA usosEnCodigo=0`, `aprobacion.js TRANSICIONES usosEnCodigo=1` (y esa única línea es la de transicionValida), `enlaces.js TIPOS_ENLACE usosEnCodigo=0`. Importadores de calculo/aprobacion.js: trabajo.js (motivoAprobacion), midia.js y plan.js (requiereAprobacion…) y pieza.js. Ninguno importa esas cuatro. aprobacion.test.js:28-44 es el describe de transicionValida. enlaces.test.js:58: `expect(Object.keys(RUTA_DE_TIPO).sort()).toEqual([...TIPOS_ENLACE].sort())`.",
+        "veredicto": {
+          "id": "H04",
+          "real": true,
+          "lineas_menos": 26,
+          "motivo": "Confirmado. transicionValida, TRANSICIONES, ESTADOS_PIEZA y TIPOS_ENLACE no aparecen en src, supabase, pruebas, scripts ni importador, fuera de su definición y sus tests (el `uno de TIPOS_ENLACE` de enlaces.js:33 es un comentario JSDoc). Object.keys(ROTULO_ESTADO) da el mismo orden que ESTADOS_PIEZA, así que el test contra el check de la migración sigue valiendo. Los pares de accionesPosibles(e, {tieneBorrador: true}) son exactamente los 5 de TRANSICIONES, y si se comparan ordenados el test prueba algo mejor. Al cambiar el test hay que ajustar docs/arquitectura/campanas.md:207, que nombra TRANSICIONES, y la mención de ESTADOS_PIEZA en docs/slices/S96. Neto: unas 10 líneas en aprobacion.js, 17 del describe menos ~2 del test nuevo, y 3 de código más 2 de test en enlaces."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "H05",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/datos/favoritos.js",
+          "src/datos/favoritos.test.js",
+          "docs/arquitectura/historial-avisos-mi-dia.md"
+        ],
+        "que": "`ordenarFavoritos` no la llama ninguna pantalla, porque reordenar favoritos nunca se construyó (S91, «No hecho»). Es M3 de la auditoría anterior: quedó confirmado, pero ningún commit lo aplicó, así que sigue en v5.",
+        "propuesta": "Borrar ordenarFavoritos (10 líneas con su JSDoc) y su describe en favoritos.test.js (10 líneas). Sacarla de la lista de datos/favoritos.js en historial-avisos-mi-dia.md:188.",
+        "lineas_menos": 20,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rn ordenarFavoritos src` → favoritos.js:44 (la definición) y favoritos.test.js:9,52,55. docs/slices/S91: «No hecho: reordenar los favoritos desde la pantalla (arrastrar). `ordenarFavoritos` existe y está probado». `git log origin/v5 | grep \"Auditoría (M3\"` → no hay commit.",
+        "veredicto": {
+          "id": "H05",
+          "real": true,
+          "lineas_menos": 20,
+          "motivo": "Confirmado: ordenarFavoritos solo aparece en favoritos.js:44, en su test y en las docs (S91:35 y 76, y historial-avisos-mi-dia.md:188). Es M3 de la pasada anterior. Quedó confirmado, pero no se aplicó porque se dejó como decisión de producto del usuario: S91 la dejó a propósito para 'arrastrar para reordenar', y la migración da el GRANT de UPDATE de orden para eso. Ese motivo sigue en pie. El código es muerto de verdad, pero borrarlo solo corresponde si el usuario descarta el reordenar; si se borra, también hay que tocar la nota 'No hecho' de S91. Ahorro: ~10 líneas en favoritos.js y ~10 en el test."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "H07",
+        "tipo": "verboso",
+        "archivos": [
+          "src/calculo/captura.js",
+          "src/calculo/engagement.js",
+          "src/calculo/estadistica.js",
+          "src/calculo/formulas.js",
+          "src/calculo/handles.js",
+          "src/calculo/historias-capturadas.js",
+          "src/calculo/invitados.js",
+          "src/calculo/links.js",
+          "src/calculo/personas.js",
+          "src/calculo/piezas.js",
+          "src/calculo/proyeccion.js",
+          "src/calculo/referencia.js",
+          "src/calculo/rut.js",
+          "src/calculo/reporte-final.js",
+          "src/calculo/scouting.js",
+          "src/calculo/seguidores.js",
+          "src/calculo/usuario.js"
+        ],
+        "que": "17 de los archivos de src/calculo empiezan con `// @ts-check`, pero src/calculo/jsconfig.json ya pone `checkJs: true` para `*.js`, tanto para `npm run typecheck` como para el editor. Los otros ~50 archivos de calculo no lo traen y se revisan igual: la línea no hace nada y es inconsistente.",
+        "propuesta": "Borrar la primera línea `// @ts-check` de esos 17 archivos.",
+        "lineas_menos": 17,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rln \"@ts-check\" src/calculo` → 17 archivos. src/calculo/jsconfig.json: `\"checkJs\": true`, `\"include\": [\"*.js\"]`, `\"exclude\": [\"*.test.js\"]`. package.json: `\"typecheck\": \"tsc -p src/calculo/jsconfig.json\"`. docs/arquitectura/capas-y-arranque.md:95 ya dice «Con tipos JSDoc y checkJs (jsconfig.json)».",
+        "veredicto": {
+          "id": "H07",
+          "real": true,
+          "lineas_menos": 17,
+          "motivo": "Confirmado: 17 archivos de src/calculo traen `// @ts-check`, y src/calculo/jsconfig.json ya pone checkJs: true para *.js (lo usan `npm run typecheck` y el editor, porque es el jsconfig más cercano). No hay otro tsconfig, jsconfig ni deno.json en el repo. Los únicos que importan calculo desde supabase/functions son tests de Vitest, no `deno check`, así que nadie depende de la directiva. El ahorro es trivial, pero no tiene riesgo. Los @ts-check de datos/fuentes/ se van con H01, y el de vistas/proyeccion-textos.js no tiene jsconfig y se queda."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "H08",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/datos/cargar.js",
+          "docs/arquitectura/datos-y-carga.md"
+        ],
+        "que": "`cargarDatos` (filas → adaptar) no la llama nadie, ni los tests: arranque.js llama a `cargarFilas` y a `adaptar` por separado. El `import { adaptar }` de cargar.js existe solo para ella. Es M5 de la pasada anterior, que se descartó «sin verificar»: ahora está verificado.",
+        "propuesta": "Borrar cargarDatos con su JSDoc (cargar.js:196-202) y la línea `import { adaptar } from './adaptador.js';`. Ajustar las dos primeras líneas del encabezado, que dicen que la carga «lo deja con la forma de antes (adaptador.js)».",
+        "lineas_menos": 8,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rn cargarDatos . --include=*.js --include=*.mjs --include=*.html --include=*.md` (sin node_modules) → solo src/datos/cargar.js:202. `grep -n adaptar src/datos/cargar.js` → solo la línea 17 (import) y la 202.",
+        "veredicto": {
+          "id": "H08",
+          "real": true,
+          "lineas_menos": 8,
+          "motivo": "Confirmado: cargarDatos solo aparece en su definición (cargar.js:202), sin usos en src, pruebas, scripts, importador, html ni md. adaptar solo se usa en el import (:17) y en esa línea. Quitar el import no cambia nada en el arranque, porque arranque.js ya importa adaptador.js. M5 se había descartado 'sin verificar', y eso ya no vale. Salen 7 líneas (JSDoc y función) más el import, y hay que retocar las 2 líneas del encabezado."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "H09",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/calculo/personas.js",
+          "src/datos/adaptador.js",
+          "src/calculo/personas.test.js",
+          "src/datos/adaptador.test.js"
+        ],
+        "que": "Hay campos que se escriben y nadie lee:\n- `tramo_lbl` (la etiqueta MICRO-INFLUENCER de las cartas de A). La escriben fundirPersonas (personas.js:144) y adaptar (adaptador.js:228), y solo la leen sus dos tests. Es por esa línea de adaptar que adaptador.js importa `TRAMO_LBL`.\n- `posts_tot` en fundirPersonas (personas.js:177).\n- `por_planilla` en meta.despachos (adaptador.js:129).",
+        "propuesta": "Borrar las dos asignaciones de tramo_lbl, la de posts_tot, la de por_planilla y `TRAMO_LBL` del import de adaptador.js. También sus 3 expect: personas.test.js:80, adaptador.test.js:61 y adaptador.test.js:133.",
+        "lineas_menos": 7,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rn \"tramo_lbl\" src pruebas importador index.html` sin tests: personas.js:144 y adaptador.js:228, las dos escrituras. Commit 0a0c217: «tramo_lbl: el alta y el editor lo escribían y nadie lo lee. Lo sigue escribiendo fundirPersonas (calculo/), porque su test lo afirma». `grep -rnE \"posts_tot\" src` sin tests: personas.js:177 y vistas/alta-editor.js:176, las dos escrituras. `grep -rn por_planilla src pruebas` → adaptador.js:129 y los tests.",
+        "veredicto": {
+          "id": "H09",
+          "real": true,
+          "lineas_menos": 6,
+          "motivo": "Confirmado. Ninguna vista, ni el puente o las pruebas, lee tramo_lbl, posts_tot ni meta.despachos.por_planilla: los encontré solo en sus escrituras, los tests y la forma del JSON viejo (importador/mapeo.test.js CLAVES_REALES, fixture), que describe la entrada del importador y no la salida de adaptar. Revisé la vuelta completa de adaptador.test (agruparPersonas(fixture) contra adaptar(mapear(fixture))): sigue pasando, porque el importador guarda tramo_lbl y posts_tot en `extra` y adaptar los devuelve de ahí, y los dos lados pasan por el mismo fundirPersonas. TRAMO_LBL sale del import de adaptador.js, pero en la misma línea que TRAMO_ORDEN, así que no ahorra una línea. Neto: ~4 líneas de código y 3 expect, unas 6."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "H10",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/calculo/contacto.js",
+          "src/calculo/contacto.test.js"
+        ],
+        "que": "`ROTULO_B` (con su comentario de 2 líneas, «cuando no es su nombre de siempre», antes «como en A») existe para que la ficha de B llamara «Nota de la planilla» a lo que A llamaba «Nota del equipo». Sin A, el rótulo de CONT_CAMPOS ya puede ser el único. El nombre del test todavía dice «en B … A no cambia».",
+        "propuesta": "Poner `'Nota de la planilla'` como rótulo de `nota_equipo` en CONT_CAMPOS. Borrar ROTULO_B y su comentario, y dejar `lbl` en vez de `ROTULO_B[k] || lbl`. Cambiar el nombre del test de contacto.test.js:59.",
+        "lineas_menos": 3,
+        "riesgo": "nulo",
+        "evidencia": "`grep -rn \"CONT_CAMPOS\\|Nota del equipo\" src` → CONT_CAMPOS solo se usa en contacto.js (fichaContacto) y en su test. El «Nota del equipo» de ediciones.test.js es otro texto, de textoBorrarCorrecciones. contacto.test.js:59: «S86: la \"Nota del equipo\" de la planilla se llama \"Nota de la planilla\" en B (las notas van al Historial); A no cambia». El diff de dd47122 en contacto.js muestra el comentario original «cuando no es como en A».",
+        "veredicto": {
+          "id": "H10",
+          "real": true,
+          "lineas_menos": 4,
+          "motivo": "Confirmado: CONT_CAMPOS solo lo usan contacto.js y su test, y el rótulo de nota_equipo solo llega a la pantalla por fichaContacto, que siempre lo cambia por ROTULO_B. Sin A, 'Nota del equipo' en CONT_CAMPOS no se muestra en ningún lado. Los 'Nota del equipo' de alta-editor.js:295 (campo `nota`) y de ediciones.test.js son otros textos y no se tocan. Salen el comentario de 2 líneas, la constante y el expect de contacto.test.js:62, y el nombre del test se ajusta."
+        }
+      },
+      {
+        "zona": "calculo-datos",
+        "id": "H11",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/datos/adaptador.test.js"
+        ],
+        "que": "Tres tests seguidos (líneas 72-110) arman `adaptar({...})` con la misma persona `{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null, nicho: null, origen: 'manual', extra: {} }` y las mismas tablas vacías (cuentas, contactos, despachos, config_equipo…).",
+        "propuesta": "Un helper `conUna = tablas => adaptar({ personas: [UNA], cuentas: [], contactos: [], piezas: [], despachos: [], config_equipo: [], campana_creadores: [], ...tablas })` arriba del describe. Cada test pasa solo campanas, campana_creadores y piezas.",
+        "lineas_menos": 6,
+        "riesgo": "nulo",
+        "evidencia": "`grep -c \"id: 'x:1', usuario: 'prueba_uno'\" src/datos/adaptador.test.js` → 3. ventanas.mjs: adaptador.test.js:73, 86 y 100 empiezan con el mismo bloque (`const { personas: ps } = adaptar({` + persona + tablas vacías).",
+        "veredicto": {
+          "id": "H11",
+          "real": true,
+          "lineas_menos": 5,
+          "motivo": "Confirmado: los tests de adaptador.test.js:72, 85 y 99 repiten la misma persona de 2 líneas y la línea de tablas vacías. Con el helper (UNA y conUna, ~4 líneas) se ahorran unas 3 por test, un neto de ~5. El test de 'minimas' (:51) usa otra persona (Prueba_uno, seg 20000, con cuentas) y no entra. Es una mejora chica, pero no tiene riesgo."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "A1",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/ui/tendencias.js",
+          "src/vistas/home.js",
+          "src/estilos/radar.css",
+          "src/estilos/b/home.css",
+          "src/estilos/b/creadores.css"
+        ],
+        "que": "El modo de flechas de demostración solo se prendía con el banner del Home de A, que ya no existe. tendencias.js todavía lee `radar_tend` del store (`DEMO_TR`) y, si un aparato lo tenía guardado en '1', la ficha, Audiencia y la carta de Creadores siguen mostrando variaciones inventadas (`demoD`, `hashN`) sin ninguna forma de apagarlas. El Home ya las filtra a mano (`tendH`). El propio archivo lo admite en su última línea: \"El interruptor que las prendía (el banner del Home del diseño clásico) se fue el 2026-11-19\".",
+        "propuesta": "Sacar `DEMO_TR` y su lectura del store, `hashN`, `demoD`, la rama demo de `tend` (queda `real != null ? { v: real } : null`), la parte `t.demo` de `flecha` (la clase ` demo`, el título de demostración y el `<i class=\"trdemo\">`), los imports de store y M, el comentario del final y el de cabecera sobre demostración. En home.js, `tendH` pasa a ser `tend`. En el CSS se van `.tr .trdemo` y `@media print{.tr.demo…}` de radar.css y los `.trdemo` de b/home.css y b/creadores.css. El E2E s31, que espera `.tr.demo` en 0, sigue valiendo.",
+        "lineas_menos": 28,
+        "riesgo": "bajo",
+        "evidencia": "Barrido de claves del store: `radar_tend` es la única clave de toda src/ que se lee (`store.getTexto('radar_tend')`, tendencias.js:12) y que nadie escribe. grep `trdemo|\\.tr\\.demo`: radar.css:113-115, b/home.css:180-182 y b/creadores.css:293-296. home.js:78 `const tendH = (p, campo) => { const t = tend(p, campo); return t && t.demo ? null : t; };` existe solo para esconder lo demo. Comentario tendencias.js:37-38. Cuenta: JS -19 (cabecera -3, DEMO_TR -3, hashN -3, demoD -1, tend -4, flecha -2, comentario -2, tendH -1) y CSS -10.",
+        "veredicto": {
+          "id": "A1",
+          "real": true,
+          "lineas_menos": 26,
+          "motivo": "Se confirma. `radar_tend` solo se lee en tendencias.js:12. Nadie lo escribe en src: solo aparece en el paquete de datos de s11, que lo trata como clave de trabajo y por eso un Importar lo puede volver a dejar en '1'. Esa es una razón más para sacar el modo demo. demoD, hashN y DEMO_TR no se usan fuera del archivo, y ningún test los mockea. Las reglas .trdemo y .tr.demo están solo en radar.css:113-115, b/home.css:180-182 y b/creadores.css:293-296. El s31, que espera `.tr.demo` en 0, sigue valiendo. También hay que cambiar el `title` de la carta (creadores.js:85-87, `t.demo ? 'variación de demostración'`) a solo 'variación real'. Cuenta: unas 16 líneas de JS y 10 de CSS."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "A2",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/vistas/creadores.js"
+        ],
+        "que": "Las etiquetas de flag ('Ya trabajó', 'Nunca activado', 'Listos para despachar') y las de tramo ya no se pintan desde S34 y el 2026-11-17: `etiquetas()` las filtra (`e.t !== 'flag' && e.t !== 'tramo'`) y quita los separadores colgados. Igual quedan su definición en `ETQ`, el filtro, el código del clic que hace excluyentes 'act' y 'nuevo', y los dos `if` de `filtrar` para 'act' y 'nuevo', que nadie puede prender. Además `pintarTags` guarda `modo = 'b'` en `dataset.modo`: eso servía para repintar al cambiar de diseño.",
+        "propuesta": "Dejar `ETQ` solo con las redes (`Object.keys(RED).filter(r => P.some(p => p.redes.includes(r)))`), pintar las etiquetas directo desde esa lista (fuera `etiquetas()`), borrar la rama `if (!on && b.dataset.t === 'flag') {…}` del onclick y las líneas `F.flag.has('act')` y `F.flag.has('nuevo')` de `filtrar`. 'ficha' se queda, porque la usa Kal.AI (`F.flag = new Set(['ficha'])`). En fgOpciones, `tramos: TRAMO_ORDEN.filter(k => P.some(p => p.tramo === k))`. El `dataset.modo='b'` pasa a ser una marca de 'ya pintado'. Después, `.tsep` del CSS queda sin uso (radar.css:252, b/creadores.css:30 y 530).",
+        "lineas_menos": 18,
+        "riesgo": "bajo",
+        "evidencia": "creadores.js:129-138 (ETQ con sep, tramo y flag), 143-147 (`etiquetas` descarta flag y tramo), 149-151 (`modo = 'b'`), 160-164 (rama 'flag' del clic, inalcanzable porque no hay botones data-t=\"flag\") y 208-209. grep `'act'|'nuevo'` en src: solo creadores.js y campanas.js (este último es otro filtro, fEstado). F.flag solo se llena en kalai.js:451, con 'ficha'. calculo/filtros.js:118 lee los filtros guardados con `flag: new Set()`. El E2E s34 confirma `#tags .tag[data-t=\"flag\"]` en 0.",
+        "veredicto": {
+          "id": "A2",
+          "real": true,
+          "lineas_menos": 15,
+          "motivo": "Se confirma en lo principal. Nadie puede agregar 'act' ni 'nuevo' a F.flag: aplicarFiltros lo vacía (filtros.js:88), la lectura de lo guardado usa `flag: new Set()` y kalai solo pone 'ficha'. La rama del clic sobre 'flag' tampoco se alcanza. Hay un error en la parte del CSS: `.tsep` SÍ se usa, en index.html:308 (el separador de #fSeg antes de Nano). radar.css:252, b/creadores.css:30, :612 y base.css:252 se quedan. Solo `#vBusca .tags .tsep{display:none}` (creadores.css:530) queda sin uso. fgOpciones debe pasar a calcular los tramos con TRAMO_ORDEN, como se propone."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "T1",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/vistas/scouting.test.js"
+        ],
+        "que": "Nueve tests empiezan con las mismas cuatro líneas: abrir una propuesta, cortar la red, sacar 'p1' y esperar el guardado (`abrir(propuesta(1, [...])); h.cortar = X; sacar('p1'); await V.scGuardarYa();`). Solo cambian el corte ('antes', 'despues' o '500') y la selección inicial.",
+        "propuesta": "Un helper al inicio del archivo: `const sacarConCorte = async (corte, sel = ['p1', 'p2']) => { const x = abrir(propuesta(1, sel)); h.cortar = corte; sacar('p1'); await V.scGuardarYa(); return x; };`. Cada test queda con `const x = await sacarConCorte('500');` o `await sacarConCorte('despues', ['p1','p2','p3'])`.",
+        "lineas_menos": 22,
+        "riesgo": "nulo",
+        "evidencia": "Script awk sobre scouting.test.js: la secuencia exacta abrir, h.cortar, sacar('p1'), await V.scGuardarYa() aparece en las líneas 119, 132, 146, 160, 210, 265, 280, 298 y 312 (9 veces × 4 líneas = 36; quedan 9 + 3 del helper).",
+        "veredicto": {
+          "id": "T1",
+          "real": true,
+          "lineas_menos": 22,
+          "motivo": "Se confirma: la secuencia abrir, h.cortar, sacar('p1') y await V.scGuardarYa() aparece 9 veces (119, 132, 146, 160, 210, 265, 280, 298 y 312). Solo cambian el corte y la selección (en 132 y 160 va p3). Los tests que llaman scGuardarYa antes de cortar (173, 183, 194 y 222) tienen otra forma y no entran. El ahorro es de 22 a 24 líneas."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "T2",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/ui/capa.test.js"
+        ],
+        "que": "Hay 14 tests que arman la página y abren la ficha con las mismas 2 o 3 líneas: `const p = armar();`, en 6 casos además `p.carta.focus();`, y `p.capas.abrir(p.ficha, { cerrar: () => {} });`. El abrir de la ficha está escrito 18 veces.",
+        "propuesta": "Un helper junto a `armar()`: `const conFicha = ({ desdeCarta = false } = {}) => { const p = armar(); if (desdeCarta) p.carta.focus(); p.capas.abrir(p.ficha, { cerrar: () => {} }); return p; };`. Cada test queda con `const p = conFicha({ desdeCarta: true });`. El orden de foco se mantiene, porque `desdeCarta` va antes de abrir, como hoy.",
+        "lineas_menos": 16,
+        "riesgo": "nulo",
+        "evidencia": "Script awk sobre capa.test.js: 6 secuencias armar + carta.focus + abrir(ficha) y 8 secuencias armar + abrir(ficha). grep -c 'p.capas.abrir(p.ficha, { cerrar: () => {} });' da 18. El detector de bloques encontró las mismas 3 líneas 6 veces (64, 75, 98, 116, 134…).",
+        "veredicto": {
+          "id": "T2",
+          "real": true,
+          "lineas_menos": 16,
+          "motivo": "Se confirma: armar + carta.focus + abrir(ficha) aparece 6 veces (64, 75, 98, 116, 134 y 156) y armar + abrir(ficha) 9 veces (109, 147, 166, 206, 215, 224, 232, 239 y 248). No entran los que abren con `cerrar: () => cerradas.push(...)` ni los que hacen algo entre armar y abrir. El orden de foco se mantiene si desdeCarta va antes de abrir. 16 netas es una estimación razonable."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "T3",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/solo-b.test.js",
+          "src/almacenamiento.test.js",
+          "src/claves-subidas.test.js",
+          "src/repetido.test.js",
+          "src/ui/escape.test.js",
+          "src/ui/formato.test.js"
+        ],
+        "que": "El recorrido recursivo de carpetas (`archivos = dir => readdirSync(dir).flatMap(n => { const ruta = join(dir, n); return statSync(ruta).isDirectory() ? archivos(ruta) : … })`) está copiado en 6 tests de la zona, en 2 más fuera de ella (calculo/una-sola-fuente.test.js y estilos/tokens.test.js) y una vez más dentro de un test de formato.test.js. Node 24 (.nvmrc) ya lo hace con `readdirSync(dir, { recursive: true })`.",
+        "propuesta": "Cambiar cada copia por `readdirSync(dir, { recursive: true }).filter(n => /\\.js$/.test(n) && !/\\.test\\.js$/.test(n)).map(n => join(dir, n))`, o ponerlo una sola vez en un módulo de pruebas como src/almacen-falso.mjs (`archivosDe(dir, filtro)`). Además se va el import de `statSync`. En solo-b el filtro de `node_modules` no hace falta, porque recorre src/ y pruebas/.",
+        "lineas_menos": 18,
+        "riesgo": "bajo",
+        "evidencia": "grep readdirSync en src/**/*.test.js: los cuerpos de 4 a 5 líneas están en solo-b.test.js:10-14, almacenamiento.test.js:12-15, claves-subidas.test.js:10-13, repetido.test.js:8-12, ui/escape.test.js:11-14, ui/formato.test.js:217-220, calculo/una-sola-fuente.test.js:13-17 y estilos/tokens.test.js:9-12. En la zona son 6 × unas 3,5 líneas, menos el helper. Fuera de la zona se ahorran unas 6 líneas más.",
+        "veredicto": {
+          "id": "T3",
+          "real": true,
+          "lineas_menos": 18,
+          "motivo": "Se confirma: .nvmrc es 24 y la CI usa node-version-file. readdirSync con { recursive: true } devuelve rutas relativas a las que se puede aplicar el mismo filtro /\\.js$/. No hay node_modules ni symlinks dentro de src/ ni de pruebas/, así que sacar el filtro de solo-b no cambia nada. Ojo con dos cosas: cada copia filtra distinto (claves-subidas incluye los .test.js y solo-b usa extensiones) y el orden del resultado puede cambiar. Ninguna aserción depende del orden: solo-b ordena con sort() y repetido espera un solo elemento. Riesgo bajo."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "D1",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/campana.js"
+        ],
+        "que": "`ponerArchivada` y `ponerCerrada` son la misma función de 16 líneas: guardia de doble toque con un Set, `guardando(editarCampana(id, cambios, c.version), 'la campaña', { id }).finally(delete)`, `sfx('nada')` si falla, `cpsCambiar`, `sfx` de éxito, `repintarAlertas()` y, si la campaña está a la vista, `pintarCampana(); enfocar(botón)`. Solo cambian los cambios, el sonido, el botón que recibe el foco y la precondición.",
+        "propuesta": "`const guardarEstadoCampana = async (c, cambios, ocupadas, sonido, foco) => {…}` con el cuerpo común. Cada función conserva su precondición (`estaArchivada(c) === archivar` / `sePuedeCerrar` + `cerradaAMano`) y llama `return guardarEstadoCampana(c, { archivada_en: … }, ARCHIVANDO, archivar ? 'menos' : 'mas', archivar ? 'cvDesarchivar' : 'cvArchivar')`. De paso, `enVista()` (hoy local a montarCampana, :664) puede subir al módulo y reemplazar las 5 copias de `!$('vCampana').classList.contains('oculto')`.",
+        "lineas_menos": 10,
+        "riesgo": "bajo",
+        "evidencia": "Detector de forma (clones-fuzzy.mjs, ventanas de 5 líneas): campana.js:503 y :544 tienen la misma estructura. Las funciones están en campana.js:496-511 y 536-552. grep \"classList.contains('oculto')\" en campana.js: líneas 455, 465, 482, 507, 548 y 664.",
+        "veredicto": {
+          "id": "D1",
+          "real": true,
+          "lineas_menos": 10,
+          "motivo": "Se confirma: ponerArchivada (496-511) y ponerCerrada (536-552) solo cambian en la precondición, los cambios, el Set, el sonido y el botón que recibe el foco. Un helper de unas 9 líneas deja cada función en 5 o 6. Subir enVista al módulo no ahorra líneas, pero acorta 5 condiciones. Unas 10 netas."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "D2",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/campanas.js"
+        ],
+        "que": "La validación del brief está dos veces, igual línea por línea: en `guardarEdicion` (Editar campaña) y en `$('bCrear').onclick` (Crear campaña). En las dos van las fechas, al menos una plataforma, Qué sí y Qué no (`validarQue`), las cuentas de la marca y las variantes, cada una con `avisarBrief(...); sfx('nada'); return;`.",
+        "propuesta": "`const validarBrief = () => {…}` devuelve `{ fechas, que, marca, vars }` o null después de avisar, con un `falla = (texto, campo) => { avisarBrief(texto, campo); sfx('nada'); return null; }`. Los comentarios S68, S94 y S95 van adentro. Quien llama queda con `const v = validarBrief(); if (!v) return;`. guardarEdicion conserva antes su chequeo del nombre, y bCrear el de `SEL.size`. Ya existe `fechasBrief()` (:90), que es lo mismo que el `validarFechas($('cDesde').value, $('cHasta').value)` de :624.",
+        "lineas_menos": 9,
+        "riesgo": "bajo",
+        "evidencia": "Detector exacto (clones.mjs, 4 líneas): campanas.js:626-633 y :762-772 tienen 6 ventanas idénticas seguidas (plataformas, que, marca, vars). Bloque 1: 10 líneas (:624-633). Bloque 2: 15 líneas con comentarios (:757-772).",
+        "veredicto": {
+          "id": "D2",
+          "real": true,
+          "lineas_menos": 8,
+          "motivo": "Se confirma: las validaciones de fechas, plataformas, que, marca y vars son idénticas en guardarEdicion (624-633) y en bCrear (757-772). En los dos casos el chequeo propio va antes (el nombre y SEL.size). fechasBrief() ya existe. Contando el helper con su `falla` y los comentarios S68, S94 y S95 adentro, el ahorro neto es de 8 a 9 líneas."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "A3",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/vistas/creadores.js",
+          "src/estilos/b/creadores.css",
+          "pruebas/s34-creadores-v2.spec.mjs"
+        ],
+        "que": "La carta de Creadores escribe las etiquetas como siglas de A ('MUJ', 'CHILE', 'ficha ✓') y pone la palabra de B en `data-b` (`ETQ_B`). Después el CSS de B esconde el texto (`font-size:0`) y lo pinta con `::after{content:attr(data-b)}`. El propio CSS lo dice: \"textos que el JS escribe para A y B muestra con otra palabra (data-b)\". Con un solo diseño, alcanza con escribir la palabra.",
+        "propuesta": "En `statsB`, pasar directo 'Mujeres', 'Chile' y 'EMV' (y las demás ya escritas para B), y en `badges` usar `<span class=\"bdg\">con ficha</span>`. Se van `ETQ_B`, su comentario y el atributo `data-b` del `<li>`. En b/creadores.css salen las reglas de :583-592 y :663-664, y la regla base `.carta .cstats li span` lleva `text-transform:none`. Los 3 locators de s34 (`span[data-b=\"Eng/100\"]`…) pasan a `hasText`.",
+        "lineas_menos": 9,
+        "riesgo": "medio",
+        "evidencia": "creadores.js:40-41 (ETQ_B), :69 (`<span data-b=…>`), :116 (`data-b=\"con ficha\">ficha ✓`). b/creadores.css:583-592 (comentario y 6 reglas data-b) y :663-664. grep data-b en src JS: solo esas dos líneas. El riesgo es medio porque es visual: b/creadores.css:136/139 pasa la etiqueta a minúscula con primera mayúscula, y 'EMV' necesita el text-transform:none.",
+        "veredicto": {
+          "id": "A3",
+          "real": true,
+          "lineas_menos": 8,
+          "motivo": "Se confirma: data-b solo existe por A (creadores.js:40-41, 69 y 116, y las reglas de creadores.css:583-592 y 663-664), y el s34 lo usa como locator. Hay que mover con cuidado al estilo base: flex:none, overflow:visible (que 'nunca se corte'), font-size:12px y text-transform:none. Hay una trampa: `.carta .cstats li span` también alcanza al `<span class=\"er-revisar\">` dentro de `<b>`, así que conviene usar `li > span`. En .bdg no hay problema: B ya trae text-transform:none (base.css:285). Riesgo medio por ser visual."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "V1",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/main.js"
+        ],
+        "que": "La entrada animada se lanza dos veces con casi el mismo código. `repetirIntro` (:516-528) y el arranque (:546-560) repiten `introTexto()`, el sonido `if (SON) [523,659,784].forEach((f,k) => nota(f, k*0.13, 1.1, 0.035, 'sine'))`, `$('iSaltar').onclick`, el listener de clic, `setTimeout(…, 4300)` y el cierre (`classList.add('fuera'); setTimeout(() => remove(), 1000)`, igual en `cerrar` y en `salirIntro`).",
+        "propuesta": "Un `lanzarIntro(el)` que haga introTexto, sonido y listeners con su propio cierre de una vez (el `hecho` de salirIntro). repetirIntro arma el div y llama `lanzarIntro(d)`. El arranque guarda la fecha y llama `lanzarIntro($('intro'))`. La única diferencia de comportamiento: la entrada repetida también se cierra con una tecla, como la primera.",
+        "lineas_menos": 8,
+        "riesgo": "bajo",
+        "evidencia": "main.js:516-528 (repetirIntro con su `cerrar`), :532-538 (salirIntro) y :548-556 (arranque). La línea del sonido aparece idéntica en :526 y :552. setTimeout de 4300 en :527 y :554.",
+        "veredicto": {
+          "id": "V1",
+          "real": true,
+          "lineas_menos": 7,
+          "motivo": "Se confirma: introTexto, la línea del sonido, iSaltar, el clic, los 4300 ms y el cierre con 'fuera' están repetidos. A repetirIntro solo la llama el clic de #bIntro, que es un botón: el keydown de Enter ocurre antes del click, así que el listener nuevo de tecla no se dispara solo. Un timer viejo que cierra un div ya sacado no hace daño. Unas 7 líneas."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "E1",
+        "tipo": "verboso",
+        "archivos": [
+          "src/estado.js"
+        ],
+        "que": "Cinco pares de comentario + `if (!Array.isArray(T.x)) T.x = [];` para responsables, plan, recordatorios, favoritos y avisos. Los cinco comentarios dicen lo mismo ('una copia vieja o una base sin la tabla pueden no traerlos', 'ídem').",
+        "propuesta": "`// S81, S87, S89, S91, S92: una copia vieja o una base sin la tabla pueden no traerlas` + `for (const k of ['responsables', 'plan', 'recordatorios', 'favoritos', 'avisos']) if (!Array.isArray(T[k])) T[k] = [];`.",
+        "lineas_menos": 7,
+        "riesgo": "nulo",
+        "evidencia": "estado.js:41-50, diez líneas: 5 comentarios y 5 ifs iguales.",
+        "veredicto": {
+          "id": "E1",
+          "real": true,
+          "lineas_menos": 6,
+          "motivo": "Se confirma: estado.js:42-50 tiene 4 comentarios y 5 ifs iguales. El typecheck solo cubre calculo/, así que `T[k]` con un string no rompe nada. De 8 líneas quedan 2."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "D3",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/scouting.js"
+        ],
+        "que": "La fila de un creador en la tabla de la propuesta (`scPintar`) y en 'Otros que calzan' (`scPintarSug`) repite las mismas 8 líneas de celdas: el nombre real bajo el usuario, la categoría (trchip), los seguidores, el alcance y el EMV esperados por `B2.pz`, el costo y el estado del envío ('listo'/'falta ficha').",
+        "propuesta": "`const celdasCreador = (p, B2, elegida) => …` con la casilla, la foto, el botón de la ficha y las 6 celdas. En scPintar se suma la celda de quitar y `porqueFila`, y en scPintarSug la celda vacía.",
+        "lineas_menos": 6,
+        "riesgo": "bajo",
+        "evidencia": "Detector exacto (clones.mjs): scouting.js:388-393 y :490-495, 4 ventanas seguidas iguales (`${p.nom ? …}`, trchip, `nf(p.seg)`, `kf(scAlcance(p)*B2.pz)`, `clpk(scEmv(p, B2.pz))`, `scCosto(p) ? clp(...)`). La casilla y el avatar (:386-387 / :487-489) solo difieren en el objeto de selección (SC_SELC / SC_SUGC).",
+        "veredicto": {
+          "id": "D3",
+          "real": true,
+          "lineas_menos": 6,
+          "motivo": "Se confirma: las celdas desde la del creador (casilla, avatar, botón, nom) hasta Envío son idénticas en scPintar (386-394) y scPintarSug (487-496). Solo cambia el objeto de selección (SC_SELC o SC_SUGC). Un helper con ese parámetro ahorra de 6 a 7 líneas."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "V2",
+        "tipo": "verboso",
+        "archivos": [
+          "src/main.js"
+        ],
+        "que": "Ocho líneas casi iguales enganchan la barra de navegación: `$('navX').onclick = navSfx(() => irA('x'));`, más el helper `navSfx`, que solo se usa ahí.",
+        "propuesta": "`[['navHome','home'],['navCamps','camps'],['navClientes','clientes','lista'],['navBusca','busca'],['navRep','rep'],['navEst','est'],['navScout','scout'],['navAud','aud']].forEach(([id, v, quien]) => { $(id).onclick = () => { sfx('nav'); irA(v, quien); }; });`, como ya se hace con los atajos en :293.",
+        "lineas_menos": 6,
+        "riesgo": "nulo",
+        "evidencia": "main.js:394-403 (navSfx + 8 asignaciones + una línea en blanco). grep navSfx: solo esas líneas.",
+        "veredicto": {
+          "id": "V2",
+          "real": true,
+          "lineas_menos": 6,
+          "motivo": "Se confirma: navSfx solo se usa en main.js:394-403, e irA(v, quien) se comporta igual con quien undefined (navegacion.js:14). La tabla pasa de 120 caracteres y queda en 2 o 3 líneas, así que el ahorro es de unas 6. De paso se va el comentario 'solo se ve en B'."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "M1",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/vistas/alta-editor.js",
+          "src/vistas/pieza.js",
+          "src/vistas/perezosas.js",
+          "src/vistas/perezosas.test.js"
+        ],
+        "que": "Tres exports que nadie usa: `editLeer` (alta-editor.js:274, ni siquiera dentro del archivo), `chipAprobacion` (pieza.js:425-426, con su JSDoc; pieza.js:107 escribe en línea la misma expresión) y `vistasPedidas` (perezosas.js:51-52, 'Para los E2E', pero ningún E2E ni el puente la usan; solo existe la aserción de su test).",
+        "propuesta": "Borrar las tres y la línea `await expect(vistasPedidas()).resolves…` de perezosas.test.js, además de su nombre en el import del test.",
+        "lineas_menos": 6,
+        "riesgo": "nulo",
+        "evidencia": "exports-zona.mjs (510 exports de 97 archivos): `editLeer internos=0 tests=-`, `chipAprobacion internos=0 tests=-`, `vistasPedidas internos=0 tests=src/vistas/perezosas.test.js`. grep en todo el repo (src, pruebas, scripts, importador, supabase, docs): no aparecen fuera de su definición y de ese test. Tampoco están en la línea `void [...]` del puente en main.js.",
+        "veredicto": {
+          "id": "M1",
+          "real": true,
+          "lineas_menos": 6,
+          "motivo": "Se confirma: editLeer, chipAprobacion y vistasPedidas no aparecen en src (salvo perezosas.test.js:43), pruebas, scripts, importador, supabase ni docs. Tampoco los importa main.js, y el puente de pruebas (un eval en el scope de main.js) solo ve lo que main importa. Son 6 líneas, contando el test."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "A4",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/vistas/alta-editor.js"
+        ],
+        "que": "En `abrirEditor`, el map de campos trae dos ramas para 'seg' (\"Son N redes sumadas…\") y 'erpct' (`edErLee` con `erLectura`) que nunca se pintan: `campos` excluye `ED_NO_EDITA` = {u, seg, erpct}. Era el editor de A: el retiro (dd47122) cambió `b ? filter(!ED_SOLO_A) : ED_CAMPOS` por el filtro fijo, pero no sacó esas ramas. `ED_NUM.seg` y el `campos.filter(c => c[2] !== 'area')` (la única 'area' es 'nota', que ya está en ED_FUERA_B) también vienen de ahí.",
+        "propuesta": "Borrar las 5 líneas de las dos ramas (:574-578) y usar `const campos = ED_CAMPOS.filter(([k]) => !ED_FUERA_B.has(k))` sin el segundo filtro.",
+        "lineas_menos": 5,
+        "riesgo": "nulo",
+        "evidencia": "alta-editor.js:302 `const ED_NO_EDITA = new Set(['u','seg','erpct'])`, :547 `const campos = ED_CAMPOS.filter(([k]) => !ED_NO_EDITA.has(k))`, :567 `campos.filter(c => c[2] !== 'area')`, :574-578 `${k === 'seg' && p.cuentas.length > 1 ? …}` y `${k === 'erpct' ? …}`. git show dd47122 -- src/vistas/alta-editor.js muestra que antes del retiro, A usaba `ED_CAMPOS` completo.",
+        "veredicto": {
+          "id": "A4",
+          "real": true,
+          "lineas_menos": 5,
+          "motivo": "Se confirma: campos excluye ED_NO_EDITA (u, seg, erpct), así que las ramas k==='seg' y k==='erpct' (574-578) nunca se pintan. edErLee no se usa en ningún otro lugar, y el s35 confirma que #ed_seg y #ed_erpct dan 0. 'nota' es la única 'area' de ED_CAMPOS y está en ED_FUERA_B, así que el filtro se puede unir. ED_NUM.seg queda muerto, pero sacarlo no ahorra líneas."
+        }
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "D4",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/vistas/historial.js"
+        ],
+        "que": "\"Si el guardado de la nota salió, juntarla y repintar\" está escrito 3 veces con `if (x.ok) { st.eventos = juntarEventos(st.eventos, [notaAEvento(x.valor)]); pintarLista(st); } return x.ok;` (borrarCallado y los deshacer de editar y de borrar), y 2 veces más sin el if (el éxito de guardarEdicion y de borrar).",
+        "propuesta": "`const ponerNota = (st, r) => { if (r.ok) { st.eventos = juntarEventos(st.eventos, [notaAEvento(r.valor)]); pintarLista(st); } return r.ok; };` y `deshacer: async () => ponerNota(st, await guardando(volverNota(id), 'la nota', { id: registro(st) }))`.",
+        "lineas_menos": 4,
+        "riesgo": "bajo",
+        "evidencia": "historial.js:318-321 (borrarCallado), :357-361 (deshacer de guardarEdicion), :371-375 (deshacer de borrar), :353 y :369 (éxito).",
+        "veredicto": {
+          "id": "D4",
+          "real": true,
+          "lineas_menos": 4,
+          "motivo": "Se confirma: el patrón if (x.ok) { juntar + pintarLista } return x.ok está 3 veces (borrarCallado y los dos deshacer). El éxito de guardarEdicion se puede reemplazar. El éxito de borrar (:369) no: ahí NO se repinta, y usar ponerNota agregaría un pintarLista. El helper pasa de 120 caracteres y ocupa unas 3 líneas. Quedan unas 4 netas."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E01",
+        "tipo": "css-sin-uso",
+        "archivos": [
+          "src/estilos/radar.css"
+        ],
+        "que": "radar.css tiene 45 reglas, unas 56 líneas, que B vuelve a declarar enteras con el mismo selector (`:root[data-diseno=\"b\"] X`, sin media). Ese selector siempre tiene más especificidad, y `<html data-diseno=\"b\">` está fijo, así que estas reglas no se aplican nunca. Son, por línea: 104 `.tbtn:active,.tag:active,.pbtn:active`; 105-106 `.eyebrow`; 171-172 `.marca`; 191 (@media 430) `.marca`; 198 `.quien:hover`; 203 `.quien small`; 204 (@media 700) `.quien`; 208 `.tbtn[aria-pressed]`; 249 `.tag:hover`; 250-251 `.tag[aria-pressed]`; 289 `.carta:hover`; 352 `.cbadges`; 353-355 `.bdg`; 356 `.bdg.g`; 357 `.bdg.w`; 363 `.cmpchip:hover`; 364 `.cmpchip.on`; 382 `.cmpdock .pill button:hover`; 383 `.cmpdock .hint`; 439-441 `.fcerrar`; 442 `.fcerrar:hover`; 459 `.pbtn:hover`; 461 `.pbtn.sec`; 462 `.pbtn.sec:hover`; 463 `.pbtn.chico`; 493-495 `.htab th`; 496 `.htab td`; 497 `.htab td.r,th.r`; 541-545 `table.lst th:hover / td / td.r / tbody tr:hover`; 553 `.paso`; 554 `.paso:first-of-type`; 566-567 `.campo label`; 609 `.pie`; 623 `#scSalida table.lst .av`; 768-772 `.tabcomp th / th.r,td.r / td`; 899 `.pie b`; 980 `.mit:hover`; 1022-1024 `.cpers span`; 1179 `.item:hover .carta`; 1389 `.miclave::backdrop`; 1397 `.miclave input[aria-invalid]`. Los casos de `.gl` (626) y `#navClientes[hidden]` (181) van en E05 y E04.",
+        "propuesta": "Borrar esas reglas de radar.css. No cambia nada: la regla de B con el mismo selector está siempre presente y gana. Ninguna de esas reglas de radar lleva !important.",
+        "lineas_menos": 56,
+        "riesgo": "nulo",
+        "evidencia": "El script /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/pisadas.mjs (y pisadas2.mjs, con la marca `<- B: =`) cruza cada regla de radar.css con las de b/*.css que tienen el mismo selector y el mismo contexto, y separa las que no dejan ninguna declaración sin pisar: 45 reglas, 58 líneas. Ejemplo verificado a mano: radar.css:463 `.pbtn.chico{padding:5px 10px;font-size:11.5px;border-radius:7px}` frente a b/base.css:235 `:root[data-diseno=\"b\"] .pbtn.chico{min-height:28px;padding:0 10px;font-size:12.5px;border-radius:var(--b-r-control)}`.",
+        "veredicto": {
+          "id": "E01",
+          "real": true,
+          "lineas_menos": 58,
+          "motivo": "Lo comprobé con un script propio que cruza radar.css con las reglas de B sin @media. Se confirma en todas las reglas menos una: radar.css:544 `table.lst tbody tr{cursor:pointer}`. B solo pone cursor en #vBusca, #vDesp/#vAudit, #cfgUsuarios y #vScout, así que las tablas .lst de eficiencia.js y mas.js perderían el puntero. Esa línea se queda. El resto sí queda pisado, aunque varias no las pisa el mismo selector: :active lo pisa base.css:244 `:is(.pbtn,.tbtn,.tag):active`; htab, tabcomp y lst th/td/td.r/tr:hover los pisa base.css:320-327 `:is(table.lst,.htab,.tabcomp)`; `.quien .qtxt` lo pisa la regla de base.css:183 en (max-width:1099.98px), que también cubre ≤700 px; y `#scSalida table.lst .av` lo pisa scouting.css:432 (1,4,1). radar.css solo lo carga index.html (data-diseno=\"b\" fijo). Ningún test lee esas reglas. Las líneas citadas suman 61; sin la 544 quedan unas 58-60."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E02",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/estilos/radar.css",
+          "src/estilos/b/creadores.css",
+          "src/vistas/creadores.js",
+          "index.html"
+        ],
+        "que": "La plantilla (.carta) todavía trae el escudo, el degradado por tier y el brillo de A. B lo esconde todo. En radar.css: `.carta .cbg::before` y su hover (89-92), `@keyframes brillo` (82), `.cbg` y `.cbg::after` (290-293), los degradados `.t-oro/.t-elite/.t-plata/.t-bronce .cbg` (294-297), `.t-elite .cin` (300), `.cdiv` (309), `.t-elite .ranura` (321), `.ranura .sf` (325-326), `.cnom .rule` (334), el comentario del escudo (335) y `.cpie .rule` (348). En B, las reglas que solo esconden eso: creadores.css:78 `.cbg{display:none}`, :91 `.sf`, :99 `.cnom .rule`, :106 `.cdiv` y :148 `.cpie .rule`. En el markup: `<div class=\"cbg\">`, `<span class=\"cdiv\">`, `<span class=\"sf\">sin foto</span>` y dos `<div class=\"rule\">` en creadores.js:73-103. En index.html:93-101, el `<svg><clipPath id=\"escudo\">`, que solo usan `.cbg` y `.cin` (B le pone `clip-path:none` a `.cin`).",
+        "propuesta": "Quitar esos nodos del template de `carta()`, el clipPath #escudo de index.html, las reglas de radar.css y las 5 reglas `display:none` de B. En `.carta .cin` de B, sacar `inset:auto;clip-path:none`, que solo deshacen a A. Así la plantilla se describe una sola vez, en b/creadores.css.",
+        "lineas_menos": 40,
+        "riesgo": "bajo",
+        "evidencia": "`node residuo.mjs . 283 358` (scratchpad): de 222 declaraciones del bloque de la plantilla en radar.css, B pisa 146, y las 76 que quedan son sobre todo de .cbg, .t-*, .cdiv, .sf y .rule. `grep -rn escudo src index.html` da solo index.html:94 y radar.css:290/298. Ningún test usa cbg, cdiv, sf, rule ni escudo (grep en pruebas/ y *.test.js vacío). El comentario de b/creadores.css:67 lo dice: \"Sin escudo, sin degradado, sin brillo y sin 'sin foto'\".",
+        "veredicto": {
+          "id": "E02",
+          "real": true,
+          "lineas_menos": 38,
+          "motivo": "Confirmado. cbg, cdiv, sf, rule y #escudo solo aparecen en radar.css, en creadores.js:73-103 y en index.html:94-101. carta() también se usa en ficha.js:159 y en home.js:236, pero las reglas de B son `.carta .X` globales, así que da igual. `.t-elite .cin` y `.t-elite .ranura` (0,2,0) los pisa `.carta .cin` y `.carta .ranura` de B (0,4,0). Hay una corrección: si se quita `clip-path:none` de `.carta .cin` en B, también hay que sacar `clip-path:url(#escudo)` de `.cin` en radar.css:298. Si no, A vuelve a recortar con una referencia a un clipPath que ya no existe, y eso es frágil según el navegador. Además, `.ranura .sf` ocupa 3 líneas (325-327). El clipPath ocupa 8 líneas; el `<svg>` se queda porque guarda los symbol l-*. Total: unas 22 en radar.css, 5 en B, 3 en JS y 8 en HTML."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E03",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/estilos/radar.css",
+          "src/estilos/b/admin.css",
+          "index.html",
+          "src/main.js"
+        ],
+        "que": "La intro \"tipo keynote\" de A sigue completa en radar.css y B la deshace pieza por pieza. Lo de A que no se ve: `.intro::after` y `@keyframes iresp` (922-925), `@keyframes imarca` (932-935), `@keyframes iwm` (940-942), `.irule` y su keyframes (943-945), `@keyframes isubir` (950-951), el bloque de movimiento reducido `.intro *` (966-968) y las declaraciones animation/filter/blur de .imarca, .iwm, .ilin, .icifras div y .isaltar. En B, lo que solo lo apaga: admin.css:87 `#intro.fuera{transform:none}`, :88 `#intro::after{content:none}`, :89 `:is(.imarca,.iwm,.irule,.ilin,.icifras div,.isaltar){animation:none;filter:none}` y :96 `.irule{display:none}`. Además está `<div class=\"irule\">` en index.html:1023 y en main.js:510.",
+        "propuesta": "Dejar en radar.css solo lo que la intro necesita para posicionarse (position fixed, z-index, grid) y borrar lo de A. Borrar las 4 reglas de B y los dos `<div class=\"irule\">`.",
+        "lineas_menos": 25,
+        "riesgo": "bajo",
+        "evidencia": "`node residuo.mjs . 917 968`: B pisa 61 de 106 declaraciones. El grep de keyframes muestra que iresp, imarca, iwm, irule e isubir solo los usan reglas de .intro, que B anula con `animation:none` (admin.css:89) y `content:none` (admin.css:88). El comentario de admin.css:83-85 lo confirma: \"Sin desenfoques, sin letras que se separan, sin luz ni línea degradada\".",
+        "veredicto": {
+          "id": "E03",
+          "real": true,
+          "lineas_menos": 26,
+          "motivo": "Confirmado. Ningún JS ni test usa irule, animationend, imarca ni iwm (fuera de los nodos). La animación de B (.ibox b-admin-aparece) está dentro de @media (prefers-reduced-motion:no-preference), así que el bloque `.intro *` de reduced-motion de radar.css solo sirve a A. Hay que conservar `.intro.fuera{opacity:0;pointer-events:none}`, porque B solo le pisa transform. Sale de radar.css: ::after+iresp (4), imarca (4), iwm (3), irule (3), isubir (2), reduced-motion (3) y las líneas de `animation` sueltas de .iwm y .icifras div (2). De B, 4 reglas; de index.html y main.js, 2 nodos. Extra que no vio: introTexto (main.js) todavía pone animationDelay en iL1, iL2 y las cifras, y eso también es solo de A."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E04",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "index.html",
+          "src/estilos/b/base.css",
+          "src/estilos/b/bandeja.css",
+          "src/estilos/b/campanas.css",
+          "src/estilos/b/creadores.css",
+          "src/estilos/b/home.css",
+          "src/estilos/b/midia.css",
+          "src/estilos/b/clientes.css",
+          "src/estilos/b/analitica.css",
+          "src/estilos/radar.css"
+        ],
+        "que": "Hay controles que llevan `hidden` en index.html para que A no los mostrara, y B los fuerza visibles con `X[hidden]{display:…!important}`. Sin A, el atributo y la regla se anulan entre sí. Casos sin condición: bandeja.css:7 `.bavisos`; base.css:213 `#bManualM`, :220 `.saltar`, :412 `.bbuscar`, :442 `.bdeshacer`, :546 `.bayuda` y :560 `#bAyudaM`; analitica.css:265 `.preg`; campanas.css:98 `.cpspestanas`, :195 `.tit1`, :240 `#briefB`, :303 `#fCiudadB`, :443 `#pegarB` y :466 `.campo.s37`; creadores.css:601 `#vBusca .fseg`, :627 `#bArmarCamp` y :729 `.fguard`; home.css:44 `.hmas` y :72 `.halertas`; midia.css:11 `#navMiDia`; clientes.css:10 `#navClientes`. Con eso también sobran radar.css:180-181 (`#navClientes[hidden]` y su comentario \"en A sigue oculto\") y radar.css:1382-1383 (`.copia-aviso{display:none}`, que B vuelve a mostrar con `:not([hidden])`).",
+        "propuesta": "Quitar `hidden` de esos elementos en index.html y borrar cada regla `[hidden]{display:…!important}`. Si la regla trae algo más (margin-top en tit1 y briefB, el bloque de pegarB), eso pasa a la regla base del elemento. Se quedan las condicionales: efic y equipo de admin, ico-sesion, el modo calendario, y bsecciones, bplegar y bayuda dentro de su media.",
+        "lineas_menos": 22,
+        "riesgo": "bajo",
+        "evidencia": "`grep -n \"\\[hidden\\][^{]*{[^}]*display:[a-z-]*!important\" src/estilos/b/*.css` da 29 reglas. Para cada id, `grep -rn <id> src --include=*.js | grep hidden` no encuentra JS que toque `.hidden` en esos elementos. Sí lo hace home.js:207 con hMasMenu, que es otro elemento, y ficha.js:53 con su propio `#fseg`, fuera de #vBusca. El patrón está escrito en docs/arquitectura/estilos-y-ui.md: \"HTML fijo de una pantalla va con hidden en index.html y lo muestra su CSS con !important\".",
+        "veredicto": {
+          "id": "E04",
+          "real": true,
+          "lineas_menos": 16,
+          "motivo": "Es real: el atributo y la regla se anulan y ningún JS cambia .hidden en esos elementos. Pero la propuesta, tal como está escrita, rompe cosas. (1) En casi todos, la regla [hidden] es lo ÚNICO que pone el display: .bavisos grid, .bbuscar flex, .bdeshacer grid, .bayuda flex, .saltar block, .cpspestanas flex, #briefB grid, #vBusca .fseg/.fguard flex, y #bManualM/#bAyudaM flex (`.mit.fila{display:flex}` está solo dentro de un media). Ese display tiene que pasar a la regla base; en bManualM/bAyudaM hace falta una regla nueva. (2) base.css:572, dentro de @media (max-width:700px), esconde la ayuda con `.bayuda[hidden]{display:none!important}`. Sin el atributo deja de aplicar y el botón aparece en el celular: hay que reescribirla como `.bayuda{display:none}`. (3) src/ui/permisos.test.js:141 exige `id=\"bManualM\" hidden` en index.html, así que hay que editar el test. radar.css:180-181 y 1382-1383 (copia-aviso) sí sobran. Contando los display que se mueven y la regla nueva, se ahorran unas 15-18 líneas."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E05",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/estilos/radar.css",
+          "src/estilos/b/base.css",
+          "src/estilos/b/analitica.css",
+          "src/estilos/b/campanas.css",
+          "src/vistas/ficha.js",
+          "src/vistas/duelo.js",
+          "index.html",
+          "pruebas/tema-oscuro.spec.mjs"
+        ],
+        "que": "Hay adornos que A dibuja y B esconde con `display:none`. (1) El glifo `<span class=\"gl\">⇄/✎</span>`: radar.css:624-626 (comentario \"para que B lo pueda esconder; en A…\" y `.gl{display:contents}`), base.css:311-312, y los spans de ficha.js:169-170, duelo.js:30/37/52 e index.html:337. (2) El subrayado de A en la sección activa: radar.css:1174-1178 (`nav button::after` y su `:is([aria-current],[data-actual])::after`), base.css:314-315. (3) La barra de `.preg::after`: radar.css:1037-1038 y analitica.css:256. (4) El número del paso `.pnum`: radar.css:556-558, base.css:279, `.ptit .pnum` en campanas.css:295 y los 4 `<span class=\"pnum\">` de index.html:451/511/565/583.",
+        "propuesta": "Quitar los spans .gl y .pnum del HTML y del JS. En duelo.js, `b.innerHTML = '<span class=\"gl\">⇄</span> ' + …` pasa a `b.textContent = …`. Borrar las reglas de A, las `display:none` de B y las sondas `.pnum` y `nav button::after` de tema-oscuro.spec.mjs, que miden CSS que ya no se ve.",
+        "lineas_menos": 20,
+        "riesgo": "bajo",
+        "evidencia": "El script de reglas con display:none de B (barrido) lista `.gl`, `header nav button::after`, `#vEst .preg::after` y `.pnum`. `grep -rn \"⇄\\|✎\\|class=\\\"gl\" pruebas src --include=*.mjs --include=*.test.js` no encuentra nada. pruebas/tema-oscuro.spec.mjs:24-25 y :43-45 son los únicos tests que tocan .pnum y nav button::after, y los miden como sondas de color.",
+        "veredicto": {
+          "id": "E05",
+          "real": true,
+          "lineas_menos": 22,
+          "motivo": "Confirmado. Hay un solo <nav> (el del header), así que `nav button::after` de A no se ve en ningún otro lado. Ningún test busca ⇄ ni ✎ ni los textos con glifo. Correcciones: hay 8 `<span class=\"pnum\">` en index.html (451, 511, 565, 583, 595, 675, 713 y 725), no 4. Base.css:279 los esconde a todos, y van dentro de líneas, así que no ahorran líneas. Con `.preg::after` (1037-1038) también sobra `.preg.on::after` (1040), que el hallazgo no nombra. La sonda `.pnum` de tema-oscuro.spec.mjs tiene cambia:true y fallaría, así que hay que borrarla, como propone. Queda un detalle: el texto de cmpHint en duelo.js todavía dice \"su chip ⇄\"."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E06",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/estilos/radar.css",
+          "src/estilos/b/admin.css",
+          "src/estilos/b/analitica.css",
+          "src/vistas/kalai.js",
+          "src/vistas/audiencia.js"
+        ],
+        "que": "Hay más piezas de A que se generan y B esconde. (1) La barra de progreso del tutorial: `<div class=\"tutprog\">` en kalai.js:381 y :425, radar.css:1108-1110 y admin.css:430 `#tutCard .tutprog{display:none}`. (2) Las banderas emoji: `bandera()` en audiencia.js:19-20, el parámetro `ban` de `metroL` (137, 258) y analitica.css:133-134 (\"las banderas emoji de los países no van en B\"). (3) El punto de color de la tabla comparativa: `.tabcomp .pt` en radar.css:774-775 y analitica.css:471 `{display:none}`.",
+        "propuesta": "No generar esos nodos: sacar las dos líneas de tutprog de kalai.js, `bandera` y su parámetro, y el `<span class=\"pt\">` de estadistica.js:538/543. Borrar las reglas de radar.css y las `display:none` de B.",
+        "lineas_menos": 12,
+        "riesgo": "bajo",
+        "evidencia": "`grep -n tutprog` da solo kalai.js:381 y 425, radar.css:1108-1109 y admin.css:430. `grep -n bandera src/vistas/audiencia.js` da 19, 137 y 258. Ningún test los menciona (grep en pruebas/ y *.test.js vacío, salvo palabras sueltas en otros tests).",
+        "veredicto": {
+          "id": "E06",
+          "real": true,
+          "lineas_menos": 13,
+          "motivo": "Confirmado. tutprog aparece solo en kalai.js:381 y 425, radar.css:1108-1110 y admin.css:430. bandera() la usa solo metroL en audiencia.js, que pinta #vAud, donde B la esconde en todos los media, incluso en print. Ningún test usa bandera ni metroL. `.tabcomp .pt` solo sale de estadistica.js:538 y 543 (#vEst), y el `.pt` de main.js y `.tutpts` es otra cosa. Se ahorran unas 13 líneas."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E07",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "src/estilos/b/home.css",
+          "src/estilos/radar.css"
+        ],
+        "que": "El banner de flechas del Home (#hBanner) ya no trae chip, ni negritas, ni botón. home.js:84 pinta solo `<span>Las flechas comparan…</span>` desde que se retiró A. El commit dd47122 borró el `.demochip` del JS, pero quedaron sus reglas: home.css:151 `.hbanner .pbtn`, 152-153 `.hbanner:has(b)`, 154 `:has(b) :is(b,.demochip)`, 155-159 (comentario y media `:has(.demochip)`), 322 `.hbanner .pbtn` y 323 `.hbanner:has(b)` en el media del celular, y en radar.css:162 `.hbanner b`. También el comentario de home.css:146-148 sobre \"flechas de demostración\".",
+        "propuesta": "Borrar esas reglas y dejar el comentario en una línea que diga lo que hace hoy el banner.",
+        "lineas_menos": 10,
+        "riesgo": "nulo",
+        "evidencia": "El barrido estricto (css-estricto.mjs) marca `.demochip` sin ningún uso en strings de JS ni en HTML. `git show dd47122 | grep demochip` muestra que se borró del JS (líneas 5551-5559 del diff) y no de home.css. home.js:84-88 es el único que escribe #hBanner, y lo hace sin `<b>` ni `.pbtn`.",
+        "veredicto": {
+          "id": "E07",
+          "real": true,
+          "lineas_menos": 13,
+          "motivo": "Confirmado. #hBanner (index.html:274) solo lo escribe home.js:84-88, con un `<span>` sin `<b>`, sin .pbtn y sin .demochip. `.hbanner` no se usa en ninguna otra vista. Los E2E (s31) solo revisan que el texto NO diga demostración. Sobran home.css 151-159 y 322-323, y radar.css:162. Además el comentario de 146-148 se puede dejar en una línea. Son unas 13 líneas, más que las 10 que se estimaron."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E09",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/publico-lista.css",
+          "src/estilos/publico-revision.css",
+          "src/estilos/formulario-publico.css",
+          "src/estilos/publico.css"
+        ],
+        "que": "publico-revision.css (S97) es una copia adaptada de publico-lista.css (S54). Los tokens repiten valor en claro y oscuro: --pl-borde/--rv-borde #E4E4DE/#2C2C29, --pl-regla/--rv-regla, --pl-si-*/--rv-ok-* (#DCFAE5/#0F5132), --pl-duda-*/--rv-revisar-* (#FBF3C6/#5A4E02) y --pl-error/--rv-error. También se repiten reglas iguales: `.pl-nombre/.rv-nombre`, `.pl-ayuda/.rv-ayuda`, `.pl-resumen/.rv-resumen` (sticky), `.pl-lista/.rv-lista`, `.pl-quien/.rv-quien`, `.pl-usuario/.rv-usuario`, `.pl-cuenta/.rv-cuenta`, `.pl-estado/.rv-estado` (con su punto y el color de error), `.pl-cargando/.rv-cargando` (2 líneas), `@keyframes pl-entra/rv-entra` y 4 líneas del media de 720 px. En formulario-publico.css, `.fc-opcion input|:has(checked)|:has(focus-visible)` repite a `.fc-vop` (34-37 y 86-88), y hay 3 reglas de foco iguales (51, 63 y 69).",
+        "propuesta": "Pasar a publico.css (ya lo carga publico.html antes que cualquier página) los tokens comunes como --p-borde, --p-regla, --p-ok-bg/ink, --p-tinte-bg/ink y --p-error, y las reglas iguales agrupadas (`.pl-nombre,.rv-nombre{…}`), con un solo keyframes. Cada página se queda con lo suyo. En formulario-publico.css, juntar `.fc-opcion,.fc-vop` y las tres reglas de foco con :is().",
+        "lineas_menos": 28,
+        "riesgo": "bajo",
+        "evidencia": "repetidas.mjs, apartado \"MISMO CUERPO, ENTRE ARCHIVOS\": publico-lista.css:22/39/55/87/89/112 contra publico-revision.css:22/35/48/96/104/112 con el mismo cuerpo, y formulario-publico.css 34/86, 36/87, 37/88 y 51/63/69. Los bloques :root de las líneas 6-18 de los dos archivos tienen los mismos hex.",
+        "veredicto": {
+          "id": "E09",
+          "real": true,
+          "lineas_menos": 16,
+          "motivo": "Los cuerpos iguales existen: mi script encuentra unas 34 líneas de publico-lista.css con su par en publico-revision.css. Pero no se pueden mover todas a publico.css. Ese archivo carga antes que la hoja de cada página, así que cambiaría la cascada. Las reglas del media de 720 px (.pl-resumen, .pl-tarjeta, .pl-botones) quedarían ANTES que su regla base en la página, y la base les ganaría. Además, `.rv-resumen` no es igual a `.pl-resumen` (tiene font-size y font-weight), y los estados :hover/:disabled de .pl-op/.rv-op pueden perder contra reglas de la página con la misma especificidad. En formulario-publico.css, juntar los 3 focos con :is() deja a input, textarea y select con (0,3,0); el grupo tiene que quedar en la posición de la línea 69. Lo seguro (tokens comunes, clases sueltas y fc-opcion/fc-vop) da unas 16 líneas. Ojo: crear-clave.html también carga publico.css."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E10",
+        "tipo": "duplicado",
+        "archivos": [
+          "src/publico/lista.js",
+          "src/publico/revision.js",
+          "src/publico/reporte.js",
+          "src/publico/main.js",
+          "src/publico/estados.js"
+        ],
+        "que": "`noDisponible(el)` está dos veces, casi igual (lista.js:46-54 y revision.js:33-41). Solo cambia «Esta selección» por «Esta revisión», y el texto de abajo es idéntico. lista, revisión y reporte repiten además el bloque «falló la RPC»: `el.innerHTML = '<p class=\"…\" role=\"alert\">…</p><button class=\"pub-btn\" …>Reintentar</button>'; el.querySelector(…).addEventListener('click', () => { void pintar(el, { token }); }); return;`. El esqueleto `<div class=\"pub-esq\">…3 spans…</div>` se escribe en main.js:55, reporte.js:13 y formulario.js:199. Y en lista.js:21, `TRAMO = {Nano:'Nano',Micro:'Micro',…}` es una identidad, así que `TRAMO[c.tramo] || c.tramo` es lo mismo que `c.tramo`.",
+        "propuesta": "Pasar a estados.js, que ya está en el chunk de entrada, `noDisponible(el, cosa)`, `ESQUELETO` y `errorConReintentar(el, clase, texto, reintentar)`, e importarlos desde las páginas. Borrar `TRAMO` y usar `c.tramo`.",
+        "lineas_menos": 13,
+        "riesgo": "bajo",
+        "evidencia": "Lectura de lista.js:46-54 y revision.js:33-41: mismas 9 líneas salvo el sustantivo. Bloque de error en lista.js:62-66, revision.js:51-55 y reporte.js:24-29. `grep -n \"pub-esq\" src/publico/*.js`: main.js, reporte.js y formulario.js.",
+        "veredicto": {
+          "id": "E10",
+          "real": true,
+          "lineas_menos": 8,
+          "motivo": "La duplicación es real: noDisponible es idéntica salvo el sustantivo, y `TRAMO[c.tramo] || c.tramo` equivale a c.tramo (incluso es más seguro, porque TRAMO['toString'] devolvería una función). Pero el ahorro neto es menor. lista.js y revision.js no importan estados.js, así que suman una línea de import cada una. ESQUELETO compartido suma imports en reporte.js y formulario.js y ahorra casi cero. El bloque de error cambia en cada página: #plReintentar, #rvReintentar y [data-rf-reintentar], y en reporte también se quita aria-busy. Además, estados.js se declara \"Puro\" (sin DOM); meterle noDisponible rompe esa convención. Ahorro realista: unas 8 líneas."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E11",
+        "tipo": "verboso",
+        "archivos": [
+          "src/publico/main.js"
+        ],
+        "que": "`PAGINAS` nace con `formulario: null, reporte: null` y después se completa con tres asignaciones sueltas, cada una con su comentario (\"en su propia línea, para no chocar con S54 y S55\"). Era para evitar conflictos de merge entre slices que ya terminaron. Por eso el tipo de PAGINAS todavía admite `null`, y `abrir` lo revisa.",
+        "propuesta": "Un solo literal: `const PAGINAS = { lista: () => import('./lista.js'), formulario: () => import('./formulario.js'), reporte: () => import('./reporte.js'), revision: () => import('./revision.js') };`. Se deja el JSDoc sin `null |`. `const raiz` vuelve junto a las demás constantes.",
+        "lineas_menos": 7,
+        "riesgo": "nulo",
+        "evidencia": "main.js:20-33: el literal con dos null, `PAGINAS.reporte = …` en la 26, `PAGINAS.formulario = …` en la 30 y `PAGINAS.revision = …` en la 32, cada una con su comentario. main.test.js mockea './lista.js', './reporte.js' y './revision.js' por ruta, así que no cambia nada.",
+        "veredicto": {
+          "id": "E11",
+          "real": true,
+          "lineas_menos": 7,
+          "motivo": "Confirmado. main.js:20-33 arma PAGINAS en 4 pasos con comentarios de slices ya cerrados. Un solo literal hace lo mismo, incluso con un tipo raro en la URL, porque PAGINAS es el mismo objeto. main.test.js mockea por ruta. Al JSDoc le sobra `null |`. Son unas 7 líneas."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E12",
+        "tipo": "test-repetido",
+        "archivos": [
+          "src/publico/lista.test.js",
+          "src/publico/revision.test.js"
+        ],
+        "que": "Los dos tests copian el mismo andamiaje: el mock de `rpcPublica` con `llamadas` y `automaticas` (8 líneas), `nodo()` (8 líneas) y `crearPagina()` (6 líneas). revision.test.js lo dice en su encabezado: \"como en lista.test.js\". Solo cambian `prepend/avisos` y el `preventDefault` del evento.",
+        "propuesta": "Un helper de pruebas, src/publico/pagina-falsa.js (lo importan solo los tests), que exporte `rpcFalsa(llamadas, automaticas)`, `nodo()` y `crearPagina()`, con prepend y preventDefault siempre. Cada test queda con `vi.mock('../datos/cliente-publico.js', async () => (await import('./pagina-falsa.js')).moduloRpc(llamadas, () => automaticas))`.",
+        "lineas_menos": 16,
+        "riesgo": "bajo",
+        "evidencia": "lista.test.js:8-35 y revision.test.js:8-34: el bloque vi.mock de rpcPublica es idéntico línea a línea. `nodo` y `crearPagina` difieren solo en `avisos: []/prepend` y en `preventDefault() {}`.",
+        "veredicto": {
+          "id": "E12",
+          "real": true,
+          "lineas_menos": 10,
+          "motivo": "Confirmado. El mock de rpcPublica es idéntico. nodo/crearPagina difieren en avisos/prepend (lista) y en addEventListener de los hijos y preventDefault (revisión), y una versión que junte las dos sirve para ambas. Ya hay un precedente, src/estilos/contraste-css.js. Pero hay que sumar el archivo helper con su encabezado y los imports. Además, `automaticas` se reasigna, así que el helper necesita recibirlo con un getter. El neto ronda las 10 líneas, no 16."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E13",
+        "tipo": "duplicado",
+        "archivos": [
+          "index.html",
+          "src/main.js"
+        ],
+        "que": "El HTML de la intro está dos veces: estático en index.html:1019-1029 y en `INTRO_HTML` de main.js:507-515, que usa `repetirIntro`. Además `repetirIntro` y el IIFE de arranque repiten el sonido `[523,659,784].forEach(nota…)`, el clic en el telón y el `setTimeout(…, 4300)`.",
+        "propuesta": "Dejar en index.html solo `<div class=\"intro\" id=\"intro\" role=\"dialog\" aria-label=\"Bienvenida\"></div>` y que el arranque haga `$('intro').innerHTML = INTRO_HTML`. O al revés: que repetirIntro clone el nodo. Juntar sonido, clic y temporizador en una sola función que usen los dos caminos.",
+        "lineas_menos": 12,
+        "riesgo": "medio",
+        "evidencia": "`diff` a ojo: index.html:1019-1028 y main.js:507-515 tienen las mismas 9 líneas (ibox, imarca VR, iwm, irule, ilin ×2, icifras, isaltar). Riesgo medio porque la intro estática está en el DOM antes de que cargue main.js (hace de telón): hay que ver en el navegador que no parpadee.",
+        "veredicto": {
+          "id": "E13",
+          "real": true,
+          "lineas_menos": 10,
+          "motivo": "Real: INTRO_HTML repite las 9 líneas de index.html:1020-1028, y el sonido, el clic y los 4300 ms están en los dos caminos. Las dos versiones ya difieren: repetirIntro no pone aria-label=\"Bienvenida\" ni cierra con una tecla, y la de arranque usa salirIntro con una bandera de una sola vez. Juntarlas también corrige eso. La opción segura es la del clon: guardar `$('intro').cloneNode(true)` al arrancar, antes de pintar el texto y de que se borre. Así no se toca el telón que está en el DOM antes de main.js. Riesgo medio, como dice el auditor. Son unas 10 líneas."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E14",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/b/admin.css"
+        ],
+        "que": "Ajustes → Seguridad (S76) y Ajustes → Captura repiten sus reglas con el mismo cuerpo: `.seg-fila` (698/787), `h4/h5` (708/769), `.de` (709/770), `.usr-campo` y `#cvCapCampana label` (711/801/847), `.seg-horas input` (713/806), `.seg-horas` y `.cvcap-campo` (805/848), `.numaviso` (814/853), `.usr-msg` en tres secciones (654/717/810) y `.usr-msg[data-tipo=\"ok\"]` junto a `#acceso .accmsg[data-tipo=\"ok\"]` (41/656/719).",
+        "propuesta": "Agruparlas con :is(), que mantiene la especificidad porque toma la del id: `:root[data-diseno=\"b\"] :is(#cfgSeguridad,#cfgCaptura) .seg-fila{…}`, `:is(#cfgUsuarios,#cfgSeguridad,#cfgCaptura) .usr-msg{…}`, etc. Cada grupo queda en la posición de la primera regla; antes, revisar que entre medio no haya otra regla de igual especificidad que las pise.",
+        "lineas_menos": 12,
+        "riesgo": "bajo",
+        "evidencia": "repetidas.mjs, apartado \"MISMO CUERPO, MISMO ARCHIVO Y CONTEXTO\", lista esos 9 grupos en admin.css con los números de línea de arriba.",
+        "veredicto": {
+          "id": "E14",
+          "real": true,
+          "lineas_menos": 10,
+          "motivo": "Los cuerpos iguales están confirmados con un script: seg-fila, h4/h5, .de, usr-campo/label ×3, seg-horas input, seg-horas/cvcap-campo, numaviso, usr-msg ×3 y [data-tipo=ok] ×3. Ojo con dos casos. Juntar `#cfgSeguridad .seg-fila h4` con `#cfgCaptura h5`, y `.usr-campo` con `#cvCapCampana label`, en un :is() de selectores completos sube la especificidad del más débil. Hay que usar `:is(#cfgSeguridad,#cfgCaptura) .x` cuando la cola sea igual, o una lista con comas. Con selectores más largos algunas líneas pasan de 120 caracteres y se parten, así que se ahorran unas 10."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E15",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/b/campanas.css",
+          "src/estilos/b/base.css",
+          "src/estilos/b/home.css",
+          "src/estilos/b/bandeja.css",
+          "src/estilos/b/pieza.css",
+          "src/estilos/b/plan.css",
+          "src/estilos/publico-revision.css"
+        ],
+        "que": "Hay reglas de foco iguales repetidas dentro de un mismo archivo, con offsets que la regla global de botones no cubre, así que no son las de H07. campanas.css repite 6 veces `outline:2px solid var(--b-text);outline-offset:1px` (175, 647, 663, 894, 909, 970). base.css repite 3 veces el offset -2px (168, 215, 583) y 3 veces el 1px (420, 448, 554). home.css 58/81/123, bandeja.css 64/82/94, pieza.css 15/61/72, plan.css 35/56 y 60/67, y publico-revision.css 50/62/86 repiten el mismo patrón.",
+        "propuesta": "Una regla :is() por archivo y por offset, por ejemplo `:root[data-diseno=\"b\"] :is(#vCamps .cal-barra,#vCampana :is(.cv-estado,.cv-qbtn,#cvLinks,.cv-pz-quien,.cv-pz-x)):focus-visible{outline:2px solid var(--b-text);outline-offset:1px}`.",
+        "lineas_menos": 15,
+        "riesgo": "bajo",
+        "evidencia": "repetidas.mjs: \"6x src/estilos/b/campanas.css 175,647,663,894,909,970 … outline:2px solid var(--b-text);outline-offset:1px\", y los grupos de 3 en base.css, home.css, bandeja.css, pieza.css y publico-revision.css.",
+        "veredicto": {
+          "id": "E15",
+          "real": true,
+          "lineas_menos": 12,
+          "motivo": "Las reglas repetidas existen, con el mismo cuerpo y offsets 1px/-2px que la regla global (2px) no cubre. Dos matices. En campanas.css, meter `#cvLinks` dentro del :is() sube todo el grupo de (1,4,0) a (2,3,0). Y en base.css `.menuw a.mit` sube a `.ay-x` y a `.bsecciones button`. No encontré reglas de foco que pierdan por eso, pero hay que revisarlo. Además, saca cada foco de la sección de su componente. pieza.css:15 (`button.pl-aprob`, offset 2px) quizás ya lo cubre la regla global de botones. Cada regla :is() con 3 o más selectores se parte en 2 líneas, así que se ahorran unas 12."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E16",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/radar.css"
+        ],
+        "que": "radar.css tiene reglas partidas, con el mismo selector dos veces en el mismo contexto, y reglas que la segunda pisa entera. `@keyframes pulso` se define en 370 (brillo de `.bcmp.listo`) y otra vez en 911 (escala del loader). Gana la última, así que la de 370 no se usa nunca. `.rbar .ord` (262) la pisa entera la 1193 (display, align-items y gap). `@media print{body{background:#fff}}` está en 895 y en 1312. Y hay 13 selectores partidos más: `:root` (5/11), `body` (7/70, que pisa margin, background y color), `*` en reduced-motion (75/1185), `.cpcard` (83/638), `.hk` (84/120), `.campana` (85/677), `.pkrow` (87/831), `nav button` (177/1173), `main` (255/1168), `.masw` (274/1207), `.sugrow` (570/575), `.prop` (736/1260) y `.tablaw` (766/1189).",
+        "propuesta": "Borrar la línea 370, la 262 y uno de los dos print. Juntar cada par partido en la regla de más abajo, para conservar el orden de la cascada, y dejar solo las declaraciones que ganan.",
+        "lineas_menos": 15,
+        "riesgo": "bajo",
+        "evidencia": "keyframes.mjs da \"pulso defs src/estilos/radar.css:363 src/estilos/radar.css:901\" (líneas sin contar comentarios; en el archivo son 370 y 911). El análisis \"MISMO SELECTOR DOS VECES\" de repetidas.mjs, con las declaraciones pisadas: `.rbar .ord | pisadas: display,align-items,gap`, `body | pisadas: margin,background,color` y `.tablaw | pisadas: overflow-x`.",
+        "veredicto": {
+          "id": "E16",
+          "real": true,
+          "lineas_menos": 15,
+          "motivo": "Confirmado. `@keyframes pulso` aparece dos veces (370 y 911), y la última gana también para `.bcmp.listo`; B no define pulso, así que la 370 sobra. `.rbar .ord` (262) la pisa entera la 1193, que no está en ningún media. `body{background:#fff}` está repetido en los print de 893 y 1308. `.tablaw` 1189 repite la 766 sin margin-top, así que basta con borrar la 1189. Los 13 pares son reales y los dos `body` se pueden juntar, porque el `font` de la línea 7 lo pisan los longhands de la 70. Extra: la línea 75 (`*{animation:none!important;transition:none!important}` en reduced-motion) ya hace redundante el bloque de 1183-1186. Son unas 15 líneas."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E17",
+        "tipo": "css-repetido",
+        "archivos": [
+          "src/estilos/b/home.css"
+        ],
+        "que": "Las noticias del Home definen seis selectores dos veces seguidas en home.css: primero la posición en la grilla (251-256: `.noti-it .e`, `.lnk`, `> b`, `> p`, `.fe`, `.x`) y después el aspecto (258-271). No hay nada entre medio que choque.",
+        "propuesta": "Llevar el `grid-column/grid-row/justify-self` de cada una de las líneas 251-256 a su regla de 258-271 y borrar las seis primeras.",
+        "lineas_menos": 6,
+        "riesgo": "nulo",
+        "evidencia": "repetidas.mjs, apartado \"MISMO SELECTOR DOS VECES\": home.css 251,258 / 252,263 / 253,270 / 254,271 / 255,265 / 256,267, sin declaraciones en común entre cada par.",
+        "veredicto": {
+          "id": "E17",
+          "real": true,
+          "lineas_menos": 3,
+          "motivo": "Los pares no chocan y entre medio no hay nada que los pise, así que el cambio es seguro. Pero el ahorro es mucho menor. Al pegar `grid-column/grid-row/justify-self` (unos 35-40 caracteres), las líneas de `.lnk` (263), `> b` (270), `> p` (271) y `.x` pasan de 120 y se parten. Además, separar la posición en la grilla del aspecto es una forma de ordenar a propósito. El neto ronda las 3 líneas."
+        }
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E18",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "src/estilos/b/indice.css",
+          "src/estilos/radar.css",
+          "src/estilos/b/base.css",
+          "src/estilos/b/admin.css",
+          "src/estilos/b/campanas.css"
+        ],
+        "que": "Hay comentarios que solo explicaban la convivencia con A y hoy dicen algo falso o sin sentido. El encabezado de indice.css:2-5 habla de \"Prueba A/B… sin ese atributo (versión A, el Radar de siempre) nada de esto aplica. El atributo lo pone src/diseno.js según el selector 'A | B'\", y hoy el atributo es fijo en index.html. Lo mismo pasa con radar.css:610-611 (\"que solo se ve en la versión B\") y 1385 (\"en A y en B\"), base.css:109, 188, 206 y 705, admin.css:64, 278, 423 y 694-695, y campanas.css:14-15 y 30.",
+        "propuesta": "Reescribir el encabezado de indice.css en una línea (\"Todo bajo :root[data-diseno=\\\"b\\\"], fijo en index.html\") y quitar de los demás comentarios la parte \"en A…\". Los comentarios de radar.css:180 y 624-625 se van con E04 y E05.",
+        "lineas_menos": 8,
+        "riesgo": "nulo",
+        "evidencia": "`grep -n -i \"versión a\\|en a\\b\\|A/B\\| A |solo de B\" index.html src/estilos/*.css src/estilos/b/*.css`. docs/arquitectura/estilos-y-ui.md dice que index.html trae `<html data-diseno=\"b\">` fijo.",
+        "veredicto": {
+          "id": "E18",
+          "real": true,
+          "lineas_menos": 6,
+          "motivo": "Confirmado. El encabezado de indice.css:2-5 habla de la \"Prueba A/B\" y del selector \"A | B\" de diseno.js, y eso ya no existe. Hay 34 menciones a A en los CSS. Casi todas las correcciones son dentro de la misma línea; lo que sí ahorra es el encabezado (4 líneas pasan a 1-2) y admin.css:694-695. Son unas 6 líneas. Ningún test busca esos textos (diseno.test.js solo busca cfgdiseno, cfgClasico y diseno-clasico)."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "A1",
+        "tipo": "resto-de-A",
+        "archivos": [
+          "pruebas/s60-b-por-defecto.spec.mjs",
+          "pruebas/s40-fallos-b.spec.mjs",
+          "pruebas/contactos-a-pedido.spec.mjs",
+          "pruebas/er-imposible-a-revisar.spec.mjs",
+          "pruebas/s33-eficiencia-admin.spec.mjs",
+          "pruebas/despachos-solo-admin.spec.mjs",
+          "pruebas/s66-textos-ayuda-tutorial.spec.mjs",
+          "pruebas/s46-cargar-por-vista.spec.mjs",
+          "pruebas/radar.mjs"
+        ],
+        "que": "Con A retirado, varios E2E revisan cosas que ya no pueden fallar o que ya cubren los unitarios. En s60 hay 7 tests de la preferencia vieja que se pisan entre sí:\n- 'abrirRadar abre B sin fijar nada del diseño' repite src/solo-b.test.js:43.\n- 'una visita nueva… no muestra el selector A | B' busca .abtest/#abMenu, que no existen.\n- Los tests 2 ('radar_diseno = \"a\"') y 3 ('radar_diseno_clasico = \"1\"') son el mismo recorrido con otra clave.\n- `vigilar` envuelve vigilarErrores sin agregar nada.\nAparte:\n- El test 'S60: el selector A | B ya no está…' de s40 (12 líneas).\n- 4 `expect(html).toHaveAttribute('data-diseno','b')`, siempre verdaderos porque index.html trae data-diseno=\"b\" fijo.\n- La aserción del 'recorrido viejo (el del diseño clásico)' en s66.\n- Comentarios sobre A en s46:135-136 y radar.mjs:70.",
+        "propuesta": "En s60:\n- Borrar los tests 1 y 4.\n- Juntar los tests 2 y 3 en uno que guarde las dos claves viejas y compruebe que las dos se borran y que se abre B al recargar.\n- Cambiar `vigilar` por vigilarErrores.\n- En el test de Ajustes, dejar solo la parte del interruptor de Seguridad.\nAdemás:\n- Borrar el test del selector de s40.\n- Borrar las 4 aserciones de data-diseno y la aserción y el comentario del recorrido viejo de s66.\n- Recortar los comentarios de A en s46 y radar.mjs.\nsrc/diseno.test.js (limpiarDisenoViejo) y src/solo-b.test.js siguen vigilando.",
+        "lineas_menos": 50,
+        "riesgo": "bajo",
+        "evidencia": "- index.html:2 `<html lang=\"es\" data-diseno=\"b\">`.\n- src/solo-b.test.js:43 \"radar.mjs no exporta cambiarDiseno ni fija el diseño clásico\".\n- src/diseno.test.js:28-38 prueba limpiarDisenoViejo con 'radar_diseno_clasico' y 'radar_diseno'.\n- s60: test 2 (líneas 37-51) y test 3 (55-71) son iguales salvo la clave; `const vigilar = async page => { const errores = await vigilarErrores(page); return errores; };`.\n- grep data-diseno 'b': contactos-a-pedido:52, er-imposible-a-revisar:77, s33-eficiencia-admin:19 y despachos-solo-admin:22.\n- s40:129-140.",
+        "veredicto": {
+          "id": "A1",
+          "real": true,
+          "lineas_menos": 50,
+          "motivo": "Confirmado. index.html:2 trae data-diseno=\"b\" fijo y en src nada lo cambia. Solo diseno.js habla del diseño, y únicamente para borrar las claves viejas. Por eso las 4 aserciones de data-diseno son siempre verdaderas. '.abtest', '#abMenu', 'data-diseno-btn' y 'cfgClasico' no aparecen en src, y src/diseno.test.js:71-77 ya revisa el HTML y el CSS. El texto 'Mi truco favorito: el duelo' tampoco existe en src, así que esa aserción de s66 no puede fallar. En s60: el test 4 repite lo que cubren solo-b.test.js:43 y el test 1. Los tests 2 y 3 son el mismo recorrido con otra clave (el 3 además mira #navClientes). `vigilar` solo envuelve vigilarErrores. Hay que mantener una cosa: solo-b.test.js exige que 'radar_diseno_clasico' aparezca solo en s60, y así sigue si se juntan 2 y 3. La parte de Seguridad del test de Ajustes (44x26 y role=switch) se queda. Cuenta: unas 12+7+14+4+5 líneas en s60, 12 en s40, 4 de data-diseno, 2 en s66 y 3 de comentarios. Da unas 60, pero el test 1 (primera visita sin abrirRadar) se puede discutir, así que dejo 50."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "E1",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/guardados-que-no-se-pierden.spec.mjs",
+          "pruebas/revision-numeros-links.spec.mjs",
+          "pruebas/s63-scouting-guardado.spec.mjs",
+          "pruebas/topes-de-tiempo.spec.mjs",
+          "pruebas/uso-textos-y-filtros.spec.mjs",
+          "pruebas/s19-trabajo-compartido.spec.mjs"
+        ],
+        "que": "Armar una propuesta en Scouting con todo lo que calza son las mismas 10 líneas dentro de un enRadar, copiadas en 6 specs: irA('scout'), scLimpiar, scCli/scCamp, scMin/scPres/scPz, scComuna/scNicho/scRed, scSoloDesp, SC_TRAMOS.clear() y scProponer(). En s63-scouting-guardado y en topes-de-tiempo la definición `armarPropuesta` es idéntica, carácter por carácter.",
+        "propuesta": "`export const armarPropuesta = (page, cli) => enRadar(page, cli => {…}, cli)` en radar.mjs, y cada spec la importa. puente-libres ya revisa las lambdas de enRadar de radar.mjs.",
+        "lineas_menos": 45,
+        "riesgo": "bajo",
+        "evidencia": "- grep \"SC_TRAMOS.clear\" con `scSoloDesp').checked = false`: guardados-que-no-se-pierden:32-33, revision-numeros-links:65-66, s19:19-20, s63-scouting-guardado:16-17, topes-de-tiempo:122-123 y uso-textos-y-filtros:55-56.\n- `diff <(sed -n 10,19p s63-scouting-guardado.spec.mjs) <(sed -n 116,125p topes-de-tiempo.spec.mjs)` no da diferencias.",
+        "veredicto": {
+          "id": "E1",
+          "real": true,
+          "lineas_menos": 40,
+          "motivo": "Confirmado. El bloque de 10 líneas está en s63 y topes-de-tiempo (las dos definiciones son iguales), en guardados, en revision-numeros-links y en uso-textos-y-filtros. La sexta copia, la de s19, NO es igual: no hace $('scLimpiar').click(), que pone SC_ACTUAL = null y vacía SC_SEL y otras variables (scouting.js:688-691). Como s19 llama a guardarPropuesta una sola vez por página nueva, agregarle Limpiar no cambia el resultado, pero es una diferencia que hay que conocer. puente-libres.mjs revisa todos los .mjs de pruebas/ (archivosMjs), y radar.mjs entra. Cuenta: unas 11 líneas en cada definición (s63 y topes) y unas 9 en cada copia en línea (4 si entra s19), menos unas 11 del helper. Da cerca de 40."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "E2",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/revision-numeros-links.spec.mjs",
+          "pruebas/s36-campana-brief-v2.spec.mjs",
+          "pruebas/s37-campana-invitados-v2.spec.mjs",
+          "pruebas/s38-campana-lefty.spec.mjs",
+          "pruebas/crear-campana-usa-ajustes.spec.mjs",
+          "pruebas/proyecciones-referencia.spec.mjs",
+          "pruebas/s31-home-v2.spec.mjs",
+          "pruebas/s67-formatos-y-handles.spec.mjs",
+          "pruebas/s94-cruce-al-importar.spec.mjs",
+          "pruebas/no-acepto-y-quitar.spec.mjs",
+          "pruebas/s68-campanas-editables.spec.mjs"
+        ],
+        "que": "Abrir \"Nueva campaña\" son tres líneas: click #navCamps, click #bNueva y esperar '#vCamp:not(.oculto) #sug [data-add]'.\n- Cuatro specs las definen como `aCrearCampana` (5 líneas, idénticas).\n- Otras 10 las escriben en línea.\n- crearCampanaEnB de radar.mjs también.",
+        "propuesta": "`export const abrirNuevaCampana = async page => {…}` en radar.mjs. Lo usan crearCampanaEnB, los 4 specs en lugar de su aCrearCampana y los triples en línea (3 líneas pasan a 1). No cambia qué se crea ni cómo: s68 y no-acepto siguen con su propio crearCampana, como decidió P2.",
+        "lineas_menos": 35,
+        "riesgo": "bajo",
+        "evidencia": "- `diff` de revision-numeros-links:12-16 contra s36:11-15 no da diferencias. s37:12 y s38:12 también son iguales (dups.mjs: \"4x aCrearCampana\").\n- `grep -A1 \"click('#bNueva')\" | grep waitForSelector('#vCamp…')` da 15 apariciones: radar.mjs, crear-campana-usa-ajustes, no-acepto, proyecciones ×2, revision, s31, s36, s37, s38, s56, s67, s68, s94 y s96.",
+        "veredicto": {
+          "id": "E2",
+          "real": true,
+          "lineas_menos": 28,
+          "motivo": "Confirmado. Las 4 aCrearCampana son iguales (revision, s36, s37 y s38), y el trío click #navCamps / #bNueva / waitForSelector está en línea en radar.mjs, crear-campana-usa-ajustes, no-acepto, proyecciones ×2, s31, s56, s67, s68, s94 y s96. Todos importan ya de radar.mjs. Juntar estas 3 líneas idénticas no choca con la excepción de P2, que dejó afuera a s31, s68 y no-acepto por cómo crean la campaña y no por esta apertura. Hay que tener en cuenta dos cosas. s40, reportes-campanas y s9 tienen otra espera y quedan afuera. Si se aplica E3, s56 y s96 dejan de tener el trío, así que no se cuentan dos veces. Cuenta: 4×5 + 8×2 + 2 en crearCampanaEnB, menos unas 5 del helper. Da unas 28."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "E3",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/s56-captura-publicaciones.spec.mjs",
+          "pruebas/s96-aprobacion-equipo.spec.mjs",
+          "pruebas/radar.mjs"
+        ],
+        "que": "Dos specs siguen creando la campaña a mano, con la misma secuencia que crearCampanaEnB:\n- s56:116-126. El spec ya importa crearCampanaEnB y lo usa en su crearCampana.\n- campanaConAprobacion de s96:23-37. Lo único distinto es `#cAprob`, que cabe en `antes`, y las fechas, que crearCampanaEnB ya acepta con desde y hasta.\nNinguno de los dos estaba en la lista de exclusiones de P2 (que solo dejó afuera s31, s68 y no-acepto).",
+        "propuesta": "- s56: `const { cod } = await crearCampanaEnB(page, { nombre: `Mismas cifras ${SUF}`, cliente });`.\n- s96: `crearCampanaEnB(page, { nombre, cliente: 'Cliente S96', creadores: 2, desde: iso(-5), hasta: iso(25), antes: p => aprobacion && p.check('#cAprob') })`.",
+        "lineas_menos": 18,
+        "riesgo": "bajo",
+        "evidencia": "- s56:117-126: click #bNueva, waitForSelector, fill #cHasta, el primer [data-add] libre, #cNom, #cCli, #bCrear, esperar #cvCod, guardadosPendientes y textContent #cvCod. Son las líneas 115-131 de radar.mjs (crearCampanaEnB).\n- s96:24-38 tiene la misma secuencia, con 2 creadores y check #cAprob.\n- El commit d532737 lista las excepciones: \"s31, s68 y no-acepto quedan como estaban\".",
+        "veredicto": {
+          "id": "E3",
+          "real": true,
+          "lineas_menos": 18,
+          "motivo": "Confirmado. s56:116-126 es crearCampanaEnB al pie de la letra (hasta 2026-12-20 y 1 creador), y el spec ya lo importa. campanaConAprobacion de s96 hace la misma secuencia, con 2 creadores, las fechas DESPUÉS de elegir y check #cAprob. Busqué si el orden importa y no: cDesde y cHasta no tocan #sug. pintarBrief solo vuelve cDesde a hoy cuando el valor es el que se puso solo (desdeSolo), y con iso(-5) no lo es. Así que desde y hasta antes de elegir, más `antes` para #cAprob, da lo mismo. El resto de campanaConAprobacion (los PATCH de piezas) sigue igual. Ahorra unas 9 líneas en s56 y unas 10 a 12 en s96."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "E4",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/s99-captura-motor.spec.mjs",
+          "pruebas/s100-captura-historias.spec.mjs",
+          "pruebas/s101-seguidores.spec.mjs",
+          "pruebas/s102-captura-ajustes.spec.mjs"
+        ],
+        "que": "Los 4 specs de la captura arman cada uno su función `captura` de mentira:\n- la misma regex FUNCION (×4) y el mismo CORS (×3, y otro en línea en s99);\n- page.route(FUNCION) con OPTIONS→204;\n- anotan postDataJSON y responden según cuerpo.accion, con el mismo `responder` JSON;\n- el estado ENCENDIDA o CONFIGURADA repetido.",
+        "propuesta": "Un `simularCaptura(page, {estado, actualizar, probar})` que devuelve los pedidos, junto con FUNCION, CORS y `responderJson(route, cuerpo)`, en radar.mjs (o en un pruebas/captura-falsa.mjs).\n- s99 y s101 usan el simulador tal cual.\n- s100 y s102 lo llaman y agregan sus rutas propias (historias, firmas y corridas) con el mismo responderJson.",
+        "lineas_menos": 25,
+        "riesgo": "bajo",
+        "evidencia": "- dups.mjs: \"4x FUNCION = /\\/functions\\/v1\\/captura(\\/|$|\\?)/\" en s99:9, s100:10, s101:9 y s102:15.\n- \"3x CORS = {…}\" en s100:14, s101:11 y s102:17.\n- \"2x ENCENDIDA\" en s99:10 y s100:15.\n- El cuerpo de route(FUNCION) es el mismo en s99:12-20, s100:19-24 y s102:27-32.",
+        "veredicto": {
+          "id": "E4",
+          "real": true,
+          "lineas_menos": 20,
+          "motivo": "La repetición existe, pero las cuatro versiones no son iguales, y eso baja el ahorro:\n- s99 usa CORS con 'POST, OPTIONS' y responde también `actualizar`.\n- s100 guarda los pedidos en {funcion, historias, firmas} y tiene 3 rutas más.\n- s101 no anota nada y siempre responde lo mismo.\n- s102 responde `probar` y además la ruta de capturas.\nAun así, se puede hacer un simulador con estado, actualizar y probar opcionales, más FUNCION, CORS (unificar Allow-Methods no cambia nada) y responderJson. Quita unas 40 líneas de los specs, pero el helper suma unas 18. Neto: unas 20, no 25."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "E5",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/humo.spec.mjs",
+          "pruebas/s12-build.spec.mjs",
+          "pruebas/s22-csp.spec.mjs"
+        ],
+        "que": "La lista `VISTAS` (10 líneas: botón y selector visible de las 8 vistas) está copiada igual en tres specs.",
+        "propuesta": "`export const VISTAS = [...]` en radar.mjs, y los tres specs la importan (ya importan de radar.mjs).",
+        "lineas_menos": 20,
+        "riesgo": "nulo",
+        "evidencia": "`diff <(sed -n 13,23p humo.spec.mjs) <(sed -n 58,68p s12-build.spec.mjs)` y `diff … <(sed -n 41,51p s22-csp.spec.mjs)` no dan diferencias. bloques.mjs: \"4 bloques repetidos en humo | s12-build | s22-csp\".",
+        "veredicto": {
+          "id": "E5",
+          "real": true,
+          "lineas_menos": 22,
+          "motivo": "Confirmado con diff: humo:13-23, s12-build:58-68 y s22-csp:41-51 son iguales, y los tres importan ya de radar.mjs. diseno-ab y s72 tienen otra forma (pares [boton, vista], sin Más) y quedan afuera. Cuenta: 3×11 + unos 2 de comentarios, menos 11 en radar.mjs. Da unas 22."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "E6",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/s19-trabajo-compartido.spec.mjs",
+          "pruebas/s21-fotos.spec.mjs",
+          "pruebas/s62-vivo-sin-pisar.spec.mjs",
+          "pruebas/s81-responsables.spec.mjs",
+          "pruebas/s47-cambios-en-vivo.spec.mjs"
+        ],
+        "que": "Tres helpers se repiten en varios specs:\n- `abrirComo(browser, rol)` abre un contexto nuevo con abrirRadar y está copiado 4 veces: igual en s19 y s21 (devuelve ctx) y en s62 y s81 (devuelve contexto).\n- `suscrita` (que esperen los cambios en vivo) y `tieneCampana` están copiados 3 veces, en s47, s62 y s81.",
+        "propuesta": "En radar.mjs:\n- `abrirComo`, que devuelve {contexto, page, errores}. s19 y s21 desestructuran `contexto: ctx` o renombran.\n- `suscrita` y `tieneCampana`.",
+        "lineas_menos": 20,
+        "riesgo": "bajo",
+        "evidencia": "- sed de s19:27-32 y s21:49-54: cuerpos idénticos.\n- s62:14-19 y s81:18-23: idénticos con `contexto`.\n- dups.mjs: \"3x suscrita = page => expect.poll(() => enRadar(page, () => suscripcionVivo())…\" y \"3x tieneCampana\" (s47:23/26, s62:20/21 y s81:24/25).",
+        "veredicto": {
+          "id": "E6",
+          "real": true,
+          "lineas_menos": 20,
+          "motivo": "Confirmado. abrirComo está igual en s19 y s21 (con ctx) y en s62 y s81 (con contexto). s86 tiene la misma función con la opción `ancho`: con esa opción en el helper, también entra. s47 agrega sockets y se queda como está. suscrita y tieneCampana son iguales en s47, s62 y s81. Dos cosas a tener en cuenta. radar.mjs hoy no importa expect, y suscrita lo necesita: suma 1 línea. En s19 y s21 los usos son `A.ctx.close()`: se renombra sin agregar líneas. Neto: unas 20."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "E7",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/contactos-a-pedido.spec.mjs",
+          "pruebas/s35-ficha-editor-v2.spec.mjs",
+          "pruebas/solo-b-contacto.spec.mjs",
+          "pruebas/s101-seguidores.spec.mjs",
+          "pruebas/s89-recordatorios.spec.mjs",
+          "pruebas/s57-reporte-final.spec.mjs",
+          "pruebas/s63-reporte-fusionados.spec.mjs",
+          "pruebas/s20-actividad-config.spec.mjs",
+          "pruebas/s67-formatos-y-handles.spec.mjs"
+        ],
+        "que": "Hay helpers de 4 a 9 líneas definidos dos o más veces:\n- `abrirFicha` ×5: enRadar abrir(id) y esperar #ficha.on.\n- `leerReporte` ×2: 8 líneas idénticas en s57 y s63-reporte-fusionados.\n- `espiarGuardados` ×2: 9 líneas idénticas en s20 y s67. Es configSinGuardar de radar.mjs con anotación.",
+        "propuesta": "En radar.mjs:\n- `abrirFicha`.\n- `leerReporte`.\n- `espiarGuardados`, que devuelve la lista de guardados. configSinGuardar pasa a ser `espiarGuardados` sin usar lo que devuelve, o queda como alias de una línea.",
+        "lineas_menos": 30,
+        "riesgo": "bajo",
+        "evidencia": "- `diff <(sed -n 42,45p contactos-a-pedido.spec.mjs) <(sed -n 11,14p s35-ficha-editor-v2.spec.mjs)` no da diferencias. También solo-b-contacto:10, s101:24 (toBeVisible) y s89:37.\n- `diff` de s57:46-53 contra s63-reporte-fusionados:10-17: igual.\n- `diff` de s20:126-134 contra s67:9-17: igual.",
+        "veredicto": {
+          "id": "E7",
+          "real": true,
+          "lineas_menos": 28,
+          "motivo": "Confirmado. abrirFicha está 5 veces (3 con waitForSelector y 2 con expect toBeVisible; para #ficha.on hacen lo mismo). leerReporte es igual en s57 y s63-reporte-fusionados. espiarGuardados es igual en s20 y s67. No conviene fusionar configSinGuardar con espiarGuardados: responde version 1 y no 999, y devuelve la promesa de page.route (los usos hacen await), mientras que espiarGuardados no la espera. Mejor que configSinGuardar quede como está. Cuenta: 16 + 8 + 9, menos el import de expect que ya suma E6. Da unas 28."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "E8",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/s55-formulario-creadores.spec.mjs",
+          "pruebas/s95-formulario-completo.spec.mjs",
+          "pruebas/s53-base-publica.spec.mjs",
+          "pruebas/sesiones.mjs"
+        ],
+        "que": "s55 y s95 copian los mismos 4 helpers: fotoContacto, restaurarContacto, enviarApi y sinDesborde. enviarApi (9 líneas) además reescribe a mano el fetch anónimo a /rest/v1/rpc/enviar_formulario, que ya hace `rpc()` de sesiones.mjs. s53:166-174 hace lo mismo con crear_enlace_publico y enlace_publico_estado (4 líneas cada uno).",
+        "propuesta": "- enviarApi pasa a ser `const r = await rpc('enviar_formulario', {p_token, p_acepta, p_datos}); expect(r.status).toBe(200); return r.json();`.\n- fotoContacto y restaurarContacto van a sesiones.mjs, junto a escribirBase.\n- En s53, `rpc('crear_enlace_publico', {...})` y `rpc('enlace_publico_estado', {...})`. Hay que renombrar la variable local `rpc` de la línea 158.",
+        "lineas_menos": 20,
+        "riesgo": "bajo",
+        "evidencia": "- `diff <(sed -n 39,92p s55…) <(sed -n 28,81p s95…)`: los cuatro helpers son iguales y solo cambian crearCampana, crearEnlace y el título del test.\n- sesiones.mjs:57 `export const rpc = (nombre, cuerpo, { rol = null } = {}) => fetch(`${url}/rest/v1/rpc/${nombre}`, …)`, el mismo pedido anónimo con apikey.",
+        "veredicto": {
+          "id": "E8",
+          "real": true,
+          "lineas_menos": 18,
+          "motivo": "Confirmado. Entre s55:39-92 y s95:28-81, fotoContacto, restaurarContacto, enviarApi y sinDesborde son iguales. enviarApi es el mismo fetch anónimo que `rpc()` de sesiones.mjs:57 (sin rol no lleva Authorization), así que se puede reescribir con rpc. En s53:166-174, crear_enlace_publico y enlace_publico_estado van a mano y anónimos, y `rpc(nombre, cuerpo)` hace lo mismo. Hay que renombrar `const rpc` de s53:158, y supabaseLocal sigue haciendo falta para el fetch de la tabla. Cuenta: unas 10 en enviarApi, 5 en foto y restaurar y 6 en s53."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "E9",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/cerrar-campana.spec.mjs",
+          "pruebas/s32-alertas-calendario.spec.mjs",
+          "pruebas/s87-piezas-comprometidas.spec.mjs",
+          "pruebas/s88-mi-dia.spec.mjs",
+          "pruebas/s94-cruce-al-importar.spec.mjs",
+          "pruebas/s96-aprobacion-equipo.spec.mjs",
+          "pruebas/detalles-uso.spec.mjs",
+          "pruebas/reportes-campanas.spec.mjs",
+          "pruebas/s20-actividad-config.spec.mjs"
+        ],
+        "que": "\"La fecha local de dentro de n días\" está escrita 9 veces en dos formas:\n- `iso`, de 2 líneas (×6);\n- `enDias`, de 1 línea (×3).\nLas dos hacen la misma conversión con getTimezoneOffset.",
+        "propuesta": "`export const isoEnDias = n => …` en radar.mjs. Cada spec la importa (`iso`/`enDias` como alias, o renombrando en el uso).",
+        "lineas_menos": 13,
+        "riesgo": "nulo",
+        "evidencia": "dups.mjs:\n- \"6x iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000)…\" en cerrar-campana:13, s32:12, s87:13, s88:17, s94:14 y s96:12.\n- \"3x enDias = n => { const d = new Date(Date.now() + n * 864e5); …\" en detalles-uso:9, reportes-campanas:32 y s20-actividad-config:15.",
+        "veredicto": {
+          "id": "E9",
+          "real": true,
+          "lineas_menos": 13,
+          "motivo": "Confirmado: hay 6 `iso` de 2 líneas iguales y 3 `enDias` de una línea iguales. Hay una diferencia sutil. `iso` usa setDate (días de calendario) y `enDias` suma n×864e5 ms, así que en un cambio de horario de Chile, cerca de medianoche, pueden dar un día distinto. Si se unifican con setDate, la versión que queda es la más correcta. revision-numeros-links:10 es otra función (UTC, sin el ajuste de zona) y no entra. Cuenta: 15 líneas menos 2."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "M1",
+        "tipo": "codigo-muerto",
+        "archivos": [
+          "scripts/correo-produccion.js",
+          "scripts/correo-produccion.test.js"
+        ],
+        "que": "`sinSecretos` no lo usa el script. armarCopia, la que guarda y muestra, usa `tomar(config, CAMPOS)` y `tomar(config, INFORMATIVOS)` directamente. Solo existe para su test (98-104), y lo que ese test cuida (que la copia no lleve secretos) ya lo prueba el test siguiente sobre armarCopia.",
+        "propuesta": "Borrar `sinSecretos` y su JSDoc (2 líneas) y el test 'sinSecretos deja solo los campos…' (7 líneas).",
+        "lineas_menos": 9,
+        "riesgo": "nulo",
+        "evidencia": "- exports.mjs: {\"nombre\":\"sinSecretos\",\"usosEnSuArchivo\":0,\"otros\":[\"scripts/correo-produccion.test.js\"]}.\n- `grep -n 'INFORMATIVOS\\|tomar(' scripts/correo-produccion.js`: solo las líneas 114 (sinSecretos), 178-179 (armarCopia) y 225.\n- El test de armarCopia (correo-produccion.test.js:105-111) ya exige `not.toContain(PASS_VIEJA)` y `not.toContain(OTRO_SECRETO)`.",
+        "veredicto": {
+          "id": "M1",
+          "real": true,
+          "lineas_menos": 9,
+          "motivo": "Confirmado. Busqué en todo el repo, incluidos .sh, docs y el ORDENES de la línea de comandos (revisar, mostrar, copia, cuerpo, comparar, mensaje): sinSecretos solo aparece en su definición y en el test. armarCopia usa tomar() directamente, y su test (105-111) ya exige que no aparezcan PASS_VIEJA ni OTRO_SECRETO."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "R1",
+        "tipo": "duplicado",
+        "archivos": [
+          "supabase/functions/captura/manejador.js",
+          "supabase/functions/captura/historias-corrida.js"
+        ],
+        "que": "Lanzar una corrida en Apify sigue copiado 3 veces, en posts, perfiles e historias. Cada copia hace lo mismo:\n- `try { run = await apify.iniciarCorrida(actor.id, actor.armarInput(…), { maxTotalChargeUsd, maxItems, timeout: actor.timeout, webhook: { url: webhookUrl, secreto: secretos.webhook } }); actualizarCaptura(id, {run_id, estado:'corriendo'}); ids.push(id) } catch { fallidas++; actualizarCaptura(id, {estado:'fallida', error:'Apify no aceptó la corrida.', terminada, costo_usd:0, costo_final:true}) }`;\n- el mismo cierre `if (!ids.length && fallidas) … apify_fallo; if (!ids.length && sinPresupuesto) … sin_presupuesto`.\nEra el F3 de la auditoría anterior: estaba confirmado, pero no tiene commit y el código no cambió.",
+        "propuesta": "Un `lanzarCorrida(id, actor, entrada, {tope, maxItems})` que devuelve true o false, dentro de crearManejador (y pasado a historias-corrida, como ya se pasan apify, secretos y webhookUrl). Opcional: un `cierre({ids, fallidas, sinPresupuesto})`.",
+        "lineas_menos": 14,
+        "riesgo": "bajo",
+        "evidencia": "- manejador.js:258-268 (posts) y 437-449 (perfiles), y historias-corrida.js:136-146: los mismos try/catch.\n- bloques.mjs: \"historias-corrida.js | manejador.js\" (bloques de 6 líneas desde historias-corrida:139).\n- git log no tiene ningún commit 'Auditoría (F3)'; F1 (504e652) y F2 (82b34da) sí están.",
+        "veredicto": {
+          "id": "R1",
+          "real": true,
+          "lineas_menos": 10,
+          "motivo": "El código no cambió: los tres try/catch (manejador.js:258-268 y 437-449, historias-corrida.js:136-146) y el cierre `if (!ids.length…)` siguen ahí. Es el F3 que se confirmó antes, con un ahorro de 10. No se aplicó, y la razón que lo frenaba (\"esperar a que S102 se mergee\") ya no corre: 745206b está en v5. Lo que el verificador anterior dijo sigue valiendo. historias-corrida es otro módulo, así que el helper tiene que ser una fábrica con repo, apify, ahora, secretos y webhookUrl, pasada a crearHistorias. En perfiles, el try además suma deBase o cuentas. Los dos cierres no se juntan, porque uno devuelve ok(…, 502) y el otro un objeto plano. El ahorro neto queda en unas 10 líneas, en código de producción que gasta en Apify."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "S1",
+        "tipo": "test-repetido",
+        "archivos": [
+          "scripts/base-local.test.js"
+        ],
+        "que": "Dos repeticiones en base-local.test.js:\n- `hayPgtap` y `conCron` son el mismo IIFE de 6 líneas (pg_config --sharedir y existsSync de `<ext>.control`); solo cambia la extensión.\n- Los dos tests de `_sin_extensiones` repiten mkdtemp, writeFileSync, spawnSync, expect(status) y rmSync en finally.",
+        "propuesta": "- `const hayExtension = ext => { try {…} catch { return false; } }`, con `hayPgtap = hayExtension('pgtap')` y `conCron = hayExtension('pg_cron')`.\n- `const sinExtensiones = (texto, ...ext) => …` que devuelve las líneas, para los dos tests.",
+        "lineas_menos": 12,
+        "riesgo": "nulo",
+        "evidencia": "- base-local.test.js:23-28 y 30-35: los mismos bloques, uno con 'pgtap.control' y otro con 'pg_cron.control'.\n- Líneas 236-248 y 251-262: dos tests con el mismo esqueleto mkdtempSync / spawnSync('bash', [SCRIPT, '_sin_extensiones', f, …]) / rmSync.",
+        "veredicto": {
+          "id": "S1",
+          "real": true,
+          "lineas_menos": 10,
+          "motivo": "Confirmado. hayPgtap y conCron (base-local.test.js:23-35) son el mismo IIFE y solo cambia el .control: con hayExtension se ahorran unas 5 líneas. Los dos tests de _sin_extensiones (236-262) repiten mkdtemp, writeFileSync, spawnSync, el expect de status y rmSync en finally. Un helper que devuelva las líneas ahorra unas 5 más. Este hallazgo no es el S1 descartado antes (respaldo.sh), que trataba de otra cosa."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "E10",
+        "tipo": "test-repetido",
+        "archivos": [
+          "pruebas/radar.mjs",
+          "pruebas/*.spec.mjs (24 con la forma constante, 6 con unico)"
+        ],
+        "que": "`const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);` está igual en 24 specs, y `unico = base => `${base} ${…}`` en 6 (en dos formas). Es el mismo caso que `q = encodeURIComponent`, que P6 ya llevó a radar.mjs.",
+        "propuesta": "Exportar `SUF` y `unico` desde radar.mjs y que los specs los agreguen al import que ya tienen. Antes, revisar que dos specs del mismo worker no usen el mismo prefijo, porque SUF pasaría a ser uno por worker y no uno por archivo. Si eso preocupa, exportar `sufijo()` y dejar `const SUF = sufijo()`, aunque así ahorra 0 líneas. Las 13 formas `SUF = () => …` y las 7 con solo Date.now no se tocan.",
+        "lineas_menos": 26,
+        "riesgo": "medio",
+        "evidencia": "dups.mjs:\n- \"24x SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);\" (cerrar-campana:11 … topes-de-tiempo:13).\n- \"3x unico = (base) => …\" (detalles-uso:7, reportes-campanas:31 y s9:19) y \"3x unico = base => …\" (s20-actividad-config:12, s20-config-compartida:8 y s31:13).",
+        "veredicto": {
+          "id": "E10",
+          "real": true,
+          "lineas_menos": 24,
+          "motivo": "La repetición es real: 24 `const SUF` iguales, y los 24 specs ya importan de radar.mjs. `unico = base => …` está igual en 6 (detalles-uso, reportes-campanas, s9, s20-actividad-config, s20-config-compartida y s31). Las formas `() => 'S47 …'` y 'Prueba S5x' son otras y no entran. Riesgo medio, pero no grave. Con fullyParallel, cada worker ya vuelve a evaluar el spec, así que hoy SUF es uno por worker y por archivo. Con el cambio pasa a ser uno por worker, compartido entre los archivos de ese worker. Solo choca si dos specs usan el mismo texto completo, y los nombres llevan prefijos propios ('Cliente cerrar', 'Marca S55', 'Marca S95'…). Igual hay que revisarlo spec por spec. Cuenta: 23 + 5, menos unas 2 de export y algún import que cambia. Da unas 24."
+        }
+      },
+      {
+        "zona": "herramientas",
+        "id": "G1",
+        "tipo": "test-repetido",
+        "archivos": [
+          "supabase/tests/database/16_responsables.test.sql",
+          "supabase/tests/database/17_eliminar_usuario.test.sql",
+          "supabase/tests/database/18_no_acepto_y_quitar.test.sql",
+          "supabase/tests/database/22_historial.test.sql",
+          "supabase/tests/database/22_piezas_plan.test.sql",
+          "supabase/tests/database/24_lote_en_campana.test.sql",
+          "supabase/tests/database/25_esperando_cliente.test.sql",
+          "supabase/tests/database/26_recordatorios.test.sql",
+          "supabase/tests/database/27_favoritos.test.sql",
+          "supabase/tests/database/29_captura_base.test.sql",
+          "supabase/tests/database/30_pulido_base_v5.test.sql",
+          "supabase/tests/database/31_avisos.test.sql",
+          "supabase/tests/database/32_cruzar_publicaciones.test.sql",
+          "supabase/tests/database/33_captura_historias.test.sql",
+          "supabase/tests/database/35_aprobacion_piezas.test.sql",
+          "supabase/tests/database/35_tope_captura_campana.test.sql",
+          "supabase/tests/database/36_revision_publica.test.sql"
+        ],
+        "que": "17 pgTAP definen la misma función pruebas.como, en bloques de 11 a 17 líneas: create schema pruebas, grant usage, la función plpgsql con set_config('request.jwt.claims', json_build_object('sub', case … end, 'role','authenticated','aal',…)) y grant execute.\n- 14 son idénticas salvo los uuid.\n- 3 tienen p_aal.\n- 2 tienen además '' / 'anon' / 'service'.\nLos uuid siguen el patrón cNN00000-0000-4000-8000-00000000000x.",
+        "propuesta": "Un archivo compartido (por ejemplo supabase/tests/database/_como.sql, o fuera de database/) que define `pruebas.como_sub(uuid, aal default 'aal1')` y los casos '', 'anon' y 'service'. Cada test lo incluye con `\\ir` y deja solo su mapeo de letras a uuid en una función de 3 o 4 líneas. Antes hay que confirmar dos cosas:\n- que `npx supabase test db` (pg_prove) resuelva `\\ir` dentro de su contenedor;\n- que el archivo compartido no corra como test, o que lo haga sin efecto, como ya pasa con imitacion.sql (docs/supabase.md:61).\nHoy no se puede verificar porque la CI está en pausa, así que conviene probarlo primero con base-local.sh.",
+        "lineas_menos": 100,
+        "riesgo": "medio",
+        "evidencia": "- `grep -l 'create function pruebas.como' database/*.sql | wc -l` da 17.\n- awk entre 'create schema pruebas' y 'grant execute on function pruebas.como': de 11 a 17 líneas por archivo.\n- `grep -h 'create function pruebas' | sort | uniq -c`: \"14 create function pruebas.como(p_quien text)\" y \"3 … (p_quien text, p_aal text default 'aal1')\".\n- Ningún pgTAP usa `\\i` hoy (grep vacío).",
+        "veredicto": {
+          "id": "G1",
+          "real": true,
+          "lineas_menos": 70,
+          "motivo": "La repetición existe: 17 archivos y 216 líneas de bloque (de 11 a 17 cada uno), de las cuales solo unas 38 son el `case` propio de cada test. Tal como está propuesto se puede hacer, con dos ajustes. base-local.sh corre cada archivo con `psql -f`, y en la CI se corre `npx supabase test db` (pg_prove sobre psql). En los dos casos `\\ir` se resuelve desde la carpeta del archivo. Ajuste 1: pg_prove toma `--ext .sql` de todo supabase/tests, y base-local toma `database/*.sql`. Un archivo compartido con .sql correría como test sin plan y fallaría. Hay que darle otra extensión (por ejemplo `_como.psql`), o hacer que salga saltado como imitacion.sql. Ajuste 2: create schema, grant usage y la función base pasan al archivo compartido, pero cada test sigue con su `como(p_quien)` (case más unas 4 líneas) y su grant. Así el ahorro real es de unas 70 líneas, no 100. Antes de mergear hay que verificarlo con base-local.sh y, cuando vuelva, con la CI. No toca migraciones."
+        }
+      }
+    ],
+    "total_lineas_menos": 1124,
+    "descartados": [
+      {
+        "zona": "calculo-datos",
+        "id": "H06",
+        "que": "Sumar o restar días a una fecha AAAA-MM-DD está escrito 5 veces:\n- `moverFecha` en plan.js:20, exportado y con test;\n- `diaMasCli` en clientes.js:73;\n- `menosDias` en cruce.js:191;\n- `ayerDe` en captura.js:32, que resta 1;\n- `masDias` en seguimiento.js:231.\nLas cuatro copias tienen 4 a 6 líneas cada una.",
+        "motivo": "Las copias no son equivalentes. moverFecha valida con fechaISOValida y devuelve null si la fecha no existe; diaMasCli no valida, sino que deja que Date.UTC 'ruede'. En clientes.js:89, `diaMasCli(anioMas(hoy, -1), 1)` con hoy = 'AAAA-02-29' recibe un 29 de febrero que no existe ('2027-02-29') y hoy devuelve '2027-03-02'. Con moverFecha daría null, y anioMas(null) se cae: el rango '12m' de Clientes se rompe cada 29 de febrero. Lo único rescatable es cruce.js y captura.js, unas 6 a 8 líneas netas contando imports y casts. Pero cruce.js lo importa importador/mapeo.js (Node) y estado.js, así que hacerlo depender de plan.js arrastra plan, seguimiento, brief y alertas al importador por 4 líneas. No compensa."
+      },
+      {
+        "zona": "vistas-ui",
+        "id": "A5",
+        "que": "Además de lo demo (A1), la rama 'real' de las flechas tampoco puede salir con la base de Supabase. El adaptador fija `meta.historia: false` y `capturas: 1`, y `d_seg`/`d_er` no existen en ninguna migración ni en la carga: los calculaba datos_web.py, antes de S18. Por eso `tend()` siempre da null, `flecha()` siempre da '', `dg()` del Home siempre da null y el `#hBanner` 'real' nunca se ve.",
+        "motivo": "Lo que describe es cierto: adaptador.js:259-260 fija capturas 1 y historia false, y d_seg y d_er no existen en ninguna migración ni en la carga, así que hoy las flechas reales nunca salen. Pero no es una limpieza mecánica. El PRD v2 (docs/PRD-v2-opcion-b.md:37) pide expresamente 'solo flechas reales (con ≥ 2 capturas)', y S101 podría alimentarlas. Lo tiene que decidir el usuario. Si se mantiene, alcanza con corregir el comentario que habla de datos_web.py (ya lo cubre A1)."
+      },
+      {
+        "zona": "estilos-publico",
+        "id": "E08",
+        "que": "El problema de fondo: radar.css (1.416 líneas) es la hoja de A y B se pinta encima. De sus 3.599 declaraciones, 1.974 (el 55 %) las vuelve a declarar B en un selector que termina igual. Además, B trae unas 345 declaraciones que solo deshacen a A: 109 `letter-spacing:0`, 107 `text-transform:none`, 37 `box-shadow:none`, 36 `animation:none`, 27 `transform:none`, 14 `transition:none`, 5 `content:none` y 5 `backdrop-filter:none`, entre otras. E01 a E06 son las partes que se pueden sacar ya y sin riesgo. Lo que queda son bloques por área donde B reescribe casi todo con un ancestro (#vAud, #vCamp, #propw, #cmpbox, #tutCard, .ficha), y hay que confirmar que esa clase solo aparece dentro de ese ancestro.",
+        "motivo": "No es un hallazgo que se pueda verificar: es un plan de migración por áreas, con riesgo medio y revisión visual. Además, se superpone con E01-E06. Las 250 líneas no se pueden comprobar. Y borrar en B los neutralizadores como `letter-spacing:0` y `text-transform:none` no es seguro en general, porque son propiedades heredadas: sin ellos, el elemento puede tomar el valor de un ancestro, no el valor inicial. Conviene tratarlo como un proyecto aparte, área por área, no como una simplificación de esta pasada."
+      }
+    ],
+    "barridos": [
+      {
+        "zona": "calculo-datos",
+        "barrido": "Scripts de un solo uso en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/ (no se tocó el repo). El worktree no tiene node_modules y no hizo falta npm ci.\n\n1. barrido.mjs: lee cada `export` de src/calculo y src/datos (946 en total) y busca el nombre como palabra en todo el repo. Revisó .js, .mjs, .ts, .html, .json y .sql de src, pruebas, importador, scripts, supabase/functions, index.html, vite.config.js, cargadores-test.js y puente-libres.mjs. También detectó los `import * as`. Salen 151 exports que fuera de su archivo solo aparecen en tests.\n2. internos.mjs: para esos 151 cuenta los usos dentro de su archivo, sin comentarios ni la línea que lo define.\n   - **Sin ningún uso real (8):** aprobacion.js `transicionValida` y `ESTADOS_PIEZA`, enlaces.js `TIPOS_ENLACE`, datos/cargar.js `cargarDatos`, datos/favoritos.js `ordenarFavoritos`, datos/fuentes/fuente.js `esFuente`, datos/captura.js `olvidarEstadoCaptura` (un gancho de test de 1 línea, se deja) y datos/consulta-falsa.js `clienteFalso` (es el helper de los tests, está bien).\n   - **Muertos en cadena:** `TRANSICIONES` (solo la usa transicionValida), y `fuenteActiva`, `traerMetricas` y `PROVEEDORES`, porque la única llamada de la app es `fuenteActiva('apify').nombre`.\n   - Los otros 143 se usan dentro de su archivo: están vivos y el `export` solo sirve para el test.\n   - Los avisos `STAR` (cargadores-test.js) eran falsos positivos: vistas con el mismo nombre de archivo.\n3. alcance.mjs: qué archivos se alcanzan desde las entradas (HTML, vite.config, importador, scripts, supabase/functions), siguiendo import estáticos y dinámicos. De la zona no se alcanza solo datos/consulta-falsa.js, que es un helper de tests. No hay archivos de producción huérfanos.\n4. dups.mjs: definiciones de primer nivel con el mismo nombre o el mismo cuerpo. Salen sobre todo helpers de 1 línea (MESES, miles, arroba, plural, mismoDia, RED_LBL, URL_SUPABASE…). Siguen descartados por el mismo motivo que D2 y H15: un import se come el ahorro. Lo que sí vale es «sumar días a AAAA-MM-DD», copiado 5 veces (H09).\n5. ventanas.mjs: bloques de 3 líneas repetidos.\n   - En el código: solo 1, `if (desde) q = q.gte(...)`, trivial.\n   - En los tests: el Proxy de supabase-js copiado en aprobacion y formularios. Se sumaron a mano seguidores, historias-capturadas, captura, captura-ajustes y personalidad, que tienen variantes del mismo Proxy (H02), y el fixture 'x:1' copiado 3 veces en adaptador.test (H11).\n6. largas.mjs: funciones de 35 líneas o más. Son adaptar, planImportar, crearFlujoClave, metaDeCampanas, crearCodigo, leerPaquete y deRed, sin lógica repetida que valga la pena. conCodigo de crear-clave se parece a confirmar de datos/codigo.js, pero unirlas metería cliente.js en la página /crear-clave: se descarta.\n7. Campos que se escriben y nadie lee: se cruzó cada `p.X =` de personas.js, adaptador.js y estado.js con sus lecturas en src.\n   - `tramo_lbl`: 0 lecturas. El commit 0a0c217 ya decía «nadie lo lee; sigue porque su test lo afirma».\n   - `posts_tot`: 0 lecturas. Las de meta: `por_planilla` 0, y `M.historia` siempre false (hBanner).\n8. Restos de A en la zona: grep de clásico, esB, «en A», «de B» y `_B`.\n   - Los «en B» de los comentarios son inocuos: B es la app.\n   - Restos reales: `ROTULO_B` en contacto.js (con «A no cambia» en el nombre de su test), `tramo_lbl` y el banner de flechas (`M.historia`/`capturas` del adaptador). Ese banner arrastra CSS muerto con `.demochip` y `.pbtn` del banner de demostración de A.\n9. CSS: no es de esta zona. Solo se revisó el que depende de datos de la zona (.hbanner).\n10. `// @ts-check`: 17 archivos de src/calculo lo traen, aunque src/calculo/jsconfig.json ya tiene checkJs: true para `*.js`.\n11. De la auditoría anterior:\n   - M3 (`ordenarFavoritos`) quedó confirmado, pero ningún commit lo aplicó: sigue en v5.\n   - M5 (`cargarDatos`) se había descartado «sin verificar». Ya está verificado: nadie lo usa.\n   - D2, D3, H15 y H17 siguen descartados: su motivo no dependía de A.",
+        "resumen": "Segunda pasada sobre src/calculo y src/datos: salen 11 hallazgos que ahorran unas 340 líneas, casi todos de riesgo nulo o bajo.\n\n**Los tres que más valen:**\n- **H01, ~136 líneas:** la carpeta src/datos/fuentes/ entera (el «enchufe» de proveedores de S56) es código muerto. La app solo la usa para `fuenteActiva('apify').nombre === 'manual'`, que es exactamente `!capturaVisible(estadoCapturaGuardado())`, y publicaciones.js ya importa esas dos funciones.\n- **H02, ~80 líneas:** 7 tests de datos/ siguen con su propia copia del supabase-js de mentira, aunque la pasada anterior creó datos/consulta-falsa.js para eso.\n- **H03, ~29 líneas:** un resto de A. El adaptador deja `historia: false` fijo, así que el banner de flechas del Home nunca se muestra. Su CSS (incluido el `.demochip` de la demo de A) y su JS en home.js son código muerto. Toca archivos de otras zonas: conviene coordinarlo con quien audita vistas y estilos.\n\n**Más código muerto:**\n- **H04:** `transicionValida`, `TRANSICIONES`, `ESTADOS_PIEZA` y `TIPOS_ENLACE` existen solo para sus tests. El test contra la migración puede comparar los pares de la base con `accionesPosibles`, y así prueba algo mejor.\n- **H05:** `ordenarFavoritos` es M3 de la pasada anterior. Quedó confirmado pero ningún commit lo aplicó.\n- **H08:** `cargarDatos` se había descartado «sin verificar»; ahora está verificado que nadie lo usa.\n\n**Duplicado:** H06, «sumar días a una fecha» está escrito 5 veces; tres de las copias pueden usar `moverFecha` de plan.js.\n\n**Restos de A y otros:**\n- **H09:** `tramo_lbl`, `posts_tot` y `por_planilla` se escriben y nadie los lee.\n- **H10:** `ROTULO_B` en contacto.js.\n- **H07:** 17 líneas `// @ts-check` que no hacen nada, porque jsconfig ya revisa todo src/calculo.\n- **H11:** un fixture copiado 3 veces en adaptador.test.\n\n**Lo que no entra:** se revisaron los helpers chicos repetidos (MESES, miles, plural, arroba, el mapa de redes, las URL de Supabase) y siguen descartados como en D2 y H15: el import se come el ahorro. Tampoco entran unir el código de crear-clave.js con el de codigo.js (metería cliente.js en /crear-clave), D3 (las colas de actividad y errores) ni «Importar mis datos», que es una función visible."
+      },
+      {
+        "zona": "vistas-ui",
+        "barrido": "Los scripts están en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/aud2a/ y no se tocó el repo. Revisan /Users/balu/von-radar-auditoria-2a (origin/v5) y cada uno busca en todo `git ls-files`: src, pruebas, importador, scripts, supabase/functions, index.html y vite.config.js.\n\n1) exports-zona.mjs. Revisa 510 exports de 97 archivos (src/vistas, src/ui y los .js sueltos de src) y busca cada nombre como palabra en todo el repo, así que también cuenta m.nombre y los strings. Resultado: 77 nombres sin uso fuera de su archivo.\n- 74 se usan dentro de su propio archivo. Les sobra el `export`, pero quitarlo no ahorra líneas: CLAVE_ULTIMA, PREF_UNA_TECLA, LIBRES, CONT_B, ejeX, ticksLog, BRIEF/INV/FIL, PREG_I, tutCerrar, opcionesCampana, CAMPANITA, docHead, docBtns, TXT_PISADA, sincronizarVivo…\n- Quedan 3 muertos: editLeer y chipAprobacion (internos=0, sin uso en ningún lado) y vistasPedidas (solo su test).\n- Los que usan solo sus tests (veredictoDuelo, respuestaHTML, tableroHTML, pintarBotonDeshacer, crearIndicador…) también se llaman dentro de su módulo, así que están vivos.\n\n2) importados.mjs. Lista los exports que ningún archivo importa por nombre desde su módulo. Todos se explican:\n- montarX y pintarX los llaman perezosas.js y main.js como `m.montarX()` / `mod.pintarX()`, por import() y por el `import * as` de cargadores-test.js.\n- El resto lo usan los E2E por el puente (aInforme, pintarEst, expPaquete…), o son nombres que se repiten en otros módulos (bandeja.pintarCampana es interno; fecha, tabla).\n\n3) acciones.mjs. Hay 135 acciones registradas con acciones({…}): todas tienen su data-accion, o se pasan como string a errorBloque (las 9 de 'reintentar').\n\n4) ids.mjs. Todo id que la zona busca con $(…), getElementById o '#x' está declarado en un HTML o en un template. Los 8 que no calzan se arman (ma_${k}, ed_${k}, cmpX y nfoX por cabeceraModal).\n\n5) Claves del store: solo `radar_tend` se lee sin que nadie la escriba. Es el resto de A (hallazgo A1).\n\n6) Bloques repetidos:\n- clones.mjs busca bloques exactos de 3, 4 y 5 líneas.\n- clones-fuzzy.mjs busca la misma forma con identificadores y textos normalizados.\n- helpers.mjs busca helpers con el mismo nombre o cuerpo en varios archivos.\n- largas.mjs lista las funciones más largas.\nDuplicados de verdad: campanas.js:626/762, scouting.js:388/490, campana.js:503/544, el arranque de la entrada en main.js y el setup de scouting.test y capa.test. Lo demás es de una línea, ya diferido por la pasada 1 (D15), o son las fixtures de estado que esa pasada decidió dejar.\n\n7) Restos de A, con grep `clásic|esB|data-diseno|modo = 'b'|data-b` y el diff de dd47122. Aparecieron cuatro: las flechas demo (tendencias.js), las etiquetas flag/tramo con `dataset.modo='b'` (creadores.js), las etiquetas data-b (creadores.js y b/creadores.css) y las ramas seg/erpct del editor (alta-editor.js). Los comentarios '(B)' o 'en B' (66 líneas) no ahorran nada y no se cuentan.\n\nEl CSS no es de mi zona. Solo cito las reglas que mueren junto con un hallazgo de JS: .trdemo, .tsep y [data-b].",
+        "resumen": "En mi zona hay 16 hallazgos que suman unas 200 líneas menos. Unas 170 son de riesgo bajo o nulo; las 39 de riesgo medio son A3 (las etiquetas data-b, porque cambia cómo se ven) y A5 (que lo decide el usuario).\n\nLo de mayor valor son los restos del diseño A que el retiro no alcanzó a sacar:\n- **A1, flechas demo:** nadie puede apagarlas, porque el interruptor era del Home de A. Además, un aparato que tenía guardada la clave vieja sigue viendo variaciones inventadas en la ficha, Audiencia y Creadores.\n- **A2, etiquetas de flag y tramo:** en Creadores ya no se pintan, pero su clic y sus filtros siguen en el código.\n- **A3, etiquetas data-b:** la carta escribe las siglas de A y el CSS de B las esconde para mostrar la palabra.\n- **A4, editor:** quedaron las ramas de seguidores y engagement del editor de A.\n\nLe siguen dos tests con el mismo setup copiado y unos recorridos de carpetas repetidos en otros tests: scouting.test.js (9 copias), capa.test.js (14 copias) y 6 recorridos que hoy resuelve `readdirSync({recursive:true})`.\n\nDuplicados de código:\n- archivar y cerrar campaña;\n- la validación del brief al crear y al editar;\n- las celdas de Scouting;\n- la entrada animada;\n- las notas del Historial.\n\nAdemás van tres exports muertos (editLeer, chipAprobacion y vistasPedidas) y dos tramos verbosos (los arreglos vacíos de T en estado.js y los 8 enganches de la navegación en main.js).\n\nA5 lo decide el usuario. Con la base de Supabase, las flechas de variación nunca pueden salir: el adaptador fija historia:false y la base no tiene d_seg. Sacarlas entero son unas 30 líneas más.\n\nNo repetí nada de lo que la pasada 1 aplicó ni de lo que descartó con un motivo que sigue valiendo (las fixtures de estado y los helpers de una línea de D15). No edité el repo ni instalé nada."
+      },
+      {
+        "zona": "estilos-publico",
+        "barrido": "Todos los scripts son de solo lectura y están en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/.\n\n1) CSS, selectores sin uso\n- Primera pasada, css-barrido.mjs: lee los 32 .css de src/estilos (sin fuentes.css), 4.765 reglas y 1.457 clases e ids distintos. Busca cada nombre como palabra en todo .js, .mjs, .html y .ts del repo (src, pruebas, scripts, importador, supabase/functions, los 4 .html y vite.config.js), sin comentarios.\n- Segunda pasada, más estricta, css-estricto.mjs: el nombre tiene que aparecer dentro de un string de JS o en el HTML.\n- Las dos dan 13 sin uso aparente. 12 son clases armadas por string y están vivas:\n  - `al-${tipo}` (alertas.js:117 y 173) cubre .al-paso y .al-vencida;\n  - `e-${estado}` (pieza.js:107) cubre .e-por_revisar, .e-cambios, .e-aprobada, .e-publicada y .e-sin_aprobar;\n  - `t-${p.tier}` (creadores.js:71) cubre .t-oro, .t-elite, .t-plata y .t-bronce (vivas, aunque solo sirven para el degradado de A: ver E02);\n  - `md-g-${clave}` (midia.js:120) cubre .md-g-vencido.\n- La única muerta de verdad es .demochip (E07).\n- El script de ids de index.html encuentra solo cKws (un atributo, sin líneas que ahorrar) y los símbolos l-YOUTUBE y l-TWEET, que se arman con `#l-${red}` en redes.js:6.\n\n2) CSS, reglas pisadas\n- pisadas.mjs: radar.css contra b/ con el mismo selector y el mismo contexto. Da 39 reglas enteras pisadas; con pisadas2.mjs (expande :is()) son 45 con el mismo selector exacto, 58 líneas (E01).\n- pisadas2.mjs y residuo.mjs, contando B con ancestro: 3.599 declaraciones en radar.css, 1.625 sin pisar, es decir 55 % pisadas (E08).\n- repetidas.mjs:\n  - 125 grupos de reglas con el mismo cuerpo dentro de un archivo;\n  - unos 45 grupos entre archivos;\n  - 38 selectores definidos dos veces en el mismo archivo y contexto (E09, E14-E17).\n- keyframes.mjs: un @keyframes duplicado (pulso) y ninguno sin uso.\n- Las reglas display:none de B listan lo que A dibuja y B esconde (E02, E03, E05, E06).\n- Hay 29 reglas `X[hidden]{display:…!important}` que muestran lo que index.html esconde para A (E04).\n- B tiene unos 345 neutralizadores de A (`…:none`, `letter-spacing:0`, `text-transform:none`).\n\n3) JS de la zona\n- exports.sh revisa cada export de src/publico/*.js y src/estilos/*.js contra todo el repo.\n- Sin uso fuera de su archivo:\n  - VAS_MUY_RAPIDO y NO_DISPONIBLE (lista.js:34 y 43) y tokensDe (contraste-css.js), que solo se usan dentro de su propio archivo;\n  - TITULO_TIPO, ETIQUETAS, TEXTO_APROBACION, opcionesComuna, marcasDelServidor y pantallaHTML, que solo usan sus tests (formulario.test.js y estados.test.js), aunque también los usa su propio módulo.\n- Quitar esos `export` no ahorra líneas, así que no son hallazgos.\n- Ningún export de la zona está muerto entero.\n\n4) Restos de A\n- grep de \"versión A\", \"en A\", \"A/B\", \"clásico\" y \"solo de B\" en la zona (E18).\n- git show dd47122, el commit que retiró A, muestra lo que se borró en JS y dejó vivo su CSS (.demochip).\n\n5) Ya hecho en la auditoría anterior\n- Revisé result.confirmados (H02-H09, H13 en estilos) para no repetirlo. Las reglas base.css:362/439/442 de H05 ya no están y contraste-css.js (H03) ya existe.\n- H15 (mapa RED repetido en publico/lista.js y formulario.js) sigue descartado: su motivo vale igual sin A.",
+        "resumen": "Segunda pasada sobre src/estilos/, index.html y src/publico/. Hay 18 hallazgos y se ahorran unas 316 líneas sin E08, y unas 566 con E08.\n\nLo principal es que radar.css, la hoja de A, sigue viva debajo de B:\n- El 55 % de sus declaraciones las vuelve a declarar B en un selector que termina igual.\n- B tiene unas 345 declaraciones que solo deshacen a A (`…:none`, `letter-spacing:0`, `text-transform:none`).\n- Hay 29 reglas `[hidden]{display:…!important}` que muestran lo que index.html esconde para A.\n\nLo que se puede aplicar ya, de menor a mayor riesgo:\n- **Riesgo nulo:**\n  - E01: 45 reglas pisadas por el mismo selector de B, unas 56 líneas.\n  - E07: el banner del Home sin `.demochip`, 10 líneas.\n  - E11: el literal PAGINAS de publico/main.js, 7 líneas.\n  - E17: reglas partidas de home.css, 6 líneas.\n  - E18: comentarios que hablan de A, 8 líneas.\n- **Riesgo bajo, restos de A en CSS y markup:**\n  - E02: la plantilla con escudo, degradados por tier y brillo, más el clipPath #escudo, unas 40 líneas.\n  - E03: la intro tipo keynote, unas 25 líneas.\n  - E04: el hidden forzado con !important, unas 22 líneas.\n  - E05 y E06: glifos .gl, .pnum, subrayado de nav, .preg::after, tutprog, banderas y .pt, unas 32 líneas.\n- **Riesgo bajo, duplicados:**\n  - E09: el CSS de las páginas públicas lista y revisión, 28 líneas.\n  - E10: noDisponible y el error con Reintentar, 13 líneas.\n  - E12: el setup copiado de los tests públicos, 16 líneas.\n  - E14: grupos de admin.css, 12 líneas.\n  - E15: reglas de foco repetidas, 15 líneas.\n  - E16: reglas partidas de radar.css y el @keyframes pulso duplicado, 15 líneas.\n- **Riesgo medio:**\n  - E13: la intro está escrita dos veces (index.html y main.js), 12 líneas.\n  - E08: el plan por área para vaciar radar.css. La estimación es unas 250 líneas más allá de E01-E06, y pide revisar cada vista a la vista.\n\nEn el JS de la zona no encontré exports muertos enteros. Las clases que el barrido marcó sin uso son casi todas armadas por string, y la única muerta de verdad es `.demochip`.\n\nAntes de aplicar, dos cuidados:\n- E05 obliga a quitar las sondas `.pnum` y `nav button::after` de pruebas/tema-oscuro.spec.mjs.\n- E02, E03 y E08 se miran en el navegador en claro y en oscuro.\n\nLos scripts del barrido están en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/."
+      },
+      {
+        "zona": "herramientas",
+        "barrido": "Worktree /Users/balu/von-radar-auditoria-2a (origin/v5, 3259207), en solo lectura. Usé tres scripts de un solo uso en el scratchpad (/private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/):\n\n1) exports.mjs. Revisa 220 archivos JS/MJS/TS de la zona (importador/, scripts/, supabase/functions/, pruebas/*.mjs, pruebas/vigia/). Junta cada `export const|function|class` y cada `export {}`, y busca el nombre en todo el repo: .js, .mjs, .ts, .html, .yml, .sh y .json, sin node_modules ni dist. Cuenta como uso la palabra suelta, `.nombre` y 'nombre' entre comillas (data-accion, window.*, strings). Salieron 62 candidatos:\n   - 59 solo se exportan para su test, pero su propio módulo los usa. Quitar el `export` ahorra 0 líneas, así que no cuentan.\n   - 3 no tienen ningún uso en su propio archivo:\n     - `sinSecretos` (scripts/correo-produccion.js:114) solo lo usa su test: está muerto (hallazgo M1).\n     - `directivas` (scripts/cabeceras-vercel.js:114) es el parser de la CSP que usan los tests: es una herramienta de prueba y moverlo ahorra 0.\n     - `nombresDelVoid` (scripts/puente-libres.mjs:97) lo usa la prueba guardiana de la línea void de main.js: también es herramienta.\n   - Sin uso fuera de su archivo, pero usados dentro (solo sobra el `export`, 0 líneas): CONTEOS_CRUCE, resumenDeCruce, DOMINIOS_OK, RUT_OK, PUERTOS, INFORMATIVOS, NOMBRE_MAXIMO, PRESUPUESTO_IMAGENES_MS, ANCHO_MINIMO, igualSeguro y DIAS_PIEZA.\n   - Los exports de pruebas/radar.mjs, sesiones.mjs, codigo.mjs, correo.mjs, proyectos-e2e.mjs y formulas-viejo.mjs los importa algún spec, test o playwright.config.mjs (el grep de `import … from './x.mjs'` dio 0 sin usar).\n\n2) dups.mjs. Busca definiciones de nivel superior con el mismo texto en varios pruebas/*.mjs. Encontró:\n   - SUF ×24 (más 13 en forma de función y 7 con solo Date.now)\n   - iso ×6 y enDias ×3\n   - aCrearCampana ×4 (5 líneas cada una)\n   - VISTAS ×3 (10 líneas)\n   - abrirComo ×4\n   - abrirFicha ×5\n   - armarPropuesta ×2 (10 líneas)\n   - leerReporte ×2 (8 líneas)\n   - espiarGuardados ×2 (9 líneas)\n   - enviarApi, restaurarContacto, sinDesborde y fotoContacto ×2 (s55 y s95)\n   - FUNCION ×4 y CORS ×3 (captura)\n   - cifra ×4, fila ×4, suscrita y tieneCampana ×3, barra ×3, y otros de una línea\n\n3) bloques.mjs. Busca bloques de 6 líneas normalizadas que se repiten en la zona. Confirmó:\n   - el bloque de Scouting `$('scLimpiar')…scProponer()`, copiado en 6 specs;\n   - VISTAS ×3;\n   - el lanzamiento de una corrida de Apify, repetido entre historias-corrida.js y manejador.js;\n   - leerReporte, espiarGuardados y los helpers de s55/s95.\n\nCSS: no hay en mi zona.\n\nRestos de A: hice grep de esB|enB|abrirEnB|clásico|data-diseno|radar_diseno|selector A | B en la zona.\n   - No queda `enB`, `abrirEnB` ni `cambiarDiseno` (src/solo-b.test.js lo vigila).\n   - Quedan:\n     - s60-b-por-defecto.spec.mjs: 7 tests sobre la preferencia vieja, con solapes y un test que repite src/solo-b.test.js:43;\n     - el test del \"selector A | B\" en s40-fallos-b.spec.mjs:129-140;\n     - 4 aserciones `toHaveAttribute('data-diseno','b')`, siempre verdaderas porque index.html:2 trae el atributo fijo;\n     - la aserción del \"recorrido viejo\" en s66:38-39;\n     - comentarios en s46:135-136 y radar.mjs:70.\n   - vigia.spec.mjs:56 (`radar_diseno='b'`) queda: la vigía recorre producción (main), donde A todavía existe (git show origin/main:src/diseno.js).\n\nLo ya aplicado (P1-P7, F1, F2, I1, I2, que se ven en git log) no se repite. F3 se había confirmado pero no tiene commit y el código sigue igual: lo reporto de nuevo como R1. La exclusión que hizo P2 de s68 y no-acepto se respeta. No corrí vitest: no hay node_modules y no hacía falta.",
+        "resumen": "Esta segunda pasada cubrió importador/, scripts/, supabase/functions/, los helpers y specs de pruebas/ y los pgTAP. Dejó 15 hallazgos que suman unas 437 líneas menos: unas 311 sin riesgo o de riesgo bajo, y unas 126 de riesgo medio. Los de riesgo medio son G1 (unas 100 líneas en pgTAP; depende de que `supabase test db` acepte `\\ir`) y E10 (SUF compartido).\n\n- **Restos de A:** el fuerte está en los E2E (A1, unas 50 líneas). s60-b-por-defecto tiene tests que se pisan entre sí y uno que repite src/solo-b.test.js:43. Además están el test del selector A | B en s40 y cuatro aserciones `data-diseno='b'` que siempre pasan, porque el atributo viene fijo en index.html. La vigía no se toca: producción (main) todavía tiene A.\n- **Código muerto:** solo `sinSecretos` en scripts/correo-produccion.js. Los demás exports que solo usan sus tests se usan también dentro de su propio módulo.\n- **Duplicados en E2E:** quedan helpers que nadie había juntado, todos con diff idéntico:\n  - armar la propuesta en Scouting (×6)\n  - abrir \"Nueva campaña\" (×15)\n  - VISTAS (×3)\n  - el simulador de la captura (×4)\n  - abrirComo (×4)\n  - abrirFicha (×5)\n  - leerReporte y espiarGuardados (×2 cada uno)\n  - los helpers de s55/s95\n  - la fecha en días (×9)\n  - dos creaciones de campaña a mano (s56 y s96) que caben en crearCampanaEnB\n- **Captura:** F3, el lanzamiento de una corrida en Apify copiado 3 veces, estaba confirmado en la auditoría anterior pero nunca se aplicó. Se reporta de nuevo como R1.\n- **Importador:** no aparecieron duplicados nuevos que valgan la pena. I1 e I2 ya están aplicados y la fuente \"lefty\" vacía está a propósito.\n\nNo edité el repo ni instalé nada. No corrí tests porque el worktree no tiene node_modules. Los tres scripts del barrido quedaron en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/ (exports.mjs, dups.mjs y bloques.mjs)."
+      }
+    ]
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Buscar"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Verificar"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "buscar:calculo-datos",
+      "phaseIndex": 1,
+      "phaseTitle": "Buscar",
+      "agentId": "aeab659437e8e160d",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795547830430,
+      "queuedAt": 1795547830415,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Scripts de un solo uso en /private/tmp/claude-501/-Users-ba…",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-2a (worktree de origin/v5). No edites el repo, no hagas commits, no instales nada (ni npm -g ni npx de paquetes que no estén en node_modules), no corras servidores. Puedes correr grep, git, node con scripts de un solo u…",
+      "promptFramed": true,
+      "lastProgressAt": 1795548417909,
+      "tokens": 306788,
+      "toolCalls": 96,
+      "durationMs": 587477,
+      "resultPreview": "{\"barrido\":\"Scripts de un solo uso en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/ (no se tocó el repo). El worktree no tiene node_modules y no hizo falta npm ci.\\n\\n1. barrido.mjs: lee cada `export` de src/calculo y src/datos (946 en total) y busca el nombre como palabra en todo el repo. Revisó .js, .mjs, .ts, .html, .json y .sql de src, pruebas, impor…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "buscar:vistas-ui",
+      "phaseIndex": 1,
+      "phaseTitle": "Buscar",
+      "agentId": "a21ca54b19b955f40",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795547830431,
+      "queuedAt": 1795547830415,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Los scripts están en /private/tmp/claude-501/-Users-balu-pa…",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-2a (worktree de origin/v5). No edites el repo, no hagas commits, no instales nada (ni npm -g ni npx de paquetes que no estén en node_modules), no corras servidores. Puedes correr grep, git, node con scripts de un solo u…",
+      "promptFramed": true,
+      "lastProgressAt": 1795548564599,
+      "tokens": 380378,
+      "toolCalls": 113,
+      "durationMs": 732931,
+      "resultPreview": "{\"hallazgos\":[{\"id\":\"A1\",\"tipo\":\"resto-de-A\",\"archivos\":[\"src/ui/tendencias.js\",\"src/vistas/home.js\",\"src/estilos/radar.css\",\"src/estilos/b/home.css\",\"src/estilos/b/creadores.css\"],\"que\":\"El modo de flechas de demostración solo se prendía con el banner del Home de A, que ya no existe. tendencias.js todavía lee `radar_tend` del store (`DEMO_TR`) y, si un aparato lo tenía guardado en '1', la ficha, …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "buscar:estilos-publico",
+      "phaseIndex": 1,
+      "phaseTitle": "Buscar",
+      "agentId": "a1393edd71f8cc4a6",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795547830431,
+      "queuedAt": 1795547830415,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Todos los scripts son de solo lectura y están en /private/t…",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-2a (worktree de origin/v5). No edites el repo, no hagas commits, no instales nada (ni npm -g ni npx de paquetes que no estén en node_modules), no corras servidores. Puedes correr grep, git, node con scripts de un solo u…",
+      "promptFramed": true,
+      "lastProgressAt": 1795548482778,
+      "tokens": 294933,
+      "toolCalls": 66,
+      "durationMs": 651106,
+      "resultPreview": "{\"hallazgos\":[{\"id\":\"E01\",\"tipo\":\"css-sin-uso\",\"archivos\":[\"src/estilos/radar.css\"],\"que\":\"radar.css tiene 45 reglas, unas 56 líneas, que B vuelve a declarar enteras con el mismo selector (`:root[data-diseno=\\\"b\\\"] X`, sin media). Ese selector siempre tiene más especificidad, y `<html data-diseno=\\\"b\\\">` está fijo, así que estas reglas no se aplican nunca. Son, por línea: 104 `.tbtn:active,.tag:ac…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "buscar:herramientas",
+      "phaseIndex": 1,
+      "phaseTitle": "Buscar",
+      "agentId": "ac54309ca5f391588",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795547830431,
+      "queuedAt": 1795547830415,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Worktree /Users/balu/von-radar-auditoria-2a (origin/v5, 325…",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-2a (worktree de origin/v5). No edites el repo, no hagas commits, no instales nada (ni npm -g ni npx de paquetes que no estén en node_modules), no corras servidores. Puedes correr grep, git, node con scripts de un solo u…",
+      "promptFramed": true,
+      "lastProgressAt": 1795548295883,
+      "tokens": 261154,
+      "toolCalls": 67,
+      "durationMs": 464210,
+      "resultPreview": "{\"barrido\":\"Worktree /Users/balu/von-radar-auditoria-2a (origin/v5, 3259207), en solo lectura. Usé tres scripts de un solo uso en el scratchpad (/private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/):\\n\\n1) exports.mjs. Revisa 220 archivos JS/MJS/TS de la zona (importador/, scripts/, supabase/functions/, pruebas/*.mjs, pruebas/vigia/). Junta cada `export const|f…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "verificar:herramientas",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "ac89ea9ac0e0e9a77",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795548295918,
+      "queuedAt": 1795548295911,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-2a (worktree de origin/v5). No edites el repo, no hagas commits, no instales nada (ni npm -g ni npx de paquetes que no estén en node_modules), no corras servidores. Puedes correr grep, git, node con scripts de un solo u…",
+      "promptFramed": true,
+      "lastProgressAt": 1795548569884,
+      "tokens": 175795,
+      "toolCalls": 46,
+      "durationMs": 273966,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"A1\",\"real\":true,\"lineas_menos\":50,\"motivo\":\"Confirmado. index.html:2 trae data-diseno=\\\"b\\\" fijo y en src nada lo cambia. Solo diseno.js habla del diseño, y únicamente para borrar las claves viejas. Por eso las 4 aserciones de data-diseno son siempre verdaderas. '.abtest', '#abMenu', 'data-diseno-btn' y 'cfgClasico' no aparecen en src, y src/diseno.test.js:71-77 ya revisa el …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "verificar:calculo-datos",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "a82434a8a6a0f18ad",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795548417921,
+      "queuedAt": 1795548417916,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-2a (worktree de origin/v5). No edites el repo, no hagas commits, no instales nada (ni npm -g ni npx de paquetes que no estén en node_modules), no corras servidores. Puedes correr grep, git, node con scripts de un solo u…",
+      "promptFramed": true,
+      "lastProgressAt": 1795548635206,
+      "tokens": 152736,
+      "toolCalls": 31,
+      "durationMs": 217284,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"H01\",\"real\":true,\"lineas_menos\":136,\"motivo\":\"Confirmado. Fuera de src/datos/fuentes/ solo se usa `fuenteActiva` en publicaciones.js:35 (import), en :292 y en el mock de publicaciones.test.js:21. traerMetricas, PROVEEDORES y esFuente tienen 0 usos en src, importador, pruebas y scripts (lo que aparece como 'fuentes/' en esos lugares es estilos/fuentes o importador/fuentes, que…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "verificar:estilos-publico",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "a48eb706a6d1d49be",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795548482792,
+      "queuedAt": 1795548482788,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-2a (worktree de origin/v5). No edites el repo, no hagas commits, no instales nada (ni npm -g ni npx de paquetes que no estén en node_modules), no corras servidores. Puedes correr grep, git, node con scripts de un solo u…",
+      "promptFramed": true,
+      "lastProgressAt": 1795549008104,
+      "tokens": 233230,
+      "toolCalls": 53,
+      "durationMs": 525312,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"E01\",\"real\":true,\"lineas_menos\":58,\"motivo\":\"Lo comprobé con un script propio que cruza radar.css con las reglas de B sin @media. Se confirma en todas las reglas menos una: radar.css:544 `table.lst tbody tr{cursor:pointer}`. B solo pone cursor en #vBusca, #vDesp/#vAudit, #cfgUsuarios y #vScout, así que las tablas .lst de eficiencia.js y mas.js perderían el puntero. Esa línea …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 8,
+      "label": "verificar:vistas-ui",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "aae51b8d77dca4a27",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795548564609,
+      "queuedAt": 1795548564605,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Auditas el código del Radar Von-Raab (app interna de la agencia Von Raab: Vite + JS vanilla, Supabase). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-auditoria-2a (worktree de origin/v5). No edites el repo, no hagas commits, no instales nada (ni npm -g ni npx de paquetes que no estén en node_modules), no corras servidores. Puedes correr grep, git, node con scripts de un solo u…",
+      "promptFramed": true,
+      "lastProgressAt": 1795548772355,
+      "tokens": 152523,
+      "toolCalls": 38,
+      "durationMs": 207745,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"A1\",\"real\":true,\"lineas_menos\":26,\"motivo\":\"Se confirma. `radar_tend` solo se lee en tendencias.js:12. Nadie lo escribe en src: solo aparece en el paquete de datos de s11, que lo trata como clave de trabajo y por eso un Importar lo puede volver a dejar en '1'. Esa es una razón más para sacar el modo demo. demoD, hashN y DEMO_TR no se usan fuera del archivo, y ningún test los …"
+    }
+  ],
+  "totalTokens": 1957537,
+  "totalToolCalls": 510
+}

@@ -3,13 +3,13 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ P: [], PID: new Map(), T: { propuestas: [] }, clic: null, avisos: [], guardados: [], base: new Map(), cortar: null, online: null, lecturas: 0, yaNoFalta: [],
-  creadas: [], opciones: [], fijos: new Map(), b: true }));
+  creadas: [], opciones: [], fijos: new Map(), b: true, barras: {}, limpiadas: 0, irA: [] }));
 const nodo = () => new Proxy({ value: '', checked: false, dataset: {}, classList: { add() {}, remove() {}, toggle() {} } }, {
   get: (t, k) => (k in t ? t[k] : () => null),
 });
 // Los botones de Guardar y Limpiar y la nota quedan fijos (los demás nodos nacen de nuevo en cada $): así el test
 // aprieta lo que montarScouting enganchó y lee lo que la vista escribió.
-const FIJOS = ['scSalvar', 'scLimpiar', 'scNota'];
+const FIJOS = ['scSalvar', 'scLimpiar', 'scNota', 'scSalida', 'scSug'];
 vi.mock('../ui/dom.js', () => ({ $: id => {
   if (!FIJOS.includes(id)) return nodo();
   if (!h.fijos.has(id)) h.fijos.set(id, nodo());
@@ -32,7 +32,6 @@ vi.mock('../ui/guardado.js', () => ({
 }));
 vi.mock('../ui/modal.js', () => ({ cabeceraModal: () => '' }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
-vi.mock('../ui/version.js', () => ({ esB: () => h.b }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../datos/trabajo.js', () => ({
   crearPropuestas: async filas => { h.creadas.push(filas); return []; },
@@ -52,12 +51,18 @@ vi.mock('../datos/trabajo.js', () => ({
     return { ...x };
   },
 }));
-vi.mock('../estado.js', () => ({ get P() { return h.P; }, get PID() { return h.PID; }, CFG: { emv_imp: 1 },
+vi.mock('../app/estado.js', () => ({ get P() { return h.P; }, get PID() { return h.PID; }, CFG: { emv_imp: 1 },
   get T() { return h.T; }, YO: { id: 'u-yo' }, alcEsp: () => 0, fundirPorId: () => {}, esAdmin: () => false }));
 vi.mock('./duelo.js', () => ({ cerrarDuelo: () => {} }));
 vi.mock('./alta-editor.js', () => ({ persDe: () => [] }));
 vi.mock('./lista-cliente.js', () => ({ pintarListaCliente: () => {} }));
 vi.mock('./responsables.js', () => ({ pintarResponsables: () => {} }));
+// S83: la selección y la barra de los elegidos tienen su DOM; acá se guarda lo que la vista les pasa (las acciones)
+vi.mock('../ui/seleccion.js', () => ({ casillaSel: () => '',
+  montarSeleccion: () => ({ tiene: () => false, n: () => 0, sel: () => new Set(), todo() {}, limpiar() { h.limpiadas++; } }) }));
+vi.mock('./lote.js', () => ({ montarBarraLote: (el, o) => { h.barras[o.pre] = o; return { pintar() {} }; } }));
+vi.mock('./historial.js', () => ({ montarHistorial: () => {} }));
+vi.mock('../ui/navegacion.js', () => ({ irA: async v => { h.irA.push(v); } }));
 
 const persona = id => ({ id, u: `ficticia_${id}`, ini: 'FI', seg: 1000, tramo: 'Nano', tier: 'bronce', redes: ['INSTA'] });
 const propuesta = (id, seleccion) => ({ id, version: 1, nombre: `Cliente ${id}`, brief: { cli: `Cliente ${id}` }, seleccion });
@@ -65,6 +70,10 @@ const propuesta = (id, seleccion) => ({ id, version: 1, nombre: `Cliente ${id}`,
 const abrir = x => { h.base.set(x.id, { ...x, seleccion: [...x.seleccion] }); V.scAbrirPropuesta(x); return x; };
 /** El "−" de la fila de un creador en la propuesta abierta. */
 const sacar = id => h.clic({ target: { closest: s => (s === '[data-scq]' ? { dataset: { scq: id } } : null) } });
+/** Abre la propuesta 1 con `sel`, corta la red como diga `corte` (h.cortar), saca a p1 y espera el guardado. */
+const sacarConCorte = async (corte, sel = ['p1', 'p2']) => {
+  const x = abrir(propuesta(1, sel)); h.cortar = corte; sacar('p1'); await V.scGuardarYa(); return x;
+};
 
 let V;
 beforeAll(async () => {
@@ -79,7 +88,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await V.scGuardarYa();                       // lo que quedó programado del test anterior
   h.avisos.length = 0; h.guardados.length = 0; h.base.clear(); h.cortar = null; h.lecturas = 0; h.yaNoFalta.length = 0;
-  h.creadas.length = 0; h.opciones.length = 0; h.b = true;
+  h.creadas.length = 0; h.opciones.length = 0;
   h.P = ['p1', 'p2', 'p3'].map(persona); h.PID = new Map(h.P.map(p => [p.id, p]));
 });
 
@@ -111,10 +120,7 @@ describe('"Deshacer" de sacar de la propuesta (bug #15)', () => {
 // Auditoría de fiabilidad (2026-11-18): un guardado que falló sin red quedaba solo en la pantalla.
 describe('la propuesta abierta y la red', () => {
   it('al volver la red se vuelve a guardar lo que no se guardó', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = 'antes';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('antes');
     expect(h.base.get(1).seleccion).toEqual(['p1', 'p2']);
     h.cortar = null;
     h.online();
@@ -124,10 +130,7 @@ describe('la propuesta abierta y la red', () => {
   });
 
   it('si el PATCH cortado sí entró, relee la versión y el siguiente guardado no choca', async () => {
-    const x = abrir(propuesta(1, ['p1', 'p2', 'p3']));
-    h.cortar = 'despues';
-    sacar('p1');
-    await V.scGuardarYa();
+    const x = await sacarConCorte('despues', ['p1', 'p2', 'p3']);
     expect(h.base.get(1)).toMatchObject({ version: 2, seleccion: ['p2', 'p3'] });
     h.cortar = null;
     sacar('p2');
@@ -138,10 +141,7 @@ describe('la propuesta abierta y la red', () => {
   });
 
   it('si el PATCH cortado sí entró y no hay nada más, toma lo releído como guardado sin otro PATCH', async () => {
-    const x = abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = 'despues';
-    sacar('p1');
-    await V.scGuardarYa();
+    const x = await sacarConCorte('despues');
     h.cortar = null;
     const n = h.guardados.length;
     h.online();
@@ -152,10 +152,7 @@ describe('la propuesta abierta y la red', () => {
   });
 
   it('si después del corte otra persona la cambió, avisa el conflicto y no pisa lo suyo', async () => {
-    const x = abrir(propuesta(1, ['p1', 'p2', 'p3']));
-    h.cortar = 'antes';
-    sacar('p1');
-    await V.scGuardarYa();
+    const x = await sacarConCorte('antes', ['p1', 'p2', 'p3']);
     h.cortar = null;
     Object.assign(h.base.get(1), { version: 2, seleccion: ['p3'] });   // otra persona guardó entretanto
     h.online();
@@ -202,10 +199,7 @@ describe('la propuesta abierta con un cambio que no se pudo guardar (el aviso al
   });
 
   it('sin red también; al volver la red se guarda solo y deja de estar sin guardar', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = 'antes';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('antes');
     expect(V.scSinGuardar()).toBe(true);
     h.cortar = null;
     h.online();
@@ -257,10 +251,7 @@ const reintentarDeLaBarra = () => h.opciones.filter(o => o.que === 'la propuesta
 
 describe('reintentar la propuesta desde la barra', () => {
   it('el guardado de la propuesta abierta lleva su id y cómo reintentarlo; el reintento guarda lo de la pantalla', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = '500';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('500');
     expect(h.opciones.at(-1)).toMatchObject({ que: 'la propuesta', id: 1 });
     expect(V.scSinGuardar()).toBe(true);
     h.cortar = null;
@@ -272,10 +263,7 @@ describe('reintentar la propuesta desde la barra', () => {
   });
 
   it('si la propuesta ya no está abierta, el reintento guarda en esa lo que no se guardó, sin tocar la de la pantalla', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = '500';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('500');
     const reintentar = reintentarDeLaBarra();
     h.cortar = null;
     abrir(propuesta(2, ['p3']));
@@ -290,10 +278,7 @@ describe('reintentar la propuesta desde la barra', () => {
 
 describe('"Guardar propuesta" con una propuesta abierta', () => {
   it('con un cambio que no se pudo guardar, guarda esa (lo reintenta) y no crea otra', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = '500';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('500');
     h.cortar = null;
     await guardar();
     expect(h.creadas).toHaveLength(0);
@@ -304,10 +289,7 @@ describe('"Guardar propuesta" con una propuesta abierta', () => {
   });
 
   it('si vuelve a fallar, no crea otra y la nota dice que no quedó guardada', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = '500';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('500');
     await guardar();
     expect(h.creadas).toHaveLength(0);
     expect(V.scSinGuardar()).toBe(true);
@@ -342,15 +324,6 @@ describe('"Guardar propuesta" con una propuesta abierta', () => {
     expect(nota()).toContain('propuesta nueva');
   });
 
-  it('en el diseño clásico (A) no cambia: crea otra, como antes', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    await V.scGuardarYa();
-    h.b = false;
-    await guardar();
-    expect(h.creadas).toHaveLength(1);
-    expect(nota()).toContain('<b>Guardada</b> a tu nombre.');
-  });
-
   it('sin propuesta abierta, crea una nueva, como siempre', async () => {
     abrir(propuesta(1, ['p1', 'p2']));
     await V.scGuardarYa();
@@ -361,5 +334,104 @@ describe('"Guardar propuesta" con una propuesta abierta', () => {
     await guardar();
     expect(h.creadas).toHaveLength(1);
     expect(nota()).toContain('<b>Guardada</b> a tu nombre.');
+  });
+});
+
+describe('S83: el lote en Scouting', () => {
+  const quitarLote = ids => h.barras.scLote.propias.sacar.hacer(ids);
+  const sumarLote = ids => h.barras.scSugLote.propias.sumar.hacer(ids);
+  it('la barra de la propuesta trae Quitar, Agregar a campaña, Etiquetar y Excel; la de sugerencias, Agregar', () => {
+    expect(h.barras.scLote.acciones).toEqual(['sacar', 'campana', 'etiqueta', 'excel']);
+    expect(h.barras.scLote.propias.sacar.texto).toBe('Quitar de la propuesta');
+    expect(h.barras.scSugLote.acciones).toEqual(['sumar']);
+    expect(h.barras.scSugLote.propias.sumar.texto).toBe('Agregar a la propuesta');
+  });
+  it('quitar varios de la propuesta dice cuántos, y Deshacer los vuelve a poner donde estaban', async () => {
+    abrir(propuesta(1, ['p1', 'p2', 'p3']));
+    const r = await quitarLote(['p1', 'p3']);
+    expect(V.SC_SEL).toEqual(['p2']);
+    expect(r).toMatchObject({ ok: true, n: 2, accion: 'quitar-de-propuesta', texto: '2 quitados de «Cliente 1»' });
+    expect(await r.deshacer()).toBe(true);
+    expect(V.SC_SEL).toEqual(['p1', 'p2', 'p3']);
+  });
+  it('Deshacer con otra propuesta abierta vuelve a la de origen, con su versión', async () => {
+    abrir(propuesta(1, ['p1', 'p2', 'p3']));
+    const r = await quitarLote(['p2']);
+    abrir(propuesta(2, ['p3']));
+    await V.scGuardarYa();
+    expect(h.base.get(1).seleccion).toEqual(['p1', 'p3']);
+    expect(await r.deshacer()).toBe(true);
+    expect(h.base.get(1).seleccion).toEqual(['p1', 'p2', 'p3']);
+    expect(V.SC_SEL).toEqual(['p3']);
+  });
+  it('agregar desde las sugerencias suma al final solo a los nuevos; Deshacer saca solo a esos', async () => {
+    abrir(propuesta(1, ['p1']));
+    const r = await sumarLote(['p1', 'p2', 'p3']);
+    expect(V.SC_SEL).toEqual(['p1', 'p2', 'p3']);
+    expect(r).toMatchObject({ ok: true, n: 2, texto: '2 agregados a «Cliente 1»; 1 ya estaba' });
+    expect(await r.deshacer()).toBe(true);
+    expect(V.SC_SEL).toEqual(['p1']);
+  });
+  it('abrir otra propuesta suelta lo elegido', () => {
+    const antes = h.limpiadas;
+    abrir(propuesta(3, ['p1']));
+    expect(h.limpiadas).toBeGreaterThan(antes);
+  });
+});
+
+// Auditoría (vistas D2): la paleta, favoritos, Equipo y Mi día abren una propuesta por su id con la misma función.
+describe('abrirPropuestaPorId', () => {
+  it('va a Scouting y abre la propuesta, venga el id en texto o en número', async () => {
+    const x = propuesta(7, ['p1']);
+    h.base.set(7, { ...x, seleccion: [...x.seleccion] });
+    V.scPropuestas().push(x);
+    h.irA.length = 0;
+    await V.abrirPropuestaPorId('7');
+    expect(h.irA).toEqual(['scout']);
+    expect(V.scActual()).toBe(x);
+    await V.abrirPropuestaPorId(7);
+    expect(h.irA).toEqual(['scout', 'scout']);
+    V.scPropuestas().splice(V.scPropuestas().indexOf(x), 1);
+  });
+
+  it('si la propuesta ya no está, igual va a Scouting y no abre otra', async () => {
+    const antes = V.scActual();
+    h.irA.length = 0;
+    await V.abrirPropuestaPorId('no-existe');
+    expect(h.irA).toEqual(['scout']);
+    expect(V.scActual()).toBe(antes);
+  });
+});
+
+// Auditoría (vistas D9): las listas de Comuna y Contenido, con su conteo, en Creadores y en Scouting.
+describe('opcionesConConteo', () => {
+  it('cuenta cada valor de la base, el que más tiene primero; los empates, como diga el desempate', () => {
+    h.P = [['p1', 'Ñuñoa'], ['p2', 'Arica'], ['p3', 'Ñuñoa'], ['p4', 'Calama'], ['p5', null]].map(([id, comuna]) => ({ ...persona(id), comuna }));
+    const op = (k, n) => `<option value="${k}">${k} (${n})</option>`;
+    expect(V.opcionesConConteo(p => p.comuna, 'Cualquiera'))
+      .toBe(`<option value="">Cualquiera</option>${op('Ñuñoa', 2)}${op('Arica', 1)}${op('Calama', 1)}`);
+    expect(V.opcionesConConteo(p => p.comuna, 'Todas', (a, b) => b.localeCompare(a, 'es')))
+      .toBe(`<option value="">Todas</option>${op('Ñuñoa', 2)}${op('Calama', 1)}${op('Arica', 1)}`);
+  });
+});
+
+describe('las filas de un creador', () => {
+  it('en la propuesta y en "Otros que calzan" llevan las mismas celdas (la propuesta suma el "−")', () => {
+    h.P[0].nom = 'Nombre Ficticio'; h.P[2].ficha_envio = true;
+    abrir(propuesta(1, ['p1', 'p2']));
+    V.scPintar();
+    const filas = html => [...String(html).matchAll(/<tr[^>]*data-sel-id="(\w+)"[^>]*>([\s\S]*?)<\/tr>/g)]
+      .map(m => [m[1], m[2].replace(/\s+/g, ' ').trim()]);
+    const propia = filas(h.fijos.get('scSalida').innerHTML), otros = filas(h.fijos.get('scSug').innerHTML);
+    expect(propia.map(f => f[0])).toEqual(['p1', 'p2']);
+    expect(otros.map(f => f[0])).toEqual(['p3']);
+    expect(propia[0][1]).toContain('<span class="av">FI</span><button class="lnk" data-accion="ficha" data-id="p1">' +
+      '<b>ficticia_p1</b></button> <br><span style="color:var(--ink3);font-size:11.5px">Nombre Ficticio</span></td>');
+    expect(propia[1][1]).toContain('<td><span class="trchip bronce">Nano</span></td> <td class="r">1.000</td>');
+    expect(propia[1][1]).toContain('<span class="e w">falta ficha</span></td> <td><button class="addb quitar" data-scq="p2"');
+    expect(otros[0][1]).toContain('<td><span class="e g">listo</span></td><td></td>');
+    // las mismas celdas, salvo la última (el "−" de la propuesta, vacía en las sugerencias)
+    const celdas = (f, id) => f[1].replace(/<td>(<button class="addb[^]*?)?<\/td>$/, '').trim().replaceAll(id, 'X');
+    expect(celdas(otros[0], 'p3')).toBe(celdas(propia[1], 'p2').replace('e w">falta ficha', 'e g">listo'));
   });
 });

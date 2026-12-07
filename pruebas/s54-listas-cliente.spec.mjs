@@ -1,4 +1,4 @@
-// S54 · Listas para el cliente (docs/slices/S54-listas-cliente.md, PRD v3 §2 fila 2 y §3).
+// S54 · Listas para el cliente (docs/historia/slices/S54-listas-cliente.md, PRD v3 §2 fila 2 y §3).
 //
 //   * Desde la propuesta abierta en Scouting (B), "Compartir con el cliente" crea el enlace /p/lista/<token>.
 //   * Sin sesión, a 390 px, el cliente ve los creadores de la selección (sin contacto ni tarifas), marca Sí / No /
@@ -6,14 +6,13 @@
 //   * En el Radar aparecen las respuestas (en vivo) y la propuesta queda 'aprobada'.
 //   * Un enlace revocado no deja responder (ni abriéndolo, ni si lo revocan con la página abierta); por la API,
 //     una persona ajena se rechaza y anon no lee las tablas.
-//   * En A no hay panel; a 1440 px la página pública no se desborda.
+//   * A 1440 px la página pública no se desborda.
 // Datos sintéticos: una propuesta por test con la selección de la propuesta "de moda" del seed (ig:sintetica_01,
 // ig:sintetica_02, tt:sintetica_03), con nombre único, que se borra al final (enlaces y respuestas caen en cascada).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { abrirRadar, enRadar, vigilarErrores } from './radar.mjs';
+import { escribirBase, leerBase, supabaseLocal, rpc, crearEnlacePublico, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `Prueba S54 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02', 'tt:sintetica_03'];
 const RPC_PUBLICAS = ['/rest/v1/rpc/enlace_publico_estado', '/rest/v1/rpc/lista_publica', '/rest/v1/rpc/responder_lista',
@@ -21,29 +20,11 @@ const RPC_PUBLICAS = ['/rest/v1/rpc/enlace_publico_estado', '/rest/v1/rpc/lista_
 
 const crearPropuesta = async () => {
   const nombre = unico();
-  const { status, filas } = await escribirBase('propuestas', { cuerpo: {
-    nombre, estado: 'enviada', seleccion: SELECCION,
-    brief: { cli: 'Cliente Ficticio A', camp: nombre, porque: { 'ig:sintetica_01': 'Su audiencia calza con la marca.' } },
-  } });
-  expect(status).toBe(201);
-  return filas[0].id;
+  return (await crearPropuestaPorApi({ nombre, estado: 'enviada', seleccion: SELECCION,
+    brief: { cli: 'Cliente Ficticio A', camp: nombre, porque: { 'ig:sintetica_01': 'Su audiencia calza con la marca.' } } })).id;
 };
-const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
 
-const rpc = async (nombre, cuerpo, rol = null) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, {
-    method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
-    body: JSON.stringify(cuerpo),
-  });
-};
-const crearEnlaceApi = async propuestaId => {
-  const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuestaId }, 'equipo');
-  expect(r.status).toBe(200);
-  return r.json();
-};
+const crearEnlaceApi = propuestaId => crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId });
 
 // Abre la propuesta en Scouting (B) como lo hace "Propuestas guardadas".
 const abrirPropuesta = (page, id) => enRadar(page, async (pid) => {
@@ -55,9 +36,7 @@ const abrirPropuesta = (page, id) => enRadar(page, async (pid) => {
 const abrirPublica = async (page, ruta) => {
   const errores = [];
   const pedidos = [];
-  await bloquearRedExterna(page, errores);
-  page.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-  page.on('pageerror', e => errores.push(String(e)));
+  await vigilarErrores(page, { errores });
   page.on('request', r => pedidos.push(new URL(r.url()).pathname));
   await page.goto(ruta);
   await expect(page.locator('#pub')).not.toHaveAttribute('data-estado', 'cargando');
@@ -68,7 +47,6 @@ const tarjeta = (page, id) => page.locator(`.pl-tarjeta[data-creador="${id}"]`);
 test('54.1 · se comparte desde la propuesta (B); el cliente responde a 390 px y confirma; el Radar ve las respuestas y la propuesta aprobada', async ({ page, browser }) => {
   const pid = await crearPropuesta();
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await abrirPropuesta(page, pid);
     const panel = page.locator('#scCliente');
@@ -222,16 +200,9 @@ test('54.2 · un enlace revocado no deja responder; por la API, persona ajena re
   }
 });
 
-test('54.3 · en A no aparece el panel; a 1440 px la página pública no se desborda', async ({ page, browser }) => {
+test('54.3 · a 1440 px la página pública no se desborda', async ({ browser }) => {
   const pid = await crearPropuesta();
   try {
-    await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '1'));
-    const errores = await abrirRadar(page);
-    await abrirPropuesta(page, pid);
-    await expect(page.locator('#scActual')).toBeVisible();
-    await expect(page.locator('#scCliente')).toBeHidden();
-    expect(errores).toEqual([]);
-
     const { token } = await crearEnlaceApi(pid);
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const cli = await ctx.newPage();

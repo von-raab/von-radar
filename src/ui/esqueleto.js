@@ -1,9 +1,8 @@
-// Los esqueletos de carga y los errores dentro del bloque (S44, solo en B). Mientras un panel espera lo que lee
+// Los esqueletos de carga y los errores dentro del bloque (S44). Mientras un panel espera lo que lee
 // aparte de la carga inicial (las tareas a mano, Eficiencia, Auditoría, los filtros guardados), se pinta su
 // diseño final con barras grises planas del tamaño real de cada valor: los títulos y las cabeceras van al tiro,
-// las filas guardan su alto y nada se corre cuando llega el dato. Sin brillo ni degradados (b/base.css). Si la
+// las filas guardan su alto y nada se corre cuando llega el dato. Sin brillo ni degradados (pantallas/base.css). Si la
 // lectura falla, el bloque dice qué falló, cuándo fue la última lectura buena y "Reintentar".
-// Quien pinta decide con esB(): en A se queda con sus textos de siempre.
 import { esc } from './formato.js';
 import { fraseError, horaCorta } from '../calculo/avisos.js';
 

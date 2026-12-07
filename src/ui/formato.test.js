@@ -1,8 +1,8 @@
 // Formato y escape: lo que se pinta en pantalla. Los números van a la chilena (punto de miles,
 // coma decimal), igual que en el navegador.
-import { describe, test, expect, vi, afterEach } from 'vitest';
+import { describe, test, expect } from 'vitest';
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero, fechaTxt, listaY, fechaHora,
-  erHtml, erCopia } from './formato.js';
+  erHtml, erCopia, erEnLinea, kpi } from './formato.js';
 
 describe('esc', () => {
   test('escapa los cinco caracteres que rompen el HTML, también la comilla simple', () => {
@@ -72,6 +72,15 @@ describe('erHtml y erCopia: el engagement en el Radar y en lo que sale de él', 
   });
 });
 
+// Pulido v5 (2026-11-19): en una línea de datos ("12K seg · 3,5% ER") el imposible decía "12K seg · a revisar ER". La
+// sigla va antes: "ER a revisar".
+describe('erEnLinea: el engagement en una línea de datos', () => {
+  test('"3,5% ER" o "ER a revisar"', () => {
+    expect(erEnLinea(0.0345)).toBe('3,5% ER');
+    expect(erEnLinea(1.5)).toMatch(/^ER <span class="er-revisar" title="[^"]*">a revisar<\/span>$/);
+  });
+});
+
 describe('S67 · H-bug 18: redondear antes de elegir la unidad, y NaN es una raya', () => {
   test('kf: lo que redondea a mil pasa a la unidad de arriba', () => {
     expect([kf(999950), kf(999.6), kf(9960), kf(999499)]).toEqual(['1M', '1K', '10K', '999K']);
@@ -84,21 +93,13 @@ describe('S67 · H-bug 18: redondear antes de elegir la unidad, y NaN es una ray
   });
 });
 
-describe('miles de millones (S40: en B, legibles)', () => {
-  const version = diseno => vi.stubGlobal('document', { documentElement: { dataset: diseno ? { diseno } : {} } });
-  afterEach(() => vi.unstubAllGlobals());
-  test('en B, desde mil millones: "mil M" con un decimal, como los millones', () => {
-    version('b');
+describe('miles de millones (S40: legibles)', () => {
+  test('desde mil millones: "mil M" con un decimal, como los millones', () => {
     expect([clpk(2085.5e6), clpk(1e9), clpk(999.9e6), kf(1234.5e6), kf(3e9)])
       .toEqual(['$2,1 mil M', '$1 mil M', '$999,9M', '1,2 mil M', '3 mil M']);
   });
-  test('en B, lo que redondea a mil millones ya es "1 mil M" (S67)', () => {
-    version('b');
+  test('lo que redondea a mil millones ya es "1 mil M" (S67)', () => {
     expect([kf(999.96e6), clpk(999.96e6)]).toEqual(['1 mil M', '$1 mil M']);
-  });
-  test('en A no cambia nada', () => {
-    version('');
-    expect([clpk(2085.5e6), kf(1234.5e6)]).toEqual(['$2.085,5M', '1.234,5M']);
   });
 });
 
@@ -210,13 +211,11 @@ describe('fechas y listas compartidas', () => {
     expect(fechaHora(iso)).toMatch(/^5 nov.*(03|15):30/);
   });
   test('ninguna vista vuelve a copiar esos formatos: cada cuerpo aparece una sola vez en src/, en ui/formato.js', async () => {
-    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    const { readdirSync, readFileSync } = await import('node:fs');
     const { join, relative, sep } = await import('node:path');
     const SRC = join(import.meta.dirname, '..');
-    const archivos = dir => readdirSync(dir).flatMap(n => {
-      const ruta = join(dir, n);
-      return statSync(ruta).isDirectory() ? archivos(ruta) : /\.js$/.test(n) && !/\.test\.js$/.test(n) ? [ruta] : [];
-    });
+    const archivos = dir => readdirSync(dir, { recursive: true }).filter(n => /\.js$/.test(n) && !/\.test\.js$/.test(n))
+      .map(n => join(dir, n));
     const plano = s => s.replace(/\s+/g, '');
     const CUERPOS = [
       "newDate(iso+'T12:00:00').toLocaleDateString('es-CL',{day:'numeric',month:'long'})",
@@ -227,5 +226,14 @@ describe('fechas y listas compartidas', () => {
     for (const cuerpo of CUERPOS) {
       expect(textos.filter(([, t]) => t.includes(cuerpo)).map(([r]) => r), cuerpo).toEqual(['ui/formato.js']);
     }
+  });
+});
+
+// Auditoría (vistas D11): la tarjeta de una cifra de Despacho, Auditoría, Eficiencia y Scouting.
+describe('kpi', () => {
+  test('la cifra tal cual, el rótulo y la bajada escapados, y la bajada solo si hay', () => {
+    expect(kpi('<i>3</i>', 'a & b', 'c < d', 2))
+      .toBe('<div class="kpi" style="--i:2"><b><i>3</i></b><span>a &amp; b</span><em>c &lt; d</em></div>');
+    expect(kpi('7', 'bultos', '', 0)).toBe('<div class="kpi" style="--i:0"><b>7</b><span>bultos</span></div>');
   });
 });

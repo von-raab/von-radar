@@ -1,4 +1,4 @@
-// S77 · Páginas públicas más acotadas (docs/slices/S77-paginas-publicas-acotadas.md, PRD v4 §6, H-seg 7).
+// S77 · Páginas públicas más acotadas (docs/historia/slices/S77-paginas-publicas-acotadas.md, PRD v4 §6, H-seg 7).
 //
 //   * "Copiar enlace" (B): la lista y el reporte eligen 7, 14, 30 o 90 días (14 marcado); el reporte nace con 200
 //     usos; el formulario no tiene selector (vence con la campaña).
@@ -9,41 +9,23 @@
 //     la 61 lanza demasiadas_respuestas, y la página dice "Vas muy rápido: espera un momento".
 // Todo sintético: lo que se crea lleva un nombre único por corrida y se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores } from './radar.mjs';
+import { escribirBase, leerBase, rpc, crearEnlacePublico as crearEnlaceApi, crearPropuestaPorApi } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const DIA = 86400000;
 
-const crearPropuesta = async () => {
-  const { status, filas } = await escribirBase('propuestas', { cuerpo: {
-    nombre: `Prueba S77 ${SUF()}`, estado: 'enviada', seleccion: ['ig:sintetica_01', 'ig:sintetica_02'],
-    brief: { cli: 'Cliente Ficticio S77' } } });
-  expect(status).toBe(201);
-  return filas[0].id;
-};
+const crearPropuesta = async () => (await crearPropuestaPorApi({
+  nombre: `Prueba S77 ${SUF()}`, estado: 'enviada', seleccion: ['ig:sintetica_01', 'ig:sintetica_02'],
+  brief: { cli: 'Cliente Ficticio S77' } })).id;
 const crearCampana = async () => {
   const id = `s77-${SUF()}`;
   const r = await escribirBase('campanas', { cuerpo: { id, nombre: `Campaña S77 ${id}`, tipo: 'campana', origen: 'radar' } });
   expect(r.status).toBe(201);
   return id;
 };
-const q = s => encodeURIComponent(s);
 
 // Una RPC por la Data API: con la sesión del equipo (crear) o sin sesión (anon, como la página pública).
-const rpc = async (nombre, cuerpo, { rol = null } = {}) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
-    body: JSON.stringify(cuerpo) });
-};
-const crearEnlaceApi = async (cuerpo, rol = 'equipo') => {
-  const r = await rpc('crear_enlace_publico', cuerpo, { rol });
-  expect(r.status).toBe(200);
-  return r.json();
-};
 
 // Monta "Copiar enlace" en un contenedor de prueba dentro del Radar (como s53).
 const montarComponente = (page, recurso) => enRadar(page, (r) => {
@@ -60,7 +42,6 @@ const diasHasta = iso => Math.round((Date.parse(iso) - Date.now()) / DIA);
 test('77.2 · lista: el selector trae 7, 14, 30 y 90 días con 14 marcado, y el enlace dura lo elegido', async ({ page }) => {
   const pid = await crearPropuesta();
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -101,7 +82,6 @@ test('77.2 · lista: el selector trae 7, 14, 30 y 90 días con 14 marcado, y el 
 test('77.2 · reporte: 90 días si se eligen y nace con 200 usos', async ({ page }) => {
   const cod = await crearCampana();
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'reporte', campanaId: cod });
     const comp = page.locator('#pruebaEnlace');
@@ -112,11 +92,10 @@ test('77.2 · reporte: 90 días si se eligen y nace con 200 usos', async ({ page
     expect(diasHasta(fila.expira_en)).toBe(90);
     expect(fila.max_usos).toBe(200);
     expect(errores).toEqual([]);
-  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
+  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' }); }
 });
 
 test('77.2 · el formulario no tiene selector: vence con la campaña', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const vence = new Date(Date.now() + 20 * DIA).toISOString();
   await montarComponente(page, { tipo: 'formulario', campanaId: 'x', personaId: 'y', expiraEn: vence, maxUsos: 3 });
@@ -137,7 +116,6 @@ test('77.3 · un enlace con menos de 3 días dice "Vence pronto"; "Renovar" corr
     const resp = await rpc('responder_lista', { p_token: viejo.token, p_persona_id: 'ig:sintetica_01', p_decision: 'si', p_comentario: 'antes de renovar' });
     expect(resp.status).toBe(200);
 
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -175,7 +153,6 @@ test('77.3 · el formulario no dice "Vence pronto" ni ofrece "Renovar": vence co
     const vence = new Date(Date.now() + 2 * DIA).toISOString();
     const { id } = await crearEnlaceApi({ p_tipo: 'formulario', p_campana_id: cod, p_persona_id: 'ig:sintetica_01',
       p_expira_en: vence, p_max_usos: 3 });
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'formulario', campanaId: cod, personaId: 'ig:sintetica_01', expiraEn: vence, maxUsos: 3 });
     const comp = page.locator('#pruebaEnlace');
@@ -185,7 +162,7 @@ test('77.3 · el formulario no dice "Vence pronto" ni ofrece "Renovar": vence co
     await expect(comp.locator('[data-vence-pronto]')).toHaveCount(0);
     await expect(comp.locator('[data-accion="enlace-renovar"]')).toHaveCount(0);
     expect(errores).toEqual([]);
-  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
+  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' }); }
 });
 
 test('77.3 · equipo no renueva el enlace que creó un admin: el panel lo dice y la fecha no cambia', async ({ page }) => {
@@ -193,7 +170,6 @@ test('77.3 · equipo no renueva el enlace que creó un admin: el panel lo dice y
   try {
     const ajeno = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid,
       p_expira_en: new Date(Date.now() + 2 * DIA).toISOString() }, 'admin');
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -220,7 +196,7 @@ test('77.1 · recargar el reporte dentro de 30 s no cuenta otra visita', async (
     for (let i = 0; i < 3; i++) expect((await rpc('reporte_publico', { p_token: token })).status).toBe(200);
     const [fila] = await leerBase(`enlaces_publicos?select=usos,max_usos&id=eq.${id}`);
     expect(fila).toEqual({ usos: 1, max_usos: 200 });
-  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
+  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' }); }
 });
 
 test('77.1 · un reporte agotado dice que ya no está disponible y que pidan otro (no "ya recibimos lo que había que mandar")', async ({ page }) => {
@@ -228,15 +204,13 @@ test('77.1 · un reporte agotado dice que ya no está disponible y que pidan otr
   try {
     const { token } = await crearEnlaceApi({ p_tipo: 'reporte', p_campana_id: cod, p_max_usos: 1 });
     expect((await rpc('reporte_publico', { p_token: token })).status).toBe(200);   // la única visita
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('pageerror', e => errores.push(String(e)));
+    const errores = await vigilarErrores(page, { consola: false });
     await page.goto(`/p/reporte/${token}`);
     await expect(page.locator('#pub')).toHaveAttribute('data-estado', 'agotado');
     await expect(page.locator('.pub-tit')).toHaveText('Este reporte ya no está disponible');
     await expect(page.locator('.pub-txt')).toHaveText('Se abrió el máximo de veces. Pídele uno nuevo a tu contacto en Von Raab.');
     expect(errores).toEqual([]);
-  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
+  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' }); }
 });
 
 test.describe('77.1 · la lista frena más de 60 respuestas por minuto (390 px)', () => {
@@ -246,9 +220,7 @@ test.describe('77.1 · la lista frena más de 60 respuestas por minuto (390 px)'
     const pid = await crearPropuesta();
     try {
       const { token } = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid });
-      const errores = [];
-      await bloquearRedExterna(page, errores);
-      page.on('pageerror', e => errores.push(String(e)));
+      const errores = await vigilarErrores(page, { consola: false });
       await page.goto(`/p/lista/${token}`);
       await expect(page.locator('.pl-tarjeta')).toHaveCount(2);
 
@@ -281,9 +253,7 @@ test.describe('77.1 · la lista frena más de 60 respuestas por minuto (390 px)'
     const pid = await crearPropuesta();
     try {
       const { token } = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid });
-      const errores = [];
-      await bloquearRedExterna(page, errores);
-      page.on('pageerror', e => errores.push(String(e)));
+      const errores = await vigilarErrores(page, { consola: false });
       await page.goto(`/p/lista/${token}`);
       const t1 = page.locator('.pl-tarjeta[data-creador="ig:sintetica_01"]');
       const t2 = page.locator('.pl-tarjeta[data-creador="ig:sintetica_02"]');

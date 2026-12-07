@@ -272,6 +272,11 @@ content_path = "./supabase/templates/invitacion.html"
 subject = "Tu enlace para crear una contraseña nueva del Radar Von Raab"
 content_path = "./supabase/templates/recuperacion.html"
 
+# SEG-2: el Radar no entra con Magic Link. Esta plantilla no trae enlace ni código (docs/despliegue.md, paso 7).
+[auth.email.template.magic_link]
+subject = "Para entrar al Radar Von Raab, pídele un enlace a un admin"
+content_path = "./supabase/templates/enlace-magico.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true
@@ -425,6 +430,13 @@ deno_version = 2
 # S59: la gestión de usuarios del admin. verify_jwt = false porque la función valida el JWT ella misma con Auth y
 # después exige rol admin en `miembros` (ver supabase/functions/admin-usuarios/index.ts).
 [functions.admin-usuarios]
+enabled = true
+verify_jwt = false
+
+# S99: la captura automática con Apify (docs/captura-automatica.md). verify_jwt = false porque dos de sus entradas no
+# traen un JWT: pg_cron llama con el header x-radar-cron y Apify con x-radar-webhook. La función valida cada llamada
+# ella misma (el JWT de un miembro con Auth, o el secreto en tiempo constante): ver supabase/functions/captura/index.ts.
+[functions.captura]
 enabled = true
 verify_jwt = false
 

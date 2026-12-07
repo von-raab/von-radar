@@ -1,12 +1,12 @@
 // S76: "Código y sesiones" (hasta el 2026-11-16, "Mi cuenta", el mismo nombre que el botón del menú del equipo), en el
-// menú (en A y en B: es de todos). Un <dialog> modal (#dCuenta, index.html) con:
+// menú (es de todos). Un <dialog> modal (#dCuenta, index.html) con:
 //   - Código de verificación: si está activo, lo dice; si no, "Activar código" muestra el QR y la clave para la app
 //     del teléfono y pide el primer código (datos/codigo.js). A un admin, con "Exigir código a los admins", ya se lo
 //     pidió la pantalla de acceso; acá lo activa quien quiera (equipo), sin que se le exija.
 //   - "Cerrar mis otras sesiones": signOut({scope: 'others'}) (datos/sesion.js). Esta sigue abierta.
 //   - "Cambiar mi contraseña" abre el diálogo de S65.
 // La clave del QR solo se muestra: no se guarda ni se loguea, y se borra al cerrar.
-import { $ } from '../ui/dom.js';
+import { $, mensajeEn } from '../ui/dom.js';
 import { cerrarOtrasSesiones } from '../datos/sesion.js';
 import { estadoCodigo, empezarActivacion, confirmarCodigo } from '../datos/codigo.js';
 import { abrirMiClave } from './mi-clave.js';
@@ -44,10 +44,7 @@ export const enviarCerrarOtras = async (cerrar = cerrarOtrasSesiones) => {
 };
 
 let factorNuevo = null;
-const mensaje = (texto, tipo = 'error') => {
-  const m = $('cuMsg');
-  m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo;
-};
+const mensaje = mensajeEn('cuMsg');
 const limpiarActivacion = () => {
   factorNuevo = null;
   $('cuActivarForm').hidden = true;

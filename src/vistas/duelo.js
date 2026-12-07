@@ -15,8 +15,7 @@ import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
-import { B, CFG, PID, fitER, erEsperado, alcEsp } from '../estado.js';
-import { esB } from '../ui/version.js';
+import { CFG, PID, fitER, erEsperado, alcEsp } from '../app/estado.js';
 import { referenciaDe } from './referencia.js';
 import { registrar } from '../datos/actividad.js';
 
@@ -24,18 +23,23 @@ export let CMP = [];
 const CMP_MAX = 3;
 const CMP_COSTO = {};
 
+// S107 (P14): el nombre del chip es fijo, "Comparar @usuario", y el estado va en aria-pressed: antes eran 50 "comparar"
+// sin el creador, que pasaban a "elegido". Revisión v5.1: el texto a la vista también queda fijo, "comparar" (WCAG
+// 2.5.3: lo que se ve está en el nombre, y "clic comparar" por voz sirve siempre); elegido, lo dicen el estilo .on y la ✓.
+const cmpTexto = on => (on ? '<span aria-hidden="true">✓</span> comparar' : 'comparar');
 export function cmpChip(p) {
   const on = CMP.includes(p.id);
-  return `<button class="cmpchip${on ? ' on' : ''}" data-accion="comparar" data-cmp="${esc(p.id)}"
-    aria-pressed="${on}" title="${on ? 'Quitar de la comparación' : 'Agregar a la comparación'}"
-    ><span class="gl">⇄</span> ${on ? 'elegido' : 'comparar'}</button>`;
+  return `<button type="button" class="cmpchip${on ? ' on' : ''}" data-accion="comparar" data-cmp="${esc(p.id)}"
+    aria-label="Comparar @${esc(p.u || p.id)}" aria-pressed="${on}"
+    title="${on ? 'Quitar de la comparación' : 'Agregar a la comparación'}">${cmpTexto(on)}</button>`;
 }
 const cmpPintar = () => {
   document.querySelectorAll('.cmpchip[data-cmp]').forEach(b => {
     const on = CMP.includes(b.dataset.cmp);
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
-    b.innerHTML = '<span class="gl">⇄</span> ' + (on ? 'elegido' : 'comparar');
+    b.title = on ? 'Quitar de la comparación' : 'Agregar a la comparación';
+    b.innerHTML = cmpTexto(on);
   });
   const n = CMP.length;
   $('bCmpN').textContent = n;
@@ -43,14 +47,15 @@ const cmpPintar = () => {
   $('cmpdock').classList.toggle('on', n > 0);
   $('cmpsel').innerHTML = CMP.map(id => { const p = PID.get(id);
     return `<span class="pill"><b>${esc(p ? (p.u || p.id) : id)}</b>
-      <button data-accion="quitar-comparar" data-cmpq="${esc(id)}" aria-label="Quitar">✕</button></span>`; }).join('');
+      <button type="button" data-accion="quitar-comparar" data-cmpq="${esc(id)}"
+        aria-label="Quitar @${esc(p ? (p.u || p.id) : id)} de la comparación">✕</button></span>`; }).join('');
   $('cmpGo').disabled = n < 2;
   $('cmpHint').innerHTML = n < 2
     ? 'Marca <b>otro</b> creador con su chip ⇄ para verlos frente a frente'
     : `${n} perfiles listos${n < CMP_MAX ? ' · puedes sumar uno más' : ''}`;
   const fb = $('fcmp');
   if (fb) { const on = CMP.includes(fb.dataset.id);
-    fb.innerHTML = '<span class="gl">⇄</span> ' + (on ? 'Quitar de la comparación' : 'Comparar con otro'); }
+    fb.textContent = on ? 'Quitar de la comparación' : 'Comparar con otro'; }
 };
 export const cmpToggle = id => {
   const i = CMP.indexOf(id);
@@ -81,8 +86,7 @@ const cmpFilas = ps => {
     p => (p.coms && p.seg) ? p.coms/p.seg*1000 : null,
     v => v.toLocaleString('es-CL',{maximumFractionDigits:1}), 'alto', 'rend');
   F('Alcance esperado por pieza',
-    esB() ? 'seguidores de cada red × el alcance por pieza de su tamaño'
-      : `seguidores de cada red × el alcance medido en ${B.campana_base}`,
+    'seguidores de cada red × el alcance por pieza de su tamaño',
     alcEsp, kf, 'alto', 'ctx');
   F('Alcance esperado por cada 1.000 seguidores', 'acá se ve si su mezcla de redes es eficiente',
     p => { const a = alcEsp(p); return (a && p.seg) ? a/p.seg*1000 : null; }, kf, 'alto', 'rend');
@@ -233,9 +237,7 @@ const cmpCuerpo = () => {
       <b>Cómo se decide.</b> No hay puntaje inventado: cada fila es una medida real de la base y
       gana quien tiene el mejor número. El veredicto cuenta solo las filas <b>normalizadas por
       seguidor</b>, porque un creador con diez veces más audiencia gana casi cualquier total
-      absoluto sin rendir mejor. ${esB() ? esc(referenciaDe(ps)) : `El alcance esperado usa el benchmark medido en
-      ${esc(B.campana_base)} (${p0(CFG.imp_seg_INSTA)} de los seguidores en Instagram,
-      ${p0(CFG.imp_seg_TIK_TOK)} en TikTok) y se puede cambiar en Configuración.`}</p>`;
+      absoluto sin rendir mejor. ${esc(referenciaDe(ps))}</p>`;
 };
 const cmpRedibujar = () => { const c = $('cmpbody'); if (c) { c.innerHTML = cmpCuerpo(); prepararCamposNum(c); } };
 export const abrirDuelo = () => {
@@ -247,16 +249,16 @@ export const abrirDuelo = () => {
     <div class="nfobody" id="cmpbody">${cmpCuerpo()}</div>`;
   prepararCamposNum($('cmpbody'));   // el costo: en B, de texto con punto de miles (revisión 2026-11-16, #6)
   abrirModal();
-  $('cmpX').onclick = cerrarDuelo;
 };
 /**
  * Abre el modal general (#cmpw) con lo que ya se pintó en #cmpbox. Desde el 2026-11-17 es una capa modal (ui/capa.js):
  * en B el foco entra (a `foco`, el primer campo de un formulario, o al título), Tab no sale, Escape lo cierra y el foco
- * vuelve al botón que lo abrió.
+ * vuelve al botón que lo abrió. La ✕ de cabeceraModal (#cmpX), si está, lo cierra.
  * @param {{foco?: HTMLElement | null}} [o]
  */
 export const abrirModal = ({ foco = null } = {}) => {
   $('cmpw').classList.add('on'); sfx('abrir');
+  const x = $('cmpX'); if (x) x.onclick = cerrarDuelo;
   abrirCapa($('cmpw'), { dialogo: $('cmpbox'), cerrar: cerrarDuelo, foco });
 };
 export const cerrarDuelo = () => { $('cmpw').classList.remove('on'); sfx('cerrar'); cerrarCapa($('cmpw')); };

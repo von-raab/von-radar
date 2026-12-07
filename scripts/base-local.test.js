@@ -12,23 +12,23 @@ const raiz = join(import.meta.dirname, '..');
 const SCRIPT = join(raiz, 'scripts', 'base-local.sh');
 const leer = (...ruta) => readFileSync(join(raiz, ...ruta), 'utf8');
 const codigo = (t) => t.split('\n').filter((l) => !/^\s*(#|--)/.test(l)).join('\n');
-const correr = (args, env = {}) =>
-  spawnSync('bash', [SCRIPT, ...args], { cwd: raiz, encoding: 'utf8', env: { ...process.env, ...env } });
+const correr = (args, env = {}, opciones = {}) =>
+  spawnSync('bash', [SCRIPT, ...args], { cwd: raiz, encoding: 'utf8', env: { ...process.env, ...env }, ...opciones });
+// `todo` tarda unos 10 s; con la máquina cargada por el resto de vitest (que corre en paralelo), bastante más. Tiene su
+// propio tope, holgado pero finito: si se cuelga, el script recibe SIGTERM (su trap para Postgres y borra la carpeta) y
+// la prueba falla diciendo que se pasó, en vez de chocar con el --testTimeout general.
+const TOPE_TODO_MS = 240_000;
 
 const PG_BIN = process.env.PG_BIN || '/opt/homebrew/opt/postgresql@17/bin';
-const hayPgtap = (() => {
+const hayExtension = (ext) => {
   try {
     const share = execFileSync(join(PG_BIN, 'pg_config'), ['--sharedir'], { encoding: 'utf8' }).trim();
-    return existsSync(join(share, 'extension', 'pgtap.control'));
+    return existsSync(join(share, 'extension', `${ext}.control`));
   } catch { return false; }
-})();
+};
+const hayPgtap = hayExtension('pgtap');
 const hayShellcheck = (() => { try { execFileSync('shellcheck', ['--version']); return true; } catch { return false; } })();
-const conCron = (() => {
-  try {
-    const share = execFileSync(join(PG_BIN, 'pg_config'), ['--sharedir'], { encoding: 'utf8' }).trim();
-    return existsSync(join(share, 'extension', 'pg_cron.control'));
-  } catch { return false; }
-})();
+const conCron = hayExtension('pg_cron');
 const sql = (carpeta) => readdirSync(join(raiz, 'supabase', ...carpeta)).filter((n) => n.endsWith('.sql'));
 
 // Un Postgres de mentira: binarios que solo anotan que alguien los corrió, y un pg_config con la carpeta `share`
@@ -75,9 +75,8 @@ describe('scripts/base-local.sh: la forma', () => {
     expect(codigo(texto)).toMatch(/PG_BIN="\$\{PG_BIN:-\/opt\/homebrew\/opt\/postgresql@17\/bin\}"/);
   });
 
-  test('la base va fuera del repo, solo en localhost', () => {
+  test('la base va fuera del repo y nunca escucha en todas las interfaces', () => {
     const c = codigo(texto);
-    expect(c).toMatch(/listen_addresses=127\.0\.0\.1/);
     expect(c).toMatch(/mktemp -d/);
     expect(c).not.toMatch(/listen_addresses=\*/);
   });
@@ -124,6 +123,52 @@ describe('scripts/base-local.sh: la forma', () => {
   });
 });
 
+// Cómo se conecta psql (2026-11-19): por un socket Unix dentro de la carpeta de la base y sin escuchar en la red. En
+// este Mac hay filtros de red (antivirus, VPN con proxy transparente) que a ratos colgaban una conexión TCP a
+// 127.0.0.1 unos 300 s. La ruta de un socket Unix tiene un límite (~103 caracteres en macOS): si no cabe, vuelve a TCP
+// en 127.0.0.1. Se mira con un Postgres de mentira que anota con qué lo llamaron.
+describe('scripts/base-local.sh: la conexión', () => {
+  const levantar = (dir) => {
+    const pg = binariosDeMentira({ conPgtap: true });
+    const carpeta = join(pg.base, dir);
+    const r = correr(['iniciar'], { PG_BIN: pg.bin, BASE_LOCAL_DIR: carpeta });
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    const p = correr(['psql', '-c', 'select 1'], { BASE_LOCAL_DIR: carpeta });
+    expect(p.status, p.stdout + p.stderr).toBe(0);
+    const corrio = readFileSync(join(pg.base, 'corrio.txt'), 'utf8');
+    const arranque = corrio.split('\n').find((l) => /pg_ctl .*start/.test(l)) || '';
+    const llamadaPsql = corrio.split('\n').filter((l) => /\/psql /.test(l)).at(-1) || '';
+    const pgpass = readFileSync(join(carpeta, 'pgpass'), 'utf8');
+    return { pg, carpeta, salida: r.stdout, arranque, llamadaPsql, pgpass,
+      limpiar: () => { correr(['parar'], { BASE_LOCAL_DIR: carpeta }); rmSync(pg.base, { recursive: true, force: true }); } };
+  };
+
+  test('con una carpeta de ruta corta: socket Unix en la carpeta, sin escuchar en la red', () => {
+    const b = levantar('estado');
+    try {
+      expect(b.arranque).toContain(`unix_socket_directories=${b.carpeta}`);
+      expect(b.arranque).toMatch(/listen_addresses=''/);
+      expect(b.arranque).not.toMatch(/listen_addresses=127/);
+      expect(b.llamadaPsql).toContain(`-h ${b.carpeta} `);
+      expect(b.llamadaPsql).not.toContain('127.0.0.1');
+      expect(b.pgpass.startsWith(`${b.carpeta}:`)).toBe(true);
+      expect(b.salida).toMatch(/socket/);
+      expect(b.salida).toContain(`datos en ${b.carpeta}`);
+    } finally { b.limpiar(); }
+  });
+
+  test('si la ruta del socket no cabe (más de 103 caracteres): TCP solo en 127.0.0.1', () => {
+    const b = levantar(`estado-${'x'.repeat(100)}`);
+    try {
+      expect(`${b.carpeta}/.s.PGSQL.65535`.length).toBeGreaterThan(103);
+      expect(b.arranque).toMatch(/listen_addresses=127\.0\.0\.1/);
+      expect(b.arranque).toMatch(/unix_socket_directories=''/);
+      expect(b.llamadaPsql).toContain('-h 127.0.0.1 ');
+      expect(b.pgpass.startsWith('127.0.0.1:')).toBe(true);
+    } finally { b.limpiar(); }
+  });
+});
+
 describe('supabase/tests/imitacion.sql', () => {
   const texto = leer('supabase', 'tests', 'imitacion.sql');
 
@@ -162,6 +207,56 @@ describe('supabase/tests/imitacion.sql', () => {
     expect(c).toMatch(/function cron\.schedule\(/);
     expect(c).toMatch(/function cron\.unschedule\(/);
   });
+
+  // S98: la captura automática llama a su función con pg_net y lee dos secretos de Vault. Ninguno de los dos viene con
+  // el Postgres de Homebrew: la imitación anota los pedidos en vez de mandarlos y guarda los secretos en una tabla.
+  test('pg_net de mentira solo si no está disponible: net.http_post anota en net.pedidos_imitados', () => {
+    const c = codigo(texto);
+    expect(c).toMatch(/pg_available_extensions[\s\S]*'pg_net'/);
+    expect(c).toMatch(/create schema net\b/);
+    expect(c).toMatch(/create table net\.pedidos_imitados\b/);
+    expect(c).toMatch(/function net\.http_post\(\s*url text,\s*body jsonb[^)]*params jsonb[^)]*headers jsonb[^)]*timeout_milliseconds integer/);
+  });
+
+  test('Vault de mentira solo si no está: vault.secrets_imitados, vault.decrypted_secrets y vault.create_secret', () => {
+    const c = codigo(texto);
+    expect(c).toMatch(/pg_namespace[\s\S]*'vault'/);
+    expect(c).toMatch(/create schema vault\b/);
+    expect(c).toMatch(/create table vault\.secrets_imitados\b/);
+    expect(c).toMatch(/create view vault\.decrypted_secrets\b[\s\S]*decrypted_secret/);
+    expect(c).toMatch(/function vault\.create_secret\(/);
+  });
+});
+
+describe('scripts/base-local.sh salta las extensiones que este Postgres no trae', () => {
+  // La función que comenta las líneas se puede usar sola: `bash base-local.sh _sin_extensiones <archivo> <ext...>`.
+  // Devuelve las líneas de su salida para un archivo con `texto`.
+  const sinExtensiones = (texto, ...ext) => {
+    const dir = mkdtempSync(join(tmpdir(), 'base-local-test-'));
+    try {
+      const f = join(dir, '20990101000000_prueba.sql');
+      writeFileSync(f, texto);
+      const r = spawnSync('bash', [SCRIPT, '_sin_extensiones', f, ...ext], { encoding: 'utf8' });
+      expect(r.status, r.stderr).toBe(0);
+      return r.stdout.split('\n');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+
+  test('sin pg_net, la línea create extension de pg_net queda comentada y lo demás igual', () => {
+    const lineas = sinExtensiones(
+      'create extension if not exists pg_net;\nselect 1;\ncreate extension if not exists pg_cron;\n', 'pg_net');
+    expect(lineas[0]).toMatch(/^-- base-local: .*pg_net/);
+    expect(lineas[1]).toBe('select 1;');
+    expect(lineas[2]).toBe('create extension if not exists pg_cron;');
+  });
+
+  test('sin pg_cron ni pg_net, comenta las dos', () => {
+    const lineas = sinExtensiones('create extension if not exists pg_net;\nCREATE EXTENSION pg_cron;\nselect 2;\n',
+      'pg_cron', 'pg_net');
+    expect(lineas[0]).toMatch(/^-- base-local: .*pg_net/);
+    expect(lineas[1]).toMatch(/^-- base-local: .*pg_cron/);
+    expect(lineas[2]).toBe('select 2;');
+  });
 });
 
 describe('las dos aserciones de pg_cron', () => {
@@ -176,8 +271,9 @@ describe('las dos aserciones de pg_cron', () => {
 
 describe.skipIf(!hayPgtap)(`todo, con el Postgres de ${PG_BIN}`, () => {
   test('migraciones + seed + todos los pgTAP en verde, y no deja ni procesos ni carpetas', () => {
-    const r = correr(['todo'], { PG_BIN });
+    const r = correr(['todo'], { PG_BIN }, { timeout: TOPE_TODO_MS, killSignal: 'SIGTERM' });
     const salida = r.stdout + r.stderr;
+    expect(r.error?.code === 'ETIMEDOUT' ? `todo se pasó de ${TOPE_TODO_MS / 1000} s:\n${salida}` : '').toBe('');
     expect(r.status, salida).toBe(0);
     const migraciones = sql(['migrations']).length;
     const archivos = sql(['tests', 'database']).length;
@@ -195,5 +291,5 @@ describe.skipIf(!hayPgtap)(`todo, con el Postgres de ${PG_BIN}`, () => {
     expect(existsSync(dir)).toBe(false);
     const procesos = execFileSync('ps', ['-axww', '-o', 'command='], { encoding: 'utf8' });
     expect(procesos).not.toContain(dir);
-  }, 120_000);
+  }, TOPE_TODO_MS + 30_000);
 });

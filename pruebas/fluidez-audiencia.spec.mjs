@@ -5,7 +5,6 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 // Lo que hacía el selector en cada tecla, para comparar.
 const comoAntes = (page, q) => enRadar(page, c => {
   const t = sinAc(c.trim());
@@ -15,7 +14,6 @@ const comoAntes = (page, q) => enRadar(page, c => {
 const enLista = page => page.locator('#aPkList [data-pk]').evaluateAll(l => l.map(el => el.dataset.pk));
 
 test('Audiencia: el selector da lo mismo que antes y Enter no espera a que se pinte', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, () => irA('aud'));
   await page.locator('#aPickBtn').click();

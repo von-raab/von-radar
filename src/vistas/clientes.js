@@ -1,17 +1,18 @@
-// El panel por cliente o marca (S58, solo en B; carga aparte, ver vistas/cargadores.js). Dos pantallas en #vClientes:
+// El panel por cliente o marca (S58; carga aparte, ver vistas/cargadores.js). Dos pantallas en #vClientes:
 //   * la lista: los clientes del período (campanas.cliente normalizado), cada uno con sus cifras y cuánto cambió su
 //     EMV frente al período anterior; clic abre el cliente;
 //   * el cliente: seis cifras con su cambio frente al período anterior, el EMV mes a mes, los mejores creadores
 //     (abren la ficha), la tabla de campañas (abre la campaña) y Exportar a Excel.
 // Lo puro (agrupar, períodos, sumar) está en calculo/clientes.js; las cifras de cada campaña son las de
-// cifrasDeCampana, las mismas que la lista de Campañas. En A esta vista no existe (main.js manda al Home).
-import { esc, nf, kf, pf, clp, clpk, erHtml } from '../ui/formato.js';
+// cifrasDeCampana, las mismas que la lista de Campañas.
+import { esc, nf, kf, pf, clp, clpk, erEnLinea } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { hoyISO } from '../ui/fechas.js';
 import { descargar } from '../ui/descargar.js';
-import { P, todasCampanas } from '../estado.js';
+import { importarOAvisar, esVersionNueva, textoRecargar } from '../ui/version-nueva.js';
+import { P, todasCampanas } from '../app/estado.js';
 import { abrirCampanaVista } from './campana.js';
 import { PERIODOS_CLIENTE, rangoCliente, panelClientes, variacion, filasExcelCliente, nombreExcelCliente,
   COLUMNAS_EXCEL_CLIENTE, SIN_CLIENTE } from '../calculo/clientes.js';
@@ -120,7 +121,7 @@ const mejoresHTML = mejores => mejores.length ? `<div class="cl-tabla"><table cl
     <thead><tr><th>Creador</th><th class="r">Campañas</th><th class="r">Piezas</th><th class="r">Impresiones</th><th class="r">EMV</th></tr></thead>
     <tbody>${mejores.map(m => `<tr>
       <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(m.p.id)}">${esc(m.p.u)}</b>
-        <span class="dato">${kf(m.p.seg)} seg${m.p.er != null ? ` · ${erHtml(m.p.er)} ER` : ''}</span></td>
+        <span class="dato">${kf(m.p.seg)} seg${m.p.er != null ? ` · ${erEnLinea(m.p.er)}` : ''}</span></td>
       <td class="r">${nf(m.campanas)}</td><td class="r">${m.piezas ? nf(m.piezas) : raya}</td>
       <td class="r">${m.impresiones ? kf(m.impresiones) : raya}</td><td class="r fuerte">${clpk(m.emv)}</td></tr>`).join('')}</tbody>
   </table></div>` : '<p class="cl-vacia">Todavía no hay creadores con EMV medido en este período.</p>';
@@ -176,7 +177,7 @@ const clienteHTML = x => {
 
 /* ---------- pintar ---------- */
 /**
- * Pinta el panel (main.js lo llama al entrar a 'clientes', al cambiar A ↔ B y con datos nuevos). `quien`:
+ * Pinta el panel (main.js lo llama al entrar a 'clientes' y con datos nuevos). `quien`:
  * 'lista' vuelve a la lista (la barra lateral); sin nada, queda donde estaba.
  * @param {string} [quien]
  */
@@ -208,15 +209,18 @@ const exportarCliente = async () => {
   if (boton) boton.disabled = true;
   if (msg) { msg.className = 'cl-msg'; msg.textContent = 'Armando el Excel…'; }
   try {
-    const { default: writeXlsxFile } = await import('write-excel-file/browser');
+    const { default: writeXlsxFile } = await importarOAvisar(() => import('write-excel-file/browser'));   // S106 (R7)
     const blob = await writeXlsxFile(filasExcelCliente(x.r), { columns: COLUMNAS_EXCEL_CLIENTE,
       sheet: 'Campañas' }).toBlob();
     descargar(blob, nombreExcelCliente(x.clave === '' ? SIN_CLIENTE : x.nombre, hoyISO()));
     sfx('listo');
     if (msg) { msg.className = 'cl-msg ok'; msg.textContent = `Se descargó el Excel con ${nf(x.r.filas.length)} ${x.r.filas.length === 1 ? 'campaña' : 'campañas'}.`; }
-  } catch {
+  } catch (e) {
     sfx('nada');
-    if (msg) { msg.className = 'cl-msg error'; msg.textContent = 'No se pudo armar el Excel. Vuelve a intentarlo.'; }
+    if (msg) {
+      msg.className = 'cl-msg error';
+      msg.textContent = esVersionNueva(e) ? textoRecargar('armar el Excel') : 'No se pudo armar el Excel. Vuelve a intentarlo.';
+    }
   }
   EXPORTANDO = false;
   if (boton) boton.disabled = false;

@@ -1,4 +1,4 @@
--- S57 · reporte_publico: el reporte final de una campaña por un enlace público (docs/PRD-v3-tipo-lefty.md §2 fila 3 y §3).
+-- S57 · reporte_publico: el reporte final de una campaña por un enlace público (docs/historia/PRD-v3-tipo-lefty.md §2 fila 3 y §3).
 --
 --   * Estructura: security definer, search_path vacío, EXECUTE solo para anon y authenticated (no PUBLIC).
 --   * Token válido: devuelve campana, creadores, piezas y vence, con las llaves escritas una por una; suma un uso.
@@ -8,6 +8,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -67,7 +68,7 @@ select ok(
 -- 2. Los enlaces (los crea un miembro): válido, vencido, revocado y uno de otro tipo
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e5700000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e5700000-0000-4000-8000-000000000001","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.valido', public.crear_enlace_publico('reporte', p_campana_id => 'prueba57:camp')->>'token', true);

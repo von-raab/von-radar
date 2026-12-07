@@ -12,21 +12,11 @@
 import path from 'node:path';
 import { preview } from 'vite';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna } from './radar.mjs';
-import { supabaseLocal, sesionDe, entrarPorApi, CLAVE_SESION } from './sesiones.mjs';
-import { activarPorApi, codigoNuevo, CLAVE_PRUEBA } from './codigo.mjs';
+import { abrirRadar, vigilarErrores } from './radar.mjs';
+import { entrarPorApi, CLAVE_SESION, puedeEntrar } from './sesiones.mjs';
+import { activarPorApi, codigoNuevo, CLAVE_PRUEBA, funcion } from './codigo.mjs';
 import { correoPara } from './correo.mjs';
 
-const funcion = async (rol, cuerpo) => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/functions/v1/admin-usuarios`, {
-    method: 'POST',
-    headers: { apikey: clave, Authorization: `Bearer ${sesionDe(rol).access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cuerpo),
-  });
-  return { status: r.status, cuerpo: await r.json().catch(() => null) };
-};
-const puedeEntrar = (email, clave) => entrarPorApi(email, clave).then(() => true, () => false);
 const azar = () => Math.random().toString(36).slice(2, 8);
 
 const USUARIO = `e2e.s80.${azar()}`;
@@ -43,8 +33,7 @@ const abrirEnlace = async (browser, enlace) => {
   const contexto = await browser.newContext();
   const page = await contexto.newPage();
   const errores = [], verificaciones = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  await vigilarErrores(page, { consola: false, errores });
   page.on('request', (r) => { if (/\/auth\/v1\/verify/.test(r.url())) verificaciones.push(r.method()); });
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   await page.goto(`/crear-clave?token_hash=${encodeURIComponent(enlace.token_hash)}&type=${enlace.type}`);
@@ -61,7 +50,6 @@ test('el admin crea un usuario por correo; la persona crea su contraseña con el
   async ({ page, browser }) => {
   test.setTimeout(120_000);
   const vistos = new Set();
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'admin' });
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   const seccion = page.locator('#cfgUsuarios');
@@ -207,8 +195,7 @@ test('un miembro equipo no puede pedir el enlace de nadie: 403, y no sale ningú
 
 test('/crear-clave sin token, o con un tipo que no es de estos, no le pregunta nada a Auth', async ({ page }) => {
   const errores = [], aAuth = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  await vigilarErrores(page, { consola: false, errores });
   page.on('request', (r) => { if (/\/auth\/v1\//.test(r.url())) aAuth.push(r.url()); });
   for (const ruta of ['/crear-clave', `/crear-clave?token_hash=${'a'.repeat(56)}&type=magiclink`]) {
     await page.goto(ruta);
@@ -234,9 +221,7 @@ test.describe('/crear-clave con la CSP de producción (vite preview de dist/)', 
   test.afterAll(() => servidor?.close());
 
   test('carga sin violaciones, con noindex, sin Referer y sin caché; un enlace inventado dice que ya no sirve', async ({ page }) => {
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('pageerror', (e) => errores.push(String(e)));
+    const errores = await vigilarErrores(page, { consola: false });
     await page.addInitScript(() => {
       window.__violaciones = [];
       document.addEventListener('securitypolicyviolation',

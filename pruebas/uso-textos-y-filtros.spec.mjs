@@ -2,22 +2,12 @@
 // el cliente" visible desde antes de guardar, textos viejos fuera, "Vista lista" solo en Creadores, una palabra por
 // concepto en el acceso (contraseña, usuario, aparato) y nombre para los filtros sin etiqueta. Lo puro está en
 // src/calculo/personas.test.js (rangoDeTramos), filtros.test.js (categoriaComoRango), listas.test.js (estadoCompartir)
-// y src/textos.test.js. Fixture y seed sintéticos.
+// y src/revisiones/textos.test.js. Fixture y seed sintéticos.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, irACreadores, vigilarErrores, armarPropuesta } from './radar.mjs';
 import { escribirBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => {
-  if (localStorage.getItem('radar_diseno_clasico') === null) localStorage.setItem('radar_diseno_clasico', '0');
-});
-const irACreadores = async page => {
-  await page.click('#navBusca');
-  await page.waitForSelector('#vBusca:not(.oculto)');
-  await page.waitForSelector('#grid .carta');
-};
-
 test('Creadores (B): una sola fila de categoría, y "Macro" da lo mismo que el tramo Macro', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await irACreadores(page);
   // las etiquetas de tramo ya no están: la categoría son los atajos del rango (Nano, Micro, Macro, Celebrity, Cualquiera)
@@ -40,7 +30,6 @@ test('Creadores (B): una sola fila de categoría, y "Macro" da lo mismo que el t
 });
 
 test('Creadores (B): una categoría que llega por otro lado (el inventario de Estadística) queda como rango, con su atajo', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await enRadar(page, () => irA('est'));
   await page.waitForSelector('#vEst:not(.oculto) .invfila[data-invtramo="Micro"]');
@@ -55,19 +44,9 @@ test('Creadores (B): una categoría que llega por otro lado (el inventario de Es
 });
 
 test('Scouting (B): "Compartir con el cliente" se ve antes de guardar, desactivado y con la razón; al guardar se activa', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const cli = `Cliente uso ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  await enRadar(page, (cli) => {
-    irA('scout');
-    $('scLimpiar').click();
-    $('scCli').value = cli; $('scCamp').value = '';
-    $('scMin').value = '0'; $('scPres').value = '0'; $('scPz').value = '1';
-    $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
-    $('scSoloDesp').checked = false;
-    SC_TRAMOS.clear();
-    scProponer();
-  }, cli);
+  await armarPropuesta(page, cli);
   const panel = page.locator('#scCliente');
   const compartir = panel.getByRole('button', { name: 'Compartir con el cliente' });
   await expect(panel).toBeVisible();
@@ -110,7 +89,6 @@ const sinNoticias = page => page.route(/\/rest\/v1\/config_equipo/, async route 
 });
 for (const rol of ['equipo', 'admin']) {
   test(`Textos (B, ${rol}): sin noticias, solo un admin ve "Publica la primera"; Propuestas guardadas dice cuáles trae`, async ({ page }) => {
-    await enB(page);
     await sinNoticias(page);
     const errores = await abrirRadar(page, { rol });
     await enRadar(page, () => { P.splice(0); pintarHome(); });
@@ -127,7 +105,6 @@ for (const rol of ['equipo', 'admin']) {
 }
 
 test('Textos (B): Crear campaña y Scouting sin frases de prototipo', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, () => irA('camp'));
   await expect(page.locator('#pieCamp')).toContainText('Los creadores que sugiere salen de la base.');
@@ -138,7 +115,6 @@ test('Textos (B): Crear campaña y Scouting sin frases de prototipo', async ({ p
 });
 
 test('"Vista lista" (B) no aparece en el Home, sí en Creadores; a 390 px tampoco ocupa la fila de arriba del Home', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await expect(page.locator('#bLista')).toBeHidden();
   await irACreadores(page);
@@ -150,17 +126,14 @@ test('"Vista lista" (B) no aparece en el Home, sí en Creadores; a 390 px tampoc
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
-  // (bajo 700 px la marca queda en el sello "VR": decisión de "Deshacer siempre a la vista", b/base.css)
+  // (bajo 700 px la marca queda en el sello "VR": decisión de "Deshacer siempre a la vista", pantallas/base.css)
   await expect(page.locator('#bLista')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errores).toEqual([]);
 });
 
 test('Acceso (B): una palabra por concepto: usuario, contraseña y aparato', async ({ page }) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', e => errores.push(String(e)));
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
+  const errores = await vigilarErrores(page, { consola: false });
   await page.goto('/');
   const form = page.locator('#accEntrar');
   await expect(form).toBeVisible();
@@ -178,7 +151,6 @@ test('Acceso (B): una palabra por concepto: usuario, contraseña y aparato', asy
 });
 
 test('Usuarios (B, admin): "contraseña" en los botones y la ayuda, nunca "clave"', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   const sec = page.locator('#cfgUsuarios');
@@ -191,7 +163,6 @@ test('Usuarios (B, admin): "contraseña" en los botones y la ayuda, nunca "clave
 });
 
 test('Creadores y Reportes (B): los selectores sin rótulo ahora tienen nombre', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await irACreadores(page);
   // Scouting y Despacho también tienen un "Comuna" (otras vistas): se busca dentro de Creadores

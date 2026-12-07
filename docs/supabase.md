@@ -24,10 +24,10 @@ La CLI de Supabase es devDependency con versión fijada: siempre `npx supabase �
 **Sin Docker ni GitHub Actions: `bash scripts/base-local.sh todo`.** Sin Docker, o con Actions en pausa, las
 migraciones, la RLS y los pgTAP se prueban con el Postgres 17 de Homebrew, que trae pgTAP
 (`/opt/homebrew/opt/postgresql@17/bin`; otro, con `PG_BIN=…`). El script no instala nada: si falta Postgres o pgTAP,
-dice qué falta y termina. `todo` levanta una base temporal fuera del repo, solo en `127.0.0.1` y en un puerto libre, le
+dice qué falta y termina. `todo` levanta una base temporal fuera del repo y sin red (ver "Cómo se conecta"), le
 pone la imitación mínima de Supabase (`supabase/tests/imitacion.sql`), aplica `supabase/migrations/*.sql` en orden y
 `seed.sql`, corre todos los `supabase/tests/database/*.sql` con psql y la borra, aunque algo falle (también con Ctrl-C).
-Muestra cada archivo con sus aserciones, un resumen (`Resultado: 35 archivos, 35 pasan, 0 fallan · … aserciones, 2
+Muestra cada archivo con sus aserciones, un resumen (`Resultado: <n> archivos, <n> pasan, 0 fallan · <n> aserciones, <n>
 skip`) y termina con error si algo falla. Tarda unos 10 s (más si el equipo está cargado).
 
 Por partes, por ejemplo para iterar una migración nueva:
@@ -54,12 +54,25 @@ bash scripts/base-local.sh parar                  # detiene Postgres y borra la 
   imitación, así que lo programado se revisa igual. Las dos aserciones "pg_cron está instalada"
   (`10_errores_recientes` y `16_mantener_sesion`) quedan en skip solo si `pg_cron` no está en
   `pg_available_extensions`: en la CI se comprueban.
+- **pg_net y Vault (S98)** tampoco vienen con Homebrew. `migrar` salta también `create extension if not exists pg_net`,
+  y la imitación trae un `net.http_post` de mentira que **anota** el pedido en `net.pedidos_imitados` (no sale nada a la
+  red) y un Vault de mentira (`vault.secrets_imitados`, la vista `vault.decrypted_secrets` y `vault.create_secret`, sin
+  cifrar, solo para los tests). El pgTAP de la captura lee los pedidos de ahí o, en la CI, de `net.http_request_queue`.
 - `npx supabase test db` corre todo `supabase/tests`, también `imitacion.sql`: en un Supabase de verdad (ya tiene
   `auth`) no toca nada y sale como archivo saltado.
+- **Cómo se conecta** (2026-11-19): Postgres no escucha en la red (`listen_addresses=''`) y psql entra por un socket
+  Unix dentro de la carpeta de la base (`unix_socket_directories=<carpeta>`, `psql -h <carpeta>`; la carpeta es 700,
+  la clave sigue en `pgpass`). En este Mac hay filtros de red (Avast con filtro y proxy, Proton VPN con proxy
+  transparente) que a ratos colgaban unos 300 s una conexión TCP a `127.0.0.1`; el socket no pasa por ellos. La ruta
+  de un socket Unix tiene un límite (103 caracteres en macOS): si `<carpeta>/.s.PGSQL.<puerto>` no cabe (un
+  `BASE_LOCAL_DIR` o un `TMPDIR` muy largos) o la carpeta tiene caracteres raros, vuelve a TCP solo en `127.0.0.1` y lo
+  dice al iniciar. El puerto sigue existiendo (nombra el socket). El `cron.job` de mentira toma el puerto configurado
+  cuando `inet_server_port()` es null (por socket).
 - Cada copia del repo (cada worktree) tiene su carpeta (`<TMPDIR>/radar-base-local-<id>`, u otra con
   `BASE_LOCAL_DIR`); `todo` usa una propia, así que corre aunque haya otra base levantada.
-- `npx vitest run` incluye `scripts/base-local.test.js`: revisa el script y, si encuentra Postgres con pgTAP, corre un
-  `todo` entero.
+- `npx vitest run` incluye `scripts/base-local.test.js`: revisa el script (también la conexión, con un Postgres de
+  mentira: socket con una ruta corta, TCP en `127.0.0.1` con una larga) y, si encuentra Postgres con pgTAP, corre un
+  `todo` entero, con su propio tope de 240 s (con la máquina cargada por el resto de vitest tarda más que solo).
 
 La CI (workflow `supabase`) sigue siendo la que confirma: haz push a tu rama y mira el workflow (`gh run watch`).
 Levanta un Supabase local de verdad, aplica migraciones y seed desde cero (`db reset`), corre pgTAP, los advisors de
@@ -97,24 +110,36 @@ npm test
 Todas las tablas viven en `public`, con RLS activa y GRANT explícitos: `anon` no recibe nada, `authenticated` recibe
 solo lo que usa la app y `service_role` (la clave secreta del importador) lee y escribe todo. El rol de cada persona
 está en `miembros`, nunca en `user_metadata`. Los helpers `private.es_miembro()` y `private.rol_actual()` viven en un
-esquema que no se expone en la Data API.
+esquema que no se expone en la Data API. `es_miembro()` exige además que la sesión del JWT siga viva en `auth.sessions` y no
+tenga más de `sesion_dias` días (S118).
 
 | Tabla | Sin membresía | `equipo` | `admin` |
 |---|---|---|---|
 | `personas` | nada | lee; da de alta y borra **manuales**; edita `personalidad` y `foto` | igual que equipo |
 | `cuentas` | nada | lee; agrega una red a cualquier persona (S35) **sin cifras** (`seg`, `er`, `tramo`, `audiencia`, `extra` en sus valores por defecto; en sus altas manuales sí las escribe) y borra las de personas manuales; edita `audiencia_manual` y `link`; **no** cambia `usuario` | además corrige `usuario` (la base guarda el anterior en `extra.alias`) |
-| `contactos` (datos personales) | nada | lee y agrega (el contacto de un alta manual); no edita ni borra (migración `permisos_minimos`). Al borrar una persona manual, su contacto se va en cascada | igual que equipo |
-| `despachos` (datos personales) | nada | solo lee (los escribe el importador); al borrar una persona manual, sus despachos quedan con `persona_id` en null | igual que equipo |
-| `campanas`, `campana_creadores`, `piezas` | nada | lee y escribe; el estado de un creador (`extra.estado`) va por la RPC `guardar_estado_creador` (security invoker, misma RLS) | igual que equipo |
+| `contactos` (datos personales) | nada | lee y agrega (el contacto de un alta manual); no edita ni borra por la API (migración `permisos_minimos`): corrige RUT, teléfono, correo y dirección solo con la RPC `guardar_contacto` (S112). Desde S119 de la tabla lee solo `persona_id`, `tarifa` y las fechas: la fila completa, con `contacto_de` (hasta 1000 ids, con registro; sin tope en los creadores de sus campañas y para un admin; fuera de ellas, tope de 2000 personas por hora, VR016) y los conteos con `contar_con_dato`; `contactos_vistos` (Auditoría), solo admin. Al borrar una persona manual, su contacto se va en cascada | igual que equipo |
+| `despachos` (datos personales) | nada | nada (S104; los escribe el importador); al borrar una persona manual, sus despachos quedan con `persona_id` en null | solo lee, sin `telefono` (permiso por columna, S104) |
+| `campanas` | nada | lee; crea solo con `origen = 'radar'`; edita solo `nombre, cliente, desde, hasta, redes, extra, archivada_en`; **no borra** (S104: la app archiva). Lo que ve y edita, según los responsables (S81) | igual que equipo, en todas, y además borra |
+| `campana_creadores`, `piezas` | nada | lee y escribe; el estado de un creador (`extra.estado`) va por la RPC `guardar_estado_creador` (security invoker, misma RLS) y, en lote, `guardar_estado_creadores`; el responsable de cada creador (`campana_creadores.responsable`, S84, solo alguien del equipo) por `asignar_creadores` | igual que equipo |
 | `propuestas` | nada | lee y escribe todas; al crear, el dueño es quien crea | igual que equipo |
 | `ediciones` (historial) | nada | lee y agrega a su nombre; no edita | además borra |
+| `piezas_plan` (S87: las piezas comprometidas con fecha) | nada | lee, crea, edita (fecha, formato, red, orden) y borra las de las campañas que ve (S81); **no** escribe el estado: lo decide la base, que la deja `publicada` al registrarse su publicación (`private.vincular_pieza`) | igual, en todas |
+| `historial` (S85: los cambios de cada ficha) | nada | lee lo de las fichas que ve: lo de un creador fuera de campañas y propuestas, todo; lo de una campaña o propuesta (también en la ficha del creador), solo si la ve (S81). **Nadie escribe**: solo los triggers | lee todo |
+| `notas` (S85: las notas del equipo) | nada | lee las de cualquier creador y las de las campañas y propuestas que ve; agrega a su nombre en una ficha que ve; edita y borra (suave, `borrada_en`) solo las suyas; no hay DELETE | además borra (suave) o devuelve las de otros, sin cambiar su texto |
+| `recordatorios` (S89: los recordatorios de cada uno) | nada | lee, edita (texto, para, pospuesto, hecho_en) y borra **solo los suyos**; crea a su nombre sobre un creador o sobre una campaña o propuesta que ve (S81). Hasta 200 sin hacer (VR012) | igual: tampoco ve los de otros (crea sobre cualquier campaña o propuesta) |
+| `favoritos` (S91: la estrella de cada uno) | nada | lee, marca (tipo, ref, orden), ordena (orden) y quita **solo los suyos**. Hasta 50 (VR013) | igual: tampoco ve los de otros |
+| `avisos` (S92: la bandeja de cada uno) | nada | lee, marca (`leido_en`, `archivado_en`) y borra **solo los suyos**; **no inserta**: los escriben los triggers | igual: tampoco ve los de otros |
 | `config_equipo` (fila única) | nada | lee | lee y edita |
+| `captura_config` (S98, fila única: la captura automática, apagada) | nada | lee | lee y edita (con "Exigir código", solo con aal2); `ultimo_aviso`, `version` y las firmas los pone la base |
+| `capturas`, `capturas_reparto`, `historias_capturadas` (S98) | nada | lee las de las campañas que ve (S81) y las corridas sin campaña; **nadie escribe desde la API**: la función `captura` con la clave secreta | lee todo; tampoco escribe |
+| `perfiles_metricas` (S98: seguidores por cuenta y día) | nada | lee; no escribe | igual que equipo |
 | `actividad` | nada | registra la suya; no lee | lee todo |
 | `importaciones` (S33: la bitácora del importador) | nada | nada (ni lee) | lee todo; no escribe |
 | `filtros_guardados` (S42: los filtros de Creadores de cada uno) | nada | lee, crea, renombra y borra **solo los suyos** (`owner` lo pone la base) | igual que equipo: tampoco ve los de otros |
 | `errores_cliente` (S48: errores de la app, ya limpios) | nada | registra los suyos (solo las columnas del error; `user_id` y `creado` los pone la base); no lee | registra y lee todo; nadie edita ni borra. Tope de 100 por persona y hora |
 | `miembros` | nada | ve su propia fila | gestiona todo (salvo `user_id`, que lo pone la base); desde S64 la base no deja bajar ni borrar al último admin (trigger `miembros_siempre_un_admin`, SQLSTATE `VR001`) |
 | Storage `fotos` (privado, ≤ 512 KB, webp/jpeg) | nada | ve, sube, reemplaza y borra en `personas/` | igual que equipo |
+| Storage `historias` (S98, privado, ≤ 2 MB, jpeg/webp/png) | nada | ve las de las campañas que ve (primer segmento de la ruta); no sube ni borra (solo `service_role`) | ve todas |
 
 Reglas que siguen los próximos slices:
 
@@ -158,6 +183,71 @@ Reglas que siguen los próximos slices:
   PUBLIC y, en `public`, a `anon` y `authenticated`). Cada una lleva su `grant execute … to …` en la misma migración; un
   helper de `private` que use una política RLS necesita `grant execute … to authenticated` o la política falla con
   42501. pgTAP `19_privilegios_por_defecto`: una función nueva no queda para anon y las 7 RPC públicas siguen.
+- **Historial y notas (S85, migración `historial`):** cada cambio de una ficha (creador, campaña, propuesta) lo anota
+  un trigger `after … for each row` (casi todos con `when`, así una importación que solo mueve seguidores, ER, tramo,
+  `extra` o cifras no anota nada) que llama a `private.anotar` (security definer, sin EXECUTE para nadie): `actor =
+  auth.uid()` (null = sistema), `origen` `equipo` / `sistema` / `cliente` (las RPC de la lista; `confirmar_lista` marca
+  `radar.cambio_del_cliente`) / `creador` (el formulario), `accion` (código corto) y `detalle` (objeto ≤ 2 KB, **nunca** el
+  valor de un RUT, teléfono, dirección, correo, depto, código postal ni contacto del agente: `private.campo_sensible`). Lo
+  que se borra en cascada no deja fila. `notas`: exactamente una ficha, 1–4.000 caracteres, ≤ 20 menciones (el trigger
+  `private.limpiar_menciones` deja solo a quien es del equipo y puede ver la ficha, `private.puede_ver`), en Realtime.
+  La RPC `linea_de_tiempo(tipo, id, antes, límite, sistema)` (security invoker) las junta, más nuevas primero, sin lo
+  del sistema por defecto y sin las notas borradas de otros; desde S86 (migración `linea_de_tiempo_fichas`) cada fila
+  trae además su `persona_id`, `campana_id` y `propuesta_id`; desde la revisión v5 (migración
+  `linea_de_tiempo_cursor`) pagina con el último evento entero (`p_antes`, `p_antes_clase`, `p_antes_id`), porque un lote
+  deja muchas filas con la misma hora. `private.recuperar_historial()` (repetible: no duplica,
+  por `historial.fuente`) migró la "Nota del equipo" del editor a `notas` y los eventos que ya se conocían
+  (`recuperado = true`); `contactos.extra.nota_equipo` (la de la planilla) se queda donde está. pg_cron
+  `limpiar-historial` (domingos 04:15 UTC): lo del sistema a los 180 días y las notas borradas a los 30. **Una tabla
+  nueva que la ficha deba contar suma su trigger que llama a `private.anotar`.** pgTAP `22_historial.test.sql`.
+- **Piezas comprometidas (S87, migración `piezas_plan`):** una fila por pieza que un creador se comprometió a publicar
+  en una campaña (formato, red, fecha). El vínculo con la publicación vive en la base, así sirve igual para el Radar, el
+  importador y la captura: al registrar una pieza con campaña (o asignársela), `private.vincular_pieza` deja `publicada`
+  la pendiente de esa campaña y persona (o fundida), misma red si la tiene, formato compatible y fecha más cercana; si
+  la publicación se borra o sale de la campaña, vuelve a `pendiente`. Una pieza comprometida nueva toma una publicación
+  de su campaña que todavía no cumple ninguna. El historial (S85) cuenta el alta, la fecha y el estado. pgTAP
+  `22_piezas_plan.test.sql`.
+- **Mi día (S88, migración `esperando_cliente`):** la RPC `esperando_cliente()` (security invoker, `language sql stable`,
+  EXECUTE solo `authenticated`) devuelve, por propuesta en `enviada` que se ve, `enviada_en` (el `created_at` más viejo
+  de sus enlaces de lista activos: sin revocar, sin vencer, con usos), `ultima_respuesta` (la más nueva de
+  `respuestas_cliente` de esos enlaces) y `confirmada`. Sin enlaces activos, `enviada_en` en null. La regla de
+  "esperando" (los días de Ajustes) es de la app (`calculo/midia.js`). pgTAP `25_esperando_cliente.test.sql`.
+- **Recordatorios (S89, migración `recordatorios`):** un recordatorio personal sobre exactamente una ficha
+  (`persona_id`, `campana_id` o `propuesta_id`, cada una on delete cascade; el dueño también: borrar la cuenta se los
+  lleva), con `texto` (≤ 280), `para` (cuándo aparece), `pospuesto` y `hecho_en`. RLS como `filtros_guardados` (S42):
+  cada uno solo los suyos, ni un admin ve los de otro; crear exige ver la ficha. Tope de 200 sin hacer por persona con
+  el trigger `private.tope_recordatorios` (security invoker, candado por persona, `VR012`). Sin Realtime ni Historial.
+  pgTAP `26_recordatorios.test.sql`.
+- **Favoritos (S91, migración `favoritos`):** la estrella de cada persona sobre un creador, una campaña o una propuesta:
+  `owner` (default `auth.uid()`, FK on delete cascade), `tipo`, `ref` (el id como texto, sin FK: son tres tablas) y
+  `orden`; clave primaria `(owner, tipo, ref)`. RLS como `filtros_guardados` (S42): cada uno solo los suyos. El cliente
+  crea con `tipo, ref, orden` y edita solo `orden`. Tope de 50 por persona (`private.tope_favoritos`, `VR013`). Los de
+  fichas que ya no existen los borra `private.limpiar_favoritos()`, que corre pg_cron (`limpiar-favoritos`, domingos
+  04:30 UTC). Sin Realtime ni Historial. pgTAP `27_favoritos.test.sql`.
+- **Avisos (S92, migración `avisos`):** la bandeja de cada persona: `para`, `tipo`, `de` (null: el cliente o el
+  creador), la ficha, `nota_id`, `detalle` (`{n, …}`, nunca lo que escribió el cliente o el creador), `leido_en`,
+  `archivado_en`, `creado`. Solo la escriben los triggers (`private.avisar`, security definer en `private`) al responder o
+  confirmar el cliente, responder el formulario, asignar (campaña, propuesta, creadores, paso) o mencionar; nunca a quien
+  hizo la acción. Las respuestas del cliente, las del formulario y los creadores asignados se agrupan en un aviso sin
+  leer (`detalle.n`). RLS por `para`; sin INSERT por la API. En Realtime. `private.limpiar_avisos()` (pg_cron
+  `limpiar-avisos`, domingos 04:45 UTC) borra los leídos de más de 90 días. pgTAP `31_avisos.test.sql`.
+- **Captura automática: la base (S98, migración `captura_base`; diseño en `docs/captura-automatica.md`):** construida y
+  **apagada**. `captura_config` (fila única creada por la migración: `encendida` false, topes US$20 al mes, 6 por
+  campaña y 2 por corrida, `cierre_dias` 2, `enfriar_horas` 6, `dias_imagen` 180) la cambia solo un admin, con `version`
+  (trigger `private.cambio_captura_config`: un cambio solo de `ultimo_aviso` no sube la versión). `capturas` (corridas:
+  tipo, motivo, `run_id` único, estado, costo y si es definitivo; en Realtime), `capturas_reparto` (costo por campaña de
+  una corrida de varias), `historias_capturadas` (solo las que coinciden con una campaña; sin textos ni otras cuentas;
+  `imagen` empieza con su campaña) y `perfiles_metricas` (única por cuenta y día) las escribe solo la función `captura`
+  (S99) con la clave secreta. `private.gasto_mes(mes)` y `private.gasto_campana(campana)` suman el mes calendario de
+  Chile (invoker); `public.estado_captura()` y `public.gasto_campana(campana)` son las RPC del Radar (invoker, sin
+  secretos, solo `authenticated`). **Los 6 jobs de pg_cron** (`captura-historias` `0 23 * * *`,
+  `captura-posts-semanal` `0 10 * * 1`, `captura-posts-cierre` `0 11 * * *`, `captura-perfiles` `0 12 * * 1`,
+  `captura-reconciliar` `30 12 * * *`, `captura-limpiar` `0 4 * * 0`, todos UTC) quedan siempre programados y llaman a
+  `private.disparar_captura(tipo)` (security definer, sin EXECUTE para nadie), que no hace nada si la captura o el tipo
+  están apagados (salvo `limpiar`) ni si faltan en Vault `captura_url` o `captura_cron_secret` (encendida, deja
+  `ultimo_aviso = 'falta_vault'`); si está todo, un `net.http_post` con el header `x-radar-cron`, nunca la clave secreta.
+  pg_net se crea en la migración; Vault se llena a mano al activar (§11 de `docs/captura-automatica.md`). pgTAP
+  `29_captura_base.test.sql`.
 - **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
   en `importaciones` (`fuente`, `inicio`, `fin`, `filas`, `cuentas`, `ok`, `detalle` jsonb) con **solo conteos**: el plan
   por tabla, lo escrito, los choques y los avisos; nunca filas ni datos de personas. La escribe únicamente el importador
@@ -185,8 +275,8 @@ Lo que antes vivía en el `localStorage` de cada navegador ahora está en la bas
 - **Importar mis datos** (Más): sube el archivo de "Exportar mis datos" (S11). Aplica la regla `radar_er_v2` si el archivo
   no la trae, pasa los ids de personas fundidas al vigente, muestra qué entra y qué ya estaba, y lo que ya está igual no
   se vuelve a guardar: importar dos veces no duplica nada. Todo queda a nombre de quien importa y con la fecha de hoy.
-- Siguen en el navegador solo las preferencias del aparato (`radar_tema`, `radar_son`, `radar_intro*`, `radar_tend`,
-  `radar_tut`). Lo demás lo subió S20 (abajo).
+- Siguen en el navegador solo las preferencias del aparato (`radar_tema`, `radar_son`, `radar_intro*`, `radar_tut`). Lo
+  demás lo subió S20 (abajo).
 
 La migración de S19 es `20261015200100_trabajo_compartido_firmas.sql`: agrega las columnas de autor y los triggers de
 firma. Se aplica con el paso 3 de abajo (`npx supabase db push`); no toca filas existentes (las cargadas quedan sin autor).
@@ -365,6 +455,14 @@ la app (las 6.513 plantillas del JSON, juntas por usuario con `fundirPersonas`) 
 sintético mínimo) está en [docs/formato-json.md](formato-json.md). Hoy ese JSON lo produce la agencia fuera del repo:
 el import directo desde el export de Lefty es **S73**, pendiente de un archivo de ejemplo (PRD v4, §4.3).
 
+**El cruce con las campañas (S94):** al final de cada carga que verifica bien (no con `--dry-run`), el importador
+llama a `public.cruzar_publicaciones()` (migración `cruzar_publicaciones`): asigna su campaña a las publicaciones sin
+campaña que calzan con una sola (por período, keyword como hashtag o mención de las cuentas de la marca), lo que deja
+publicadas sus piezas comprometidas, y revisa #ad, hashtag y mención de cada publicación de campaña
+(`piezas.extra.chequeo`). Imprime una línea "Cruce con las campañas: …" y guarda el resumen en
+`importaciones.detalle.cruce`. Si la migración no está, avisa (`cruce: no se pudo cruzar`) y la carga igual queda bien.
+Del texto de cada post se guarda `piezas.extra.texto` (hashtags, menciones, si declara la publicidad), sin el caption.
+
 ### Pasos para el usuario: cargar los datos reales
 
 Hace falta el proyecto creado y las migraciones aplicadas (pasos 1 a 3 de arriba). No necesita el login ni el hook.
@@ -497,6 +595,11 @@ posición de la fila dentro de su planilla, que el importador lleva a mano y que
 - **Usuarios corregidos por un admin:** antes de planear, una fila del JSON cuyo `(red, usuario_norm)` no está en la
   base pero sí en el `extra.alias` de una cuenta de la misma red se toma como esa cuenta (con el usuario y el link que
   corrigió el admin), así la carga siguiente no la duplica ni suma dos veces sus seguidores (`importador/alias.js`).
+- **Seguidores que trajo la captura automática (S101):** una cuenta con `extra.seg_fuente = 'apify'` y `seg_fecha`
+  posterior a la fecha de los datos del archivo (`meta.generado`; si no viene, el día de la carga) conserva `seg` y `er`,
+  y su persona suma la diferencia (`importador/seguidores.js`). Si el archivo es del mismo día o más nuevo, gana y la
+  cuenta pasa a `seg_fuente: 'export'` con la fecha del archivo. El resumen dice cuántas se respetaron
+  ("Seguidores: N cuentas quedaron con la cifra de Apify, más nueva que la del archivo.").
 - Una pieza sin link no se puede cargar de forma idempotente (la clave es persona + link): se omite y el resumen lo
   avisa con un conteo. Una repetida se carga una vez.
 

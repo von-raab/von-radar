@@ -21,10 +21,11 @@ const TABLAS = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creador
 const copiar = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
 /**
- * @param {{perder?: (tabla: string, fila: any) => boolean}} [opciones] `perder`: escrituras que la base "se traga"
- *   en silencio (para probar que la verificación las detecta)
+ * @param {{perder?: (tabla: string, fila: any) => boolean, rpc?: (nombre: string, args: any) => any}} [opciones]
+ *   `perder`: escrituras que la base "se traga" en silencio (para probar que la verificación las detecta).
+ *   `rpc` (S94): lo que devuelve (o lanza) una función de la base; sin eso, un cruce que no encontró nada.
  */
-export const crearBaseMemoria = ({ perder = () => false } = {}) => {
+export const crearBaseMemoria = ({ perder = () => false, rpc = () => ({ fecha: null, campanas: {} }) } = {}) => {
   const tablas = Object.fromEntries(TABLAS.map(t => [t, []]));
   // La migración deja la fila única de config_equipo.
   tablas.config_equipo.push({ id: true, cfg: {}, formulas: {}, noticias: [], equipo: [], bench: {}, version: 1 });
@@ -32,6 +33,8 @@ export const crearBaseMemoria = ({ perder = () => false } = {}) => {
   const escrituras = { upsert: 0, insertar: 0, actualizar: 0, filas: 0 };
   /** @type {any[]} las filas de `importaciones` (S33), una por corrida */
   const corridas = [];
+  /** @type {{nombre: string, args: any}[]} las funciones de la base que se llamaron (S94) */
+  const llamadas = [];
 
   const cambia = (antes, despues) => JSON.stringify(antes) !== JSON.stringify(despues);
   const aplicar = (tabla, existente, valores) => {
@@ -49,6 +52,12 @@ export const crearBaseMemoria = ({ perder = () => false } = {}) => {
     tablas,
     escrituras,
     corridas,
+    llamadas,
+
+    async rpc(nombre, args = {}) {
+      llamadas.push({ nombre, args: copiar(args) });
+      return copiar(await rpc(nombre, args));
+    },
 
     async leer(tabla, columnas, orden) {
       const clave = f => orden.map(o => String(f[o]).padStart(12, '0')).join('\u001f');

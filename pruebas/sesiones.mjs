@@ -53,6 +53,25 @@ export const entrarPorApi = async (email, password = CLAVE_SEMILLA) => {
   return s;
 };
 
+/** Llama a una RPC por la Data API, anónima o con la sesión de `rol`, y devuelve la respuesta. */
+export const rpc = (nombre, cuerpo, { rol = null } = {}) => {
+  const { url, clave } = supabaseLocal();
+  return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST',
+    headers: { apikey: clave, 'Content-Type': 'application/json',
+      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
+    body: JSON.stringify(cuerpo) });
+};
+
+/** crear_enlace_publico con la sesión de `rol`: falla si no da 200 y devuelve {id, token, expira_en}. */
+export const crearEnlacePublico = async (cuerpo, rol = 'equipo') => {
+  const r = await rpc('crear_enlace_publico', cuerpo, { rol });
+  if (r.status !== 200) throw new Error(`crear_enlace_publico respondió ${r.status}: ${await r.text()}`);
+  return r.json();
+};
+
+/** Si ese email y esa contraseña entran (sin dejar la sesión en ninguna página). */
+export const puedeEntrar = (email, clave) => entrarPorApi(email, clave).then(() => true, () => false);
+
 /** Las sesiones que dejó el globalSetup, por rol. */
 export const sesionDe = rol => {
   const todas = JSON.parse(process.env.__RADAR_SESIONES || 'null');
@@ -96,7 +115,38 @@ export const escribirBase = async (ruta, { rol = 'equipo', metodo = 'POST', cuer
   return { status: r.status, filas: Array.isArray(filas) ? filas : null };
 };
 
+/**
+ * S119: la fila completa de `contactos` de una persona, por la RPC (como la ficha: la Data API ya no da el RUT, el
+ * teléfono ni la dirección de la tabla), con la sesión de `rol`; null si no tiene. Cuenta en el tope de la hora.
+ */
+export const contactoDe = async (pid, rol = 'equipo') => {
+  const r = await rpc('contacto_de', { p_ids: [pid] }, { rol });
+  if (!r.ok) throw new Error(`contacto_de respondió ${r.status}`);
+  return (await r.json())[0] || null;
+};
+/** El contacto (teléfono y dirección) de una persona antes de un test, para dejarlo igual al final; null si no tiene. */
+export const fotoContacto = async pid => {
+  const k = await contactoDe(pid);
+  return k && { persona_id: k.persona_id, telefono: k.telefono, direccion: k.direccion };
+};
+/** Deja el contacto de una persona como lo dejó la foto de fotoContacto (lo borra si no tenía). */
+export const restaurarContacto = async (pid, antes) => {
+  const ruta = `contactos?persona_id=eq.${encodeURIComponent(pid)}`;
+  if (!antes) await escribirBase(ruta, { metodo: 'DELETE' });
+  else await escribirBase(ruta, { metodo: 'PATCH', cuerpo: { telefono: antes.telefono, direccion: antes.direccion } });
+};
+
 /** El id de usuario (auth.uid()) de la sesión de prueba de un rol. */
+/** Crea una propuesta de prueba por la Data API con la sesión de `rol`; falla si no da 201 y devuelve su fila. */
+export const crearPropuestaPorApi = async (cuerpo, rol = 'equipo') => {
+  const { status, filas } = await escribirBase('propuestas', { rol, cuerpo });
+  if (status !== 201) throw new Error(`crear la propuesta respondió ${status}`);
+  return filas[0];
+};
+// Borran lo que creó una prueba, con la sesión de `rol`: la RLS depende de quién borra. Una campaña solo la borra un
+// admin (S104, SB-01: la app archiva, nunca borra).
+export const borrarCampana = (cod, rol = 'admin') => escribirBase(`campanas?id=eq.${encodeURIComponent(cod)}`, { rol, metodo: 'DELETE' });
+export const borrarPropuesta = (id, rol = 'equipo') => escribirBase(`propuestas?id=eq.${id}`, { rol, metodo: 'DELETE' });
 export const idDe = rol => sesionDe(rol).user.id;
 
 /**

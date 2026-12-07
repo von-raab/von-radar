@@ -89,7 +89,7 @@ export const crearColaAvisos = ({ duracion = DURACION_AVISO, max = MAX_AVISOS } 
  * día a día: poner una etiqueta, editar la plantilla de un creador (solo los campos) y "Borrar todo lo editado",
  * marcar una tarea como hecha, guardar y renombrar un filtro, "Agregar a propuesta…", asignar y quitar responsables,
  * el rol de un usuario y las publicaciones (registrar, cambiar una cifra, borrar); desde el 2026-11-18, cerrar y reabrir
- * una campaña armada en el Radar. Las que tocan algo que otra persona
+ * una campaña armada en el Radar; desde S86, escribir, editar y borrar una nota del Historial (el borrado es suave). Las que tocan algo que otra persona
  * pudo cambiar después lo revisan antes (la versión de la propuesta o de la campaña, el historial de ediciones, la marca
  * de hecho de la tarea) y, si cambió, no se deshacen.
  * No se deshacen: crear o editar una campaña (editar mezcla el brief en `extra` y una llave nueva no se quita con el
@@ -103,13 +103,45 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   'quitar-personalidad', 'archivar-campana', 'desarchivar-campana', 'quitar-de-campana',
   'poner-personalidad', 'editar-creador', 'borrar-ediciones', 'tarea-hecha', 'guardar-filtro', 'renombrar-filtro',
   'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol', 'registrar-piezas', 'editar-cifra',
-  'borrar-pieza', 'cerrar-campana', 'reabrir-campana']);
+  'borrar-pieza', 'cerrar-campana', 'reabrir-campana',
+  // S83: el lote de Creadores y Scouting. "Agregar a campaña…" en lote sí se deshace: quita solo las filas que acaba de
+  // crear (recién creadas no tienen estado, formulario ni piezas); etiquetar vuelve atrás solo con los que cambiaron.
+  'lote-a-propuesta', 'lote-a-campana', 'lote-poner-etiqueta', 'lote-quitar-etiqueta', 'lote-quitar-de-propuesta',
+  'lote-sumar-a-propuesta',
+  // S87: las piezas comprometidas (armarlas es una sola entrada)
+  'armar-plan', 'fecha-plan', 'agregar-pieza-plan', 'quitar-pieza-plan', 'mover-fechas-plan',
+  // S86: las notas del Historial
+  'escribir-nota', 'editar-nota', 'borrar-nota',
+  // S84: el lote de la vista de la campaña (estado, responsable, quitar) y el responsable de una fila. Deshacer no
+  // pisa lo que otra persona cambió después (la base lo revisa) y lo dice.
+  'lote-estado-creadores', 'lote-asignar-creadores', 'lote-quitar-de-campana', 'asignar-creador',
+  // S88: "¿Qué sigue?" de Mi día (crear el próximo paso; Deshacer lo borra)
+  'proximo-paso',
+  // S89: los recordatorios (crear se deshace borrándolo; posponer y marcar hecho, volviendo a lo de antes)
+  'crear-recordatorio', 'posponer-recordatorio', 'recordatorio-hecho',
+  // S91: la estrella (agregar se deshace quitándolo; quitar, volviéndolo a poner en su lugar)
+  'agregar-favorito', 'quitar-favorito',
+  // S92: la bandeja (marcar todo como leído vuelve a dejarlos sin leer; archivar, lo devuelve)
+  'leer-avisos', 'archivar-aviso',
+  // S94: "Revisar publicaciones" de una campaña (Deshacer suelta lo que asignó: una sola entrada)
+  'revisar-publicaciones',
+  // S102: Ajustes → Captura automática (un interruptor, el actor o los topes: una entrada) y el tope propio de una campaña
+  'ajustes-captura', 'tope-captura-campana',
+  // S96: la aprobación de una pieza. Un cambio de estado vuelve al anterior si nadie la movió después (la base lo
+  // revisa) y se lleva el comentario que trajo; el borrador vuelve al de antes; un comentario suelto se borra (y uno
+  // borrado se vuelve a escribir: revisión final de la v5).
+  'pieza-a-revision', 'pieza-cambios', 'pieza-aprobada', 'pieza-reabierta', 'borrador-pieza', 'comentar-pieza',
+  'borrar-comentario-pieza',
+  // S103 (C4): un link nuevo en una pieza aprobada la vuelve a Por revisar; Deshacer devuelve el link y el estado
+  'borrador-a-revision']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
 /** @type {Record<string, string>} */
 const TEXTOS = {
   'guardar-filtro': 'Filtro guardado',
+  'ajustes-captura': 'Captura automática',
+  'tope-captura-campana': 'Tope de captura de la campaña',
   'borrar-filtro': 'Filtro borrado',
   'renombrar-filtro': 'Filtro renombrado',
   'estado-creador': 'Estado cambiado',
@@ -126,6 +158,30 @@ const TEXTOS = {
   'desarchivar-campana': 'Campaña de vuelta',
   'cerrar-campana': 'Campaña cerrada',
   'reabrir-campana': 'Campaña reabierta',
+  'armar-plan': 'Piezas comprometidas creadas',
+  'fecha-plan': 'Fecha cambiada',
+  'agregar-pieza-plan': 'Pieza agregada',
+  'quitar-pieza-plan': 'Pieza quitada',
+  'mover-fechas-plan': 'Fechas movidas',
+  'escribir-nota': 'Nota guardada',
+  'editar-nota': 'Nota editada',
+  'borrar-nota': 'Nota borrada',
+  'proximo-paso': 'Paso agregado',
+  'crear-recordatorio': 'Recordatorio creado',
+  'posponer-recordatorio': 'Recordatorio pospuesto',
+  'recordatorio-hecho': 'Recordatorio hecho',
+  'agregar-favorito': 'Agregado a favoritos',
+  'quitar-favorito': 'Quitado de favoritos',
+  'leer-avisos': 'Avisos marcados como leídos',
+  'archivar-aviso': 'Aviso archivado',
+  'pieza-a-revision': 'Enviada a revisión',
+  'pieza-cambios': 'Cambios pedidos',
+  'pieza-aprobada': 'Pieza aprobada',
+  'pieza-reabierta': 'Pieza reabierta',
+  'borrador-pieza': 'Borrador guardado',
+  'borrador-a-revision': 'Link nuevo, vuelve a Por revisar',
+  'comentar-pieza': 'Comentario guardado',
+  'borrar-comentario-pieza': 'Comentario borrado',
 };
 /**
  * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.

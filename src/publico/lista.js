@@ -1,4 +1,4 @@
-// S54 · La lista para el cliente: /p/lista/<token> (docs/PRD-v3-tipo-lefty.md §2 fila 2).
+// S54 · La lista para el cliente: /p/lista/<token> (docs/historia/PRD-v3-tipo-lefty.md §2 fila 2).
 //
 // main.js ya validó el enlace y pintó el título; acá va el contenido en #pubContenido. El cliente ve los creadores
 // elegidos (iniciales, usuario, red, seguidores, ER, tramo, audiencia y el porqué del equipo) —nunca contacto ni tarifas:
@@ -10,6 +10,9 @@
 // guardado y "Reintentar" vuelve a mandar lo que se tocó; con una respuesta sin guardar no se confirma.
 // Si el equipo saca a un creador de la propuesta con la lista abierta (persona_ajena), su tarjeta lo dice, se apaga y
 // deja de contar para confirmar. El pie se vuelve a pintar después de cada guardado.
+// S105: el resumen de arriba no es región viva (se leería entero en cada toque); "Selección confirmada" se anuncia en
+// #plVivo (role="status", vacío desde que se pinta). Tras "Volver" el foco va a "Confirmar selección" y tras
+// confirmar, al aviso de confirmada.
 import '../estilos/publico-lista.css';
 import { rpcPublica } from '../datos/cliente-publico.js';
 import {
@@ -19,7 +22,6 @@ import {
 import { esc } from '../ui/escape.js';
 
 const RED = { INSTA: 'Instagram', TIK_TOK: 'TikTok', YOUTUBE: 'YouTube', TWEET: 'X' };
-const TRAMO = { Nano: 'Nano', Micro: 'Micro', Macro: 'Macro', Celebrity: 'Celebrity' };
 // una fecha sola ('2026-11-05') se lee a mediodía local: a medianoche UTC, en Chile caería el día anterior
 const fechaLarga = iso => new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso)
   .toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -95,7 +97,8 @@ export const pintar = async (el, { token }) => {
       ${lista.fecha ? `<p class="pl-fecha">Propuesta del ${esc(fechaLarga(lista.fecha))} · ${creadores.length} ${creadores.length === 1 ? 'creador' : 'creadores'}</p>` : ''}
       <p class="pl-ayuda">Marca <b>Sí</b>, <b>No</b> o <b>Duda</b> en cada creador y, si quieres, déjanos un comentario. Se guarda solo.</p>
     </div>
-    <div class="pl-resumen" id="plResumen" aria-live="polite"></div>
+    <div class="pl-resumen" id="plResumen"></div>
+    <p class="pl-sr" id="plVivo" role="status"></p>
     <div class="pl-bloqueo" id="plBloqueo" role="alert" hidden></div>
     <ol class="pl-lista">${creadores.map(tarjeta).join('')}</ol>
     <div class="pl-pie" id="plPie"></div>`;
@@ -123,7 +126,7 @@ export const pintar = async (el, { token }) => {
   const pintarPie = () => {
     const pie = $('#plPie');
     if (lista.confirmada_en) {
-      pie.innerHTML = `<div class="pl-confirmada" role="status"><b>Selección confirmada</b>
+      pie.innerHTML = `<div class="pl-confirmada" tabindex="-1"><b>Selección confirmada</b>
         <span>el ${esc(fechaLarga(lista.confirmada_en))}. Gracias: el equipo de Von Raab ya tiene tus respuestas.</span></div>`;
       return;
     }
@@ -255,7 +258,7 @@ export const pintar = async (el, { token }) => {
       guardar(id); return;
     }
     if (accion === 'confirmar') { confirmando = true; pintarPie(); $('[data-pl="confirmar-si"]')?.focus(); return; }
-    if (accion === 'confirmar-no') { confirmando = false; pintarPie(); return; }
+    if (accion === 'confirmar-no') { confirmando = false; pintarPie(); $('[data-pl="confirmar"]')?.focus(); return; }
     if (accion === 'confirmar-si') {
       enviando = true; pintarPie();
       // primero, que no quede nada guardándose
@@ -264,6 +267,7 @@ export const pintar = async (el, { token }) => {
       if (sinGuardar()) {
         enviando = false; confirmando = false; pintarPie();
         avisoPie(`${SIN_GUARDAR} Toca Reintentar en cada tarjeta que lo diga.`);
+        /** @type {HTMLElement|null} */ (el.querySelector('.pl-estado [data-pl="reintentar"]'))?.focus();
         return;
       }
       try {
@@ -271,10 +275,13 @@ export const pintar = async (el, { token }) => {
         lista.confirmada_en = r?.confirmada_en || new Date().toISOString();
         enviando = false; confirmando = false;
         bloquear('');
+        $('#plVivo').textContent = 'Selección confirmada';
         $('#plPie').scrollIntoView({ block: 'center', behavior: 'smooth' });
+        $('.pl-confirmada')?.focus({ preventScroll: true });
       } catch {
         enviando = false; confirmando = false; pintarPie();
         avisoPie('No se pudo confirmar. Revisa la conexión y vuelve a intentarlo.');
+        $('[data-pl="confirmar"]')?.focus();
         void revisarEnlace();
       }
     }
@@ -317,7 +324,7 @@ const tarjeta = (c, i) => {
       <span class="pl-foto"><span aria-hidden="true">${ini}</span></span>
       <div class="pl-id">
         <h3 class="pl-usuario">@${esc(c.usuario)}</h3>
-        <p class="pl-red">${esc(red)}${c.tramo ? ` · <span class="pl-tramo">${esc(TRAMO[c.tramo] || c.tramo)}</span>` : ''}</p>
+        <p class="pl-red">${esc(red)}${c.tramo ? ` · <span class="pl-tramo">${esc(c.tramo)}</span>` : ''}</p>
       </div>
     </div>
     <dl class="pl-datos">

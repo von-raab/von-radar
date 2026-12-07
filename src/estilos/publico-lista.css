@@ -2,6 +2,8 @@
    S54 · La lista para el cliente (/p/lista/<token>, src/publico/lista.js). Usa los tokens de publico.css.
    Mobile-first: una tarjeta por creador a todo el ancho; desde 720 px los datos van en fila.
    El amarillo lleno solo en "Confirmar selección"; el "Sí" elegido, en el tinte del amarillo.
+   S105 (P6 y P11): los botones Sí / No / Duda, "Volver" y el comentario con borde --p-control-borde (3:1); el elegido
+   suma un visto y un borde de 2 px en la tinta; "Reintentar" con 44 px de alto en pantallas táctiles.
    ============================================================================================ */
 :root{
   --pl-borde:#E4E4DE; --pl-regla:#EDEDE8;
@@ -67,21 +69,24 @@
 
 /* Sí / No / Duda: tres botones grandes, fáciles de tocar con el pulgar */
 .pl-decide{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pl-op{min-height:48px;border:1px solid var(--pl-borde);border-radius:var(--p-r-control);background:var(--p-surface);
+.pl-op{min-height:48px;border:1px solid var(--p-control-borde);border-radius:var(--p-r-control);background:var(--p-surface);
   color:var(--p-text);font-weight:600;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,transform .1s ease}
 .pl-op:hover{border-color:var(--p-text)}
 .pl-op:active{transform:scale(.97)}
 .pl-op:focus-visible{outline:2px solid var(--p-text);outline-offset:2px}
-.pl-op.si[aria-pressed="true"]{background:var(--pl-si-bg);border-color:var(--pl-si-ink);color:var(--pl-si-ink)}
-.pl-op.no[aria-pressed="true"]{background:var(--pl-no-bg);border-color:var(--pl-no-ink);color:var(--pl-no-ink)}
-.pl-op.duda[aria-pressed="true"]{background:var(--pl-duda-bg);border-color:var(--pl-duda-ink);color:var(--pl-duda-ink)}
+.pl-op[aria-pressed="true"]{border-color:var(--p-text);box-shadow:inset 0 0 0 1px var(--p-text)}
+.pl-op[aria-pressed="true"]::before{content:"";display:inline-block;width:5px;height:10px;margin:0 9px 0 2px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.pl-op.si[aria-pressed="true"]{background:var(--pl-si-bg);color:var(--pl-si-ink)}
+.pl-op.no[aria-pressed="true"]{background:var(--pl-no-bg);color:var(--pl-no-ink)}
+.pl-op.duda[aria-pressed="true"]{background:var(--pl-duda-bg);color:var(--pl-duda-ink)}
 .pl-op:disabled{cursor:default;opacity:.6}
 .pl-op:disabled:active{transform:none}
 
 .pl-coment{display:grid;gap:6px;position:relative}
 .pl-coment > span:first-child{font-size:14px;font-weight:500}
 .pl-coment em{font-style:normal;color:var(--p-muted);font-weight:400}
-.pl-coment textarea{width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--pl-borde);border-radius:var(--p-r-control);
+.pl-coment textarea{width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--p-control-borde);border-radius:var(--p-r-control);
   background:var(--p-ground);color:var(--p-text);font:inherit;font-size:16px;resize:vertical}
 .pl-coment textarea:focus-visible{outline:2px solid var(--p-text);outline-offset:1px}
 .pl-cuenta{justify-self:end;font-size:12px;color:var(--p-muted);font-variant-numeric:tabular-nums}
@@ -91,6 +96,8 @@
   border-radius:50%;background:var(--pl-si-ink);vertical-align:1px}
 .pl-estado[data-estado="error"],.pl-estado[data-estado="rapido"]{color:var(--pl-error)}
 .pl-link{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+/* lo que solo lee el lector de pantalla ("Selección confirmada") */
+.pl-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* ---------- confirmar ---------- */
 .pl-pie{margin-top:24px;display:grid;gap:8px}
@@ -100,11 +107,13 @@
 .pl-nota{margin:0;font-size:14px;color:var(--p-muted)}
 .pl-pregunta{margin:0;font-size:16px;font-weight:500}
 .pl-botones{display:grid;gap:8px}
-.pl-sec{min-height:48px;padding:0 24px;border:1px solid var(--pl-borde);border-radius:var(--p-r-control);background:var(--p-surface);
+.pl-sec{min-height:48px;padding:0 24px;border:1px solid var(--p-control-borde);border-radius:var(--p-r-control);background:var(--p-surface);
   color:var(--p-text);font-weight:600;cursor:pointer}
 .pl-sec:focus-visible{outline:2px solid var(--p-text);outline-offset:3px}
 .pl-confirmada{display:grid;gap:4px;padding:16px;border-radius:var(--p-r);background:var(--pl-si-bg);color:var(--pl-si-ink);font-size:15px;
   animation:pl-entra .3s cubic-bezier(.2,.7,.2,1) both}
+.pl-confirmada:focus{outline:none}
+.pl-confirmada:focus-visible{outline:2px solid var(--p-text);outline-offset:3px}
 .pl-confirmada b{font-family:var(--p-titular);font-size:22px;font-weight:600}
 
 /* cargando */
@@ -119,6 +128,10 @@
   .pl-datos .pl-aud{grid-column:auto}
   .pl-pie .pub-btn{width:auto;justify-self:start}
   .pl-botones{grid-auto-flow:column;justify-content:start}
+}
+/* P11: en una pantalla táctil, "Reintentar" con 44 px de alto (el dibujo no cambia: el margen negativo lo compensa) */
+@media (pointer:coarse){
+  .pl-link{min-height:44px;padding:0 6px;margin:-12px 0}
 }
 @media (prefers-reduced-motion:reduce){
   .pl-tarjeta,.pl-confirmada,.pl-cargando span{animation:none}

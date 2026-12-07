@@ -1,35 +1,20 @@
 // S59 · Gestión de usuarios del admin (solo en B): en Ajustes → Usuarios, un admin crea un usuario con usuario y una
 // clave básica de 6 caracteres, lo ve en la lista, le cambia la clave (con "Mostrar"), ese usuario entra por la
 // pantalla de acceso con la clave nueva, le cambia el rol y lo elimina (con confirmación). Un miembro `equipo` no ve
-// la sección, y la Edge Function admin-usuarios le responde 403 aunque la llame directo. En A tampoco aparece.
+// la sección, y la Edge Function admin-usuarios le responde 403 aunque la llame directo.
 //
 // Corre contra el Supabase local de la CI, con la función servida por el edge runtime (ver .github/workflows/ci.yml).
 // El usuario es sintético (e2e.s59.<azar>@vonraab.com) y se borra al final aunque el test falle.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna, enRadar } from './radar.mjs';
-import { supabaseLocal, sesionDe, entrarPorApi, leerBase, escribirBase, idDe, asignar } from './sesiones.mjs';
-import { api } from './codigo.mjs';
+import { abrirRadar, enRadar, vigilarErrores } from './radar.mjs';
+import { supabaseLocal, entrarPorApi, leerBase, escribirBase, idDe, asignar, puedeEntrar } from './sesiones.mjs';
+import { api, funcion } from './codigo.mjs';
 
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
 const irAAjustes = async (page) => {
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   await expect(page.locator('#vCfg')).toBeVisible();
 };
 
-/** Llama a la función como lo haría el frontend, con la sesión de un rol. */
-const funcion = async (rol, cuerpo) => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/functions/v1/admin-usuarios`, {
-    method: 'POST',
-    headers: { apikey: clave, Authorization: `Bearer ${sesionDe(rol).access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cuerpo),
-  });
-  return { status: r.status, cuerpo: await r.json().catch(() => null) };
-};
-const puedeEntrar = (email, clave) => entrarPorApi(email, clave).then(() => true, () => false);
 
 const USUARIO = `e2e.s59.${Math.random().toString(36).slice(2, 8)}`;
 const EMAIL = `${USUARIO}@vonraab.com`;
@@ -41,7 +26,7 @@ test.afterAll(async () => {
 
 test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usuario entra, cambia su rol y lo elimina',
   async ({ page, browser }) => {
-  const errores = await abrirEnB(page, { rol: 'admin' });
+  const errores = await abrirRadar(page, { rol: 'admin' });
   await irAAjustes(page);
   const seccion = page.locator('#cfgUsuarios');
   await expect(seccion).toBeVisible();
@@ -110,9 +95,7 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   // ese usuario entra por la pantalla de acceso con su usuario (sin @) y la clave nueva
   const otro = await browser.newContext();
   const p2 = await otro.newPage();
-  const errores2 = [];
-  await bloquearRedExterna(p2, errores2);
-  p2.on('pageerror', (err) => errores2.push(String(err)));
+  const errores2 = await vigilarErrores(p2, { consola: false });
   await p2.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   await p2.goto('/');
   await p2.fill('#accEmail', USUARIO);
@@ -186,7 +169,7 @@ test('eliminar a quien creó una campaña y marcó una tarea: la campaña sigue,
 });
 
 test('un miembro equipo no llega a Ajustes ni a Usuarios en B, y la función le responde 403', async ({ page }) => {
-  const errores = await abrirEnB(page, { rol: 'equipo' });
+  const errores = await abrirRadar(page, { rol: 'equipo' });
   // S79: Ajustes es solo de admin; ni el atajo de la barra ni irA lo llevan
   await expect(page.locator('#bSecciones [data-ir-b="cfg"]')).toBeHidden();
   await enRadar(page, () => irA('cfg'));
@@ -198,16 +181,6 @@ test('un miembro equipo no llega a Ajustes ni a Usuarios en B, y la función le 
   expect(r.status).toBe(403);
   expect(r.cuerpo?.error).toBe('Solo un admin puede administrar usuarios.');
   expect(await puedeEntrar('e2e.s59.nopuede@vonraab.com', 'abcdef')).toBe(false);
-  expect(errores).toEqual([]);
-});
-
-test('en A, ni siquiera un admin ve la sección Usuarios', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });
-  await page.click('#navMas');
-  await page.locator('#menuMas [data-ir="cfg"]').click();
-  await expect(page.locator('#vCfg')).toBeVisible();
-  await expect(page.locator('#cfgSalida .cfgrid').first()).toBeVisible();
-  await expect(page.locator('#cfgUsuarios')).toBeHidden();
   expect(errores).toEqual([]);
 });
 

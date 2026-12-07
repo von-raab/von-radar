@@ -14,19 +14,38 @@ const leer = async (consulta) => {
   return data;
 };
 
-/** @param {any} admin cliente de supabase-js con la clave secreta, sin sesión persistida */
-export const crearRepo = (admin) => ({
+/**
+ * @param {any} admin cliente de supabase-js con la clave secreta, sin sesión persistida
+ * @param {{comoUsuario: (token: string) => any}} o un cliente con la sesión de quien llama (su RLS)
+ */
+export const crearRepo = (admin, { comoUsuario }) => ({
   // S76: Auth valida el token (firma, vencimiento, sesión viva); recién entonces se lee su aal (aal2 = con código).
   usuarioDeToken: async (token) => {
     const { data, error } = await admin.auth.getUser(token);
     if (error || !data?.user) return null;
     return { ...data.user, aal: aalDelToken(token) };
   },
+  // Revisión 2026-12-02 (S118): ¿la base todavía lo cuenta como miembro? Auth valida el token, pero no mira
+  // config_equipo.sesion_dias ni que la sesión siga en auth.sessions: eso lo hace private.es_miembro(), la regla de
+  // todas las políticas. Se lee config_equipo con la sesión de quien llama: sin fila, no entra. Un error tampoco abre.
+  sesionViva: async (token) => {
+    const { data, error } = await comoUsuario(token).from('config_equipo').select('id').eq('id', true).maybeSingle();
+    // Revisión 2026-12-03: si la base no responde, 500 con registro (ErrorConfigEquipo), no un 401 que saque a todos
+    if (error) throw Object.assign(new Error(error.code || 'config_equipo'), { name: 'ErrorConfigEquipo' });
+    return !!data;
+  },
   // S76: "Exigir código a los admins" (config_equipo). Si no se puede leer, se exige: nunca se abre por un error.
   exigirCodigo: async () => {
     const { data, error } = await admin.from('config_equipo').select('exigir_codigo_admins').eq('id', true).maybeSingle();
     if (error || !data) return true;
     return data.exigir_codigo_admins !== false;
+  },
+  // S104 (SB-04): si la cuenta tiene un código activo (un factor verificado), como private.es_miembro de la base.
+  // Si Auth no responde, lanza (el manejador responde 500): nunca se abre por un error.
+  tieneCodigo: async (userId) => {
+    const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
+    if (error) throw new Error('lectura de factores');
+    return (data?.factors || []).some(f => f.status === 'verified');
   },
   miembroPorUserId: (id) => leer(admin.from('miembros').select(COLUMNAS).eq('user_id', id).maybeSingle()),
   miembroPorEmail: (email) => leer(admin.from('miembros').select(COLUMNAS).eq('email', email).maybeSingle()),

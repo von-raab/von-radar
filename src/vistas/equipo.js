@@ -1,4 +1,4 @@
-// S81 · La vista "Equipo" (solo admin, solo en B; carga aparte): las responsabilidades de todas las personas. Por
+// S81 · La vista "Equipo" (solo admin; carga aparte): las responsabilidades de todas las personas. Por
 // cada persona del equipo, sus campañas activas, sus propuestas abiertas y sus tareas pendientes, con acceso a
 // cada una. Lo puro (quién tiene qué) es panelEquipo de calculo/responsables.js.
 //
@@ -7,18 +7,16 @@
 // Un miembro equipo no llega acá (main.js lo manda al Home) y, si llegara, la base solo le daría lo suyo.
 import { esc } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
-import { esB } from '../ui/version.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
-import { irA } from '../ui/navegacion.js';
 import { hoyISO } from '../ui/fechas.js';
 import { esqLineas, errorBloque, marcarBien } from '../ui/esqueleto.js';
-import { T, esAdmin, todasCampanas } from '../estado.js';
+import { T, esAdmin, todasCampanas } from '../app/estado.js';
 import { panelEquipo } from '../calculo/responsables.js';
 import { leerEquipo, olvidarEquipo } from '../datos/responsables.js';
 import { pasosLeidos, estadoPasos, cargarPasos } from './alertas.js';
 import { abrirCampanaVista } from './campana.js';
-import { scPropuestas, scAbrirPropuesta } from './scouting.js';
+import { scPropuestas, abrirPropuestaPorId } from './scouting.js';
 
 /** @type {{user_id: string, nombre: string}[] | null} */
 let EQ_GENTE = null;
@@ -82,13 +80,11 @@ const eqPintar = () => {
     : '<p class="eq-nada">Todavía no hay nadie en el equipo. Crea los usuarios en Ajustes → Usuarios.</p>';
 };
 
-/** Pinta la vista (main.js la llama al entrar y al cambiar A ↔ B). */
+/** Pinta la vista (main.js la llama al entrar). */
 export const pintarEquipo = () => {
   const el = $('eqCuerpo'); if (!el) return;
-  if (!esB() || !esAdmin()) {
-    el.innerHTML = `<p class="nota">${esAdmin()
-      ? 'Equipo es parte de la <b>versión B</b> del diseño.'
-      : 'Equipo es solo para quien administra el Radar.'}</p>`;
+  if (!esAdmin()) {
+    el.innerHTML = '<p class="nota">Equipo es solo para quien administra el Radar.</p>';
     return;
   }
   eqPintar();
@@ -99,14 +95,9 @@ export const pintarEquipo = () => {
 export const montarEquipo = () => {
   acciones({
     'eq-campana': el => { sfx('nav'); void abrirCampanaVista(el.dataset.id); },
-    'eq-propuesta': async el => {
-      sfx('nav');
-      const x = scPropuestas().find(y => String(y.id) === String(el.dataset.id));
-      await irA('scout');
-      if (x) scAbrirPropuesta(x);
-    },
+    'eq-propuesta': async el => { sfx('nav'); await abrirPropuestaPorId(el.dataset.id); },
     'eq-reintentar': () => { olvidarEquipo(); EQ_GENTE = null; eqEstado = 'sin-leer'; eqPintar(); void eqLeer(); },
   });
   // las tareas llegan aparte (y cambian en vivo): la vista se pone al día sola
-  document.addEventListener('radar:pasos', () => { if (esB() && esAdmin()) eqPintar(); });
+  document.addEventListener('radar:pasos', () => { if (esAdmin()) eqPintar(); });
 };

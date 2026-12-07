@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   CAMPOS, SITE_URL, SMTP_HOST, NOMBRE_REMITENTE, OTP_SEGUNDOS, leerPlantillas, validarRemitente, armarCampos,
-  limpiarClave, conClave, sinSecretos, revisarSiteUrl, compararCampos, diferencias, armarCopia, camposDeCopia,
+  limpiarClave, conClave, revisarSiteUrl, compararCampos, diferencias, armarCopia, camposDeCopia,
 } from './correo-produccion.js';
 
 const raiz = join(import.meta.dirname, '..');
@@ -32,6 +32,11 @@ describe('las plantillas y los asuntos salen del repo', () => {
     expect(PLANTILLAS.recovery.asunto).toBe('Tu enlace para crear una contraseña nueva del Radar Von Raab');
     expect(PLANTILLAS.invite.contenido).toContain('{{ .SiteURL }}/crear-clave?token_hash={{ .TokenHash }}&type=invite');
     expect(PLANTILLAS.recovery.contenido).toContain('{{ .SiteURL }}/crear-clave?token_hash={{ .TokenHash }}&type=recovery');
+  });
+  test('SEG-2: también la del Magic Link, sin enlace', () => {
+    expect(PLANTILLAS.magic_link.contenido).toBe(leer('supabase', 'templates', 'enlace-magico.html'));
+    expect(PLANTILLAS.magic_link.asunto).toBe('Para entrar al Radar Von Raab, pídele un enlace a un admin');
+    expect(PLANTILLAS.magic_link.contenido).not.toContain('ConfirmationURL');
   });
 });
 
@@ -57,6 +62,11 @@ describe('armarCampos (lo que se manda, sin la contraseña)', () => {
     expect(campos.mailer_templates_recovery_content).toBe(PLANTILLAS.recovery.contenido);
     expect(campos.mailer_otp_exp).toBe(86400);
     expect(OTP_SEGUNDOS).toBe(86400);
+  });
+  test('SEG-2: la plantilla del Magic Link con su asunto', () => {
+    expect(campos.mailer_subjects_magic_link).toBe(PLANTILLAS.magic_link.asunto);
+    expect(campos.mailer_templates_magic_link_content).toBe(PLANTILLAS.magic_link.contenido);
+    expect(CAMPOS).toEqual(expect.arrayContaining(['mailer_subjects_magic_link', 'mailer_templates_magic_link_content']));
   });
   test('justo los campos de CAMPOS, sin la contraseña ni nada más', () => {
     expect(Object.keys(campos).sort()).toEqual([...CAMPOS].sort());
@@ -95,12 +105,6 @@ describe('lo que se muestra y se guarda no trae secretos', () => {
     site_url: SITE_URL, smtp_host: null, smtp_pass: PASS_VIEJA, external_google_secret: OTRO_SECRETO,
     security_captcha_secret: OTRO_SECRETO, mailer_otp_exp: 3600, smtp_max_frequency: 60, rate_limit_email_sent: 2,
   };
-  test('sinSecretos deja solo los campos que el script cambia y los informativos', () => {
-    const limpio = sinSecretos(config);
-    expect(JSON.stringify(limpio)).not.toContain(PASS_VIEJA);
-    expect(JSON.stringify(limpio)).not.toContain(OTRO_SECRETO);
-    expect(limpio).toMatchObject({ site_url: SITE_URL, mailer_otp_exp: 3600, smtp_host: null });
-  });
   test('la copia para volver atrás guarda los valores de antes, sin secretos', () => {
     const copia = armarCopia({ ref: 'refdeprueba', config, fecha: '2026-11-16T12:00:00Z' });
     expect(copia).toMatchObject({ ref: 'refdeprueba', fecha: '2026-11-16T12:00:00Z' });
@@ -111,6 +115,12 @@ describe('lo que se muestra y se guarda no trae secretos', () => {
     expect(camposDeCopia(copia, 'refdeprueba')).toEqual(copia.campos);
     expect(() => camposDeCopia(copia, 'otroref')).toThrow(/otro proyecto/);
     expect(() => camposDeCopia({ campos: { smtp_pass: 'x' } }, 'refdeprueba')).toThrow();
+  });
+  test('SEG-2: una copia de antes del Magic Link (la de la salida de la v4) se sigue pudiendo restaurar', () => {
+    const copia = armarCopia({ ref: 'refdeprueba', config, fecha: '2026-11-16T12:00:00Z' });
+    delete copia.campos.mailer_subjects_magic_link;
+    delete copia.campos.mailer_templates_magic_link_content;
+    expect(camposDeCopia(copia, 'refdeprueba')).toEqual(copia.campos);
   });
   test('diferencias resume cada campo (las plantillas por largo y huella, nunca la contraseña)', () => {
     const campos = armarCampos({ remitente: REMITENTE, plantillas: PLANTILLAS });

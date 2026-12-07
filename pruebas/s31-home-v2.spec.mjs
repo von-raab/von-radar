@@ -1,21 +1,17 @@
 // S31, Home v2 (solo en B): el Home se llama "Home" y dice la versión, no muestra flechas de demostración,
 // trae "Tus campañas" (las que creó quien entró) y el "+" de la cabecera con tres acciones, y "Dónde rinde
-// mejor cada seguidor" sale del Home y pasa a Estadística → Rendimiento. En A nada cambia.
+// mejor cada seguidor" sale del Home y pasa a Estadística → Rendimiento.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar, abrirNuevaCampana, unico } from './radar.mjs';
 import { leerBase, idDe } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const desborde = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 const RINDE = 'Dónde rinde mejor cada seguidor';
 
 // Desde S19 las campañas creadas quedan en el Supabase local que comparten todos los tests: cada una
 // lleva un nombre único, o la de otro test haría saltar el aviso de código repetido.
-const unico = base => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const crearCampana = async (page, nom) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  await abrirNuevaCampana(page);
   await page.click('#sug [data-add]');
   await page.fill('#cNom', nom);
   await page.fill('#cCli', 'Cliente S31');
@@ -30,35 +26,23 @@ const crearCampana = async (page, nom) => {
   return cod;
 };
 
-test('en B el Home dice "Home" y "Versión 1.0", sin flechas de demostración; en A sigue igual', async ({ page }) => {
-  await enB(page);
+test('el Home dice "Home" y "Versión 1.0", sin flechas de demostración', async ({ page }) => {
   const errores = await abrirRadar(page);
   await expect(page.locator('#hTit')).toHaveText('Home');
   await expect(page.locator('#hSub')).toContainText('Versión 1.0');
   await expect(page.locator('#hSub')).toContainText('última carga');
-  await expect(page.locator('#hBanner')).not.toContainText('demostración');
-  await expect(page.locator('#hBanner')).not.toContainText('flechas apagadas');
   expect(await page.locator('#vHome .tr.demo').count()).toBe(0);
   await expect(page.locator('#hMas')).toBeVisible();
   await expect(page.locator('#hMias')).toBeVisible();
   for (const ancho of [1280, 390]) {
     await page.setViewportSize({ width: ancho, height: 800 });
-    expect(await desborde(page), `Home en B a ${ancho} px`).toBeLessThanOrEqual(1);
+    expect(await desborde(page), `Home a ${ancho} px`).toBeLessThanOrEqual(1);
   }
   await page.setViewportSize({ width: 1280, height: 800 });
-
-  // de vuelta en A (sin recargar: S30 vuelve a pintar el Home) todo es lo de siempre
-  await cambiarDiseno(page, 'a');
-  await expect(page.locator('#hTit')).toHaveText('Panorámica de la cartera');
-  await expect(page.locator('#hSub')).not.toContainText('Versión');
-  await expect(page.locator('#hMas')).toBeHidden();
-  await expect(page.locator('#hMias')).toBeHidden();
-  await expect(page.locator('#hDist')).toContainText(RINDE);
   expect(errores).toEqual([]);
 });
 
 test('"Tus campañas" lista solo las que creó quien entró, y cada una abre su vista', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const nom = unico('Mía S31');
   const cod = await crearCampana(page, nom);
@@ -85,14 +69,12 @@ test('"Tus campañas" lista solo las que creó quien entró, y cada una abre su 
 });
 
 test('otra persona no ve en "Tus campañas" la campaña que creó el equipo', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const nom = unico('Ajena S31');
   await crearCampana(page, nom);
 
   const otra = await page.context().browser().newContext();
   const pagina = await otra.newPage();
-  await enB(pagina);
   const erroresOtra = await abrirRadar(pagina, { rol: 'admin' });
   await expect(pagina.locator('#hMias')).toBeVisible();
   await expect(pagina.locator('#hMias')).not.toContainText(nom);
@@ -102,7 +84,6 @@ test('otra persona no ve en "Tus campañas" la campaña que creó el equipo', as
 });
 
 test('el "+" abre las tres acciones y cada una lleva a su vista', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const menu = page.locator('#hMasMenu');
   await expect(menu).toBeHidden();
@@ -144,7 +125,6 @@ test('el "+" abre las tres acciones y cada una lleva a su vista', async ({ page 
 });
 
 test('"Dónde rinde mejor cada seguidor" no está en el Home de B y sí en Estadística → Rendimiento', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Estadística es solo de admin en B
   await expect(page.locator('#vHome')).not.toContainText(RINDE);
 
@@ -164,29 +144,6 @@ test('"Dónde rinde mejor cada seguidor" no está en el Home de B y sí en Estad
   await expect(page.locator('#nfow')).toHaveClass(/\bon\b/);
   await expect(page.locator('#nfobox')).toContainText('EMV por seguidor, explicado');
   await page.keyboard.press('Escape');
-
-  // de vuelta en A, la pestaña desaparece, Estadística vuelve a la primera pregunta y el Home lo trae
-  await cambiarDiseno(page, 'a');
-  await expect(pestana).toBeHidden();
-  await expect(page.locator('#ePreg .preg[data-modo="reparto"]')).toHaveClass(/\bon\b/);
-  await expect(page.locator('#estSalida')).not.toContainText(RINDE);
-  await page.click('#navHome');
-  await expect(page.locator('#hDist')).toContainText(RINDE);
   expect(errores).toEqual([]);
 });
 
-test('en A nada cambia: título de siempre, "dónde rinde" en el Home, sin "+", sin "Tus campañas" ni Rendimiento', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-  await expect(page.locator('#hTit')).toHaveText('Panorámica de la cartera');
-  await expect(page.locator('#hSub')).not.toContainText('Versión');
-  await expect(page.locator('#hDist')).toContainText(RINDE);
-  await expect(page.locator('#hMas')).toBeHidden();
-  await expect(page.locator('#hMias')).toBeHidden();
-  expect(await page.locator('#hMias').innerHTML()).toBe('');
-  await page.click('#navEst');
-  await page.waitForSelector('#vEst:not(.oculto)');
-  await expect(page.locator('#ePreg .preg[data-modo="rendimiento"]')).toBeHidden();
-  expect(await page.locator('#ePreg .preg:visible').count()).toBe(3);
-  expect(errores).toEqual([]);
-});

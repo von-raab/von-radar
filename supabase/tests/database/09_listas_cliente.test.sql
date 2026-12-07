@@ -1,4 +1,4 @@
--- S54 · Listas para el cliente (docs/PRD-v3-tipo-lefty.md §2 fila 2 y §3).
+-- S54 · Listas para el cliente (docs/historia/PRD-v3-tipo-lefty.md §2 fila 2 y §3).
 --
 --   * Estructura: respuestas_cliente (única por enlace + creador, decisión sí/no/duda, comentario con largo máximo)
 --     y confirmaciones_cliente.
@@ -12,6 +12,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -88,7 +89,7 @@ reset role;
 -- 3. Los enlaces de prueba (miembro A): válido, vencido, revocado, de otro tipo y de otra propuesta
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e5400000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e5400000-0000-4000-8000-000000000001","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.lista', public.crear_enlace_publico('lista', 990054)->>'token', true);
@@ -240,7 +241,7 @@ select is((select count(*)::int from public.confirmaciones_cliente where propues
 -- 7. Desde el Radar: miembros leen, sin membresía nada, nadie escribe directo
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e5400000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e5400000-0000-4000-8000-000000000001","role":"authenticated"}');
 select results_eq('select count(*)::int from public.respuestas_cliente where propuesta_id = 990054', array[2],
   'un miembro lee las respuestas');
 select results_eq('select count(*)::int from public.confirmaciones_cliente where propuesta_id = 990054', array[1],
@@ -254,7 +255,7 @@ select throws_ok($$update public.respuestas_cliente set decision = 'no'$$, '4250
 reset role;
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e5400000-0000-4000-8000-000000000003","role":"authenticated"}';
+select pruebas.claims('{"sub":"e5400000-0000-4000-8000-000000000003","role":"authenticated"}');
 select is_empty('select 1 from public.respuestas_cliente', 'sin membresía: no ve respuestas');
 select is_empty('select 1 from public.confirmaciones_cliente', 'sin membresía: no ve confirmaciones');
 reset role;

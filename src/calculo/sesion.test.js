@@ -3,20 +3,12 @@
 import { describe, test, expect } from 'vitest';
 import {
   DIAS_SESION, DIAS_MIN, DIAS_MAX, mantenerDe, textoMantener, diasSesion, validarDias, inicioDeToken, inicioSesion,
-  vencioSesion, avisoVencida, crearAlmacenSesion,
+  vencioSesion, avisoVencida, sesionCerradaEnLaBase, crearAlmacenSesion,
 } from './sesion.js';
+import { memoria, roto } from '../sesion/almacen-falso.mjs';
 
 const DIA = 24 * 3600 * 1000;
 const AHORA = 1_800_000_000_000;
-const memoria = (inicial = {}) => {
-  const m = new Map(Object.entries(inicial));
-  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, m };
-};
-const roto = () => ({
-  getItem: () => { throw new Error('SecurityError'); },
-  setItem: () => { throw new Error('QuotaExceededError'); },
-  removeItem: () => { throw new Error('SecurityError'); },
-});
 // Un access token de mentira: solo importa el payload (el de en medio), en base64url como los de Auth.
 const token = payload => `x.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.y`;
 
@@ -129,6 +121,23 @@ describe('avisoVencida', () => {
     expect(avisoVencida(30)).toBe('Pasaron 30 días: vuelve a entrar.');
     expect(avisoVencida(1)).toBe('Pasó 1 día: vuelve a entrar.');
     expect(avisoVencida('x')).toBe('Pasaron 30 días: vuelve a entrar.');
+  });
+  test('S118: cerrada por la base, sin días', () => {
+    expect(avisoVencida('cerrada')).toBe('Tu sesión se cerró: vuelve a entrar.');
+  });
+});
+
+describe('sesionCerradaEnLaBase (S118)', () => {
+  test('con la fila de config_equipo, no', () => {
+    expect(sesionCerradaEnLaBase({ sinFila: false, actual: 'aal1', siguiente: 'aal1' })).toBe(false);
+  });
+  test('sin la fila, sí: equipo, admin sin código o admin que ya puso el código', () => {
+    expect(sesionCerradaEnLaBase({ sinFila: true, actual: 'aal1', siguiente: 'aal1' })).toBe(true);
+    expect(sesionCerradaEnLaBase({ sinFila: true, actual: 'aal2', siguiente: 'aal2' })).toBe(true);
+    expect(sesionCerradaEnLaBase({ sinFila: true, actual: null, siguiente: null })).toBe(true);
+  });
+  test('sin la fila pero falta poner el código (aal1 → aal2): no es un cierre, lo pide el paso del código', () => {
+    expect(sesionCerradaEnLaBase({ sinFila: true, actual: 'aal1', siguiente: 'aal2' })).toBe(false);
   });
 });
 

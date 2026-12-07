@@ -7,6 +7,8 @@
 // aria-expanded, aria-controls y aria-activedescendant; la lista es un role="listbox" con
 // role="option" y aria-selected. Flechas para moverse (dan la vuelta), Home/End, Enter elige,
 // Escape cierra, Tab cierra y sigue. Las partes puras (filtrar y el teclado) están aparte y con test.
+// S105 (P10): un role="status" propio (.cbx-sr, solo para el lector) dice, cuando se deja de escribir, cuántas opciones
+// calzan ("7 comunas") o el texto de `nada`: sin él, quien no ve la lista no sabe que no hay ninguna.
 import { esc, sinAc } from './formato.js';
 
 /** @typedef {{v: string, l: string}} Opcion el valor que se guarda y el texto que se muestra */
@@ -75,6 +77,42 @@ export const teclaCombobox = ({ abierto, activo, n }, tecla) => {
 };
 
 /**
+ * Qué opción queda al confirmar lo escrito (Enter sin una resaltada, o al salir del campo), en modo normal: la que
+ * se llama igual (sin tildes ni mayúsculas) y, con `completar` (S95, la comuna del formulario público), con Enter la
+ * primera que se ve, y al salir solo si se ve una sola. null si ninguna.
+ * @param {readonly Opcion[]} opciones todas @param {readonly Opcion[]} ver las que se ven ahora
+ * @param {string} texto @param {{enter: boolean, completar?: boolean}} o
+ * @returns {Opcion | null}
+ */
+export const opcionAlConfirmar = (opciones, ver, texto, { enter, completar = false }) => {
+  const t = sinAc(texto).trim();
+  if (!t) return null;
+  const igual = opciones.find(x => sinAc(x.l) === t);
+  if (igual) return igual;
+  if (!completar || !ver.length) return null;
+  return enter || ver.length === 1 ? ver[0] : null;
+};
+
+/** Lo más que muestra la lista (filtrarOpciones): con tantas, puede haber más. */
+const MAX_LISTA = 60;
+/** Cuánto se espera, después de la última tecla, para decir cuántas opciones hay (para no hablar a cada letra). */
+const ESPERA_AVISO = 300;
+
+/**
+ * S105 (P10): lo que dice el aviso para el lector tras filtrar: cuántas opciones calzan, o lo mismo que muestra la
+ * lista cuando no calza ninguna (el texto de `nada`; en modo libre con algo escrito, 'Enter agrega "…"').
+ * @param {number} n cuántas se ven
+ * @param {{unidad?: readonly [string, string], nada?: string, libre?: boolean, soloLista?: boolean}} o
+ * @param {string} [texto] lo escrito
+ * @returns {string}
+ */
+export const avisoCombobox = (n, o, texto = '') => {
+  if (!n) return o.libre && !o.soloLista && texto.trim() ? `Enter agrega "${texto.trim()}"` : o.nada || 'Nada calza con eso';
+  const [una, varias] = o.unidad || ['opción', 'opciones'];
+  return n >= MAX_LISTA ? `${n} o más ${varias}` : `${n} ${n === 1 ? una : varias}`;
+};
+
+/**
  * @typedef {object} OpcionesCombobox
  * @property {string} id el id del input (la `<label for>` la pone quien llama)
  * @property {readonly Opcion[]} opciones
@@ -90,6 +128,10 @@ export const teclaCombobox = ({ abierto, activo, n }, tecla) => {
  * @property {(texto: string) => void} [alBorrarAtras] modo libre: Backspace con el campo vacío
  *   (para quitar la última chip)
  * @property {string} [nada] qué dice la lista cuando nada calza
+ * @property {boolean} [completar] modo normal (S95): Enter con lo escrito elige la primera que se ve, y salir del
+ *   campo con una sola a la vista la elige (opcionAlConfirmar)
+ * @property {readonly [string, string]} [unidad] cómo se llaman las opciones en el aviso para el lector, en singular y
+ *   plural (S105: ['comuna', 'comunas']); por defecto 'opción' / 'opciones'
  */
 /**
  * Arma el combobox dentro de `cont` y devuelve cómo manejarlo. Sin dependencias: solo el DOM.
@@ -105,9 +147,17 @@ export const combobox = (cont, o) => {
   cont.innerHTML = `<div class="cbx"><input id="${esc(o.id)}" class="cbx-in" type="text" role="combobox"
       aria-autocomplete="list" aria-expanded="false" aria-controls="${esc(idLista)}" autocomplete="off"
       spellcheck="false" placeholder="${esc(o.placeholder || '')}">
-    <ul id="${esc(idLista)}" class="cbx-lista" role="listbox" hidden></ul></div>`;
+    <ul id="${esc(idLista)}" class="cbx-lista" role="listbox" hidden></ul>
+    <span class="cbx-sr" role="status" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0"></span></div>`;
   const input = /** @type {HTMLInputElement} */ (cont.querySelector('input'));
   const lista = /** @type {HTMLUListElement} */ (cont.querySelector('ul'));
+  const aviso = /** @type {HTMLElement} */ (cont.querySelector('.cbx-sr'));
+  let reloj = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
+  // P10: cuando deja de escribir, cuántas calzan (o que ninguna)
+  const avisar = () => {
+    clearTimeout(reloj);
+    reloj = setTimeout(() => { aviso.textContent = avisoCombobox(ver.length, o, input.value); }, ESPERA_AVISO);
+  };
   const etiquetaDe = v => opciones.find(x => x.v === v)?.l ?? '';
 
   const pintarLista = () => {
@@ -122,8 +172,10 @@ export const combobox = (cont, o) => {
     ver = filtrarOpciones(opciones, texto);
     abierto = true; lista.hidden = false; input.setAttribute('aria-expanded', 'true');
     pintarLista();
+    avisar();
   };
   const cerrar = () => {
+    clearTimeout(reloj); aviso.textContent = '';
     abierto = false; activo = -1; lista.hidden = true;
     input.setAttribute('aria-expanded', 'false'); input.setAttribute('aria-activedescendant', '');
   };
@@ -135,9 +187,10 @@ export const combobox = (cont, o) => {
   };
   // modo libre: lo escrito vale tal cual (Enter, coma o salir del campo); modo normal: solo si
   // calza exacto con una opción, y si no, se vuelve a lo elegido
-  const confirmarTexto = () => {
+  const confirmarTexto = (enter = false) => {
     const t = input.value.trim();
-    const igual = opciones.find(x => sinAc(x.l) === sinAc(t));
+    const igual = o.libre ? opciones.find(x => sinAc(x.l) === sinAc(t))
+      : opcionAlConfirmar(opciones, abierto ? ver : filtrarOpciones(opciones, t), t, { enter, completar: o.completar });
     if (igual) return elegir(igual);
     if (o.libre && o.soloLista) { if (t && abierto && ver.length) return elegir(ver[0]); cerrar(); input.value = ''; return; }
     if (o.libre) { cerrar(); input.value = ''; if (t) o.alElegir?.(t, null); return; }
@@ -154,7 +207,9 @@ export const combobox = (cont, o) => {
     if (!r) return;
     if (e.key !== 'Tab') e.preventDefault();
     if (r.accion === 'elegir') return elegir(ver[activo]);
-    if (r.accion === 'texto') return confirmarTexto();
+    if (r.accion === 'texto') return confirmarTexto(true);
+    // S95, modo `completar`: Tab es salir del campo, y lo escrito vale si calza con una sola (opcionAlConfirmar)
+    if (r.accion === 'cerrar' && e.key === 'Tab' && o.completar && !o.libre) return confirmarTexto(false);
     // Escape vuelve atrás: en modo normal a lo elegido; en modo libre, borra lo escrito (Tab lo deja)
     if (r.accion === 'cerrar') { cerrar(); if (!o.libre) input.value = etiquetaDe(valor); else if (e.key === 'Escape') input.value = ''; return; }
     if (r.abierto && !abierto) abrir(o.libre ? input.value : '');

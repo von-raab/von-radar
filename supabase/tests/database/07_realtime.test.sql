@@ -7,6 +7,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -58,8 +59,8 @@ select col_is_fk('public', 'campana_pasos', 'updated_by', 'campana_pasos.updated
 select has_index('public', 'campana_pasos', 'campana_pasos_updated_by_idx', 'índice en campana_pasos.updated_by');
 
 set local role authenticated;
-select set_config('request.jwt.claims',
-  '{"sub":"c0000000-0000-4000-8000-000000000001","email":"prueba47.a@vonraab.com","role":"authenticated"}', true);
+select pruebas.claims(
+  '{"sub":"c0000000-0000-4000-8000-000000000001","email":"prueba47.a@vonraab.com","role":"authenticated"}');
 
 -- A cambia la participación queriendo firmar como B: la base pone a A.
 update public.campana_creadores set piezas = 2, updated_by = 'c0000000-0000-4000-8000-000000000002'
@@ -75,8 +76,8 @@ select is((select hecho_por from public.campana_pasos where campana_id = 'prueba
   'c0000000-0000-4000-8000-000000000001'::uuid, 'campana_pasos: la firma de "hecho" sigue igual');
 
 -- B agrega un paso: queda a su nombre.
-select set_config('request.jwt.claims',
-  '{"sub":"c0000000-0000-4000-8000-000000000002","email":"prueba47.b@vonraab.com","role":"authenticated"}', true);
+select pruebas.claims(
+  '{"sub":"c0000000-0000-4000-8000-000000000002","email":"prueba47.b@vonraab.com","role":"authenticated"}');
 insert into public.campana_pasos (campana_id, paso) values ('prueba47:camp', 'Paso 47 de B');
 select is((select updated_by from public.campana_pasos where paso = 'Paso 47 de B'),
   'c0000000-0000-4000-8000-000000000002'::uuid, 'campana_pasos: un paso nuevo queda a nombre de quien lo agrega');

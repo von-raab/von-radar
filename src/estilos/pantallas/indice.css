@@ -1,0 +1,58 @@
+/* ============================================================================================
+   Los estilos de la app (index.html), un archivo por pantalla. Van después de radar.css, la base que viene de antes
+   (sus tokens --bg, --ink… apuntan acá a los --b-* de base.css), y la redefinen.
+
+   Todo va bajo :root[data-diseno="b"], el atributo fijo de <html> en index.html. El nombre viene de la prueba A/B de
+   S30 (hoy hay un solo diseño), pero el prefijo hace falta: le suma especificidad a cada regla para que le gane a la
+   de radar.css que toca lo mismo. Por ejemplo, :root[data-diseno="b"]{--bg:…} le gana al --bg oscuro de radar.css
+   (:root:not([data-theme="light"]), mismo peso y más arriba); con :root solo, en oscuro ganaría radar.css. Quitarlo o
+   cambiarlo es un cambio de CSS, con la revisión visual (docs/arquitectura/estilos-y-ui.md).
+
+   Un archivo por área, para poder trabajarlas por separado:
+     base.css       tokens, letra, la barra lateral, el menú Más y los componentes comunes
+     home.css       Home
+     creadores.css  Creadores (buscador, plantillas, lista), la ficha, el duelo y el alta/editor
+     campanas.css   Campañas, Crear campaña y Reportes
+     scouting.css   Scouting y las propuestas
+     analitica.css  Audiencia y Estadística
+     admin.css      Despacho, Auditoría, Ajustes, el acceso (login), la carga, la intro y Kal.AI
+     clientes.css   Clientes (S58): el panel por cliente o marca
+     responsables.css  Responsables (S81): el bloque de la campaña y la propuesta, "Te asignaron" y la vista Equipo
+     plan.css       Piezas comprometidas (S87): la sección de la campaña y sus puntos en el calendario
+     enlaces.css    "Copiar enlace" (S53): compartir algo por una página pública
+     listas.css     La lista para el cliente en Scouting (S54)
+     formulario.css El formulario para creadores en la campaña (S55)
+     historial.css  Historial (S86): las notas y los cambios de cada ficha
+     recordatorios.css  Recordatorios (S89): "Recordarme", las líneas de la ficha, su diálogo y el chip de Mi día
+     favoritos.css  Favoritos (S91): la estrella de cada ficha y "Favoritos" en la barra y en el menú
+     tablero.css    El tablero de la campaña (S93): Tabla | Tablero, las columnas por estado y sus tarjetas
+     bandeja.css    Avisos (S92): la campana de la barra, la bandeja y la línea de Mi día
+     midia.css      Mi día (S88)
+     pieza.css      La aprobación de una pieza (S96)
+   reporte-final.css no va acá: lo importa vistas/reporte-final.js, que carga aparte.
+
+   Las reglas de diseño vienen de la skill design-taste-frontend (references/app-screens.md, estilo
+   "accent-ladder"): el amarillo Von Raab lleno solo en marcas chicas y sus tintes en las áreas, sin
+   sombras en lo que está quieto, sin degradados, sin etiquetas en mayúsculas espaciadas, cifras
+   alineadas con números tabulares.
+   ============================================================================================ */
+@import "./base.css";
+@import "./home.css";
+@import "./creadores.css";
+@import "./campanas.css";
+@import "./scouting.css";
+@import "./analitica.css";
+@import "./admin.css";
+@import "./clientes.css";
+@import "./enlaces.css";
+@import "./listas.css";
+@import "./formulario.css";
+@import "./responsables.css";
+@import "./plan.css";
+@import "./historial.css";
+@import "./midia.css";
+@import "./recordatorios.css";
+@import "./favoritos.css";
+@import "./tablero.css";
+@import "./bandeja.css";
+@import "./pieza.css";

@@ -1,6 +1,6 @@
 // El buscador global de B (S41): Ctrl o ⌘ + K, o el botón "Buscar…" de la barra lateral, abre una paleta
 // que flota sobre cualquier vista: un campo y los resultados agrupados (creadores, campañas, propuestas y
-// vistas o acciones). En A el atajo no hace nada y el botón no se ve.
+// vistas o acciones).
 //
 // Accesibilidad, según el patrón combobox de WAI-ARIA: el input lleva role="combobox", aria-controls y
 // aria-activedescendant; la lista es un role="listbox" con grupos (role="group") y role="option". El foco
@@ -11,14 +11,15 @@
 // de cada creador se guarda y solo se rehace si cambió su usuario, nombre, seguidores o cuentas— y en cada
 // tecla solo se busca en él. Qué hace cada resultado lo decide main.js (`alElegir`).
 import { esc, sinAc, kf } from './formato.js';
-import { esB } from './version.js';
 import { moverActivo } from './combobox.js';
-import { indicePaleta, buscarPaleta, palabrasDe, resaltar } from '../calculo/paleta.js';
+import { indicePaleta, buscarPaleta, palabrasDe, resaltar, marcarFichas } from '../calculo/paleta.js';
+import { conAtajo, kbdAtajo, registrarAtajos } from './atajos.js';
 
 /** @typedef {import('../calculo/paleta.js').EntradaPaleta} EntradaPaleta */
 /**
  * @typedef {object} OpcionesPaleta
- * @property {() => Parameters<typeof indicePaleta>[0]} fuentes lo que se busca, leído al abrir
+ * @property {() => Parameters<typeof indicePaleta>[0] & {favoritos?: {tipo: string, ref: string, orden?: number}[],
+ *   recientes?: {tipo: string, ref: string}[]}} fuentes lo que se busca, leído al abrir (S91: con los favoritos y los recientes)
  * @property {(e: EntradaPaleta) => unknown} alElegir qué hacer con el resultado elegido
  */
 
@@ -26,7 +27,10 @@ const QUE_HACE = { creador: 'Abrir ficha', campana: 'Abrir campaña', propuesta:
 const CACHE = new WeakMap();   // persona -> {raw, e}: su entrada del índice ya normalizada
 
 /** El índice con los creadores reusados de la vez anterior: normalizar 6.500 en cada apertura no hace falta. */
-const armarIndice = ({ creadores = [], ...resto }) => {
+const armarIndice = ({ creadores = [], favoritos = [], recientes = [], ...resto }) => marcarFichas(armarSinMarcas({ creadores, ...resto }),
+  { favoritos, recientes });   // S91: los favoritos y los recientes, marcados en copias (la caché queda igual)
+/** @param {Parameters<typeof indicePaleta>[0]} f */
+const armarSinMarcas = ({ creadores = [], ...resto }) => {
   const cre = creadores.map(p => {
     const raw = [p.u, p.nom, p.seg, ...(p.cuentas || []).map(c => c.u)].join('\u0001');
     const c = CACHE.get(p);
@@ -38,20 +42,21 @@ const armarIndice = ({ creadores = [], ...resto }) => {
   return [...cre, ...indicePaleta(resto, sinAc)];
 };
 
-/** "⌘ K" en un Mac, "Ctrl K" en lo demás. */
-const atajoTxt = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘ K' : 'Ctrl K';
-
-/** @param {OpcionesPaleta} o */
+/**
+ * @param {OpcionesPaleta} o
+ * @returns {() => void} abre la paleta (S91: "Ver todos" de los favoritos de la barra)
+ */
 export const montarPaleta = o => {
   const dlg = /** @type {HTMLDialogElement | null} */ (document.getElementById('paleta'));
   const input = /** @type {HTMLInputElement | null} */ (document.getElementById('palQ'));
   const lista = document.getElementById('palLista');
   const estado = document.getElementById('palEstado');
   const boton = document.getElementById('bPaleta');
-  if (!dlg || !input || !lista || !estado) return;
-  const atajo = atajoTxt();
+  if (!dlg || !input || !lista || !estado) return () => {};
+  // S90: el atajo sale del registro (calculo/atajos.js): "⌘ K" en un Mac, "Ctrl K" en lo demás
+  const atajo = kbdAtajo('buscar');
   document.querySelectorAll('[data-atajo-paleta]').forEach(k => { k.textContent = atajo; });
-  if (boton) boton.title = `Buscar en todo el Radar (${atajo.replace(' ', ' + ')})`;
+  conAtajo(boton, 'buscar', 'Buscar en todo el Radar');
 
   /** @type {EntradaPaleta[]} */ let indice = [];
   /** @type {EntradaPaleta[]} */ let vistos = [];
@@ -63,6 +68,8 @@ export const montarPaleta = o => {
     if (!r) return esc(texto);
     return esc(texto.slice(0, r[0])) + '<mark>' + esc(texto.slice(r[0], r[1])) + '</mark>' + esc(texto.slice(r[1]));
   };
+  // S90: el atajo del comando, a la derecha (los de una tecla, solo si están encendidos)
+  const kbdDe = e => { const k = kbdAtajo(e.atajo); return k ? `<kbd class="pal-kbd" aria-hidden="true">${esc(k)}</kbd>` : ''; };
   const subDe = e => e.tipo === 'creador' && e.peso ? [e.sub, kf(e.peso) + ' seguidores'].filter(Boolean).join(' · ') : e.sub;
 
   const pintarActivo = () => {
@@ -84,7 +91,7 @@ export const montarPaleta = o => {
         g.total > g.items.length ? `<span>${g.items.length} de ${g.total}</span>` : ''}</div>
       ${g.items.map(e => `<div role="option" class="pal-op" id="palO${i}" data-i="${i++}" data-tipo="${e.tipo}" aria-selected="false">
         <span class="pal-txt"><b>${marcar(e.titulo, ws)}</b>${subDe(e) ? `<small>${marcar(subDe(e), ws)}</small>` : ''}</span>
-        <span class="pal-va" aria-hidden="true">${QUE_HACE[e.tipo]}</span></div>`).join('')}
+        ${kbdDe(e)}<span class="pal-va" aria-hidden="true">${QUE_HACE[e.tipo]}</span></div>`).join('')}
     </div>`).join('') || `<p class="pal-nada">Nada calza con «${esc(q.trim())}». Prueba con el usuario sin la @ o con otra palabra.</p>`;
     estado.textContent = ws.length ? (vistos.length ? `${vistos.length} ${vistos.length === 1 ? 'resultado' : 'resultados'}` : 'Sin resultados') : '';
     pintarActivo();
@@ -99,7 +106,7 @@ export const montarPaleta = o => {
     volver = null;
   };
   const abrir = () => {
-    if (!esB() || dlg.open) return;
+    if (dlg.open) return;
     volver = document.activeElement;
     indice = armarIndice(o.fuentes());
     input.value = '';
@@ -145,12 +152,7 @@ export const montarPaleta = o => {
     if (op) elegir(Number(/** @type {HTMLElement} */ (op).dataset.i));
   });
   boton?.addEventListener('click', e => { e.stopPropagation(); abrir(); });
-  document.addEventListener('keydown', e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
-    if (!esB()) return;   // en A, Ctrl/⌘ + K sigue siendo del navegador
-    e.preventDefault();
-    if (abierta()) cerrar(); else abrir();
-  });
-  // al pasar a A con la paleta abierta, se cierra
-  document.addEventListener('radar:diseno', () => { if (!esB()) cerrar(); });
+  // S90: Ctrl/⌘ K va por el keydown único de los atajos (ui/atajos.js)
+  registrarAtajos({ buscar: () => { if (abierta()) cerrar(); else abrir(); } });
+  return abrir;
 };

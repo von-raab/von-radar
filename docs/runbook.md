@@ -27,7 +27,7 @@ copiarlos tal cual, y cada uno dice qué debería salir.
 11. Costos mensuales y límites del plan gratis
 12. Soporte y cómo escalar
 
-Anexos: **A. Día 1 de la entrega** · **B. Qué rotar cuando alguien se va**
+Anexos: **A. Día 1 de la entrega** · **B. Qué rotar cuando alguien se va** · **C. Activar la captura automática** · **D. Arreglos únicos en producción**
 
 ---
 
@@ -46,7 +46,6 @@ Llena esta tabla el día de la entrega y guárdala junto a las claves (no en el 
 | Supabase (proyecto `von-radar`) | La base de datos y los usuarios | | | | |
 | Cloudflare (solo si se activa el CAPTCHA) | El CAPTCHA del login | | | | |
 | Dominio (solo si se compra) | La dirección propia | | | | |
-| Monitor externo (UptimeRobot o Better Stack, §7) | Avisar si el Radar o las páginas de clientes no abren | | | | |
 | Gestor de contraseñas | Las claves de todo lo anterior | | | | |
 
 **Estado al 2026-11-09:** el repositorio es de una **cuenta personal** de GitHub en plan gratis, con un solo
@@ -100,13 +99,16 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
 - **Cambiar la contraseña de alguien a mano:** **Cambiar contraseña** → **Guardar contraseña**. Cierra todas sus
   sesiones.
 - **Cambiar rol:** **Hacer admin** / **Pasar a equipo**.
-- **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato. **Antes** (S81): abre **Equipo**, mira
+- **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato, también en una pestaña que tenga
+  abierta (S118: la base mira que su sesión exista). **Antes** (S81): abre **Equipo**, mira
   qué tiene a cargo y, en cada campaña y propuesta que deba seguir alguien, agrégale otro responsable. Lo que esa
   persona creó y queda sin responsables no se pierde, pero lo ven solo los admins hasta que asignen a alguien.
   Todo lo que creó, editó o marcó (campañas, propuestas, creadores, tareas, enlaces) se queda, sin su nombre: la base
   borra su firma (migración `firmas_de_cuentas_borradas`; antes de ella, eliminar a quien había creado algo fallaba con
   "No se pudo eliminar la cuenta"). Quien tenga el Radar abierto en ese momento puede ver avisos "Alguien cambió…" por
   esas campañas y propuestas, y si alguien estaba editando una de ellas, su próximo guardado le pide recargar.
+  Si sale "No se pudo eliminar la cuenta. Vuelve a intentar." (Auth no respondió), no cambió nada: un admin sigue
+  siendo admin (BUG-10, S112) y se vuelve a intentar en un rato.
 - **Alguien perdió el teléfono con su código de verificación:** **Quitar código → Sí, quitar** en su fila (dice **Con
   código**). Se borran sus códigos y se cierran todas sus sesiones (el teléfono perdido queda afuera); entra con su
   clave y, si es admin, activa uno nuevo con el QR **en ese momento** (hasta que lo haga, cualquiera con su clave podría
@@ -141,8 +143,8 @@ desplegado), un admin entra con su clave y un código de 6 números (TOTP de Sup
 (`aal2`) administra: la función `admin-usuarios` responde 403 "Confirma tu código de verificación…" a una sesión sin
 código, y la base cuenta a ese admin como `equipo` (no cambia la configuración, no lee la actividad ni a los demás
 miembros). Y para cualquiera que tenga su código activado (admin o equipo), **la clave sola no sirve para nada**: la
-base no lo cuenta como miembro (ni contactos, ni campañas, ni propuestas, ni fotos) hasta que confirma el código.
-Cada acción de Usuarios (crear, cambiar clave o rol, eliminar, quitar código) queda en **Auditoría → Acciones de
+base no lo cuenta como miembro (ni contactos, ni campañas, ni propuestas, ni fotos) hasta que confirma el código, y
+`admin-usuarios` le responde el mismo 403 aunque la exigencia esté apagada (S104). Cada acción de Usuarios (crear, cambiar clave o rol, eliminar, quitar código) queda en **Auditoría → Acciones de
 admin**, con quién la hizo y a qué usuario. Para que nadie quede afuera conviene tener **siempre dos admins con su
 código activado**.
 **Al desplegar S76 la exigencia queda apagada** (la migración la deja así): ese mismo día **cada admin entra y activa su
@@ -247,7 +249,8 @@ inscribir y verificar. Viene habilitado por defecto en los proyectos de Supabase
   sesiones → Cerrar mis otras sesiones** desde otro aparato, o un admin le cambia la clave.
 - **Limpieza en la base (S82):** cada día a las 03:40 UTC, `pg_cron` corre `private.limpiar_sesiones_viejas()`, que
   borra de Auth las sesiones que nadie usa hace más de 30 días (o más de los días de arriba, si son más de 30), para
-  que no se acumulen. Una sesión en uso renueva su token cada hora y nunca cae ahí. Se ve en Supabase →
+  que no se acumulen. Una sesión en uso renueva su token cada hora y nunca cae ahí, pero igual deja de leer a los
+  `sesion_dias` días de creada: la base lo revisa en cada consulta (S118). Se ve en Supabase →
   **Integrations → Cron** (job `limpiar-sesiones-viejas`). Para correrla a mano o ver cuántas borraría, en el SQL
   Editor: `select private.limpiar_sesiones_viejas();` (devuelve cuántas borró).
 - **Código y sesiones → Cerrar mis otras sesiones** (en el menú de cada persona: el botón **Mi cuenta**, o **Más**
@@ -262,7 +265,7 @@ Primero, ¿es una persona o son todos? Si es una sola, casi siempre es la clave 
 | # | Qué revisar | Síntoma | Arreglo |
 |---|---|---|---|
 | 1 | **Vercel caído o protegido.** Abre la dirección del Radar en una ventana privada | No carga, error de Vercel, o pide iniciar sesión **en Vercel** (no en el Radar) | Vercel → el proyecto → **Deployments**: ¿el último de producción está **Ready**? Si falló, §9 (volver atrás). Si pide sesión de Vercel: **Settings → Deployment Protection** → **Standard Protection** (`docs/despliegue.md`, paso 3) |
-| 2 | **Supabase pausado o caído.** Supabase → el proyecto | El Radar dice "El Radar no está respondiendo… (puede que la base esté en pausa)", "La base tardó más de 15 segundos en responder." o "No pudimos conectar con el servidor…" (desde el 2026-11-18 ya no dice "Revisa tu conexión" si el aparato tiene red); el panel dice **Paused** | §4 |
+| 2 | **Supabase pausado o caído.** Supabase → el proyecto | Al abrir el Radar o al entrar dice **"El Radar no está respondiendo. Si sigue así, avísale a un admin (puede que la base esté en pausa)."**, con "Reintentar" (que ya no manda a Entrar si la sesión sigue guardada; desde S106, también a quien vuelve después de días con el token vencido). Con el aparato en línea ya no dice "Revisa tu conexión"; "La base tardó más de 15 segundos" queda solo si la base sí responde pero lenta. El panel dice **Paused** | §4 |
 | 3 | **Una variable borrada.** | El Radar dice **"El Radar no está bien instalado"** | Vercel → **Settings → Environment Variables**: tienen que estar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (y `VITE_TURNSTILE_SITE_KEY` solo si el CAPTCHA está activo). Corrígelas y haz **Redeploy** (`docs/despliegue.md`, paso 1) |
 | 4 | **El CAPTCHA.** | La verificación no aparece ("No se pudo cargar la verificación…") o "No pudimos completar la verificación" | Si se activó hace poco, probablemente el orden quedó al revés: apágalo en Supabase (**Authentication → Attack Protection**) y revisa `docs/despliegue.md`, paso 6 |
 | 5 | **Sin ningún admin.** | Todos entran pero nadie puede crear usuarios ni cambiar claves | §2, "Desde Supabase" |
@@ -274,6 +277,11 @@ Si nada calza: §12.
 
 **Por qué pasa:** en el plan gratis, Supabase pausa un proyecto que pasa unos días sin actividad **[confirmar el
 plazo vigente; hoy son 7 días]**. Con el proyecto pausado, nadie entra al Radar y los enlaces públicos no abren.
+
+**El síntoma:** el Radar dice "El Radar no está respondiendo… (puede que la base esté en pausa)", al abrirlo y al
+entrar. Antes de decirlo le pregunta a la base si responde (`/auth/v1/health`, hasta 5 s más), así que el mensaje
+puede tardar unos 20 s en aparecer. "Reintentar" no bota la sesión guardada: después de reactivar el proyecto, basta
+con apretarlo (o recargar).
 
 **Lo que ya lo evita:** el workflow **Supabase sin pausas** consulta la base los lunes y jueves, y la vigía entra
 todos los días (`docs/operacion.md`). Si esos workflows están en rojo (por ejemplo, porque faltan variables), no
@@ -342,6 +350,18 @@ y el archivo JSON.
    el Radar) y no borra lo que el JSON dejó de traer. Si una fila del JSON chocaría con algo del equipo, no escribe
    nada y sale con error, con cuántas filas chocan en cada tabla: hay que revisarlo a mano. Que en el export nuevo
    cambie cuál de las cuentas de un creador tiene más seguidores ya no es un choque: el creador sigue siendo el mismo.
+
+   **El cruce con las campañas (S94).** Si la verificación cuadra, el importador llama al final a la función de la
+   base `cruzar_publicaciones()` e imprime una línea: `Cruce con las campañas: N publicaciones asignadas (M piezas
+   comprometidas quedaron publicadas), D dudosas …; V piezas vencidas sin post, X sin #ad, Y sin hashtag y Z sin
+   mención.` Lo que hace: a un post que llegó sin campaña le pone la campaña cuando su creador está en ella (Aceptó o
+   Publicó), la fecha es del período (más los días de gracia de Ajustes) y el post usa una keyword de la campaña o
+   menciona una de sus "Cuentas de la marca"; si calza con dos campañas no lo asigna ("dudosa": se asigna a mano en
+   "Publicaciones" de la campaña). Revisa además cada publicación de campaña (#ad, hashtag, mención). Correrlo otra
+   vez no cambia nada. El resumen queda en la corrida (Eficiencia → Cargas hechas, `detalle.cruce`). Si dice
+   `cruce: no se pudo cruzar (PGRST202)`, falta aplicar la migración `cruzar_publicaciones` (§9): la carga igual quedó
+   bien. Con `--dry-run` no cruza nada. El mismo cruce, para una sola campaña, es el botón **Revisar publicaciones**.
+   Del texto de cada post se guardan solo los hashtags, las menciones y si declara la publicidad (`extra.texto`).
 7. **Fotos de perfil (opcional):** exporta desde Lefty las cuentas con su foto (xlsx o csv), pon la ruta en
    `LEFTY_EXPORT=` del `.env` y corre `npm run importar -- --fuente lefty-fotos --dry-run` y luego sin `--dry-run`.
    Las URLs de foto de Lefty vencen en horas: exporta justo antes.
@@ -372,6 +392,54 @@ abrir.
 `docs/operacion.md`, "Un rol propio para el respaldo". Ese rol igual lee todos los datos personales: el secreto se
 cuida igual. Para restaurar se usa la URI de `postgres` del proyecto nuevo, nunca la del respaldo.
 
+### Respaldo sin GitHub Actions (desde el Mac)
+
+Mientras Actions esté en pausa **no existe ningún respaldo de producción** (SB-02), y ninguna salida (`salida-v4.md`
+paso 6, `salida-v5.md` paso 3) toca la base sin uno. Lo saca el dueño desde el Mac con lo que ya está instalado:
+`pg_dump` 17 (`/opt/homebrew/opt/postgresql@17/bin`) y `gpg`. Unos 5 minutos, con el mismo script que usa el
+workflow (`scripts/respaldo.sh`).
+
+**Antes:** la dirección de la base (la del rol `respaldo` si ya existe; si no, la de `postgres`: Supabase →
+**Connect** → "Session pooler", que anda sin IPv6) y la frase `RESPALDO_CLAVE`, las dos del gestor de contraseñas.
+Ninguna va a un chat, a un archivo del repo ni a un commit.
+
+1. Abre una Terminal y entra a la carpeta de respaldos, **fuera del repo** y de cualquier carpeta que se sincronice:
+
+   ```bash
+   mkdir -p ~/radar-respaldos && chmod 700 ~/radar-respaldos && cd ~/radar-respaldos
+   ```
+
+2. Pon las variables sin que queden en el historial (pega cada valor cuando lo pida; no se ve en pantalla). `RADAR` es
+   la carpeta del repo en el Mac:
+
+   ```bash
+   read -rs SUPABASE_DB_URL && export SUPABASE_DB_URL
+   read -rs RESPALDO_CLAVE && export RESPALDO_CLAVE
+   export PG_BIN=/opt/homebrew/opt/postgresql@17/bin RADAR=~/von-radar
+   ```
+
+3. Saca el respaldo, cifrado (el volcado sin cifrar nunca toca el disco):
+
+   ```bash
+   bash "$RADAR/scripts/respaldo.sh" volcar "$SUPABASE_DB_URL" "radar-$(date +%F).dump.gpg"
+   ```
+
+   Dice `Cifrado: radar-AAAA-MM-DD.dump.gpg (N bytes)`. Si falla, no sigue ninguna salida.
+
+4. Ábrelo para comprobar que la frase sirve (solo muestra conteos, ningún dato):
+
+   ```bash
+   bash "$RADAR/scripts/respaldo.sh" verificar "radar-$(date +%F).dump.gpg"
+   ```
+
+   Tiene que decir `El respaldo trae N entradas, M con datos de tablas (auth.users: 1).`, sin `::error`.
+
+5. Cierra la Terminal (las variables se van con ella). Copia el `.gpg` a un segundo lugar que no sea el repo (un
+   disco externo o la carpeta de la agencia en la nube: va cifrado) y anota en el gestor de contraseñas, junto a la
+   frase, la fecha y dónde quedó.
+
+Como el del workflow, **no incluye las fotos** (Storage) y se restaura como dice "Restaurar", abajo.
+
 **Bajar uno:**
 
 1. GitHub → **Actions → Respaldo semanal** → la corrida (en verde) → abajo, **Artifacts** → `respaldo-<n>`.
@@ -389,6 +457,15 @@ resumen:
 5. Compara los conteos que imprime con los del respaldo y entra al Radar apuntando al proyecto nuevo.
 6. Si se adopta el proyecto nuevo: cambia las variables de Vercel y de GitHub, las URLs de Auth y vuelve a desplegar
    la función `admin-usuarios`.
+7. **Captura automática (S98), si estaba activada:** Vault no se puede descifrar en otro proyecto. Vuelve a crear los
+   dos secretos de Vault de la captura (`captura_url`, con la URL de la función del proyecto **nuevo**, y
+   `captura_cron_secret`, igual al secreto `CAPTURA_CRON_SECRET` de las Edge Functions de ese proyecto), como en
+   `docs/captura-automatica.md` §11, paso 7, y vuelve a poner los tres secretos de la función (paso 6). Mientras no
+   estén, los jobs `captura-*` no hacen nada y `captura_config.ultimo_aviso` queda en `falta_vault`. Si la captura estaba apagada, no hace falta.
+8. **Historias capturadas (S100):** las imágenes viven en Storage (bucket `historias`), no en el respaldo de la base:
+   en el proyecto nuevo las filas de `historias_capturadas` quedan sin su archivo y la campaña muestra el recuadro con
+   la fecha. Para que no apunten a nada: `update public.historias_capturadas set imagen = null;` (las filas, con su
+   creador, fecha y qué coincidió, siguen sirviendo).
 
 **Simulacro trimestral** (una vez cada tres meses, una hora):
 
@@ -449,41 +526,10 @@ no queda en rojo por eso: revisa sin sesión que la página carga y que la base 
 aviso "CAPTCHA activo: la vigía no entra con sesión". Lo que ya no revisa (las vistas con sesión y los errores de la
 app) míralo a mano en **Eficiencia** de vez en cuando. Ver `docs/despliegue.md`, paso 6.
 
-### Un monitor externo (gratis): que alguien avise aunque GitHub esté en pausa
+### Sin monitor externo
 
-La vigía corre en GitHub Actions: si Actions se queda sin minutos (como desde el 2026-11-10), **nadie vigila**. Un
-monitor externo gratuito revisa desde afuera, cada pocos minutos, que el Radar y las páginas de los clientes
-respondan, y avisa por correo. No reemplaza a la vigía (no entra con sesión ni ve errores de la app): avisa si el sitio
-se cae. **La cuenta la crea el titular de las cuentas (§1), a nombre de la agencia**: nadie la ha creado todavía.
-
-1. Crea una cuenta gratis en **UptimeRobot** (uptimerobot.com) o en **Better Stack** (betterstack.com, producto
-   *Uptime*). Usa la casilla de la agencia donde llegan las alertas (columna "Dónde llegan las alertas" del §1), no un correo
-   personal.
-2. Crea **dos monitores de tipo HTTP(S)** (en Better Stack, "URL becomes unavailable"):
-
-   | Nombre | URL | Qué revisa |
-   |---|---|---|
-   | Radar: portada | `https://von-radar.vercel.app/` | Que Vercel sirva el Radar (pantalla de entrar) |
-   | Radar: enlace de cliente | `https://von-radar.vercel.app/p/lista/vigia-enlace-inventado-no-existe-en-la-base` | Que Vercel sirva las páginas `/p/…` que abren los clientes |
-
-   El enlace es **inventado a propósito** (el mismo que usa la vigía, `TOKEN_INVENTADO` de `scripts/vigia.js`): no
-   abre nada de ningún cliente. Si cambia la dirección del Radar (dominio propio, §10), cambia también estas dos URL.
-3. **Cada cuánto:** cada **5 minutos** (el mínimo del plan gratis de UptimeRobot; en Better Stack, 3 minutos)
-   **[confirmar el vigente en cada sitio]**. Que avise después de **2 fallos seguidos** si el sitio lo permite, para
-   no despertar a nadie por un tropiezo de un minuto.
-4. **Qué cuenta como caído:** cualquier respuesta que no sea `200`, o no responder en 30 s. No uses la opción de
-   "palabra clave" con "Enlace no válido": ese texto lo pinta el navegador después de preguntarle a la base, y el
-   monitor solo lee el HTML inicial (que dice "Abriendo el enlace…"). Si quieres palabra clave, usa `Von Raab`, que
-   está en el HTML de las dos páginas.
-5. **A quién avisa:** a la casilla de alertas de la agencia y a los **dos dueños** de las cuentas (§1). Si el plan
-   gratis deja una sola casilla, que sea la de alertas y que reenvíe a los dos.
-6. Prueba el aviso: en el monitor, usa **"Test notification"** (o pausa y reanuda) y confirma que el correo llega.
-7. Llena la fila **Monitor externo** de la tabla del §1: quién la administra y la casilla de aviso.
-
-**Qué hacer si avisa:** abre la URL que falló. Si la portada no abre, sigue el §3. Si la portada abre y el enlace de
-cliente no, revisa en Vercel que el `rewrites` de `/p/(.*)` siga en `vercel.json` y que el último despliegue esté en
-verde. El monitor **no** sabe si la base está en pausa (las dos URL responden `200` igual): eso lo avisa la vigía
-("Página pública: mostró "No pudimos abrir el enlace"…") y lo evita **Supabase sin pausas** (§4).
+No hay monitor externo (decisión del usuario, 2026-11-24): quien avisa si el Radar se cae es la vigía, cuando
+GitHub Actions tenga minutos; mientras esté en pausa, nadie vigila producción.
 
 ### Logins fallidos: se miran a mano (S78)
 
@@ -525,10 +571,17 @@ token de acceso a la cuenta en GitHub: más riesgo que el que cubre.
 | "Este enlace ya se usó" | El formulario ya recibió sus 3 envíos | Revisa la respuesta en la campaña; si hace falta, crea otro |
 | "No pudimos abrir el enlace" | Conexión (también si la página no terminó de bajar en el celular), o Supabase pausado | Que toque **Reintentar** (vuelve a cargar la página); si a todos les pasa, §3 y §4 |
 | En la lista, una tarjeta dice "Este creador ya no está en la selección" | El equipo lo sacó de la propuesta con la lista abierta | Nada: no cuenta para confirmar. Si debía estar, vuelve a agregarlo en Scouting y que el cliente recargue |
+| En el formulario, "Revisa N datos: …" y no se envía | Falta un dato o no tiene la forma pedida (S95): la comuna tiene que ser de la lista de la región elegida, el número solo dígitos o S/N, el celular +56 9 y 8 dígitos, una opción de cada variante y, si la campaña lo pide, la casilla de aprobación | Que mire el error bajo cada campo marcado. Si su comuna no aparece, que revise la región. Si dice "Revisa los datos marcados" sin marcar nada, tiene abierta la página de antes de S95: que recargue |
 | Le pide iniciar sesión en Vercel | Producción sigue detrás de la protección de Vercel | Anexo A, paso 3 (Standard Protection) |
 
 Recuerda: el enlace se muestra una sola vez (sigue a la vista mientras no se recargue la página del Radar). Si nadie
 lo copió, no se puede recuperar: se crea otro.
+
+**Lo que deja el creador en el formulario** (S110, decisión del dueño del 2026-12-01): queda solo en las respuestas de
+esa campaña (`respuestas_formulario`), de donde salen **Descargar envíos** y el diálogo **Formulario**. No pasa a la
+ficha del creador (`contactos`): para despachar a otra campaña, se le manda otro formulario. **Las respuestas no se
+borran nunca**: no hay botón, política ni job que las borre (solo caen si se borra la campaña o la persona). Lo que el
+formulario copió a la ficha antes de S110 se quedó como estaba.
 
 ## 9. Desplegar, volver atrás y el merge automático
 
@@ -542,11 +595,15 @@ cambios llegan por **pull request** (PR): la CI los prueba y, si está en verde,
 documentos no genera un despliegue nuevo, salvo el manual (`docs/manual-del-radar.md`, que se publica en `/manual.html`).
 
 **Regla de oro: base y función antes que el merge.** Vercel publica `main` al instante, pero **no toca la base ni
-las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/migrations/`) o cambia la función
-`admin-usuarios` (`supabase/functions/`), **antes de mergearlo**:
+las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/migrations/`) o cambia una función
+(`supabase/functions/`: `admin-usuarios`, `captura` o `_compartido`), **antes de mergearlo**:
 
 1. Aplica las migraciones a producción: `npx supabase db push --dry-run` y después `npx supabase db push`.
-2. Si cambió la función: `npx supabase functions deploy admin-usuarios --project-ref <ref>`.
+2. Si cambió una función, despliega esa: `npx supabase functions deploy admin-usuarios --project-ref <ref>` o
+   `npx supabase functions deploy captura --project-ref <ref>` (`captura` también si cambió `_compartido/` o
+   `admin-usuarios/reglas.js`, que importa). `captura` se
+   despliega aunque la captura esté apagada: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada
+   (`docs/captura-automatica.md`).
 3. Recién entonces mergea (o ponle `automerge`) y ponle la etiqueta `migraciones-aplicadas`: sin ella el merge automático no mergea un PR que toca `supabase/migrations/` o `supabase/functions/` (S75).
 
 **S76 (el código de verificación):** la migración `segundo_factor_admins` deja **Exigir código a los admins apagado**
@@ -645,6 +702,12 @@ DEFINER` en `public`"): desde S53 las páginas públicas necesitan funciones `se
 Si lo que rompió fue una **migración de la base**, volver atrás en Vercel no deshace la base: hace falta una migración
 nueva que lo corrija, o restaurar un respaldo (§6). Por eso las migraciones se aplican con `--dry-run` primero.
 
+### Limpiar las ramas ya mergeadas
+
+`bash scripts/limpiar-ramas.sh` lista las ramas de GitHub (origin) que ya están enteras en `main`, sin contar `main`
+ni las que pases como argumento (por ejemplo, `bash scripts/limpiar-ramas.sh v5`). No borra nada. Con `--borrar` las
+lista, pide escribir `si` y las borra de GitHub; las etiquetas (`antes-de-v4`…) nunca se tocan. Lo decide el dueño.
+
 ## 10. Cambiar el dominio
 
 Todo el paso a paso está en `docs/despliegue.md`, "Agregar un dominio propio". En resumen, sin tocar código:
@@ -670,8 +733,26 @@ Valores de referencia del 2026-11; **confirmar al contratar** (los precios cambi
 | Dominio propio | — | ~USD 1/mes (pago anual) | Una dirección propia de la agencia |
 | Correo (SMTP) | El buzón de la agencia en Google Workspace (S80) | 0 extra | Los correos para crear la contraseña salen por Supabase Auth con ese buzón (`docs/despliegue.md`, paso 7). Google limita los envíos por día de cada buzón (del orden de 2.000 en Workspace **[confirmar el vigente]**): sobra para el equipo |
 | Cloudflare Turnstile | Gratis | 0 | El CAPTCHA, si se activa |
+| Apify (captura automática, S98–S102) | Starter, solo si se activa (anexo C) | USD 19/mes (incluye USD 19 de uso) | Las cifras de las publicaciones, las historias de Instagram y los seguidores, solas. Apagada no cuesta nada |
 
-**Total de referencia:** unos USD 50/mes con un asiento de Vercel, más el dominio.
+**Total de referencia:** unos USD 50/mes con un asiento de Vercel, más el dominio (USD 69 con Apify Starter).
+
+**La captura automática (Apify), si se activa** (PRD v5 §9, con el volumen de la base del 2026-11-17: 6.551 cuentas):
+
+| Concepto | Escenario base (4 campañas de 30 creadores) | USD/mes |
+|---|---|---|
+| Posts y videos (los lunes y al cierre) | 720 lecturas | ≈ 2 |
+| Historias de Instagram (todos los días) | ~96 creadores por día | ≈ 11 |
+| Perfiles de campañas activas y propuestas (los lunes) | ~190 cuentas por semana | ≈ 3 |
+| **Subtotal** | | **≈ 16** |
+| Toda la base cada 90 días (apagada por defecto) | ~2.180 cuentas por mes | + 7,4 |
+
+Escenario bajo (2 campañas de 15, sin rotación) ≈ USD 6; alto (8 de 40, con rotación) ≈ USD 46. Los topes los fija un
+admin en **Ajustes → Captura automática** (por defecto USD 20 al mes, 6 por campaña y 2 por corrida; una campaña puede
+tener el suyo) y el panel muestra lo gastado y, al lado de cada tipo, su costo aproximado con lo que hay ese día. La
+segunda barrera es el límite mensual de la cuenta de Apify (tope del mes + 25 %, USD 25). Con el plan Free de Apify
+(USD 5) alcanzan las cifras de las piezas y los perfiles de campañas activas, no las historias. Supabase no cambia: unas
+150 invocaciones al mes y ~350 MB de imágenes de historias en régimen (180 días), dentro del plan gratis.
 
 **Límites del plan gratis y qué pasa al superarlos** **[confirmar los números vigentes en cada sitio]**:
 
@@ -702,8 +783,9 @@ la app**.
 - GitHub: support.github.com. Estado: githubstatus.com.
 
 **Para un desarrollador nuevo:** el `README.md` ("Para desarrollar") dice cómo instalar, probar y abrir la app;
-`CLAUDE.md` explica cómo está armado el código, los comandos y cómo probar (el detalle, en `docs/arquitectura.md`); los
-`docs/slices/` y `docs/historia-por-slice.md` cuentan qué se hizo en cada etapa y por qué.
+`CLAUDE.md` explica cómo está armado el código, los comandos y cómo probar (el detalle, en
+`docs/arquitectura/README.md` y un archivo por área); `docs/ESTADO.md` dice qué está en producción y qué falta; los
+`docs/historia/slices/` y `docs/historia/historia-por-slice.md` cuentan qué se hizo en cada etapa y por qué.
 
 ---
 
@@ -746,7 +828,6 @@ estado comprobado el 2026-11-09.
    - [ ] Corre a mano **Respaldo semanal**, **Vigilancia de producción** y **Supabase sin pausas** (GitHub → Actions →
      el workflow → **Run workflow**) y verifica que terminen en verde. La vigía nunca ha tenido una corrida verde
      real (§7): esa primera corrida a mano es la que cuenta; si termina en verde, cierra el issue #89.
-   - [ ] **Monitor externo** (§7, "Un monitor externo"): créalo, con la portada y el enlace inventado, y prueba el aviso.
 6. [ ] **Supabase → Realtime, "Private channels only":** **no lo actives todavía**: con el código de hoy apagaría las
    actualizaciones en vivo. Ver `docs/operacion.md`, "Realtime".
 7. [ ] **Planes:** Supabase **Pro**; plan de Vercel acorde a uso comercial; GitHub Pro u organización con Team, y
@@ -767,7 +848,7 @@ mismo día.
 - [ ] **Lo que tenía a cargo en el Radar** (S81): **Equipo** → su ficha → en cada campaña activa y propuesta abierta,
   agrega a quien la va a seguir en **Responsables**. Hazlo antes de eliminarlo.
 - [ ] **Su usuario del Radar:** **Ajustes y fórmulas → Usuarios → Eliminar** (si era admin, primero confirma que
-  quedan otros dos).
+  quedan otros dos). Eliminarlo ya corta su acceso, también en las pestañas que tenga abiertas (S118).
 - [ ] **Su acceso a los servicios:** sácalo de la organización de GitHub, del team de Vercel y de la organización de
   Supabase (y de Cloudflare, si aplica).
 - [ ] **Secret key de Supabase** (la del importador u otras): **Project Settings → API Keys → Secret keys**, crea una
@@ -793,5 +874,47 @@ mismo día.
 - [ ] **Tokens de GitHub y Vercel** que haya creado para automatizaciones: revócalos.
 - [ ] **`VERCEL_BYPASS`**, si todavía existe: revócalo en Vercel y bórralo de GitHub.
 - [ ] **Turnstile** (si está activo): rota la Secret Key en Cloudflare y cárgala en Supabase.
+- [ ] **Captura automática (Apify), si está activada** (`docs/captura-automatica.md` §11, "Rotar el token o los
+  secretos"): crea un token nuevo en Apify (pasos 5 y 6) y revoca el viejo; cambia `CAPTURA_WEBHOOK_SECRET` y
+  `CAPTURA_CRON_SECRET` (paso 6) y, con el mismo valor del de cron, el secreto de Vault
+  (`select vault.update_secret((select id from vault.secrets where name = 'captura_cron_secret'), '<nuevo>');`). Si la
+  persona tenía acceso a la cuenta de Apify, sácala del equipo de Apify. Al terminar, **Ajustes → Captura automática →
+  Probar conexión** dice el plan. Una corrida lanzada antes del cambio de `CAPTURA_WEBHOOK_SECRET` la recoge
+  `captura-reconciliar` a las 2 h.
 - [ ] **Su `.env` local:** pídele que lo borre (trae la clave secreta).
 - [ ] Anota la fecha de la rotación en la tabla del §1.
+
+## Anexo C. Activar la captura automática
+
+La captura automática (Apify) llega construida y **apagada** con la v5: sin el token de Apify, Ajustes → **Captura
+automática** dice "No configurada: falta el token de Apify" y nada llama a Apify. El paso a paso exacto, con lo que se
+comprueba antes y después, está en `docs/captura-automatica.md` §11 (~40 min, un admin del Radar con acceso a
+Supabase). En resumen:
+
+1. Comprobar que la base, la función `captura` y las historias están y apagadas (§11, el bloque "Lo que ya dejó…").
+2. Crear la cuenta de Apify de la agencia (plan Starter para tener historias), aceptar los actores y revisar sus
+   precios (§11, pasos 1 a 3); fijar el límite mensual de la cuenta en el tope del mes + 25 % (paso 4).
+3. Crear el token con permisos limitados y cargar los tres secretos de la función y los dos de Vault (pasos 5 a 7).
+4. **Ajustes → Captura automática** → **Probar conexión** ("Conectado · plan Starter"), revisar los topes y encender
+   **Captura automática** y cada tipo (paso 9).
+5. Verificar con **Actualizar cifras** en una campaña de prueba y, al día siguiente, en **Últimas corridas** (paso 10).
+
+**Apagar:** el interruptor **Captura automática** en Ajustes (o, en seco, sacar `APIFY_TOKEN`: §11, paso 11). Los costos
+están en el §11 de este runbook; qué rotar cuando alguien se va, en el anexo B.
+
+## Anexo D. Arreglos únicos en producción
+
+El registro de los cambios hechos **una sola vez y a mano** sobre los datos de producción (SQL Editor), fuera de una
+migración o del importador. Cada uno se hace con el sí del usuario, se anota acá con lo que había antes, lo que se hizo y
+su vuelta atrás, y sin datos de personas (solo ids, conteos y códigos de campaña).
+
+| Fecha | Qué y por qué | Lo que se hizo | Vuelta atrás |
+|---|---|---|---|
+| 2026-11-19 | 28 publicaciones del export sin campaña (auditoría datos-y-calculos-1). Antes: las piezas con id 1 a 28 tenían `campana_id` null; eran de 27 creadores que están solo en la campaña importada `venus-pop-up-parque-arauco`, con fechas del 30 de julio al 3 de agosto de 2026, dentro de su período. Con el sí del usuario | `update piezas set campana_id = 'venus-pop-up-parque-arauco' where campana_id is null and id between 1 and 28;` → 28 filas | `update piezas set campana_id = null where id between 1 and 28;` |
+
+**De aquí en adelante lo hace el Radar solo.** Desde la v5 (S94), el importador llama al final de cada carga a
+`cruzar_publicaciones()`, que asigna a su campaña cada publicación que llegó sin campaña cuando el creador está en ella,
+la fecha cae en su período y el post usa una keyword o menciona una cuenta de la marca (§5, "El cruce con las
+campañas"); para una sola campaña, el botón **Revisar publicaciones**. Lo que calza con dos campañas queda como dudoso y
+se asigna a mano. Un arreglo como el de arriba solo vuelve a hacer falta si el cruce no puede decidir (dudosas) o con
+datos cargados antes de la v5.

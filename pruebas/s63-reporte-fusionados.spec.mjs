@@ -2,20 +2,9 @@
 // es un solo creador en el reporte final, en el Radar y en /p/reporte/<token>, y los dos dicen las mismas cifras.
 // Datos sintéticos con un sufijo de esta corrida; se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores, leerReporte, SUF, isoEnDias } from './radar.mjs';
 import { escribirBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
-
-const leerReporte = scope => scope.locator('.rf').evaluate(rf => ({
-  kpis: [...rf.querySelectorAll('.rf-kpi')].map(k => [k.dataset.kpi, k.querySelector('.rf-kpi-val').textContent.trim(),
-    k.querySelector('.rf-kpi-nota').textContent.trim()]),
-  mejores: [...rf.querySelectorAll('.rf-pieza')].map(p => [p.dataset.link, p.querySelector('.rf-pieza-quien b').textContent.trim(),
-    p.querySelector('.rf-pieza-cifras').textContent.replace(/\s+/g, ' ').trim()]),
-  creadores: [...rf.querySelectorAll('#rfCreadores tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim())),
-  total: [...rf.querySelectorAll('#rfCreadores tfoot td.r')].map(td => td.textContent.trim()),
-}));
 
 test('63.6 · la persona con una fila por red es un solo creador, y el reporte del Radar y el público coinciden',
   async ({ page, browser }) => {
@@ -35,7 +24,7 @@ test('63.6 · la persona con una fila por red es un solo creador, y el reporte d
       { persona_id: tt, red: 'TIK_TOK', usuario: norm, usuario_norm: norm, seg: 2000 },
     ] })).status).toBe(201);
     expect((await escribirBase('campanas', { cuerpo: { id: cod, nombre: `Campaña S63 ${SUF}`, tipo: 'campana',
-      cliente: 'Cliente S63', desde: '2026-10-01', hasta: '2026-12-20', origen: 'radar' } })).status).toBe(201);
+      cliente: 'Cliente S63', desde: isoEnDias(-60), hasta: isoEnDias(60), origen: 'radar' } })).status).toBe(201);
     expect((await escribirBase('campana_creadores', { cuerpo: [
       { campana_id: cod, persona_id: ig, piezas: 2, activado: true, impresiones: 3000, emv: 40000 },
       { campana_id: cod, persona_id: tt, piezas: 1, activado: false, impresiones: 500, emv: 6000 },
@@ -43,7 +32,6 @@ test('63.6 · la persona con una fila por red es un solo creador, y el reporte d
     expect((await escribirBase('piezas', { cuerpo: { persona_id: tt, campana_id: cod, link, red: 'TIK_TOK', tipo: 'video',
       fecha: '2026-11-01', impresiones: 900, alcance: 700, er: 0.04, emv: 9000, extra: { origen: 'radar' } } })).status).toBe(201);
 
-    await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
     const errores = await abrirRadar(page);
     // el Radar las funde: una persona, un creador de la campaña
     expect(await enRadar(page, (cod) => {
@@ -67,10 +55,7 @@ test('63.6 · la persona con una fila por red es un solo creador, y el reporte d
     // sin sesión: lo mismo, un solo creador
     const ctx = await browser.newContext();
     const anon = await ctx.newPage();
-    const e2 = [];
-    await bloquearRedExterna(anon, e2);
-    anon.on('console', m => { if (m.type() === 'error') e2.push(m.text()); });
-    anon.on('pageerror', e => e2.push(String(e)));
+    const e2 = await vigilarErrores(anon);
     await anon.goto(ruta);
     await expect(anon.locator('#pub')).toHaveAttribute('data-estado', 'valido');
     await expect(anon.locator('#pubContenido .rf')).toBeVisible();
@@ -80,7 +65,7 @@ test('63.6 · la persona con una fila por red es un solo creador, y el reporte d
     await ctx.close();
   } finally {
     await escribirBase(`piezas?campana_id=eq.${q(cod)}`, { metodo: 'DELETE' });
-    await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
+    await escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' });
     await escribirBase(`personas?id=in.(${q(ig)},${q(tt)})`, { metodo: 'DELETE' });
   }
 });

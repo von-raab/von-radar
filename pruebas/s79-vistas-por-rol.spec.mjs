@@ -1,4 +1,4 @@
-// S79 · Vistas por rol (solo en B). Ver docs/slices/S79-vistas-por-rol.md.
+// S79 · Vistas por rol (solo en B). Ver docs/historia/slices/S79-vistas-por-rol.md.
 //
 // Estadística, Reportes y lo que cuelga de Más (Ajustes, Despacho, Auditoría, Eficiencia, las preferencias y la
 // migración) son solo de admin: un miembro `equipo` no las ve en la barra, ni en ⌘K, ni en los atajos de la barra, ni
@@ -8,15 +8,9 @@
 // 2026-11-16 (decisión del usuario): Audiencia también la usa el equipo. La abre desde la plantilla de un creador
 // ("Analizar audiencia"), desde ⌘K y desde Kal.AI; en su barra no está (la barra sigue con lo de todos los días).
 // La regla es de pantalla (src/calculo/permisos.js); la precarga se prueba contra dist/ en s46-cargar-por-vista.
-// En A (Diseño clásico) nada cambia.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
-
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => { if (localStorage.getItem('radar_diseno_clasico') === null) localStorage.setItem('radar_diseno_clasico', '0'); });
-  return abrirRadar(page, opciones);
-};
 
 // S81: la vista Equipo también es de admin (calculo/permisos.js). Audiencia dejó de serlo el 2026-11-16.
 const SOLO_ADMIN = ['est', 'rep', 'cfg', 'desp', 'audit', 'efic', 'equipo'];
@@ -46,8 +40,9 @@ test.describe('equipo, en escritorio (1440 px)', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test('la barra trae solo lo suyo y el botón del menú se llama "Mi cuenta"', async ({ page }) => {
-    const errores = await abrirEnB(page);
-    expect(await aLaVista(page, '#navPrincipal button')).toEqual(['navHome', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navMas']);
+    const errores = await abrirRadar(page);
+    // S88: Mi día va después de Home, para todos
+    expect(await aLaVista(page, '#navPrincipal button')).toEqual(['navHome', 'navMiDia', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navMas']);
     await expect(page.locator('#navMas .lbl')).toHaveText('Mi cuenta');
     await expect(page.locator('#navMas .ico-sesion')).toBeVisible();
     await expect(page.locator('#navMas .ico-mas')).toBeHidden();
@@ -59,7 +54,7 @@ test.describe('equipo, en escritorio (1440 px)', () => {
   });
 
   test('su menú de sesión trae el tema, el tutorial, la ayuda, el manual, Código y sesiones, la contraseña y Salir, y nada más', async ({ page }) => {
-    const errores = await abrirEnB(page);
+    const errores = await abrirRadar(page);
     await abrirMenu(page);
     expect(await aLaVista(page, '#menuMas .mit')).toEqual(SESION);
     // el tema cambia de verdad: Automático → Claro → Oscuro, y se recuerda en el aparato
@@ -102,7 +97,7 @@ test.describe('equipo, en escritorio (1440 px)', () => {
   });
 
   test('irA a una vista de admin lo deja en el Home', async ({ page }) => {
-    const errores = await abrirEnB(page);
+    const errores = await abrirRadar(page);
     for (const v of SOLO_ADMIN) {
       await enRadar(page, () => irA('scout'));
       await expect(page.locator('#vScout')).toBeVisible();
@@ -119,7 +114,7 @@ test.describe('equipo, en escritorio (1440 px)', () => {
   });
 
   test('⌘K no ofrece las vistas de admin y sí las demás, Audiencia incluida', async ({ page }) => {
-    const errores = await abrirEnB(page);
+    const errores = await abrirRadar(page);
     await abrirPaleta(page);
     const opciones = page.locator('#palLista [role="option"]');
     for (const [texto, titulo] of [['estadistica', 'Estadística'], ['reportes', 'Reportes'], ['configuracion', 'Ajustes y fórmulas'],
@@ -143,7 +138,7 @@ test.describe('equipo, en escritorio (1440 px)', () => {
   });
 
   test('la ficha ofrece "Analizar audiencia" y abre ese informe; Kal.AI no lo manda adonde no puede ir', async ({ page }) => {
-    const errores = await abrirEnB(page);
+    const errores = await abrirRadar(page);
     await page.click('#navBusca');
     await page.click('#grid .carta >> nth=0');
     await page.waitForSelector('#ficha.on');
@@ -197,7 +192,7 @@ test.describe('equipo, en escritorio (1440 px)', () => {
   });
 
   test('la regla es de pantalla: los datos se le cargan igual, y lo de admin en la base sigue cerrado por la RLS', async ({ page }) => {
-    const errores = await abrirEnB(page);
+    const errores = await abrirRadar(page);
     expect(await enRadar(page, () => P.length)).toBeGreaterThan(0);
     expect(await enRadar(page, () => esAdmin())).toBe(false);
     expect(await page.evaluate(() => document.body.dataset.rol)).toBe('equipo');
@@ -211,9 +206,10 @@ test.describe('equipo, en escritorio (1440 px)', () => {
 test.describe('equipo, en el celular (390 px, táctil)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('la barra de abajo trae seis botones, todo a un toque, y "Mi cuenta" abre el menú de sesión', async ({ page }) => {
-    const errores = await abrirEnB(page);
-    const barra = ['navHome', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navMas'];
+  // S88 sumó Mi día después de Home: son siete (pulido v5, 2026-11-19: con sus nombres enteros a 390 px)
+  test('la barra de abajo trae siete botones, todo a un toque, y "Mi cuenta" abre el menú de sesión', async ({ page }) => {
+    const errores = await abrirRadar(page);
+    const barra = ['navHome', 'navMiDia', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navMas'];
     expect(await aLaVista(page, '#navPrincipal button')).toEqual(barra);
     await expect(page.locator('#navMas .lbl')).toHaveText('Mi cuenta');
     // fija abajo, a todo el ancho, en una sola fila, y nada mide menos de 44 px
@@ -256,7 +252,7 @@ test.describe('equipo, en el celular (390 px, táctil)', () => {
   });
 
   test('irA a una vista de admin también lo deja en el Home', async ({ page }) => {
-    const errores = await abrirEnB(page);
+    const errores = await abrirRadar(page);
     for (const v of SOLO_ADMIN) {
       await enRadar(page, vista => irA(vista), v);
       expect(await vistaVisible(page), v).toEqual(['#vHome']);
@@ -269,9 +265,9 @@ test.describe('admin, en escritorio (1440 px)', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test('ve todo como antes: la barra completa, los atajos, "Más" con sus preferencias, ⌘K y cada vista', async ({ page }) => {
-    const errores = await abrirEnB(page, { rol: 'admin' });
+    const errores = await abrirRadar(page, { rol: 'admin' });
     expect(await aLaVista(page, '#navPrincipal button')).toEqual(
-      ['navHome', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navAud', 'navEst', 'navRep', 'navMas']);
+      ['navHome', 'navMiDia', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navAud', 'navEst', 'navRep', 'navMas']);
     await expect(page.locator('#navMas .lbl')).toHaveText('Más');
     await expect(page.locator('#navMas .ico-mas')).toBeVisible();
     await expect(page.locator('#navMas .ico-sesion')).toBeHidden();
@@ -303,9 +299,10 @@ test.describe('admin, en escritorio (1440 px)', () => {
 test.describe('admin, en el celular (390 px, táctil)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('la barra sigue de cinco, y "Más" despliega las secciones y el menú completo', async ({ page }) => {
-    const errores = await abrirEnB(page, { rol: 'admin' });
-    expect(await aLaVista(page, '#navPrincipal button')).toEqual(['navHome', 'navBusca', 'navCamps', 'navScout', 'navMas']);
+  // S88 sumó Mi día después de Home: la barra del admin pasó de cinco a seis (docs/historia/slices/S88-mi-dia.md)
+  test('la barra es de seis, y "Más" despliega las secciones y el menú completo', async ({ page }) => {
+    const errores = await abrirRadar(page, { rol: 'admin' });
+    expect(await aLaVista(page, '#navPrincipal button')).toEqual(['navHome', 'navMiDia', 'navBusca', 'navCamps', 'navScout', 'navMas']);
     await expect(page.locator('#navMas .lbl')).toHaveText('Más');
     await page.tap('#navMas');
     await expect(page.locator('#menuMas')).toHaveClass(/\bon\b/);
@@ -319,38 +316,3 @@ test.describe('admin, en el celular (390 px, táctil)', () => {
   });
 });
 
-test.describe('A (Diseño clásico) no cambia', () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
-
-  test('en A el equipo ve y abre todo como siempre; al pasar a B desde Estadística queda en el Home', async ({ page }) => {
-    const errores = await abrirRadar(page);
-    await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-    expect(await aLaVista(page, '#navPrincipal button')).toEqual(['navHome', 'navBusca', 'navCamps', 'navScout', 'navAud', 'navEst', 'navRep', 'navMas']);
-    await expect(page.locator('#navMas .lbl')).toHaveText('Más');
-    await expect(page.locator('#navMas .ico-sesion')).toBeHidden();
-    await abrirMenu(page);
-    const menu = await aLaVista(page, '#menuMas .mit');
-    for (const id of ['desp', 'cfg', 'bTema', 'bSon', 'bTutM', 'bIntroModo', 'bIntro', 'bCuenta', 'bClave', 'bSalir']) expect(menu, id).toContain(id);
-    expect(menu).not.toContain('bManualM');
-    await expect(page.locator('#menuMas')).toHaveAttribute('aria-label', 'Más secciones');
-    await page.keyboard.press('Escape');
-    for (const v of ['est', 'rep', 'aud', 'cfg', 'desp']) {
-      await enRadar(page, vista => irA(vista), v);
-      expect(await vistaVisible(page), v).toEqual([VISTA[v]]);
-    }
-    // con Estadística abierta, pasar a B: la vista ya no es suya y el botón pasa a "Mi cuenta"
-    await enRadar(page, () => irA('est'));
-    await cambiarDiseno(page, 'b');
-    await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
-    await expect(page.locator('#vHome')).toBeVisible();
-    await expect(page.locator('#vEst')).toBeHidden();
-    await expect(page.locator('#navMas .lbl')).toHaveText('Mi cuenta');
-    // y de vuelta en A, "Más" y Estadística otra vez
-    await cambiarDiseno(page, 'a');
-    await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-    await expect(page.locator('#navMas .lbl')).toHaveText('Más');
-    await page.click('#navEst');
-    await page.waitForSelector('#vEst:not(.oculto)');
-    expect(errores).toEqual([]);
-  });
-});

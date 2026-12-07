@@ -1,18 +1,16 @@
-// S22 · La CSP de producción, contra vite preview. Ver docs/slices/S22-vercel-seguridad.md.
+// S22 · La CSP de producción, contra vite preview. Ver docs/historia/slices/S22-vercel-seguridad.md.
 //
 // Sirve el build de producción (dist/, el que publica Vercel) con `vite preview`, que le pone las cabeceras de
 // producción de vercel.json (vite.config.js → preview.headers): la CSP en modo enforce, con el Supabase del
 // proyecto real cambiado por el local. Sin el puente de pruebas: el build de producción no lo trae, y su eval es
 // justo lo que la CSP prohíbe. Por eso acá todo se hace con clics, como lo haría una persona.
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import { loadEnv, preview } from 'vite';
-import { bloquearRedExterna, ponerSesion, simularTurnstile } from './radar.mjs';
+import { ponerSesion, simularTurnstile, RAIZ, vigilarErrores, VISTAS } from './radar.mjs';
 import { CLAVE_SEMILLA, USUARIOS, escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 import { rutaFoto } from '../src/calculo/fotos.js';
 import { PRODUCCION, cabecerasDePreview, cabecerasPara, leerVercel } from '../scripts/cabeceras-vercel.js';
 
-const RAIZ = path.resolve(import.meta.dirname, '..');
 const VERCEL = leerVercel();
 // S71: la clave del sitio de Turnstile con que se armó dist/ (vacía en la CI). Con ella la CSP suma Cloudflare y la
 // pantalla de entrar dibuja el widget (acá, el falso de simularTurnstile): estos tests pasan en los dos modos.
@@ -30,10 +28,7 @@ test.afterAll(() => servidor?.close());
 // Los errores de consola y de página, y las violaciones de la CSP tal como las ve la página (el evento
 // securitypolicyviolation, que llega aunque nadie mire la consola).
 const vigilar = async (page) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
-  page.on('pageerror', (e) => errores.push(String(e)));
+  const errores = await vigilarErrores(page);
   await page.addInitScript(() => {
     window.__violaciones = [];
     document.addEventListener('securitypolicyviolation',
@@ -41,18 +36,6 @@ const vigilar = async (page) => {
   });
   return { errores, violaciones: () => page.evaluate(() => window.__violaciones) };
 };
-
-// Las 8 vistas del menú, como en humo.spec.mjs y s12-build.spec.mjs.
-const VISTAS = [
-  { boton: '#navHome', visible: '#vHome:not(.oculto)' },
-  { boton: '#navBusca', visible: '#vBusca:not(.oculto)' },
-  { boton: '#navCamps', visible: '#vCamps:not(.oculto)' },
-  { boton: '#navScout', visible: '#vScout:not(.oculto)' },
-  { boton: '#navAud', visible: '#vAud:not(.oculto)' },
-  { boton: '#navEst', visible: '#vEst:not(.oculto)' },
-  { boton: '#navRep', visible: '#vRep:not(.oculto)' },
-  { boton: '#navMas', visible: '#menuMas.on' },
-];
 
 test('22.1 · vite preview sirve el build de producción con las cabeceras de producción y la CSP en el Supabase local', async ({ request }) => {
   const { url } = supabaseLocal();

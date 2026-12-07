@@ -1,4 +1,4 @@
-// Los filtros guardados de Creadores (S42, solo en B): leer, guardar, renombrar y borrar los de quien entró.
+// Los filtros guardados de Creadores (S42): leer, guardar, renombrar y borrar los de quien entró.
 // La tabla es `filtros_guardados` y la RLS deja a cada miembro solo los suyos (el dueño lo pone la base con
 // auth.uid(): acá nunca se manda). Lo que se guarda en `filtros` lo arma calculo/filtros.js.
 // Las fallas se lanzan como ErrorGuardado (datos/trabajo.js), para mostrarlas con ui/guardado.js.

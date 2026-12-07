@@ -32,18 +32,12 @@ insert into public.miembros (email, rol, nombre) values
   ('prueba.baja.invitada@vonraab.com', 'equipo', 'Invitada Baja');
 update public.config_equipo set exigir_codigo_admins = false where id;
 
-create schema pruebas;
-grant usage on schema pruebas to authenticated, service_role;
+\ir _como.psql
 -- Entrar como alguien (el JWT de la API, dentro de esta transacción). '' = sin sesión, como Supabase Auth al borrar.
-create function pruebas.como(p_quien text) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', case p_quien when '' then '' else json_build_object('sub',
-    case p_quien when 'A' then 'e1100000-0000-4000-8000-00000000000a' when 'U' then 'e1100000-0000-4000-8000-000000000001'
-                 when 'C' then 'e1100000-0000-4000-8000-000000000004'
-                 else 'e1100000-0000-4000-8000-000000000002' end,
-    'role', 'authenticated', 'aal', 'aal1')::text end, true);
-end;
-$$;
+create function pruebas.como(p_quien text) returns void language sql as $$
+  select case p_quien when '' then pruebas.claims('') else pruebas.como_sub(case p_quien
+    when 'A' then 'e1100000-0000-4000-8000-00000000000a' when 'U' then 'e1100000-0000-4000-8000-000000000001'
+    when 'C' then 'e1100000-0000-4000-8000-000000000004' else 'e1100000-0000-4000-8000-000000000002' end) end $$;
 grant execute on function pruebas.como(text) to authenticated, service_role;
 create table pruebas.fichas (clave text primary key, valor text);
 grant select, insert on pruebas.fichas to authenticated;
@@ -219,7 +213,9 @@ select results_eq($$select nombre, updated_by from public.campanas where id = 'b
   $$values ('Campaña de Uno (sigue Dos)'::text, 'e1100000-0000-4000-8000-000000000002'::uuid)$$, 'y la edita, a su nombre');
 select is((select created_by from public.campanas where id = 'baja:c1'), null::uuid,
   'editarla no la vuelve suya: la base no repone otro autor');
-update public.campanas set created_by = 'e1100000-0000-4000-8000-000000000002' where id = 'baja:c1';
+-- S104 (SB-08): editar campanas va por columna; created_by ni siquiera se puede pedir (42501).
+select throws_ok($$update public.campanas set created_by = 'e1100000-0000-4000-8000-000000000002' where id = 'baja:c1'$$,
+  '42501', null::text, 'un cliente no puede pedir cambiar el autor de una campaña (S104)');
 select is((select created_by from public.campanas where id = 'baja:c1'), null::uuid,
   'un cliente no se pone de autor de una campaña sin autor');
 
@@ -239,13 +235,17 @@ reset role;
 -- =======================================================================================
 set local role authenticated;
 select pruebas.como('V');
-update public.campanas set created_by = null where id = 'baja:c2';
+select throws_ok($$update public.campanas set created_by = null where id = 'baja:c2'$$, '42501', null::text,
+  'borrar el autor de una campaña: sin permiso de columna (S104)');
 select is((select created_by from public.campanas where id = 'baja:c2'), 'e1100000-0000-4000-8000-000000000002'::uuid,
-  'borrar el autor de una campaña: la base lo repone');
-update public.campanas set created_by = 'e1100000-0000-4000-8000-00000000000a' where id = 'baja:c2';
+  'borrar el autor de una campaña: sigue el de siempre');
+select throws_ok($$update public.campanas set created_by = 'e1100000-0000-4000-8000-00000000000a' where id = 'baja:c2'$$,
+  '42501', null::text, 'cambiar el autor de una campaña: sin permiso de columna (S104)');
 select is((select created_by from public.campanas where id = 'baja:c2'), 'e1100000-0000-4000-8000-000000000002'::uuid,
-  'cambiar el autor de una campaña: la base lo repone');
-update public.campanas set updated_by = null where id = 'baja:c2';
+  'cambiar el autor de una campaña: sigue el de siempre');
+select throws_ok($$update public.campanas set updated_by = null where id = 'baja:c2'$$, '42501', null::text,
+  'quién la guardó: sin permiso de columna (S104)');
+update public.campanas set redes = 'Red de prueba S104' where id = 'baja:c2';
 select is((select updated_by from public.campanas where id = 'baja:c2'), 'e1100000-0000-4000-8000-000000000002'::uuid,
   'quién la guardó lo pone la base, no el cliente');
 update public.campana_pasos set hecho_at = null where paso = 'Paso de Dos';

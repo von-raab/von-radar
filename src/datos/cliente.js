@@ -19,6 +19,7 @@ import { createClient } from '@supabase/supabase-js';
 import {
   crearAlmacenSesion, mantenerDe, textoMantener, CLAVE_MANTENER, CLAVE_DESDE, CLAVE_AVISO_VENCIDA,
 } from '../calculo/sesion.js';
+import { MSJ_SESION_SIN_RENOVAR } from '../calculo/red.js';
 
 const URL_SUPABASE = import.meta.env.VITE_SUPABASE_URL || '';
 const CLAVE_PUBLICA = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
@@ -61,14 +62,18 @@ export const inicioGuardado = () => { const n = Number(leerLocal(CLAVE_DESDE)); 
 export const anotarInicio = (ms) => escribirLocal(CLAVE_DESDE, String(ms));
 export const olvidarInicio = () => quitarLocal(CLAVE_DESDE);
 
-/** Antes de recargar tras cerrar una sesión que pasó sus días: la pantalla de entrar lo dice una vez. @param {number} dias */
+/**
+ * Antes de recargar tras cerrar una sesión que pasó sus días ('cerrada': la cerró la base, S118): la pantalla de
+ * entrar lo dice una vez. @param {number | 'cerrada'} dias
+ */
 export const anotarSesionVencida = (dias) => escribirLocal(CLAVE_AVISO_VENCIDA, String(dias));
-/** Los días con que venció la sesión, o null. Lo dice una sola vez. @returns {number | null} */
+/** Los días con que venció la sesión, 'cerrada', o null. Lo dice una sola vez. @returns {number | 'cerrada' | null} */
 export const tomarAvisoVencida = () => {
-  const n = Number(leerLocal(CLAVE_AVISO_VENCIDA));
-  if (!(n > 0)) return null;
+  const v = leerLocal(CLAVE_AVISO_VENCIDA);
+  const n = Number(v);
+  if (v !== 'cerrada' && !(n > 0)) return null;
   quitarLocal(CLAVE_AVISO_VENCIDA);
-  return n;
+  return v === 'cerrada' ? v : n;
 };
 
 // La actividad (S20, datos/actividad.js) y los errores (S48, datos/errores.js) se mandan también al ocultar la
@@ -112,10 +117,42 @@ const topeDe = (url, opciones = {}) => {
   return TOPE_LARGO_MS;
 };
 
+/* ---------- S106 (R8): nada sale como anónimo habiendo sesión guardada ----------
+   Si la renovación del token falla con un error reintentable (Auth con 5xx, la red que vuelve a medias) y el token ya
+   venció, supabase-js manda el pedido con la clave publicable en Authorization: como anónimo. La base lo rechazaba como
+   permiso, que la barra de guardado da por definitivo (sin Reintentar ni aviso al cerrar la pestaña), y el cambio se
+   perdía. Ahora un pedido así a la Data API o a Storage no sale: se rechaza como falta de red (calculo/red.js), que se
+   puede reintentar y avisa al cerrar. La actividad y los errores (keepalive) no pasan por acá. */
+const autorizacionDe = (entrada, opciones) => {
+  const deOpciones = new Headers(opciones.headers || undefined).get('Authorization');
+  if (deOpciones) return deOpciones;
+  return typeof Request !== 'undefined' && entrada instanceof Request ? entrada.headers.get('Authorization') : null;
+};
+const comoAnonimoConSesion = (url, entrada, opciones) =>
+  /\/(rest|storage)\/v1\//.test(url) && autorizacionDe(entrada, opciones) === `Bearer ${CLAVE_PUBLICA}`
+  && almacenSesion.getItem(CLAVE_SESION) !== null;
+
+/* ---------- S106 (R10): el tope cubre también el cuerpo ----------
+   fetch se resuelve con las cabeceras y el cuerpo se lee después: antes el reloj se limpiaba ahí y un cuerpo que se
+   quedaba a medias (una conexión medio abierta en la relectura grande tras reconectar los cambios en vivo) esperaba
+   para siempre. Ahora la respuesta lleva el cuerpo por un TransformStream que suelta el reloj al terminar; si el reloj
+   salta antes, aborta la señal propia y la lectura del cuerpo falla con un AbortError. */
+const SIN_CUERPO = new Set([101, 204, 205, 304]);
+const soltarAlTerminar = (respuesta, soltar) => {
+  if (!respuesta.body || SIN_CUERPO.has(respuesta.status) || typeof TransformStream === 'undefined') {
+    soltar();
+    return respuesta;
+  }
+  const cuerpo = respuesta.body.pipeThrough(new TransformStream({ flush: soltar }));
+  return new Response(cuerpo, { status: respuesta.status, statusText: respuesta.statusText, headers: respuesta.headers });
+};
+
 /** El fetch de supabase-js: keepalive para la actividad y los errores, y el tope de tiempo de cada pedido. */
 const conTopeYKeepalive = (entrada, opciones = {}) => {
   const url = String(typeof Request !== 'undefined' && entrada instanceof Request ? entrada.url : entrada);
   if (CON_KEEPALIVE.test(url)) return fetch(entrada, { ...opciones, keepalive: true });
+  if (comoAnonimoConSesion(url, entrada, opciones))
+    return Promise.reject(Object.assign(new Error(MSJ_SESION_SIN_RENOVAR), { name: 'SesionSinRenovar' }));
   const ms = topeDe(url, opciones);
   if (!ms) return fetch(entrada, opciones);
   const control = new AbortController();
@@ -124,12 +161,33 @@ const conTopeYKeepalive = (entrada, opciones = {}) => {
   if (externa?.aborted) control.abort();
   else externa?.addEventListener('abort', cortar, { once: true });
   const reloj = setTimeout(cortar, ms);
+  const soltar = () => clearTimeout(reloj);
+  control.signal.addEventListener('abort', soltar, { once: true });
   // La señal de quien llama sigue enganchada después de las cabeceras: fetch se resuelve con ellas y el cuerpo se lee
   // después con la señal propia. Si se soltara acá, la carga de 15 s de cargar.js no cortaría un cuerpo que quedó a
   // medias (revisión integral de mejoras). El listener es `once` y se va con la señal.
   return Promise.resolve()
     .then(() => fetch(entrada, { ...opciones, signal: control.signal }))
-    .finally(() => { clearTimeout(reloj); });
+    .then(respuesta => soltarAlTerminar(respuesta, soltar), e => { soltar(); throw e; });
+};
+
+/* ---------- S106 (R1): la sonda de la base ----------
+   Ante una carga o un acceso que tardó (o sin red) con el aparato en línea, el arranque pregunta acá si la base
+   responde: /auth/v1/health con un tope de 5 s. Si no llega, o contesta 540 (proyecto en pausa) u otro 5xx, la base no
+   responde y el arranque dice que puede estar en pausa (calculo/carga.js, trasSonda). */
+export const TOPE_SONDA_MS = 5_000;
+/** @returns {Promise<'responde' | 'sin-respuesta'>} */
+export const sondearBase = async () => {
+  if (!configurado) return 'responde';
+  const control = new AbortController();
+  const reloj = setTimeout(() => control.abort(), TOPE_SONDA_MS);
+  try {
+    const r = await fetch(`${URL_SUPABASE}/auth/v1/health`,
+      { headers: { apikey: CLAVE_PUBLICA }, signal: control.signal, cache: 'no-store' });
+    return r.status >= 500 ? 'sin-respuesta' : 'responde';
+  } catch {
+    return 'sin-respuesta';
+  } finally { clearTimeout(reloj); }
 };
 
 /**

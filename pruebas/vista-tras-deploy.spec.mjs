@@ -8,11 +8,9 @@
 // Como s46-cargar-por-vista, esto se prueba contra el build de producción (dist/) servido por `vite preview`: en el build
 // de test todas las vistas vienen en el archivo de main.js y no hay nada que se cargue aparte. Sin puente: con clics.
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import { preview } from 'vite';
-import { bloquearRedExterna, ponerSesion } from './radar.mjs';
+import { ponerSesion, RAIZ, vigilarErrores } from './radar.mjs';
 
-const RAIZ = path.resolve(import.meta.dirname, '..');
 const CLIENTES = /\/assets\/clientes-[\w-]{8}\.js$/;
 
 let servidor;
@@ -29,15 +27,12 @@ const abrir = async (page) => {
   const errores = [];
   const pedidos = { clientes: 0 };
   let cargas = 0;
-  await bloquearRedExterna(page, errores);
-  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
-  page.on('pageerror', (e) => errores.push(String(e)));
+  await vigilarErrores(page, { errores });
   page.on('request', (r) => { if (CLIENTES.test(new URL(r.url()).pathname)) pedidos.clientes++; });
   page.on('load', () => { cargas++; });
   await ponerSesion(page, 'admin');
   await page.addInitScript(() => {
     localStorage.setItem('radar_intro_modo', 'nunca');
-    localStorage.setItem('radar_diseno_clasico', '0');
   });
   await page.goto(base + '/');
   await page.waitForSelector('#hKpis .hk');

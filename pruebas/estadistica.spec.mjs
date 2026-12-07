@@ -1,4 +1,4 @@
-// S4 — percentiles, cachés y estadística. Ver docs/slices/S4-estadistica.md.
+// S4 — percentiles, cachés y estadística. Ver docs/historia/slices/S4-estadistica.md.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, configSinGuardar } from './radar.mjs';
 
@@ -112,7 +112,7 @@ test('un engagement negativo no entra a la base: ninguna cuenta queda sin barra'
 });
 
 test('el informe no compara un engagement negativo contra la base', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia y Estadística están en la barra del admin
   await page.click('#navAud');
   await page.waitForSelector('#vAud:not(.oculto)');
   // la misma regla que la base: si no entraría a ella, no tiene percentil ni barra "acá"
@@ -184,7 +184,7 @@ test('el pie de Audiencia dice las mismas cuentas que el histograma después de 
 });
 
 test('una cuenta con 0% de engagement se compara contra la base: barra "acá" y percentil', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia y Estadística están en la barra del admin
   await page.click('#navAud');
   await page.waitForSelector('#vAud:not(.oculto)');
 
@@ -284,7 +284,7 @@ test('la teoría del panel "?" muestra la mediana bien calculada con n par', asy
 });
 
 test('el panel del "?" muestra el percentil empírico, no el del modelo', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia y Estadística están en la barra del admin
   await page.click('#navEst');
   await page.waitForSelector('#vEst:not(.oculto)');
 
@@ -310,7 +310,7 @@ test('el panel del "?" muestra el percentil empírico, no el del modelo', async 
 });
 
 test('en el modo precio el filtro de categoría, que está oculto, no filtra', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia y Estadística están en la barra del admin
   await page.click('#navEst');
   await page.waitForSelector('#vEst:not(.oculto)');
   await page.click('#ePreg [data-modo="precio"]');
@@ -328,7 +328,7 @@ test('en el modo precio el filtro de categoría, que está oculto, no filtra', a
 
 test('en el modo reparto el filtro de categoría, que sí aplica, filtra', async ({ page }) => {
   // la otra cara del test anterior: ignorar el control oculto no puede dejar sordo al visible
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia y Estadística están en la barra del admin
   await page.click('#navEst');
   await page.waitForSelector('#vEst:not(.oculto)');
 
@@ -357,7 +357,7 @@ const espiarUniversos = () => {
 };
 
 test('cambiar los seguidores diez veces no recalcula los universos', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia y Estadística están en la barra del admin
   await page.click('#navEst');
   await page.waitForSelector('#estSalida svg');
   await enRadar(page, espiarUniversos);
@@ -377,7 +377,7 @@ test('cambiar los seguidores diez veces no recalcula los universos', async ({ pa
 });
 
 test('el universo se arma de nuevo si cambia el tope de engagement o alguien edita a una persona', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia y Estadística están en la barra del admin
   await page.click('#navEst');
   await page.waitForSelector('#estSalida svg');
   await enRadar(page, espiarUniversos);

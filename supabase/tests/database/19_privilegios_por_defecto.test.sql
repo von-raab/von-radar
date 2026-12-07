@@ -82,14 +82,16 @@ from unnest(array[
   'public.formulario_publico(text)',
   'public.lista_publica(text)',
   'public.reporte_publico(text)',
-  'public.responder_lista(text, text, text, text)'
+  'public.responder_lista(text, text, text, text)',
+  'public.revision_publica(text)',
+  'public.revisar_pieza(text, bigint, text, text, text)'
 ]) f;
 select results_eq(
   $$select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.proname not like 'prueba_privilegios%'
        and has_function_privilege('anon', p.oid, 'EXECUTE')$$,
-  array[7],
-  'en public, anon ejecuta esas 7 y ninguna más'
+  array[9],
+  'en public, anon ejecuta esas 9 y ninguna más'
 );
 
 -- ---------------------------------------------------------------------------------------

@@ -10,7 +10,7 @@ describe('contenidoEstado', () => {
     expect(c.reintentar).toBe(false);
   });
   test('cada tipo tiene su título', () => {
-    expect(Object.keys(TITULO_TIPO).sort()).toEqual(['formulario', 'lista', 'reporte']);
+    expect(Object.keys(TITULO_TIPO).sort()).toEqual(['formulario', 'lista', 'reporte', 'revision']);
   });
   test('revocado y no válido dicen "no válido"; vencido dice que venció; agotado, que ya se usó', () => {
     expect(contenidoEstado({ estado: 'revocado' }).titulo).toMatch(/no válido/);

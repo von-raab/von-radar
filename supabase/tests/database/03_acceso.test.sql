@@ -3,14 +3,16 @@
 --   anon                    → nada (ni siquiera ve las tablas: no tiene GRANT).
 --   autenticado sin miembro → nada (ve 0 filas, no puede escribir). Sobre todo contactos y despachos.
 --   equipo                  → lee todo menos la actividad; guarda su trabajo; no toca miembros ni la configuración.
---                             Contactos: lee y agrega (el alta); despachos: solo lee. Ninguna pantalla los edita ni
---                             los borra, y un borrado en masa de lo que vino del formulario no se puede reimportar.
+--                             Contactos: lee y agrega (el alta). Ninguna pantalla los edita ni los borra, y un
+--                             borrado en masa de lo que vino del formulario no se puede reimportar. Despachos: nada
+--                             (S104: solo los lee un admin). Campañas: crea y edita, no borra (S104: solo admin).
 --   admin                   → todo lo de equipo, más miembros, configuración, actividad, limpiar ediciones y
 --                             corregir el usuario de una cuenta.
 --   service_role            → el importador de S17: lee y escribe saltándose RLS.
 --
 -- Este archivo crea sus propios usuarios y filas (todo sintético) y no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -53,8 +55,6 @@ insert into public.actividad (user_id, tipo) values
 insert into storage.objects (bucket_id, name) values ('fotos', 'personas/prueba-fija.webp');
 
 -- Cuántas filas hay en cada tabla, para comparar con lo que ve cada identidad.
-create schema pruebas;
-grant usage on schema pruebas to authenticated, service_role;
 create table pruebas.esperado (tabla text primary key, n bigint not null);
 grant select on pruebas.esperado to authenticated, service_role;
 create procedure pruebas.recontar()
@@ -85,8 +85,8 @@ call pruebas.recontar();
 -- Contactos y despachos: solo las políticas que la app usa (permisos mínimos).
 select policies_are('public', 'contactos', array['contactos: miembros leen', 'contactos: miembros agregan'],
   'contactos: miembros leen y agregan; no hay políticas de editar ni de borrar');
-select policies_are('public', 'despachos', array['despachos: miembros leen'],
-  'despachos: miembros solo leen (los escribe el importador)');
+select policies_are('public', 'despachos', array['despachos: solo admin lee'],
+  'despachos: solo un admin lee (S104); los escribe el importador');
 
 -- =======================================================================================
 -- 1. anon: sin GRANT, no ve ni escribe nada
@@ -135,7 +135,7 @@ reset role;
 -- 2. Autenticado sin membresía: ve 0 filas y no escribe
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso@vonraab.com"}';
+select pruebas.claims('{"sub":"a0000000-0000-4000-8000-000000000003","role":"authenticated","email":"prueba.sinacceso@vonraab.com"}');
 
 select is(private.es_miembro(), false, 'sin membresía: es_miembro() es false');
 select is(private.rol_actual(), null::text, 'sin membresía: rol_actual() es null');
@@ -201,7 +201,7 @@ reset role;
 -- 3. equipo: lee todo (menos actividad), guarda su trabajo, no administra
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo@vonraab.com"}';
+select pruebas.claims('{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo@vonraab.com"}');
 
 select is(private.es_miembro(), true, 'equipo: es_miembro() es true');
 select is(private.rol_actual(), 'equipo', 'equipo: rol_actual() es equipo');
@@ -215,10 +215,11 @@ select results_eq(
 )
 from unnest(array[
   'personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas',
-  'propuestas', 'ediciones', 'despachos', 'config_equipo'
+  'propuestas', 'ediciones', 'config_equipo'
 ]) as t;
 
 select is_empty('select 1 from public.actividad', 'equipo: no lee la actividad (ni la propia)');
+select is_empty('select id from public.despachos', 'equipo: no lee despachos (S104, SB-05: solo un admin)');
 select results_eq(
   'select email from public.miembros',
   $$values ('prueba.equipo@vonraab.com'::text)$$,
@@ -317,15 +318,16 @@ from (values
   ('editar despachos', $$update public.despachos set producto = 'Producto cambiado' where producto = 'Producto de prueba' returning 1$$),
   ('borrar contactos (ni el de su alta)', $$delete from public.contactos where persona_id = 'prueba:alta' returning 1$$),
   ('borrar contactos en masa', $$delete from public.contactos returning 1$$),
-  ('borrar despachos en masa', $$delete from public.despachos returning 1$$)
+  ('borrar despachos en masa', $$delete from public.despachos returning 1$$),
+  ('borrar campañas, ni la que creó (S104, SB-01: solo admin)', $$delete from public.campanas where id = 'prueba:camp2' returning 1$$)
 ) as v(que, sql);
 select results_eq(
-  'select (select count(*) from public.contactos), (select count(*) from public.despachos)',
-  $$select (select n from pruebas.esperado where tabla = 'contactos') + 1, (select n from pruebas.esperado where tabla = 'despachos')$$,
-  'equipo: los contactos y despachos siguen todos (más el contacto de su alta)'
+  'select count(*) from public.contactos',
+  $$select (select n from pruebas.esperado where tabla = 'contactos') + 1$$,
+  'equipo: los contactos siguen todos (más el contacto de su alta)'
 );
 select is(
-  (select telefono from public.contactos where persona_id = 'prueba:importada'), '+00 0 0000 0000',
+  (select telefono from public.contacto_de(array['prueba:importada'])), '+00 0 0000 0000',
   'equipo: el teléfono sigue como estaba'
 );
 
@@ -335,7 +337,6 @@ from (values
   ('sacar creadores de una campaña', $$delete from public.campana_creadores where campana_id = 'prueba:camp2' returning 1$$),
   ('borrar piezas', $$delete from public.piezas where link = 'https://example.com/prueba/2' returning 1$$),
   ('borrar propuestas', $$delete from public.propuestas where nombre = 'Propuesta del equipo' returning 1$$),
-  ('borrar campañas', $$delete from public.campanas where id = 'prueba:camp2' returning 1$$),
   ('borrar una persona manual', $$delete from public.personas where id = 'prueba:alta' returning 1$$),
   ('borrar otra persona manual, con contacto y despacho', $$delete from public.personas where id = 'prueba:manual' returning 1$$)
 ) as v(que, sql);
@@ -344,11 +345,6 @@ from (values
 select is_empty(
   $$select 1 from public.contactos where persona_id in ('prueba:alta', 'prueba:manual')$$,
   'equipo: al borrar una persona manual, su contacto se borra en cascada'
-);
-select results_eq(
-  $$select persona_id from public.despachos where producto = 'Despacho de la manual'$$,
-  array[null::text],
-  'equipo: al borrar una persona manual, su despacho queda con persona_id en null'
 );
 
 -- Fotos: ve, sube y reemplaza (upsert = INSERT + SELECT + UPDATE), solo en personas/.
@@ -367,13 +363,24 @@ select throws_ok(
 );
 
 reset role;
+-- Lo que el equipo ya no ve (S104), mirado como postgres.
+select results_eq(
+  $$select persona_id from public.despachos where producto = 'Despacho de la manual'$$,
+  array[null::text],
+  'equipo: al borrar una persona manual, su despacho queda con persona_id en null'
+);
+select results_eq(
+  'select count(*) from public.despachos',
+  $$select n from pruebas.esperado where tabla = 'despachos'$$,
+  'equipo: los despachos siguen todos'
+);
 
 -- =======================================================================================
 -- 4. admin: lo de equipo, más miembros, configuración, actividad y limpiar ediciones
 -- =======================================================================================
 call pruebas.recontar();
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin@vonraab.com"}';
+select pruebas.claims('{"sub":"a0000000-0000-4000-8000-000000000002","role":"authenticated","email":"prueba.admin@vonraab.com"}');
 
 select is(private.rol_actual(), 'admin', 'admin: rol_actual() es admin');
 
@@ -436,7 +443,7 @@ reset role;
 -- =======================================================================================
 delete from public.miembros where email = 'prueba.equipo@vonraab.com';
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo@vonraab.com"}';
+select pruebas.claims('{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated","email":"prueba.equipo@vonraab.com"}');
 
 select is_empty(format('select 1 from public.%I', t), 'ex miembro: ya no ve ' || t)
 from unnest(array['personas', 'contactos', 'despachos']) as t;

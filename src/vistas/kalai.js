@@ -5,12 +5,11 @@ import { esc, sinAc, nf, kf, pf, p0, clp } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
-import { esB } from '../ui/version.js';
 import { ve, preguntaQueVe, pasosQueVe, nombreMenu } from '../ui/permisos.js';
 import { KAL, poseLista, precargarPoses } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
-import { M, B, P, CFG, F, T, fitER, erEsperado } from '../estado.js';
+import { M, B, P, CFG, F, T, fitER, erEsperado } from '../app/estado.js';
 import { contarConDato } from '../datos/contactos.js';
 import { editadosCon } from '../calculo/contacto.js';
 import { universo, Z } from './estadistica.js';
@@ -21,14 +20,12 @@ import { render, primeraPagina, sincronizarTags } from './creadores.js';
 /* ---------- Kal.AI también responde preguntas ---------- */
 // No es un chat: son las preguntas que el equipo hace de verdad, respondidas con los datos que
 // hay cargados en este momento. Cada respuesta se calcula al abrirla, así que nunca queda vieja.
-// Mejoras después de la v4 (contactos a pedido): en B la carga no trae el teléfono, el RUT ni la dirección de nadie.
+// Mejoras después de la v4 (contactos a pedido): la carga no trae el teléfono, el RUT ni la dirección de nadie.
 // "¿Qué me falta para poder despachar?" los cuenta con la base al mostrarse (contarConDato: count=exact, sin filas;
-// lo editado por el equipo se suma una vez, editadosCon): "…" y después el número, o una raya si no contesta. En A,
-// como siempre, de lo que hay en memoria. Devuelve, por campo, la cifra en negrita.
+// lo editado por el equipo se suma una vez, editadosCon): "…" y después el número, o una raya si no contesta. Devuelve, por campo, la cifra en negrita.
 const CAMPOS_DESPACHO = ['telefono', 'rut', 'direccion'];
 let KAL_CONTEO = 0;
 const cuentaContactos = () => {
-  if (!esB()) return k => `<b>${nf(P.filter(p => p.contacto?.[k]).length)}</b>`;
   const yo = ++KAL_CONTEO;
   const llenar = n => {
     if (yo !== KAL_CONTEO) return;   // otra respuesta ya pidió la suya
@@ -319,43 +316,7 @@ export const PREG = [
 ];
 export let PREG_I = -1;
 
-export const TUT = [
-  {pose:'saluda', ir:'home', tit:'Hola, soy Kal.AI',
-   txt:`Vivo acá adentro y me sé esta plataforma de memoria. Dame un minuto: te voy a ir
-        <b>iluminando</b> cada parte mientras te la explico.`},
-  {pose:'explica', ir:'home', sel:'#hKpis', tit:'La foto del día',
-   txt:`Estos seis números son el estado de la agencia hoy: cuánta gente hay en la base, cuántos ya
-        trabajaron con nosotros y cuántos tienen la ficha lista para despachar.`},
-  {pose:'pulgar', ir:'home', sel:'.hcard.noti', tit:'Y esto lo escriben ustedes',
-   txt:`Acá van las <b>noticias</b>: que a alguien lo están funando, que se le viralizó algo, que
-        cambió de agencia. Cosas que deciden una campaña y no salen en ningún dato. Las tres
-        primeras las saco yo de la base.`},
-  {pose:'pantalla', ir:'busca', sel:'#vBusca .sbox', tit:'El buscador',
-   txt:`Escribe un nombre, un @usuario, una comuna o un tipo de contenido. Tengo
-        <b>{N}</b> creadores y te los filtro mientras escribes.`},
-  {pose:'senala', ir:'busca', sel:'#tags', tit:'O usa las etiquetas',
-   txt:`Red, categoría y si ya trabajó con nosotros. Dejamos solo las diez que se usan de verdad;
-        comuna y tipo de contenido están en los selectores de más abajo, porque son cientos.`},
-  {pose:'dato', ir:'busca', sel:'#grid .item', tit:'Esta es una plantilla',
-   txt:`Una por <b>persona</b>, no por cuenta: si tiene Instagram y TikTok, los dos logos van
-        arriba y el número grande es la suma. Haz clic y se abre expandida, con su contacto,
-        su personalidad y sus publicaciones. <b>Ojo:</b> ahí adentro hay RUT y dirección, datos
-        personales de verdad.`},
-  {pose:'idea', ir:'busca', sel:'#bCmp', tit:'Mi truco favorito: el duelo',
-   txt:`Marca dos creadores con su chip <b>⇄ comparar</b> y te los pongo frente a frente. El
-        veredicto lo decido con los indicadores <b>por seguidor</b>: tener más audiencia no es
-        rendir mejor.`},
-  {pose:'lupa', ir:'est', sel:'#ePreg', tit:'La estadística, en tres preguntas',
-   txt:`Cómo se reparte la cartera, cuánto alcance puedes prometer y si te conviene un precio.
-        Eliges una y yo escondo todos los controles que no aplican.`},
-  {pose:'piensa', ir:'est', sel:'#estSalida .nfo', tit:'Si algo no se entiende, aprieta el "?"',
-   txt:`Ahí te muestro la fórmula, de dónde salió cada número y <b>las filas exactas</b> que están
-        detrás. Nada de creerme porque sí.`},
-  {pose:'celebra', ir:'home', sel:'#navMas', tit:'Lo demás vive acá, y listo',
-   txt:`Scouting, despacho, auditoría, ajustes, el tema claro/oscuro y los sonidos. Vuelve a
-        abrirme cuando quieras con el botón <b>Tutorial</b>. ¡A trabajar!`},
-];
-// S66 (U13): el recorrido de B. El de arriba (TUT) es el de A y sigue igual; este muestra el camino de trabajo de hoy:
+// S66 (U13): el recorrido. Muestra el camino de trabajo de hoy:
 // Home → buscar → propuesta y compartir → campaña e invitados → formulario → publicaciones → reporte final → Clientes.
 // Los pasos de una campaña señalan la lista (no se abre ninguna: puede no haber) y lo cuentan.
 export const TUT_B = [
@@ -390,9 +351,8 @@ export const TUT_B = [
    txtTactil:`Acá ves cada cliente con sus campañas, el EMV por mes y sus mejores creadores. Vuelve a
         abrirme con mi carita de arriba cuando quieras. ¡A trabajar!`},
 ];
-// Los pasos de la versión que se ve. Se decide al pintar (esB), no al cargar el módulo.
 // S79: sin los pasos de vistas que quien entró no tiene.
-const pasos = () => pasosQueVe(esB() ? TUT_B : TUT);
+const pasos = () => pasosQueVe(TUT_B);
 // "Ctrl K" o "⌘ K", lo mismo que muestra el botón Buscar… (ui/paleta.js lo escribe al montar).
 const atajoBuscar = () => document.querySelector('[data-atajo-paleta]')?.textContent?.trim() || 'Ctrl K';
 // Auditoría 2026-11-17 (hueco-rol-equipo-y-celular-6): una pantalla táctil sin mouse (el celular) no tiene teclado
@@ -418,7 +378,6 @@ const tutPintar = () => {
   const TUT_V = pasos(), p = TUT_V[TUT_I];
   const { tit, txt } = textoPaso(p, { tactil: esTactil(), atajo: atajoBuscar(), n: P.length });
   $('tutCard').innerHTML = `
-    <div class="tutprog"><i style="width:${(TUT_I+1)/TUT_V.length*100}%"></i></div>
     <div class="tutin">
       <div class="tutkal"><img src="${KAL[p.pose] || KAL.saluda}" alt="Kal.AI" class="kalimg"></div>
       <div class="tutcont">
@@ -462,7 +421,6 @@ const pregListaHTML = (filtro = '') => {
 const pregPintar = (filtro = '') => {
   const el = PREG_I >= 0 ? PREG[PREG_I] : null;
   $('tutCard').innerHTML = `
-    <div class="tutprog"><i style="width:100%"></i></div>
     <div class="tutin ancho">
       <div class="tutkal"><img src="${KAL[el ? el.pose : 'piensa']}" alt="Kal.AI" class="kalimg"></div>
       <div class="tutcont">

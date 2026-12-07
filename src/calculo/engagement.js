@@ -1,4 +1,3 @@
-// @ts-check
 // Engagement: cuándo es confiable, cómo se lee el porcentaje que escribe el equipo, y dónde cae
 // una cuenta contra la base (percentil y barra del histograma).
 

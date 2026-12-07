@@ -1,4 +1,4 @@
-// S68 · Campañas editables, archivables y con brief completo (solo en B; docs/slices/S68-campanas-editables.md).
+// S68 · Campañas editables, archivables y con brief completo (solo en B; docs/historia/slices/S68-campanas-editables.md).
 //
 //   * U4: "Editar campaña" reabre el brief de B con lo que tiene y guarda con la versión leída: el nombre y las fechas
 //     nuevos se ven en la vista y en la lista. "Archivar" (con confirmación en la vista y Deshacer) la saca del Home y
@@ -9,21 +9,18 @@
 //   * U6: "Copiar el brief" está siempre, también después de recargar (se arma desde la campaña y su `extra`).
 // Todo sintético: campañas y propuestas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, bloquearRedExterna } from './radar.mjs';
-import { leerBase, escribirBase, supabaseLocal, sesionDe } from './sesiones.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, abrirNuevaCampana, SUF, isoEnDias, fechaTxt } from './radar.mjs';
+import { leerBase, escribirBase, rpc, borrarCampana } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
+// Fechas que no vencen con el calendario (antes, "2026-12-01", "2026-12-20" y "2026-12-31" a mano)
+const DESDE = isoEnDias(-2), HASTA = isoEnDias(60), HASTA_NUEVA = isoEnDias(70);
+
 
 /** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre, { antes } = {}) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cDesde', '2026-12-01');
-  await page.fill('#cHasta', '2026-12-20');
+  await abrirNuevaCampana(page);
+  await page.fill('#cDesde', DESDE);
+  await page.fill('#cHasta', HASTA);
   await page.click('#cFmt [data-chip="Reel"]');
   if (antes) await antes();
   await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
@@ -39,9 +36,7 @@ const crearCampana = async (page, nombre, { antes } = {}) => {
 
 // Una página pública sin sesión.
 const abrirPublica = async (anon, ruta) => {
-  const errores = [];
-  await bloquearRedExterna(anon, errores);
-  anon.on('pageerror', e => errores.push(String(e)));
+  const errores = await vigilarErrores(anon, { consola: false });
   await anon.goto(ruta);
   await expect(anon.locator('#pub')).not.toHaveAttribute('data-estado', 'cargando');
   return errores;
@@ -55,7 +50,6 @@ const copiarBrief = async page => {
 
 test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vista, en la lista, en la base y en /p/form/<token>',
   async ({ page, browser }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const nom = `Editable ${SUF}`;
   const { cod, pid } = await crearCampana(page, nom, { antes: async () => {
@@ -72,7 +66,7 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
     await page.waitForSelector('#vCamp:not(.oculto)[data-editando]');
     await expect(page.locator('#vCamp h1')).toHaveText('Editar campaña');
     await expect(page.locator('#cNom')).toHaveValue(nom);
-    await expect(page.locator('#cHasta')).toHaveValue('2026-12-20');
+    await expect(page.locator('#cHasta')).toHaveValue(HASTA);
     await expect(page.locator('#cFmt [data-chip="Reel"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#cDos')).toHaveValue('Mostrar el producto en uso');
     await expect(page.locator('#bCrear')).toBeHidden();   // lo de crear (a quién invitar, poner en marcha) no está
@@ -85,12 +79,12 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
 
     const nuevo = `Editada ${SUF}`;
     await page.fill('#cNom', nuevo);
-    await page.fill('#cHasta', '2026-12-31');
+    await page.fill('#cHasta', HASTA_NUEVA);
     await page.fill('#cDonts', 'Hablar de la competencia\nUsar filtros que cambien el color');
     await page.click('#bGuardarCamp');
     await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
     await expect(page.locator('#cvTit')).toHaveText(nuevo);
-    await expect(page.locator('#vCampana .cv-sub')).toContainText('31 de diciembre');
+    await expect(page.locator('#vCampana .cv-sub')).toContainText(fechaTxt(HASTA_NUEVA));
     await expect(page.locator('#vCampana .cv-brief')).toContainText('Hablar de la competencia');
     await expect(page.locator('#avisos')).toContainText('Campaña guardada');
     await expect(page.locator('#vCampana .cvt tbody tr')).toHaveCount(1);   // sus creadores siguen ahí
@@ -98,14 +92,14 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
     // en la base: con la versión siguiente, y extra juntado (lo que ya tenía sigue)
     await enRadar(page, () => guardadosPendientes());
     [fila] = await leerBase(`campanas?select=nombre,hasta,version,extra&id=eq.${q(cod)}`);
-    expect(fila).toMatchObject({ nombre: nuevo, hasta: '2026-12-31', version: version + 1 });
+    expect(fila).toMatchObject({ nombre: nuevo, hasta: HASTA_NUEVA, version: version + 1 });
     expect(fila.extra).toMatchObject({ formatos: ['Reel'], dos: ['Mostrar el producto en uso'],
       donts: ['Hablar de la competencia', 'Usar filtros que cambien el color'] });
 
     // en la lista de Campañas, con el nombre nuevo
     await page.click('#navCamps');
     await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText(nuevo);
-    await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText('2026-12-31');
+    await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText(HASTA_NUEVA);
 
     // el formulario público muestra Qué sí y Qué no
     await page.locator(`#cpsLista [data-camp="${cod}"]`).click();
@@ -126,7 +120,6 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
 
 test('68.2 · archivar con confirmación la saca del Home y del buscador; "Archivadas" la trae y se desarchiva',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const nom = `Archivable ${SUF}`;
   const { cod } = await crearCampana(page, nom);
@@ -188,9 +181,8 @@ test('68.2 · archivar con confirmación la saca del Home y del buscador; "Archi
 
 test('68.3 · "Copiar el brief" está después de recargar y trae el brief guardado; "Agregar creadores" suma desde Creadores',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
-  const nom = `Brief ${SUF}`;
+  const nom = `Brief S68 ${SUF}`;
   const { cod, pid } = await crearCampana(page, nom, { antes: async () => {
     await page.fill('#cDos', 'Decir el código de descuento');
     await page.fill('#cDonts', 'Mostrar otras marcas');
@@ -202,7 +194,7 @@ test('68.3 · "Copiar el brief" está después de recargar y trae el brief guard
     const brief = await copiarBrief(page);
     expect(brief).toContain(`CAMPAÑA: ${nom}`);
     expect(brief).toContain(`Código: ${cod}`);
-    expect(brief).toContain('Periodo de tracking: 1 de diciembre al 20 de diciembre (2026-12-01 al 2026-12-20)');
+    expect(brief).toContain(`Periodo de tracking: ${fechaTxt(DESDE)} al ${fechaTxt(HASTA)} (${DESDE} al ${HASTA})`);
     expect(brief).toContain('Formatos: Reel');
     expect(brief).toContain('QUÉ SÍ');
     expect(brief).toContain('Decir el código de descuento');
@@ -227,15 +219,6 @@ test('68.3 · "Copiar el brief" está después de recargar y trae el brief guard
 });
 
 // La propuesta para la lista del cliente: sintética, por la Data API.
-const rpc = async (nombre, cuerpo, rol = null) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, {
-    method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
-    body: JSON.stringify(cuerpo),
-  });
-};
 
 test('68.4 · "¿Por qué este creador?" en Scouting se guarda en la propuesta y se ve en /p/lista/<token>',
   async ({ page, browser }) => {
@@ -245,7 +228,6 @@ test('68.4 · "¿Por qué este creador?" en Scouting se guarda en la propuesta y
   expect(status).toBe(201);
   const id = filas[0].id;
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, async pid => { await irA('scout'); scAbrirPropuesta(scPropuestas().find(x => x.id === pid)); }, id);
     const campo = page.locator('textarea[data-scporque="ig:sintetica_01"]');
@@ -263,7 +245,7 @@ test('68.4 · "¿Por qué este creador?" en Scouting se guarda en la propuesta y
     await enRadar(page, async pid => { await irA('scout'); scAbrirPropuesta(scPropuestas().find(y => y.id === pid)); }, id);
     await expect(page.locator('textarea[data-scporque="ig:sintetica_01"]')).toHaveValue('Su audiencia es del sur y calza con la marca.');
 
-    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: id }, 'equipo');
+    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: id }, { rol: 'equipo' });
     expect(r.status).toBe(200);
     const { token } = await r.json();
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });

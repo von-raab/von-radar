@@ -9,7 +9,7 @@ export const ESTADO_PROPIO_LBL = Object.freeze({
 });
 
 /**
- * 2026-11-18: si el equipo la cerró a mano ("Cerrar campaña", solo en B y solo las armadas en el Radar): `extra.cerrada`
+ * 2026-11-18: si el equipo la cerró a mano ("Cerrar campaña", solo las armadas en el Radar): `extra.cerrada`
  * en true (el adaptador sube las llaves de `extra` a la campaña). "Reabrir" la deja en false. Las del export de Lefty se
  * cierran solas con sus resultados (`piezas`, ver `estaCerrada` de alertas.js), pero eso no las marca "Cerrada".
  * @param {any} c

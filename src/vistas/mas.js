@@ -1,6 +1,7 @@
 // "Más": Configuración y fórmulas editables, glosario de métricas, auditoría y uso, despacho y
 // exportar los datos locales. Lo configurable (CFG) vive en estado.js; acá se edita y se guarda.
-import { esc, sinAc, nf, pf, p0, clp, numCL } from '../ui/formato.js';
+import { descargar } from '../ui/descargar.js';
+import { esc, sinAc, nf, pf, p0, clp, numCL, kpi } from '../ui/formato.js';
 import { hoyISO } from '../ui/fechas.js';
 import { store } from '../ui/store.js';
 import { copiarBtn } from '../ui/copiar.js';
@@ -9,7 +10,6 @@ import { cargar } from '../ui/cargar.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { guardando } from '../ui/guardado.js';
-import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { esqCifras, esqLineas, errorBloque, marcarBien } from '../ui/esqueleto.js';
 import { FORM_DEF, FORM, formDeLaBase, formEval } from './formulas.js';
@@ -18,20 +18,22 @@ import { REF_REDES, ajusteDeTramo, origenReferencia, tramosMedidos, refDeCampos 
 import { referenciaDe } from './referencia.js';
 import { leerPaquete, planImportar, resumenPlan } from '../calculo/trabajo.js';
 import { filasAlta, importarTrabajo } from '../datos/trabajo.js';
-import { contarConDato } from '../datos/contactos.js';
+import { contarConDato, leerContactosVistos } from '../datos/contactos.js';
 import { editadosCon } from '../calculo/contacto.js';
 import { vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
 import { resumirActividad, rangoPeriodo, PERIODOS, accionesAdmin } from '../calculo/actividad.js';
 import { M, B, P, CFG, CFG_DEF, T, YO, CONF, esAdmin, configGuardar, cfgGuardar, cfgEnRango, cfgRestablecer,
-  cfgVolverAGuardada, recalcER, todasCampanas } from '../estado.js';
+  cfgVolverAGuardada, recalcER, todasCampanas } from '../app/estado.js';
 import { invalidarCachesER } from './audiencia.js';
+import { DIVULGACION_DEF, validarDivulgacion } from '../calculo/cruce.js';
 import { render } from './creadores.js';
-import { abrirModal, cerrarDuelo } from './duelo.js';
+import { abrirModal } from './duelo.js';
 import { pintarHome } from './home.js';
 import { manAPersona } from './alta-editor.js';
 import { scPropuestas } from './scouting.js';
 import { pintarUsuarios } from './usuarios.js';
 import { pintarSeguridad } from './seguridad.js';
+import { pintarCapturaAjustes } from './captura-ajustes.js';
 
 // Cómo se muestra cada valor en Configuración. CFG y sus valores medidos están en estado.js.
 const CFG_META = {
@@ -42,6 +44,12 @@ const CFG_META = {
   costo_creador:  ['Costo por creador', 'CLP', 'lo que se paga en promedio por creador. En cero si es canje puro.'],
   costo_producto: ['Costo del producto enviado', 'CLP', 'lo que cuesta el producto + envío. Se usa para calcular lo que se pierde con quien no publica.'],
   er_tope:        ['Tope de engagement confiable', 'sobre esto se marca con *', 'el engagement combinado se dispara cuando una pieza se viraliza'],
+  // S88: los días de Mi día
+  dias_sin_respuesta: ['Mi día: días sin respuesta del cliente', 'días', 'una propuesta enviada pasa a "Esperando a otros" si nadie responde su lista en estos días.'],
+  dias_entrega:   ['Mi día: días que tarda un despacho', 'días', 'el Radar no sabe cuándo llega un envío: lo da por entregado estos días después de despacharlo.'],
+  dias_publicar:  ['Mi día: días para publicar', 'días', 'un despacho entregado pasa a "Esperando" si el creador no publica en estos días.'],
+  // S94: el cruce con el export
+  dias_gracia_post: ['Días de gracia para publicar', 'días', 'una pieza comprometida queda "vencida sin post" si el export no trae su publicación en estos días después de su fecha.'],
 };
 const CFG_PCT = new Set(['imp_seg_INSTA','imp_seg_TIK_TOK','activacion','er_tope']);
 
@@ -52,7 +60,7 @@ const formGuardar = () => configGuardar({ formulas: Object.fromEntries(Object.ke
   .then(r => { if (!r.ok) { formDeLaBase(); if ($('cfgSalida')) pintarCfg(); } return r; });
 
 /* ================= CONFIGURACIÓN ================= */
-// Hallazgo datos-y-calculos-4 (2026-11-18, solo en B): el alcance por pieza de cada red se puede ajustar por tamaño.
+// Hallazgo datos-y-calculos-4 (2026-11-18): el alcance por pieza de cada red se puede ajustar por tamaño.
 // Un campo vacío sigue al alcance general (el de arriba); lo que se escribe queda en config_equipo.cfg.ref_tramo
 // (calculo/referencia.js) y lo guarda el mismo "Guardar y aplicar". El equipo lo ve sin poder cambiarlo.
 const REF_RED_LBL = { INSTA: 'Instagram', TIK_TOK: 'TikTok' };
@@ -79,12 +87,27 @@ const pintarRefTramo = dis => {
   </section>`;
 };
 
+// S94, en B: "Cómo se declara la publicidad", las palabras (hashtags) que el cruce con el export busca en cada post.
+// Se guarda con el mismo "Guardar y aplicar" en config_equipo.cfg.divulgacion (solo si no son las de siempre).
+const pintarDivulgacion = dis => {
+  const cambiada = CFG.divulgacion.join(',') !== DIVULGACION_DEF.join(',');
+  return `<div class="cfgrid cfgdiv"><div class="cfitem${cambiada ? ' cambiado' : ''}">
+    <label for="cfgDivulgacion">Cómo se declara la publicidad</label>
+    <div class="de" id="cfgDivulgacionDe">Los hashtags que cuentan como aviso de publicidad, separados por coma. Un post de la campaña sin
+      ninguno (ni "publicidad" o "colaboración pagada" en el texto) queda marcado "Sin #ad".</div>
+    <div class="fila"><input id="cfgDivulgacion" data-cfg-div value="${esc(CFG.divulgacion.join(', '))}" autocomplete="off"
+      spellcheck="false" aria-describedby="cfgDivulgacionDe"${dis}></div>
+    <div class="orig">Por defecto: <b>${esc(DIVULGACION_DEF.join(', '))}</b>${cambiada ? ' · <b>modificado</b>' : ''}</div>
+  </div></div>`;
+};
+
 // Un miembro `equipo` ve la configuración del equipo pero no la cambia: los campos quedan sin editar y sin botones.
 const SOLO_ADMIN = `<p class="nota" style="margin:20px 0 0;max-width:70ch"><b>Solo un admin puede cambiar esto.</b>
   Es la configuración de todo el equipo: si algo no calza, pídeselo a un admin.</p>`;
 export const pintarCfg = () => {
-  pintarUsuarios();   // S59: la sección Usuarios (solo en B y solo admin; si no, queda oculta)
-  pintarSeguridad();  // S76: la sección Seguridad (código de los admins e inactividad; solo en B y solo admin)
+  pintarUsuarios();   // S59: la sección Usuarios (solo admin; si no, queda oculta)
+  pintarSeguridad();  // S76: la sección Seguridad (código de los admins e inactividad; solo admin)
+  pintarCapturaAjustes();  // S102: la captura automática (Apify): estado, topes y gasto; solo admin
   const admin = esAdmin(), dis = admin ? '' : ' disabled';
   $('cfgSalida').innerHTML = `<div class="cfgrid">
     ${Object.keys(CFG_DEF).map(k => {
@@ -106,7 +129,8 @@ export const pintarCfg = () => {
       </div>`;
     }).join('')}
   </div>
-  ${esB() ? pintarRefTramo(dis) : ''}
+  ${pintarDivulgacion(dis)}
+  ${pintarRefTramo(dis)}
   ${admin ? `<div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
     <button class="pbtn" id="cfgSave">Guardar y aplicar</button>
     <button class="pbtn sec" id="cfgReset">Volver a los valores medidos</button>
@@ -163,29 +187,40 @@ export const pintarCfg = () => {
     formGuardar(); sfx('click'); pintarCfg();
   };
   $('cfgSave').onclick = async () => {
-    // S67, en B: un campo de porcentaje lee "0.230" como 0,23 (numCL decimal), no como 230, y lo que no es un
+    // S67: un campo de porcentaje lee "0.230" como 0,23 (numCL decimal), no como 230, y lo que no es un
     // número o queda fuera de rango se avisa en su campo y no se guarda nada, en vez de descartarlo en silencio.
-    const b = esB(), nuevos = {}, malos = [];
+    const nuevos = {}, malos = [];
     $('cfgSalida').querySelectorAll('[data-cfg]').forEach(el => {
       const k = el.dataset.cfg;
-      if (b) avisoCfg(el, '');
+      avisoCfg(el, '');
       // Un campo que nadie tocó no cambia: lo que muestra va redondeado y guardarlo pisaría el valor medido.
       if (el.value === el.defaultValue) return;
-      let v = numCL(el.value, {decimal: b && CFG_PCT.has(k)});
+      let v = numCL(el.value, {decimal: CFG_PCT.has(k)});
       if (!isFinite(v)) { malos.push([el, 'No es un número.']); return; }
       v = CFG_PCT.has(k) ? v/100 : v;
       if (!cfgEnRango(k, v)) { malos.push([el, 'Fuera de rango: no se guardó.']); return; }   // un valor absurdo no se guarda
       nuevos[k] = v;
     });
-    // 2026-11-18, en B: el alcance por tamaño (vacío = el general; lo que nadie tocó queda como estaba)
-    const camposRef = b ? [...$('cfgSalida').querySelectorAll('[data-ref-tramo]')] : [];
+    // 2026-11-18: el alcance por tamaño (vacío = el general; lo que nadie tocó queda como estaba)
+    const camposRef = [...$('cfgSalida').querySelectorAll('[data-ref-tramo]')];
     camposRef.forEach(el => avisoCfg(el, ''));
     const ref = refDeCampos(camposRef.map(el => ({ tramo: el.dataset.refTramo, red: el.dataset.refRed, texto: el.value,
       tocado: el.value !== el.defaultValue })), CFG.ref_tramo, t => numCL(t, { decimal: true }));
     ref.malos.forEach(({ i, motivo }) => malos.push([camposRef[i], motivo]));
-    if (b && malos.length) { malos.forEach(([el, txt]) => avisoCfg(el, txt)); malos[0][0].focus(); sfx('nada'); return; }
+    // S94: las palabras de la publicidad (lo que nadie tocó queda como estaba)
+    const campoDiv = /** @type {HTMLInputElement | null} */ ($('cfgDivulgacion'));
+    let divulgacion = null;
+    if (campoDiv) {
+      avisoCfg(campoDiv, '');
+      if (campoDiv.value !== campoDiv.defaultValue) {
+        const v = validarDivulgacion(campoDiv.value);
+        if (v.ok) divulgacion = v.palabras; else malos.push([campoDiv, v.error]);
+      }
+    }
+    if (malos.length) { malos.forEach(([el, txt]) => avisoCfg(el, txt)); malos[0][0].focus(); sfx('nada'); return; }
     Object.assign(CFG, nuevos);
-    if (b) CFG.ref_tramo = ref.ref;
+    CFG.ref_tramo = ref.ref;
+    if (divulgacion) CFG.divulgacion = divulgacion;
     await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
                   ['Recalculando','']], () => { cfgAplicar(); cfgGuardarYa(); });
   };
@@ -227,8 +262,7 @@ export const pintarDesp = () => {
     [nf(D.bultos), 'bultos', ''],
     [nf(D.cruzados), 'cruzados con la base', D.n ? Math.round(D.cruzados/D.n*100)+'% del total' : ''],
     [nf((D.por_comuna||[]).length), 'comunas distintas', (D.por_comuna||[])[0] ? 'la que más: '+D.por_comuna[0][0] : ''],
-  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
-      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+  ].map(([v,l,s2],i) => kpi(v, l, s2, i)).join('');
 
   const maxC = Math.max(...(D.por_comuna||[]).map(x=>x[1]), 1);
   const maxP = Math.max(...(D.por_producto||[]).map(x=>x[1]), 1);
@@ -323,13 +357,11 @@ const audKpis = () => {
     [nf(conFicha), 'listos para despachar', `${Math.round(conFicha/P.length*100)}% de la base`],
     [nf(EQUIPO.length), 'perfiles descritos', 'definidos a mano'],
     [AUD_MIEMBROS ? nf(AUD_MIEMBROS.length) : '…', 'personas en el equipo', 'en la lista de miembros'],
-  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
-      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+  ].map(([v,l,s2],i) => kpi(v, l, s2, i)).join('');
 };
-// Mejoras después de la v4 (contactos a pedido): en B la carga no trae el teléfono, el RUT ni la dirección de nadie.
+// Mejoras después de la v4 (contactos a pedido): la carga no trae el teléfono, el RUT ni la dirección de nadie.
 // La salud de la base los cuenta con la base al pintarse (contarConDato: count=exact, sin filas; lo editado por el
-// equipo se suma una vez, editadosCon): "Contando…" mientras tanto y, si no contesta, lo dice (no pone ceros). En A,
-// como siempre, de lo que hay en memoria.
+// equipo se suma una vez, editadosCon): "Contando…" mientras tanto y, si no contesta, lo dice (no pone ceros).
 const CAMPOS_SALUD = ['telefono', 'rut', 'direccion'];
 let AUD_CONTEO = 0;
 const barEspera = (lbl, txt) => `<div class="barfila"><span>${esc(lbl)}</span><span class="via"><i style="--w:0%"></i></span>
@@ -354,10 +386,6 @@ const saludHTML = cont => {
      retorno: son gente que ya dijo que sí.</p>`;
 };
 const pintarSalud = () => {
-  if (!esB()) {
-    $('audSalud').innerHTML = saludHTML(Object.fromEntries(CAMPOS_SALUD.map(k => [k, P.filter(p => p.contacto?.[k]).length])));
-    return;
-  }
   const yo = ++AUD_CONTEO;
   $('audSalud').innerHTML = saludHTML(null);
   const pintar = cont => { if (yo === AUD_CONTEO && $('audSalud')) $('audSalud').innerHTML = saludHTML(cont); };
@@ -437,19 +465,19 @@ const pintarUso = async () => {
   const quien = AUD_QUIEN || YO.id, periodo = AUD_PERIODO;
   const caja = $('audCifras'); if (!caja) return;
   caja.removeAttribute('data-quien');
-  // S44 (B): las ocho cifras con su etiqueta y una barra gris en el lugar del número; en A, el texto de siempre
-  caja.innerHTML = esB() ? esqCifras({ que: 'Leyendo la actividad…', etiquetas: AUD_ETIQUETAS }) + esqLineas({ que: '', lineas: 3, alto: 12 })
-    : '<p class="nota">Leyendo la actividad…</p>';
-  let r, adm;
+  // S44: las ocho cifras con su etiqueta y una barra gris en el lugar del número
+  caja.innerHTML = esqCifras({ que: 'Leyendo la actividad…', etiquetas: AUD_ETIQUETAS }) + esqLineas({ que: '', lineas: 3, alto: 12 });
+  let r, adm, vistos;
   try {
     await vaciarActividad();               // lo de esta sesión también cuenta
-    const filas = await leerActividad(quien, rangoPeriodo(periodo).desde);
+    const { desde } = rangoPeriodo(periodo);
+    const [filas, v] = await Promise.all([leerActividad(quien, desde), leerContactosVistos(quien, desde)]);
     r = resumirActividad(filas);
-    adm = esB() ? accionesAdmin(filas) : [];   // S76: lo que hizo como admin en Usuarios (solo en B)
+    adm = accionesAdmin(filas);   // S76: lo que hizo como admin en Usuarios
+    vistos = v;                   // S119: las lecturas de contactos que anotó la base (contacto_de)
   } catch {
-    if (pedido === AUD_PEDIDO && $('audCifras')) $('audCifras').innerHTML = esB()
-      ? errorBloque({ que: 'la actividad', clave: 'aud', accion: 'aud-reintentar' })
-      : '<p class="nota"><b style="color:var(--bad)">No se pudo leer la actividad.</b> Revisa la conexión y vuelve a abrir Auditoría.</p>';
+    if (pedido === AUD_PEDIDO && $('audCifras')) $('audCifras').innerHTML =
+      errorBloque({ que: 'la actividad', clave: 'aud', accion: 'aud-reintentar' });
     return;
   }
   if (pedido !== AUD_PEDIDO || !$('audCifras')) return;
@@ -471,11 +499,22 @@ const pintarUso = async () => {
     ${vistas.length ? vistas.map(([k,n2]) => bar(VISTA_LBL[k] || k, n2, maxV)).join('')
       : '<p class="nota">Sin navegación registrada en este período.</p>'}
     ${r.ultima ? `<p class="nota" style="margin:12px 0 0">Último movimiento: ${esc(new Date(r.ultima).toLocaleString('es-CL'))}.</p>` : ''}
+    ${vistosHTML(vistos)}
     ${adm.length ? `<div class="aud-admin" id="audAdmin"><h4>Acciones de admin</h4>
       <p class="nota">Lo que hizo en Ajustes → Usuarios: crear, cambiar contraseñas o roles, eliminar y quitar códigos.</p>
       <ul>${adm.slice(0, 100).map(a => `<li data-tipo="${esc(a.tipo)}"><span>${esc(a.texto)}</span>
         <time datetime="${esc(a.creado)}">${esc(new Date(a.creado).toLocaleString('es-CL'))}</time></li>`).join('')}</ul></div>` : ''}`;
   $('audCifras').dataset.quien = quien;
+};
+// S119: cuántos creadores distintos vio (ficha o editor), por día; la base guarda a quién, nunca el dato.
+const vistosHTML = ({ total, dias }) => {
+  const max = Math.max(...dias.map(([, n]) => n), 1);
+  return `<div class="aud-admin" id="audVistos"><h4>Contactos vistos</h4>${total
+    ? `<p class="nota"><b>${nf(total)}</b> creadores distintos en el período, contando la ficha y el editor. Se guarda de
+        quién se vio el contacto, nunca el dato.</p>
+      ${dias.slice(0, 14).map(([dia, n]) => bar(new Date(dia + 'T12:00:00').toLocaleDateString('es-CL',
+        { weekday: 'short', day: 'numeric', month: 'short' }), n, max)).join('')}`
+    : '<p class="nota">No abrió el contacto de ningún creador en este período.</p>'}</div>`;
 };
 const AUD_ETIQUETAS = ['sesiones', 'tiempo de uso', 'plantillas abiertas', 'búsquedas', 'duelos comparados',
   'campañas creadas', 'creadores agregados a mano', 'ediciones'];
@@ -592,7 +631,7 @@ const EXP_FORMATO = 'radar-datos-locales';
 const EXP_VERSION = 1;
 // Lo único que no viaja: las preferencias de este aparato. El tema, el sonido y la entrada son de
 // quien está sentado acá, no del trabajo, y cada navegador las vuelve a elegir.
-// S76: la marca de inactividad y el aviso de cierre (src/inactividad.js) también son del aparato: no se exportan.
+// S76: la marca de inactividad y el aviso de cierre (src/sesion/inactividad.js) también son del aparato: no se exportan.
 // S82: la casilla "Mantener mi sesión iniciada", desde cuándo corre esa sesión y su aviso de cierre (datos/cliente.js), también.
 const EXP_DISPOSITIVO = ['radar_tema', 'radar_son', 'radar_intro', 'radar_intro_modo', 'radar_ultima_actividad', 'radar_cierre_inactividad',
   'radar_mantener_sesion', 'radar_sesion_desde', 'radar_cierre_vencida'];
@@ -665,16 +704,10 @@ export const abrirExportar = () => {
     </div>`;
   abrirModal();
   $('cmpbox').scrollTop = 0;
-  $('cmpX').onclick = cerrarDuelo;
   $('expBajar').onclick = ev => {
     const b = ev.target;
     try {
-      const url = URL.createObjectURL(new Blob([expTexto()], {type: 'application/json'}));
-      const a = document.createElement('a');
-      a.href = url; a.download = expArchivo();
-      document.body.appendChild(a); a.click(); a.remove();
-      // soltar el objeto en el mismo tic cancela la descarga en algunos navegadores
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      descargar(new Blob([expTexto()], {type: 'application/json'}), expArchivo());
       b.textContent = '✓ Descargado'; sfx('listo');
       setTimeout(() => b.textContent = 'Descargar el archivo', 1600);
     } catch { b.textContent = 'No se pudo descargar'; }
@@ -772,7 +805,6 @@ export const abrirImportar = () => {
     </div>`;
   abrirModal();
   $('cmpbox').scrollTop = 0;
-  $('cmpX').onclick = cerrarDuelo;
   $('impArchivo').onchange = async ev => {
     const a = ev.target.files?.[0]; if (!a) return;
     $('impTexto').value = await a.text();

@@ -1,4 +1,4 @@
-// "Deshacer" siempre a la vista (solo en B, 2026-11-17): lo puro. El historial de la sesión con lo que se puede
+// "Deshacer" siempre a la vista (2026-11-17): lo puro. El historial de la sesión con lo que se puede
 // deshacer (en orden, con tope, solo en memoria de esta pestaña), el rótulo del botón de la barra, cuándo Ctrl/⌘ Z es
 // nuestro (fuera de un campo de texto y sin un diálogo abierto) y las frases del resultado. El DOM, el reloj y quién
 // llena el historial (todo avisar(…, {deshacer})) están en ui/avisos.js y ui/deshacer.js.
@@ -92,10 +92,14 @@ export const esAtajoDeshacer = (tecla, { enCampo, conDialogo }) =>
  * Lo que devolvió una función de deshacer, leído: nada, true u {ok: true} es que se deshizo; false, que no (sin
  * motivo); {ok: false, motivo} o {ok: false, error} (lo que devuelve `guardando`), que no y por qué.
  * @param {unknown} valor
- * @returns {{ok: true} | {ok: false, motivo: string | null}}
+ * Desde S84, {ok: true, nota}: se deshizo, con algo que decir (lo que no se tocó porque otra persona lo cambió).
+ * @returns {{ok: true, nota?: string} | {ok: false, motivo: string | null}}
  */
 export const resultadoDeshacer = valor => {
   if (valor === false) return { ok: false, motivo: null };
+  // S84: un lote que se deshizo a medias (lo que otra persona cambió después no se pisa) lo dice en `nota`
+  if (valor && typeof valor === 'object' && /** @type {any} */ (valor).ok === true && /** @type {any} */ (valor).nota)
+    return { ok: true, nota: String(/** @type {any} */ (valor).nota) };
   if (valor && typeof valor === 'object' && /** @type {any} */ (valor).ok === false) {
     const v = /** @type {any} */ (valor);
     return { ok: false, motivo: v.motivo || v.error?.message || null };
@@ -106,8 +110,8 @@ export const resultadoDeshacer = valor => {
 /** El motivo cuando no se sabe cuál fue. */
 export const MOTIVO_SIN_DATOS = 'Ya no está como lo dejaste: puede que otra persona lo haya cambiado.';
 
-/** @param {string} que */
-export const textoDeshecho = que => `Deshecho: ${que}`;
+/** @param {string} que @param {string} [nota] S84: lo que no se tocó (lo cambió otra persona después) */
+export const textoDeshecho = (que, nota = '') => `Deshecho: ${que}${nota ? `. ${nota}` : ''}`;
 
 /**
  * @param {string} que
@@ -176,13 +180,13 @@ export const crearDeshacedor = ({ avisar, fallas = () => ({ n: 0, error: null })
       antes?.();
       ocupado = e; cambio();
       const fallasAntes = fallas().n;
-      /** @type {{ok: true} | {ok: false, motivo: string | null}} */
+      /** @type {{ok: true, nota?: string} | {ok: false, motivo: string | null}} */
       let r;
       try { r = resultadoDeshacer(await e.deshacer()); }
       catch (err) { r = { ok: false, motivo: motivoDeError(/** @type {any} */ (err)) }; }
       ocupado = null; cambio();
       despues?.();
-      if (r.ok) avisar(textoDeshecho(e.que));
+      if (r.ok) avisar(textoDeshecho(e.que, r.nota));
       else {
         // sin un motivo propio, el del guardado que falló mientras deshacía (si falló alguno)
         const f = fallas();

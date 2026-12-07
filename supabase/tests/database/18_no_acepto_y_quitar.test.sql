@@ -28,16 +28,11 @@ insert into public.miembros (email, rol, nombre) values
   ('prueba18.ajeno@vonraab.com', 'equipo', 'Ajeno Dieciocho');
 update public.config_equipo set exigir_codigo_admins = false where id;
 
-create schema pruebas;
-grant usage on schema pruebas to authenticated, anon;
-create function pruebas.como(p_quien text) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', json_build_object('sub',
-    case p_quien when 'A' then 'c1800000-0000-4000-8000-00000000000a' when 'C' then 'c1800000-0000-4000-8000-00000000000c'
-                 when 'R' then 'c1800000-0000-4000-8000-00000000000e' else 'c1800000-0000-4000-8000-00000000000f' end,
-    'role', 'authenticated', 'aal', 'aal1')::text, true);
-end;
-$$;
+\ir _como.psql
+create function pruebas.como(p_quien text) returns void language sql as $$
+  select pruebas.como_sub(case p_quien when 'A' then 'c1800000-0000-4000-8000-00000000000a'
+    when 'C' then 'c1800000-0000-4000-8000-00000000000c' when 'R' then 'c1800000-0000-4000-8000-00000000000e'
+    else 'c1800000-0000-4000-8000-00000000000f' end) $$;
 grant execute on function pruebas.como(text) to authenticated, anon;
 create table pruebas.fichas (clave text primary key, valor text);
 grant select, insert, update on pruebas.fichas to authenticated, anon;
@@ -157,7 +152,7 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(
   public.enviar_formulario((select valor from pruebas.fichas where clave = 'fp18:p2'), true,
-    '{"nombre":"Persona Sintética","direccion":"Calle Ficticia 18","comuna":"Comuna","telefono":"+56 9 1800 0018","consiente":true}') ->> 'ok',
+    '{"nombre":"Persona Sintética","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"18","telefono":"+56 9 1800 0018","consiente":true}') ->> 'ok',
   'true', 'anon: después dice que sí');
 reset role;
 select is(pruebas.estado('p18:camp', 'p18:p2'), 'acepto', 'No aceptó + "sí" → Aceptó');

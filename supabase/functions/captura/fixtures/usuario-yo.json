@@ -1,0 +1,7 @@
+{
+  "data": {
+    "id": "usr_sint_01",
+    "username": "cuenta_sintetica",
+    "plan": { "id": "STARTER", "description": "Starter" }
+  }
+}

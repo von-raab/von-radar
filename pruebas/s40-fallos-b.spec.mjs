@@ -2,14 +2,11 @@
 // cifras de la lista de Campañas iguales a las de la vista de cada campaña, la navegación (Eficiencia en el menú
 // Más, Enter en el buscador de Creadores) y detalles visuales (el dock de comparar bajo los diálogos; el selector
 // A | B, que desde S60 ya no está a la vista; "Ver la propuesta" con Escape, sin el hueco sobre los paneles de
-// Eficiencia). La navegación desde alertas, calendario y "Tus campañas" la prueban S31 y S32. En A nada cambia.
+// Eficiencia). La navegación desde alertas, calendario y "Tus campañas" la prueban S31 y S32.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar } from './radar.mjs';
 
-const enB = page => page.addInitScript(() => { if (!localStorage.getItem('radar_diseno_clasico')) localStorage.setItem('radar_diseno_clasico', '0'); });
-
-test('Crear campaña en B: nombre y cliente vacíos con un ejemplo gris y el título visible; en A, como siempre', async ({ page }) => {
-  await enB(page);
+test('Crear campaña: nombre y cliente vacíos con un ejemplo gris y el título visible', async ({ page }) => {
   const errores = await abrirRadar(page);
   await page.click('#navCamps');
   await page.click('#bNueva');
@@ -20,23 +17,10 @@ test('Crear campaña en B: nombre y cliente vacíos con un ejemplo gris y el tí
     await expect(page.locator(id)).toHaveValue('');
     await expect(page.locator(id)).toHaveAttribute('placeholder', /^Ej\.: /);
   }
-  // en A vuelve el ejemplo escrito de siempre y el título no se ve
-  await cambiarDiseno(page, 'a');
-  await expect(page.locator('#cNom')).toHaveValue('Lanzamiento Primavera');
-  await expect(page.locator('#cCli')).toHaveValue('Apivita');
-  await expect(page.locator('#cNom')).not.toHaveAttribute('placeholder', /./);
-  await expect(page.locator('#vCamp h1.tit1')).toBeHidden();
-  // lo que se escribe no se pierde al cambiar de versión
-  await cambiarDiseno(page, 'b');
-  await page.fill('#cNom', 'Mi campaña');
-  await cambiarDiseno(page, 'a');
-  await cambiarDiseno(page, 'b');
-  await expect(page.locator('#cNom')).toHaveValue('Mi campaña');
   expect(errores).toEqual([]);
 });
 
 test('en B, las cifras de cada campaña en la lista son las mismas que en su vista', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#navCamps');
   await page.waitForSelector('#vCamps:not(.oculto) #cpsLista [data-camp]');
@@ -69,7 +53,6 @@ test('en B, las cifras de cada campaña en la lista son las mismas que en su vis
 });
 
 test('en B, Eficiencia está en el menú Más con la barra plegada y en el celular (solo admin)', async ({ page }) => {
-  await enB(page);
   await page.addInitScript(() => localStorage.setItem('radar_menu', 'plegado'));
   await page.setViewportSize({ width: 1280, height: 800 });
   const errores = await abrirRadar(page, { rol: 'admin' });
@@ -91,8 +74,7 @@ test('en B, Eficiencia está en el menú Más con la barra plegada y en el celul
   expect(errores).toEqual([]);
 });
 
-test('en B, un miembro del equipo no ve Eficiencia en su menú; en A nadie la ve', async ({ page }) => {
-  await enB(page);
+test('un miembro del equipo no ve Eficiencia en su menú', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errores = await abrirRadar(page);
   await page.click('#navMas');
@@ -100,18 +82,10 @@ test('en B, un miembro del equipo no ve Eficiencia en su menú; en A nadie la ve
   await expect(page.locator('#bSalir')).toBeVisible();
   await expect(page.locator('#menuMas .mit[data-ir="desp"]')).toBeHidden();
   await expect(page.locator('#menuMas .mit[data-ir="efic"]')).toBeHidden();
-  // S60: el selector A | B ya no está en el menú; se pasa a A con cambiarDiseno (radar.mjs), solo en el build de pruebas
-  await cambiarDiseno(page, 'a');
-  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-  await page.keyboard.press('Escape');
-  await page.click('#navMas');
-  await expect(page.locator('#menuMas .mit[data-ir="desp"]')).toBeVisible();
-  await expect(page.locator('#menuMas .mit[data-ir="efic"]')).toBeHidden();
   expect(errores).toEqual([]);
 });
 
 test('en B, Enter en el buscador de Creadores busca: abre la ficha solo con un único resultado', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#navBusca');
   await page.fill('#q', 'a');
@@ -136,7 +110,6 @@ test('en B, Enter en el buscador de Creadores busca: abre la ficha solo con un �
 });
 
 test('en B, el dock de comparar no se ve con el duelo abierto y vuelve al cerrarlo', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#navBusca');
   await page.waitForSelector('#grid .cmpchip[data-cmp]', { state: 'attached' });
@@ -153,21 +126,7 @@ test('en B, el dock de comparar no se ve con el duelo abierto y vuelve al cerrar
   expect(errores).toEqual([]);
 });
 
-test('S60: el selector A | B ya no está ni en el menú Más a 390 px ni en la barra en escritorio', async ({ page }) => {
-  await enB(page);
-  await page.setViewportSize({ width: 390, height: 844 });
-  const errores = await abrirRadar(page, { rol: 'admin' });
-  await page.click('#navMas');
-  await expect(page.locator('#menuMas')).toHaveClass(/\bon\b/);
-  await expect(page.locator('#menuMas .abtest, #menuMas [data-diseno-btn], #abMenu')).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.locator('header .abtest, header [data-diseno-btn]')).toHaveCount(0);
-  expect(errores).toEqual([]);
-});
-
 test('en B, "Ver la propuesta" de Scouting se cierra con Escape', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#navScout');
   await page.click('#scProponer');

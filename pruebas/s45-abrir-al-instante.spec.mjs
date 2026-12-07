@@ -1,13 +1,12 @@
 // S45, abrir al instante (solo en B): con una copia local (IndexedDB) del mismo usuario y de menos de 7 días, el
 // Radar abre al tiro con ella, marcado "Datos de hace X · actualizando…", y la carga real corre detrás. La copia
 // nunca tiene datos de contacto (contactos, despachos ni ediciones de RUT, teléfono, dirección o correo): llegan
-// con la carga real. Salir la borra. En A no se crea copia.
+// con la carga real. Salir la borra.
 // Los tests miran conteos y nombres de tablas, nunca valores de contacto.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, vigilarErrores } from './radar.mjs';
 import { CLAVE_SEMILLA, USUARIOS, idDe, leerBase } from './sesiones.mjs';
-
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
+import { ESQUEMA_COPIA } from '../src/calculo/cache.js';
 
 // Lo que hay en la copia, dicho en conteos. null si no hay base o no hay copia.
 const copiaLocal = page => page.evaluate(() => new Promise(ok => {
@@ -45,6 +44,19 @@ const conContactoDeLaBase = page => enRadar(page, () => P.filter(p => {
   const c = p.contacto || {}, e = EDITS[p.id] || {};
   return ['tarifa', 'telefono', 'email', 'rut', 'direccion'].some(k => c[k] && e[k] == null);
 }).length);
+// Las personas que no son altas (las del importador y el seed), ordenadas: ningún test las crea ni las borra. Las altas
+// sí (origen 'manual', con un sufijo por corrida): otros tests en paralelo las agregan y quitan entre dos cargas.
+const noAltas = page => enRadar(page, () => P.filter(p => !p.manual).map(p => String(p.id)).sort());
+// El índice por id (PID) es el de P: cada persona con su id y, desde S108 (C3), una fundida también con cada id de
+// `p.ids`. Por eso PID tiene más entradas que P cuando hay fundidas. Devuelve lo que no calza (vacío si está bien).
+const indiceDescuadrado = page => enRadar(page, () => {
+  const ids = new Set(P.flatMap(p => [p.id, ...(Array.isArray(p.ids) ? p.ids : [])]));
+  const mal = [];
+  if (new Set(P.map(p => p.id)).size !== P.length) mal.push('ids repetidos en P');
+  if (PID.size !== ids.size) mal.push(`PID con ${PID.size} entradas, P con ${ids.size} ids`);
+  if (P.some(p => PID.get(p.id) !== p)) mal.push('una persona de P no está en PID con su id');
+  return mal;
+});
 // Los datos personales (teléfono, correo, RUT, dirección) no llegan con ninguna carga de B.
 const conDatosPersonales = page => enRadar(page, () =>
   P.filter(p => p.contacto && (p.contacto.telefono || p.contacto.email || p.contacto.rut || p.contacto.direccion)).length);
@@ -52,19 +64,20 @@ const conDatosPersonales = page => enRadar(page, () =>
 test('en B, la segunda entrada abre con la copia (sin contactos) y después se actualiza sin perder el lugar', async ({ page }) => {
   const contactosBase = await leerBase('contactos?select=persona_id', { contar: true });
   expect(contactosBase).toBeGreaterThan(0);
-  await enB(page);
   const errores = await abrirRadar(page);
   await expect(page.locator('#copiaAviso')).toBeHidden();   // la primera entrada es la carga de siempre
 
   // la copia queda guardada, del usuario que entró y sin ningún dato de contacto
   await expect.poll(() => copiaLocal(page).then(c => c?.filas.personas || 0)).toBeGreaterThan(0);
   const copia = await copiaLocal(page);
-  expect(copia.esquema).toBe(3);   // S81: ESQUEMA_COPIA 3 (cada quien ve lo suyo; con responsables)
+  expect(copia.esquema).toBe(ESQUEMA_COPIA);   // sube con cada tabla o columna nueva de la copia (calculo/cache.js)
   expect(copia.user_id).toBe(idDe('equipo'));
   expect(copia.filas.contactos).toBe(0);
   expect(copia.filas.despachos).toBe(0);
   expect(copia.edicionesPersonales).toBe(0);
   const personas = await enRadar(page, () => P.length);
+  const importadas = await noAltas(page);
+  expect(await indiceDescuadrado(page)).toEqual([]);
   expect(await conContacto(page)).toBeGreaterThan(0);
 
   // segunda entrada: la carga real se queda esperando en `contactos` hasta que el test la suelta
@@ -87,8 +100,9 @@ test('en B, la segunda entrada abre con la copia (sin contactos) y después se a
   await expect(page.locator('#vHome')).toBeHidden();
   expect(await conContacto(page)).toBeGreaterThan(0);      // llegaron de la base (las tarifas)
   expect(await conDatosPersonales(page)).toBe(0);           // los datos personales, solo al abrir una ficha
-  expect(await enRadar(page, () => P.length)).toBe(personas);
-  expect(await enRadar(page, () => PID.size)).toBe(personas);
+  // las mismas personas, sin repetir ni perder ninguna, y el índice rearmado (las altas de otros tests no cuentan)
+  expect(await noAltas(page)).toEqual(importadas);
+  expect(await indiceDescuadrado(page)).toEqual([]);
   // la copia sigue sin contactos después de actualizarse
   const despues = await copiaLocal(page);
   expect(despues.filas.contactos).toBe(0);
@@ -97,7 +111,6 @@ test('en B, la segunda entrada abre con la copia (sin contactos) y después se a
 });
 
 test('en B, si la carga de fondo falla, se queda con la copia y ofrece reintentar', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await expect.poll(() => copiaLocal(page).then(c => c?.filas.personas || 0)).toBeGreaterThan(0);
   let fallar = true;
@@ -116,10 +129,7 @@ test('en B, si la carga de fondo falla, se queda con la copia y ofrece reintenta
 
 test('en B, Salir borra la copia local', async ({ page }) => {
   // Con una sesión propia (entrar por la pantalla): Salir cierra la sesión y no debe tocar la de los otros tests.
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
-  await enB(page);
+  const errores = await vigilarErrores(page, { consola: false });
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   await page.goto('/');
   await page.fill('#accEmail', USUARIOS.equipo);
@@ -135,12 +145,3 @@ test('en B, Salir borra la copia local', async ({ page }) => {
   expect(errores).toEqual([]);
 });
 
-test('en A no se crea copia local', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-  // la copia de B se guarda sin espera al abrir: se le da tiempo de sobra para que aparezca si fuera a aparecer
-  await page.waitForTimeout(1500);
-  expect(await hayBase(page)).toBe(false);
-  await expect(page.locator('#copiaAviso')).toBeHidden();
-  expect(errores).toEqual([]);
-});

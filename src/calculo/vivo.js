@@ -1,4 +1,4 @@
-// S47, cambios en vivo (solo en B): lo puro de los cambios que llegan por Supabase Realtime. La suscripción está
+// S47, cambios en vivo: lo puro de los cambios que llegan por Supabase Realtime. La suscripción está
 // en datos/vivo.js y quien decide qué repintar, en vistas/vivo.js. Acá: si un cambio es de otra persona, cómo
 // queda la lista de filas después de aplicarlo y qué dice el aviso.
 //
@@ -8,8 +8,9 @@
 //   aplica la RLS a los DELETE), así que no se sabe quién borró: es ajeno si la fila sigue en memoria.
 // - El aviso nombra a la persona (de `miembros`) y la campaña o propuesta, nunca datos de creadores.
 
-/** Las tablas que se escuchan. `responsables` desde S81 (quién está a cargo: "Te asignaron a «X»"). */
-export const TABLAS_VIVO = ['campanas', 'campana_creadores', 'campana_pasos', 'propuestas', 'responsables'];
+/** Las tablas que se escuchan. `responsables` desde S81 (quién está a cargo: "Te asignaron a «X»"); `piezas_plan`
+ * desde S87 (las piezas comprometidas, que la base deja publicadas al registrar su publicación). */
+export const TABLAS_VIVO = ['campanas', 'campana_creadores', 'campana_pasos', 'propuestas', 'responsables', 'piezas_plan'];
 /** La clave primaria de cada una. @type {Record<string, string[]>} */
 export const CLAVES_VIVO = {
   campanas: ['id'],
@@ -17,6 +18,7 @@ export const CLAVES_VIVO = {
   campana_pasos: ['id'],
   propuestas: ['id'],
   responsables: ['id'],
+  piezas_plan: ['id'],
 };
 const TIPOS = ['INSERT', 'UPDATE', 'DELETE'];
 /** Cuando no se puede leer el nombre (la RLS de `miembros` solo deja ver la propia fila a quien no es admin). */
@@ -157,7 +159,7 @@ export const mismasFilas = (a, b) => Array.isArray(a) && Array.isArray(b) && tex
 export const campanaDe = c => {
   const f = filaDe(c);
   if (c.tabla === 'campanas') return f.id ?? null;
-  if (c.tabla === 'campana_creadores' || c.tabla === 'campana_pasos') return f.campana_id ?? null;
+  if (c.tabla === 'campana_creadores' || c.tabla === 'campana_pasos' || c.tabla === 'piezas_plan') return f.campana_id ?? null;
   return null;
 };
 
@@ -187,6 +189,14 @@ export const nombreDeMiembro = (miembros, id) => {
 };
 
 /**
+ * S97: una pieza comprometida que quedó aprobada o con cambios pedidos sin nadie del equipo (ni quien la cambió ni quien
+ * la revisó) la decidió el cliente desde su enlace de revisión (revisar_pieza).
+ * @param {Cambio} c
+ */
+const delCliente = c => c.tabla === 'piezas_plan' && c.tipo === 'UPDATE' && !c.nueva?.updated_by && !c.nueva?.revisado_por
+  && (c.nueva?.estado === 'aprobada' || c.nueva?.estado === 'cambios');
+
+/**
  * Cómo se nombra en el aviso a quien hizo el cambio. Un UPDATE sin `updated_by` no lo hizo nadie del equipo con
  * sesión: en una propuesta es el cliente (confirmó su lista), en lo demás "Alguien".
  * @param {Cambio} c @param {{user_id: string, nombre?: string | null}[]} miembros
@@ -194,7 +204,7 @@ export const nombreDeMiembro = (miembros, id) => {
  */
 export const quienCambio = (c, miembros) => {
   const autor = autorDe(c.nueva, c.tipo);
-  if (!autor && c.tipo === 'UPDATE') return c.tabla === 'propuestas' ? 'El cliente' : 'Alguien';
+  if (!autor && c.tipo === 'UPDATE') return c.tabla === 'propuestas' || delCliente(c) ? 'El cliente' : 'Alguien';
   return nombreDeMiembro(miembros, autor);
 };
 
@@ -217,6 +227,10 @@ export const textoAviso = (c, quien, nombres) => {
   const la = n ? `la campaña «${n}»` : 'una campaña';
   if (c.tabla === 'campanas') return borro ? `Se borró ${la}` : `${quien} ${c.tipo === 'INSERT' ? 'creó' : 'cambió'} ${la}`;
   if (c.tabla === 'campana_creadores') return borro ? `Se quitaron creadores de ${la}` : `${quien} cambió los creadores de ${la}`;
+  if (c.tabla === 'piezas_plan' && quien === 'El cliente' && delCliente(c)) {
+    return c.nueva?.estado === 'cambios' ? `El cliente pidió cambios en una pieza de ${la}` : `El cliente aprobó una pieza de ${la}`;
+  }
+  if (c.tabla === 'piezas_plan') return borro ? `Se quitaron piezas comprometidas de ${la}` : `${quien} cambió las piezas comprometidas de ${la}`;
   return borro ? `Se borraron tareas de ${la}` : `${quien} cambió las tareas de ${la}`;
 };
 
@@ -242,16 +256,17 @@ export const columnasDeSelect = select => select.split(',').map(s => s.trim()).f
 export const TABLAS_DE_VISTA = {
   home: ['campanas', 'propuestas', 'responsables'],   // KPIs, "Tus campañas", alertas y "Seguir donde quedaste"
   busca: ['campanas'],                                 // la barra de "Agregar creadores" a una campaña (S68)
-  camps: ['campanas', 'campana_creadores'],            // la lista (con las cifras de sus creadores) y el calendario
+  camps: ['campanas', 'campana_creadores', 'piezas_plan'], // la lista (cifras de sus creadores) y el calendario (S87: piezas)
   camp: ['campanas', 'campana_creadores'],             // Crear campaña: keywords usadas y a quién invitar
-  campana: ['campanas', 'campana_creadores', 'responsables'],
+  campana: ['campanas', 'campana_creadores', 'responsables', 'piezas_plan'],
   clientes: ['campanas', 'campana_creadores'],
-  repfinal: ['campanas', 'campana_creadores'],
+  repfinal: ['campanas', 'campana_creadores', 'piezas_plan'],
   rep: ['campanas', 'campana_creadores'],
   est: ['campanas', 'campana_creadores'],              // Rendimiento sale de la campaña base
   cfg: ['campanas'],                                   // las fuentes cargadas
   scout: ['propuestas', 'responsables'],
   equipo: ['campanas', 'propuestas', 'responsables'],
+  midia: ['campanas', 'campana_creadores', 'propuestas', 'responsables', 'piezas_plan'],   // S88: Mi día
   aud: [], desp: [], audit: [], efic: [],
 };
 

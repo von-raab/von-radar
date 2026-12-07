@@ -16,6 +16,7 @@ import sharp from 'sharp';
 import { crearCliente } from './base.js';
 import { esLocal } from './entorno.js';
 import { rutaFoto } from '../src/calculo/fotos.js';
+import { crearTap } from '../scripts/tap.mjs';
 
 const IMPORTAR = fileURLToPath(new URL('./importar.js', import.meta.url));
 const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: clave } = process.env;
@@ -23,13 +24,7 @@ if (!url || !clave) { console.error('Faltan SUPABASE_URL y SUPABASE_SECRET_KEY e
 if (!esLocal(url)) { console.error('Esta prueba solo corre contra el Supabase local.'); process.exit(2); }
 const cliente = crearCliente(url, clave);
 
-let n = 0;
-let fallas = 0;
-const ok = (cond, desc, detalle = '') => {
-  n += 1;
-  if (cond) console.log(`ok ${n} - ${desc}`);
-  else { fallas += 1; console.log(`not ok ${n} - ${desc}${detalle ? `  (${detalle})` : ''}`); }
-};
+const { ok, terminar } = crearTap();
 
 /* ---------- el servidor de imágenes: 3 formatos distintos, con un contador de pedidos ---------- */
 const lienzo = (ancho, alto, fondo) => sharp({ create: { width: ancho, height: alto, channels: 3, background: fondo } });
@@ -131,6 +126,4 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 
-console.log(`1..${n}`);
-if (fallas) { console.error(`${fallas} de ${n} comprobaciones fallaron.`); process.exit(1); }
-console.log(`Las ${n} comprobaciones pasaron.`);
+terminar();

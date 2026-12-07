@@ -15,9 +15,6 @@ const EN_VUELO = new Map();
 
 const vigente = (ruta, ahora) => { const c = CACHE.get(ruta); return c && c.hasta > ahora ? c : null; };
 
-/** La URL que ya está en memoria (y no está por vencer), o null. @param {string} ruta */
-export const urlEnCache = ruta => vigente(ruta, Date.now())?.url ?? null;
-
 /** Olvida la URL de una foto (se reemplazó o se borró). @param {string} ruta */
 export const olvidarUrl = ruta => { CACHE.delete(ruta); };
 

@@ -4,31 +4,16 @@
 // como 0,23 (no como 230) y un valor fuera de rango se avisa en vez de descartarse en silencio. La configuración
 // no se guarda en la base: el guardado se contesta acá (como configSinGuardar) y se mira qué se mandó.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, abrirNuevaCampana, espiarGuardados } from './radar.mjs';
 
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
-const espiarGuardados = page => {
-  const guardados = [];
-  page.route(/\/rest\/v1\/config_equipo/, route => {
-    if (route.request().method() !== 'PATCH') return route.fallback();
-    guardados.push(route.request().postDataJSON());
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ version: 999 }]) });
-  });
-  return guardados;
-};
 const irAAjustes = async page => {
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   await expect(page.locator('#vCfg')).toBeVisible();
 };
 
 test('en B, pegar un link corto de TikTok no ofrece crear un creador: dice que no trae el usuario', async ({ page }) => {
-  const errores = await abrirEnB(page);
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  const errores = await abrirRadar(page);
+  await abrirNuevaCampana(page);
   await page.fill('#pegaIn', 'https://vm.tiktok.com/ZMabc/ https://www.tiktok.com/t/XYZ123/');
   await page.click('#pegaBtn');
   await expect(page.locator('#pegaRes .pegaq.no')).toHaveCount(0);
@@ -43,7 +28,7 @@ test('en B, pegar un link corto de TikTok no ofrece crear un creador: dice que n
 
 test('en B, Ajustes lee "0.230" en un campo de porcentaje como 0,23 y avisa lo que está fuera de rango', async ({ page }) => {
   const guardados = espiarGuardados(page);
-  const errores = await abrirEnB(page, { rol: 'admin' });
+  const errores = await abrirRadar(page, { rol: 'admin' });
   await irAAjustes(page);
 
   // fuera de rango (900% de alcance por pieza): se avisa en el campo y no se guarda nada

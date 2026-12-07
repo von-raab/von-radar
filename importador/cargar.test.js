@@ -5,12 +5,14 @@ import { describe, test, expect } from 'vitest';
 import { importar } from './cargar.js';
 import { crearBaseMemoria } from './memoria.js';
 import { crearFixture, ESPERADO, CAMBIOS_VARIANTE_1, VARIANTE_1 } from './fixtures/sintetico.js';
-import { TABLAS_EN_ORDEN } from './tablas.js';
+import { TABLAS, TABLAS_EN_ORDEN } from './tablas.js';
 
 const suma = (plan, campo) => Object.values(plan).reduce((a, f) => a + f[campo], 0);
 const conteos = (plan, campo) => Object.fromEntries(TABLAS_EN_ORDEN.map(n => [n, plan[n][campo]]));
 const cuantas = base => Object.fromEntries(Object.entries(base.tablas).map(([n, f]) => [n, f.length]));
 const escrituras = base => base.escrituras.upsert + base.escrituras.insertar + base.escrituras.actualizar;
+/** Una base en memoria con el fixture ya importado una vez. */
+const baseCargada = async () => { const base = crearBaseMemoria(); await importar({ datos: crearFixture(), base }); return base; };
 
 describe('la primera corrida', () => {
   test('crea todo el fixture y la verificación cuadra en las 8 tablas', async () => {
@@ -39,8 +41,7 @@ describe('la primera corrida', () => {
   });
 
   test('las filas nuevas reciben los valores por defecto de las columnas del equipo', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     expect(base.tablas.personas[0]).toMatchObject({ personalidad: [], foto: null, version: 1 });
     expect(base.tablas.cuentas[0].audiencia_manual).toEqual({});
   });
@@ -60,8 +61,7 @@ describe('--dry-run', () => {
   });
 
   test('sobre una base ya cargada, dice que no hay nada que hacer y tampoco escribe', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const antes = escrituras(base);
     const r = await importar({ datos: crearFixture(), base, dryRun: true });
     expect(r.huboCambios).toBe(false);
@@ -71,8 +71,7 @@ describe('--dry-run', () => {
 
 describe('la segunda corrida', () => {
   test('reporta 0 cambios y no escribe nada: la base queda igual', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const foto = JSON.stringify(base.tablas);
     const antes = escrituras(base);
 
@@ -116,8 +115,7 @@ describe('el trabajo del equipo', () => {
   };
 
   test('una carga con novedades crea y actualiza lo del JSON y no toca nada de lo que creó el equipo', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     trabajoDelEquipo(base);
     const equipo = {
       ediciones: JSON.stringify(base.tablas.ediciones),
@@ -166,13 +164,33 @@ describe('el trabajo del equipo', () => {
   });
 
   test('tras esa carga, una segunda reporta 0 cambios', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     trabajoDelEquipo(base);
     await importar({ datos: crearFixture({ variante: 1 }), base });
     const r = await importar({ datos: crearFixture({ variante: 1 }), base });
     expect(r.huboCambios).toBe(false);
     expect(suma(r.plan, 'crea') + suma(r.plan, 'actualiza')).toBe(0);
+  });
+});
+
+describe('BUG-3: reimportar no deja en null un contacto que la fuente trae vacío', () => {
+  test('el teléfono y la dirección que ya están en la base se quedan; la verificación cuadra y la 2.ª corrida no escribe', async () => {
+    const base = await baseCargada();
+    // Una persona del fixture con contacto y sin teléfono ni dirección en la fuente; en la base los tiene (por ejemplo,
+    // los que el formulario copiaba antes de S110). Valores inventados.
+    const datos = crearFixture();
+    const p = datos.personas.find(x => x.contacto && !x.contacto.telefono && !x.contacto.direccion);
+    const fila = base.tablas.contactos.find(c => c.persona_id === p.id);
+    Object.assign(fila, { telefono: '+00 0 0000 0110', direccion: 'Calle Ficticia 110' });
+
+    const r = await importar({ datos, base });
+    expect(r.ok).toBe(true);
+    expect(r.plan.contactos).toMatchObject({ actualiza: 0, crea: 0 });
+    expect(base.tablas.contactos.find(c => c.persona_id === p.id)).toMatchObject({ telefono: '+00 0 0000 0110',
+      direccion: 'Calle Ficticia 110' });
+    const escritas = escrituras(base);
+    await importar({ datos: crearFixture(), base });
+    expect(escrituras(base)).toBe(escritas);
   });
 });
 
@@ -184,8 +202,7 @@ describe('lo que el equipo guarda en extra (S61, H-bug 1)', () => {
   const DEL_EQUIPO_PIEZA = { origen: 'radar', id_red: 'ABC123' };
 
   test('reimportar el mismo JSON no pisa lo del equipo en campana_creadores.extra ni cuenta como actualiza', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const fila = base.tablas.campana_creadores[0];
     const delJson = { ...fila.extra };
     Object.assign(fila.extra, DEL_EQUIPO_CC);
@@ -198,8 +215,7 @@ describe('lo que el equipo guarda en extra (S61, H-bug 1)', () => {
   });
 
   test('si el JSON cambia la fila, se actualiza lo del JSON y lo del equipo sigue ahí', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const fila = base.tablas.campana_creadores[0];
     Object.assign(fila.extra, DEL_EQUIPO_CC);
     const datos = crearFixture();
@@ -216,8 +232,7 @@ describe('lo que el equipo guarda en extra (S61, H-bug 1)', () => {
   });
 
   test('una llave del equipo que el JSON también trae no se pisa', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const fila = base.tablas.campana_creadores[0];
     fila.extra.estado = 'publico';
     const datos = crearFixture();
@@ -228,9 +243,24 @@ describe('lo que el equipo guarda en extra (S61, H-bug 1)', () => {
     expect(fila.extra.estado).toBe('publico');
   });
 
+  // S84: el responsable de cada creador en la campaña es del equipo; el importador no lo lee ni lo escribe.
+  test('el importador no toca campana_creadores.responsable, aunque el JSON cambie la fila', async () => {
+    expect(TABLAS.campana_creadores.columnas).not.toContain('responsable');
+    const base = await baseCargada();
+    const fila = base.tablas.campana_creadores[0];
+    fila.responsable = '00000000-0000-4000-8000-000000000084';
+    const datos = crearFixture();
+    datos.personas.find(p => p.id === fila.persona_id).hist[0].imp = 123456;
+
+    const r = await importar({ datos, base });
+
+    expect(r.plan.campana_creadores.actualiza).toBe(1);
+    expect(Number(fila.impresiones)).toBe(123456);
+    expect(fila.responsable).toBe('00000000-0000-4000-8000-000000000084');
+  });
+
   test('reimportar no pisa origen ni id_red de una pieza que el equipo registró con el mismo link', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const pieza = base.tablas.piezas[0];
     Object.assign(pieza.extra, DEL_EQUIPO_PIEZA);
 
@@ -395,8 +425,7 @@ describe('un usuario corregido por un admin (extra.alias)', () => {
   };
 
   test('la carga siguiente reconoce la cuenta por su alias: no crea una cuenta duplicada', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const { c, antes } = corregir(base, 'Corregido_Admin');
 
     const r = await importar({ datos: crearFixture(), base });
@@ -410,8 +439,7 @@ describe('un usuario corregido por un admin (extra.alias)', () => {
   });
 
   test('después de reconocerla, otra corrida no tiene nada que hacer (sigue siendo idempotente)', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     corregir(base, 'Corregido_Admin');
     await importar({ datos: crearFixture(), base });
     const antes = escrituras(base);
@@ -422,8 +450,7 @@ describe('un usuario corregido por un admin (extra.alias)', () => {
   });
 
   test('el alias solo vale en la misma red', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const c = base.tablas.cuentas[0];
     const otra = base.tablas.cuentas.find(x => x.red !== c.red);
     // una cuenta de otra red dice tener como alias el handle de `c`: no le roba la fila
@@ -435,8 +462,9 @@ describe('un usuario corregido por un admin (extra.alias)', () => {
 
 describe('una fusión que cambia de orden entre dos exports', () => {
   // El par 002 del fixture: dos plantillas medidas del mismo usuario (Instagram y TikTok), cada una con su pieza y su
-  // fila de hist. fundirPersonas toma como base la de más seguidores, y su id pasa a ser personas.id. Si en el export
-  // siguiente la otra sube de seguidores, la base cambia: el id de la persona no puede cambiar con ella.
+  // fila de hist. Hasta S108 fundirPersonas tomaba como base la de más seguidores (hoy, la de menor id: C3) y su id
+  // pasaba a ser personas.id. Si en el export siguiente la otra sube de seguidores, el id de la persona no puede
+  // cambiar: ni por la fusión ni por idsEstables (las personas cargadas con la regla de antes).
   const PAR = ['sint-fu-002-a', 'sint-fu-002-b'];
   // Una fila de despacho cruzada por el metaid de la segunda plantilla del par.
   const conDespacho = datos => { datos.meta.despachos.filas[7].metaid = PAR[1]; return datos; };
@@ -490,8 +518,7 @@ describe('una fusión que cambia de orden entre dos exports', () => {
   });
 
   test('si las dos plantillas ya son personas importadas y las cuentas son de una, se usa esa', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const id = idDelPar(base);
     const otra = PAR.find(x => x !== id);
     // una persona importada antes con el id de la otra plantilla (por ejemplo, de cuando no se fundían), sin cuentas
@@ -506,8 +533,7 @@ describe('una fusión que cambia de orden entre dos exports', () => {
   });
 
   test('si las cuentas están repartidas entre dos personas importadas, no elige ninguna: sigue el choque, con aviso', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const id = idDelPar(base);
     const otra = PAR.find(x => x !== id);
     base.tablas.personas.push({ ...base.tablas.personas.find(p => p.id === id), id: otra });
@@ -525,8 +551,7 @@ describe('una fusión que cambia de orden entre dos exports', () => {
   });
 
   test('una persona manual con el id de una de las plantillas no se adopta', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const id = idDelPar(base);
     const otra = PAR.find(x => x !== id);
     base.tablas.personas.push({ id: otra, usuario: 'otra', usuario_norm: 'otra', origen: 'manual', extra: {},
@@ -546,7 +571,8 @@ describe('una fusión que cambia de orden entre dos exports', () => {
   test('una persona manual con el id de la plantilla que no es la base, en una base vacía: no se adopta', async () => {
     const base = crearBaseMemoria();
     const datos = crearFixture();
-    const fundidas = datos.personas.filter(p => PAR.includes(p.id)).sort((a, b) => b.seg - a.seg);
+    // la base de la fusión es la de menor id (C3, S108): la otra es la segunda
+    const fundidas = datos.personas.filter(p => PAR.includes(p.id)).sort((a, b) => String(a.id).localeCompare(String(b.id)));
     base.tablas.personas.push({ id: fundidas[1].id, usuario: 'otra', usuario_norm: 'otra', origen: 'manual', extra: {},
       personalidad: [], foto: null, version: 1 });
 
@@ -605,8 +631,7 @@ describe('la campaña de las piezas nuevas (mejoras 2026-11-18)', () => {
   });
 
   test('no toca las piezas que ya están en la base: ni las sin campaña ni las que asignó el equipo', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     for (const p of base.tablas.piezas) p.campana_id = null;
     base.tablas.piezas[0].campana_id = 'camp-del-equipo';
     const r = await importar({ datos: crearFixture(), base });
@@ -618,8 +643,7 @@ describe('la campaña de las piezas nuevas (mejoras 2026-11-18)', () => {
   });
 
   test('una carga que crea piezas y actualiza otras no deja en null la campaña de las que actualiza', async () => {
-    const base = crearBaseMemoria();
-    await importar({ datos: crearFixture(), base });
+    const base = await baseCargada();
     const vieja = base.tablas.piezas[0];
     vieja.campana_id = 'camp-del-equipo';
     const datos = crearFixture();
@@ -631,5 +655,105 @@ describe('la campaña de las piezas nuevas (mejoras 2026-11-18)', () => {
     expect(r.plan.piezas).toMatchObject({ crea: 1, actualiza: 1 });
     expect(base.tablas.piezas.find(p => p.link === vieja.link).campana_id).toBe('camp-del-equipo');
     expect(base.tablas.piezas.find(p => p.link === 'https://example.com/post/nueva').campana_id).toBe(CAMPANA);
+  });
+});
+
+describe('S94: el cruce con el export al final de la carga (cruzar_publicaciones)', () => {
+  const respuesta = { fecha: '2026-11-17', campanas: {
+    'camp-a': { asignadas: 2, publicadas: 1, dudosas: 1, vencidas_sin_post: 3, sin_divulgacion: 2, sin_hashtag: 0, sin_mencion: 1,
+      asignadas_ids: [7, 8] },
+    'camp-b': { asignadas: 0, publicadas: 0, dudosas: 0, vencidas_sin_post: 1, sin_divulgacion: 0, sin_hashtag: 0, sin_mencion: 0,
+      asignadas_ids: [] },
+  } };
+
+  test('después de verificar, llama la RPC una vez y guarda su resumen (solo conteos) en importaciones.detalle.cruce', async () => {
+    const base = crearBaseMemoria({ rpc: () => respuesta });
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(base.llamadas).toEqual([{ nombre: 'cruzar_publicaciones', args: {} }]);
+    expect(r.cruce).toEqual({ campanas: 2, asignadas: 2, publicadas: 1, dudosas: 1, vencidas_sin_post: 4, sin_divulgacion: 2,
+      sin_hashtag: 0, sin_mencion: 1 });
+    expect(base.corridas[0].detalle.cruce).toEqual({ ...r.cruce, por_campana: {
+      'camp-a': { asignadas: 2, publicadas: 1, dudosas: 1, vencidas_sin_post: 3, sin_divulgacion: 2, sin_hashtag: 0, sin_mencion: 1 },
+      'camp-b': { asignadas: 0, publicadas: 0, dudosas: 0, vencidas_sin_post: 1, sin_divulgacion: 0, sin_hashtag: 0, sin_mencion: 0 },
+    } });
+    expect(JSON.stringify(base.corridas[0].detalle.cruce)).not.toContain('asignadas_ids');
+  });
+
+  test('con --dry-run no se cruza nada', async () => {
+    const base = crearBaseMemoria({ rpc: () => respuesta });
+    const r = await importar({ datos: crearFixture(), base, dryRun: true });
+    expect(base.llamadas).toEqual([]);
+    expect(r.cruce).toBeNull();
+  });
+
+  test('si la verificación no cuadra, tampoco', async () => {
+    const base = crearBaseMemoria({ rpc: () => respuesta, perder: (tabla, fila) => tabla === 'piezas' && fila.link.endsWith('0') });
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(false);
+    expect(base.llamadas).toEqual([]);
+  });
+
+  test('si la RPC falla (la migración no está aplicada), la carga igual termina bien y avisa con el código', async () => {
+    const base = crearBaseMemoria({ rpc: () => { throw new Error('llamar cruzar_publicaciones falló (código PGRST202, HTTP 404)'); } });
+    const avisos = [];
+    const r = await importar({ datos: crearFixture(), base, log: t => avisos.push(t) });
+    expect(r.ok).toBe(true);
+    expect(r.cruce).toBeNull();
+    expect(base.corridas[0].detalle.cruce).toBeNull();
+    expect(avisos.some(t => /cruce: no se pudo cruzar \(PGRST202\)/.test(t))).toBe(true);
+  });
+});
+
+describe('los seguidores que trajo la captura automática (S101)', () => {
+  // Lo que deja la función `captura` en una cuenta: seg nuevo y de dónde y de cuándo es (el fixture es del 2026-10-01).
+  const leidaPorApify = (base, fecha, seg = 987654) => {
+    const c = base.tablas.cuentas[0];
+    Object.assign(c, { seg, er: 0.0123, extra: { ...c.extra, seg_fuente: 'apify', seg_fecha: fecha } });
+    return c;
+  };
+  const personaDe = (base, c) => base.tablas.personas.find(p => p.id === c.persona_id);
+
+  test('una importación con datos más viejos no pisa lo que trajo Apify, y lo cuenta', async () => {
+    const base = await baseCargada();
+    const delExport = base.tablas.cuentas[0].seg;
+    const segPersona = personaDe(base, base.tablas.cuentas[0]).seg;
+    const c = leidaPorApify(base, '2026-11-16');
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.avisos.seguidores_respetados).toBe(1);
+    expect(c).toMatchObject({ seg: 987654, er: 0.0123, extra: { seg_fuente: 'apify', seg_fecha: '2026-11-16' } });
+    // la persona suma la diferencia (la regla de private.recalcular_seg_persona) y su tramo sale de esa cifra
+    const p = personaDe(base, c);
+    expect(p.seg).toBe(segPersona + 987654 - delExport);
+    expect(p.tramo).toBe(p.seg >= 1e6 ? 'Celebrity' : 'Macro');
+  });
+  test('después, otra corrida no tiene nada que hacer (sigue siendo idempotente)', async () => {
+    const base = await baseCargada();
+    leidaPorApify(base, '2026-11-16');
+    await importar({ datos: crearFixture(), base });
+    const antes = escrituras(base);
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.huboCambios).toBe(false);
+    expect(escrituras(base)).toBe(antes);
+  });
+  test('con datos más nuevos que la lectura, gana el archivo y la cuenta pasa a decir "export"', async () => {
+    const base = await baseCargada();
+    const c = leidaPorApify(base, '2026-09-20');
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.avisos.seguidores_respetados).toBe(0);
+    expect(c.seg).not.toBe(987654);
+    expect(c.extra).toMatchObject({ seg_fuente: 'export', seg_fecha: '2026-10-01' });
+    const otra = await importar({ datos: crearFixture(), base });
+    expect(otra.huboCambios).toBe(false);
+  });
+  test('sin meta.generado, la fecha de los datos es la de la carga', async () => {
+    const base = await baseCargada();
+    const c = leidaPorApify(base, '2999-01-01');
+    const datos = crearFixture();
+    delete datos.meta.generado;
+    expect((await importar({ datos, base })).avisos.seguidores_respetados).toBe(1);
+    expect(c.seg).toBe(987654);
   });
 });

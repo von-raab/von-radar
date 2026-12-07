@@ -1,5 +1,6 @@
 // S75 · Qué mensaje ve la persona cuando la carga de los datos falla (lo usa datos/cargar.js). Puro: si el aparato
-// tiene red llega por parámetro (navigator.onLine).
+// tiene red llega por parámetro (navigator.onLine). S106: qué es un pedido que no llegó lo dice calculo/red.js.
+import { esFallaDeRed } from './red.js';
 
 /** Supabase no contesta aunque el aparato tiene red: puede ser la base en pausa (plan gratis) o caída. */
 export const MSJ_SIN_RESPUESTA = 'El Radar no está respondiendo. Si sigue así, avísale a un admin '
@@ -15,10 +16,31 @@ export const MSJ_SIN_RESPUESTA = 'El Radar no está respondiendo. Si sigue así,
 export const errorDeCarga = ({ porTiempo, enLinea, error }) => {
   if (porTiempo) return { tipo: 'tiempo', mensaje: 'La base tardó más de 15 segundos en responder.' };
   if (!enLinea) return { tipo: 'red', mensaje: 'No pudimos conectar con la base. Revisa tu conexión.' };
-  const sinLlegar = /fetch|network|abort/i.test(String(error?.message || error?.name || ''));
-  if (sinLlegar || Number(error?.status) >= 500) return { tipo: 'sin-respuesta', mensaje: MSJ_SIN_RESPUESTA };
+  if (esFallaDeRed(error) || Number(error?.status) >= 500) return { tipo: 'sin-respuesta', mensaje: MSJ_SIN_RESPUESTA };
   return { tipo: 'base', mensaje: 'La base respondió con un error al cargar los datos.' };
 };
+
+/* ---------- S106 (R1): la sonda de la base ----------
+   Con la base en pausa, auth-js reintenta renovar el token unos 25 s y el arranque, que espera 15 s, decía "La base
+   tardó más de 15 segundos". Ante 'tiempo' (o 'red') con el aparato en línea, el arranque y la carga le preguntan a
+   /auth/v1/health con un tope de 5 s (datos/cliente.js, sondearBase): si tampoco llega, o contesta 540 (proyecto en
+   pausa) u otro 5xx, se dice MSJ_SIN_RESPUESTA. */
+
+/**
+ * Si conviene sondear la base antes de decir el error: solo ante 'tiempo' o 'red' con el aparato en línea.
+ * @param {string} tipo @param {boolean} enLinea navigator.onLine === true
+ * @returns {boolean}
+ */
+export const pideSonda = (tipo, enLinea) => enLinea === true && (tipo === 'tiempo' || tipo === 'red');
+
+/**
+ * El error después de la sonda: si la base tampoco respondió, que puede estar en pausa; si no, el mismo.
+ * @template {{tipo: string, mensaje: string}} E
+ * @param {E} error @param {'responde' | 'sin-respuesta'} sonda
+ * @returns {E | {tipo: 'sin-respuesta', mensaje: string}}
+ */
+export const trasSonda = (error, sonda) =>
+  sonda === 'sin-respuesta' ? { tipo: 'sin-respuesta', mensaje: MSJ_SIN_RESPUESTA } : error;
 
 /* ---------- Revisar el acceso al entrar (auditoría de fiabilidad, 2026-11-18) ----------
    La membresía, la seguridad del equipo y el estado del código son lo primero que el arranque le pide a la base: con

@@ -13,7 +13,7 @@ beforeAll(async () => {
     eficiencia: [{ tramo: 'Nano', piezas: 20, publicaron: 9 }, { tramo: 'Micro', piezas: 8, publicaron: 4 }],
   }, personas: [] }, { email: 'sintetico@example.com', rol: 'equipo', nombre: null });
   R = await import('./referencia.js');
-  E = await import('../estado.js');
+  E = await import('../app/estado.js');
 });
 
 describe('referenciaDe', () => {
@@ -38,12 +38,12 @@ describe('las vistas que proyectan citan la referencia', () => {
   const leer = f => readFileSync(join(import.meta.dirname, f), 'utf8');
   test('Crear campaña: la nota, el pie y el brief', () => {
     const js = leer('campanas.js');
-    expect(js).toMatch(/proyNota'\)\.innerHTML = notaComoSeCalcula\([^;]*\+ \(esB\(\) \? notaReferencia\(gente\)/);
+    expect(js).toMatch(/proyNota'\)\.innerHTML = notaComoSeCalcula\([^;]*\+ notaReferencia\(gente\)/);
     expect(js).toMatch(/pieCamp[\s\S]{0,400}referenciaDe\(\[\]\)/);
     expect(js).toMatch(/'PROYECCIÓN', ' {2}' \+ referenciaDe\(gente\)/);
   });
   test('la comparación', () => {
-    expect(leer('duelo.js')).toMatch(/esB\(\) \? esc\(referenciaDe\(ps\)\)/);
+    expect(leer('duelo.js')).toMatch(/\$\{esc\(referenciaDe\(ps\)\)\}/);
   });
   test('la propuesta de scouting, para el cliente', () => {
     expect((leer('scouting.js').match(/referenciaDe\(ps, \{ paraCliente: true \}\)/g) || []).length).toBe(2);

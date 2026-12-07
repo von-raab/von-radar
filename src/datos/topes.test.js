@@ -3,11 +3,8 @@
 // "Revisando tu acceso") y la membresía fallaba sin decir el estado HTTP, así que con la base en pausa (503) el arranque
 // decía "Revisa tu conexión". Todo sintético: ni sesión ni filas reales.
 import { describe, test, expect, vi, afterEach } from 'vitest';
+import { entornoCliente, soltarEntorno } from '../sesion/almacen-falso.mjs';
 
-const memoria = () => {
-  const m = new Map();
-  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } };
-};
 const abortado = () => new DOMException('This operation was aborted', 'AbortError');
 
 /** Una red que nunca contesta (como fetch, rechaza cuando se aborta su señal) y anota cada pedido. */
@@ -22,12 +19,7 @@ const redCon = (status, cuerpo) => vi.fn(async () => new Response(JSON.stringify
 
 /** Carga datos/sesion.js (y con él el cliente de verdad) sin sesión guardada, con la red dada. */
 const cargar = async (red) => {
-  vi.stubGlobal('localStorage', memoria());
-  vi.stubGlobal('sessionStorage', memoria());
-  vi.stubGlobal('navigator', { onLine: true });
-  vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321');
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'clave-publica-de-mentira');
-  vi.resetModules();
+  entornoCliente({ enLinea: true });
   const sesion = await import('./sesion.js');
   const { supabase } = await import('./cliente.js');
   await supabase.auth.getSession();   // el cliente terminó de arrancar (sin sesión: nada va a Auth)
@@ -35,7 +27,7 @@ const cargar = async (red) => {
   return { ...sesion, supabase };
 };
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(() => { vi.useRealTimers(); soltarEntorno(); });
 
 describe('un pedido colgado', () => {
   test('una lectura sin respuesta se corta a los 20 s y sale una sola vez (postgrest-js no la reintenta)', async () => {

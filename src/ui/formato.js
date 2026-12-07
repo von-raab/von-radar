@@ -1,6 +1,5 @@
 // Formato y escape de lo que se pinta: texto seguro para HTML, links seguros y números a la
 // chilena (punto de miles, coma decimal).
-import { esB } from './version.js';
 import { esc } from './escape.js';
 import { erImposible, erParaCliente, porQueErImposible, ER_A_REVISAR } from '../calculo/engagement.js';
 
@@ -34,14 +33,12 @@ export const sinAc = s => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowe
 const nada = n => n == null || Number.isNaN(Number(n));
 export const nf = n => nada(n) ? '—' : Math.round(n).toLocaleString('es-CL');
 /**
- * Número compacto: 1,6M · 13K · 1,5K · 716. En B, desde mil millones: 1,2 mil M.
+ * Número compacto: 1,6M · 13K · 1,5K · 716. Desde mil millones: 1,2 mil M.
  * @param {number|null|undefined} n
  * @returns {string}
  */
-// Desde mil millones, en B (S40): "2,1 mil M" en vez de "2.085,5M", con un decimal como los millones. En A sigue
-// igual. Sin documento (Node, los tests de calculo/) cuenta como A.
+// Desde mil millones (S40): "2,1 mil M" en vez de "2.085,5M", con un decimal como los millones.
 // S67: se redondea antes de elegir la unidad. 999.950 redondeado a miles da 1.000K: eso ya es "1M" (y 999,6 es "1K").
-const enB = () => typeof document !== 'undefined' && esB();
 const un1 = x => x.toLocaleString('es-CL', {maximumFractionDigits:1});
 export const kf = n => {
   if (nada(n)) return '—';
@@ -49,7 +46,7 @@ export const kf = n => {
   if (n < 1e4 && Math.round(n/100) < 100) return un1(Math.round(n/100)/10)+'K';
   if (n < 1e6 && Math.round(n/1e3) < 1e3) return Math.round(n/1e3).toLocaleString('es-CL')+'K';
   const m = Math.round(n/1e5)/10;                // millones con un decimal
-  if (enB() && m >= 1e3) return un1(Math.round(n/1e8)/10)+' mil M';
+  if (m >= 1e3) return un1(Math.round(n/1e8)/10)+' mil M';
   return un1(m)+'M';
 };
 /**
@@ -70,6 +67,13 @@ export const pf = (n,d=1) => nada(n) ? '—' : (n*100).toLocaleString('es-CL',
  */
 export const erHtml = (n, d = 1) => erImposible(n)
   ? `<span class="er-revisar" title="${esc(porQueErImposible(pf(n, d)))}">${ER_A_REVISAR}</span>` : pf(n, d);
+/**
+ * El engagement en una línea de datos ("12K seg · 3,5% ER"). Si es imposible, la sigla va antes: "ER a revisar"
+ * (pulido v5: "a revisar ER" se leía al revés).
+ * @param {number|null|undefined} n
+ * @param {number} [d]
+ */
+export const erEnLinea = (n, d = 1) => erImposible(n) ? `ER ${erHtml(n, d)}` : `${erHtml(n, d)} ER`;
 /**
  * El engagement en lo que sale del Radar como texto (copiar una ficha, un informe o un brief; imprimir la propuesta),
  * que puede terminar en manos del cliente: como pf y, si es imposible, «—» sin marca (erParaCliente).
@@ -178,3 +182,10 @@ export const fechaHora = iso => new Date(iso).toLocaleString('es-CL', { day: 'nu
  * @returns {string}
  */
 export const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+
+/**
+ * La tarjeta de una cifra (Despacho, Auditoría, Eficiencia y Scouting): la cifra va tal cual (puede traer HTML), el
+ * rótulo y la bajada (si hay) escapados; `i` escalona su entrada.
+ * @param {string} v @param {string} l @param {string} s2 @param {number} i
+ */
+export const kpi = (v, l, s2, i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`;

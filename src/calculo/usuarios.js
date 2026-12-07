@@ -1,4 +1,4 @@
-// S59: lo puro de la sección Usuarios de Ajustes (solo en B, solo admin). Las reglas (usuario, clave, rol) son las
+// S59: lo puro de la sección Usuarios de Ajustes (solo admin). Las reglas (usuario, clave, rol) son las
 // mismas que aplica la Edge Function admin-usuarios: vienen de su reglas.js, la única fuente. Acá, además, lo que
 // necesita la pantalla: qué campo del alta falla primero y cómo decir el último acceso.
 import { validarUsuario, validarClave, validarRol } from '../../supabase/functions/admin-usuarios/reglas.js';

@@ -1,33 +1,22 @@
 // S38 · Poner en marcha → la campaña tipo Lefty (solo en B): al apretar Crear campaña, "Armando tu campaña…"
 // mientras se guarda y después la vista de la campaña (cabecera, cifras, tabla de creadores con su estado y las
 // tareas a mano con fecha, que van a campana_pasos). Cambiar el estado de un creador actualiza las cifras y se
-// guarda en campana_creadores.extra.estado. La misma vista se abre desde la lista de Campañas. En A sigue el
-// tablero de pasos de siempre. Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
+// guarda en campana_creadores.extra.estado. La misma vista se abre desde la lista de Campañas.
+// Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, isoEnDias as iso, abrirNuevaCampana, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
 
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
-const aCrearCampana = async page => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-};
 // la cifra de la franja por su etiqueta ("Publicaron", "Piezas"…)
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
 test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista con los creadores y deja 2 tareas con fecha; "publicó" mueve las cifras y se guarda',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
-  await aCrearCampana(page);
+  const errores = await abrirRadar(page);
+  await abrirNuevaCampana(page);
   await page.click('#cFmt [data-chip="Reel"]');
-  await page.fill('#cHasta', '2026-12-20');
+  await page.fill('#cHasta', iso(60));
   const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');
   for (let i = 0; i < 3; i++) await botones.first().click();
   await expect(page.locator('#selC')).toHaveText('3 creadores');
@@ -100,19 +89,14 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
   await expect(page.locator('#vCampana .cv-tareas li.hecha')).toHaveCount(1);
   await enRadar(page, () => guardadosPendientes());
   await expect.poll(async () => (await leerBase(`campana_pasos?select=id&hecho_at=not.is.null&campana_id=eq.${q(cod)}`)).length).toBe(1);
-
-  // cambiar a A estando en la vista de campaña vuelve a la lista de siempre (A no tiene esta vista)
-  await cambiarDiseno(page, 'a');
-  await page.waitForSelector('#vCamps:not(.oculto)');
-  await expect(page.locator('#vCampana')).toBeHidden();
   expect(errores).toEqual([]);
 });
 
 test('en B, mientras se guarda el estado de un creador su casilla queda deshabilitada; si la base no lo acepta, vuelve a como estaba',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
-  await aCrearCampana(page);
-  await page.fill('#cHasta', '2026-12-20');
+  const errores = await abrirRadar(page);
+  await abrirNuevaCampana(page);
+  await page.fill('#cHasta', iso(60));
   await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
   await page.fill('#cNom', `Estado ${SUF}`);
   await page.fill('#cCli', 'Cliente S38');
@@ -144,14 +128,14 @@ test('en B, mientras se guarda el estado de un creador su casilla queda deshabil
 
 test('en B, con la pestaña abierta desde antes de la medianoche, la campaña y sus tareas nacen con la fecha de hoy',
   async ({ page }) => {
-  // fechas locales del navegador (el mismo huso que este proceso)
-  const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-  const anoche = new Date(); anoche.setDate(anoche.getDate() - 1); anoche.setHours(23, 59, 0, 0);
+  // la medianoche que cuenta es la de Chile (S108, C6: hoyISO), no la del aparato: las 23:59 de ayer en Chile
+  // (UTC−3 en verano, UTC−4 en invierno), sea cual sea la zona del navegador y de este proceso
+  const horaCL = t => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Santiago', hourCycle: 'h23', hour: '2-digit' }).format(t);
+  const anoche = ['-03:00', '-04:00'].map(z => new Date(`${iso(-1)}T23:59:00${z}`)).find(t => horaCL(t) === '23');
   await page.clock.install({ time: anoche });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await page.clock.fastForward('02:00');    // pasó la medianoche con la pestaña abierta
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await expect(page.locator('#cDesde')).toHaveValue(iso(0));
   await page.fill('#cHasta', iso(20));
   await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
@@ -171,7 +155,7 @@ test('en B, con la pestaña abierta desde antes de la medianoche, la campaña y 
 });
 
 test('en B, una campaña cargada se abre desde la lista en su vista, con sus creadores y resultados', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const [camp] = await leerBase(`campanas?select=id,nombre&tipo=eq.campana&origen=eq.import&order=id&limit=1`);
   await page.click('#navCamps');
   await page.click(`#cpsLista [data-camp="${camp.id}"]`);
@@ -187,26 +171,3 @@ test('en B, una campaña cargada se abre desde la lista en su vista, con sus cre
   expect(errores).toEqual([]);
 });
 
-test('en A nada cambia: Crear campaña pinta el tablero de pasos, sin animación ni vista de campaña', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await aCrearCampana(page);
-  await page.click('#sug [data-add]');
-  await page.fill('#cNom', `Tablero A ${SUF}`);
-  await page.fill('#cCli', 'Cliente S38');
-  await page.click('#bCrear');
-  await page.waitForSelector('#flujo .fcab');
-  await expect(page.locator('#flujo .fpaso')).toHaveCount(6);
-  await expect(page.locator('#fCopyB')).toBeVisible();
-  await expect(page.locator('#armando')).toBeHidden();
-  await expect(page.locator('#vCampana')).toBeHidden();
-  await expect(page.locator('#vCamp')).toBeVisible();
-  const cod = (await page.textContent('#flujo .cod')).trim();
-  await enRadar(page, () => guardadosPendientes());
-  // en A no se crean tareas a mano ni invitados en campana_creadores (como antes de S38)
-  expect(await leerBase(`campana_pasos?select=id&campana_id=eq.${q(cod)}`)).toEqual([]);
-  // y desde la lista no se abre la vista de campaña
-  await page.click('#navCamps');
-  await page.click(`#cpsLista [data-camp="${cod}"]`);
-  await expect(page.locator('#vCampana')).toBeHidden();
-  expect(errores).toEqual([]);
-});

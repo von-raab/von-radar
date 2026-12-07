@@ -7,6 +7,7 @@ export const TITULO_TIPO = Object.freeze({
   lista: 'Selección de creadores',
   formulario: 'Formulario de campaña',
   reporte: 'Reporte de campaña',
+  revision: 'Revisión de contenido',
 });
 
 const PEDIR_OTRO = 'Pídele uno nuevo a tu contacto en Von Raab.';

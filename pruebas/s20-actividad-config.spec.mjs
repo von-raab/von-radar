@@ -1,4 +1,4 @@
-// S20 — Actividad por usuario y configuración del equipo. Ver docs/slices/S20-actividad-auditoria.md.
+// S20 — Actividad por usuario y configuración del equipo. Ver docs/historia/slices/S20-actividad-auditoria.md.
 //
 // La base es compartida por todos los tests de la corrida (ver "Cómo probar" en CLAUDE.md):
 // - la actividad se cuenta con un usuario que solo usa el test 20.1 (`actividad`, del seed), y contra lo que ya
@@ -6,10 +6,9 @@
 // - acá nada escribe config_equipo (fila única): el saneo y lo que se guarda se prueban con la configuración cambiada
 //   o contestada en el camino (page.route). El test que sí la guarda está en s20-config-compartida.spec.mjs.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, isoEnDias as enDias, espiarGuardados, unico } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
-const unico = base => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const nf = n => n.toLocaleString('es-CL');
 const cifra = (page, texto) => page.locator('#audCifras .cf', { hasText: texto }).locator('b');
 
@@ -30,9 +29,10 @@ test('20.1 · tres fichas, dos búsquedas y una campaña de una persona: el admi
   await enRadar(page, () => irA('camp'));
   await page.fill('#cNom', unico('Campaña de actividad'));
   await page.fill('#cCli', 'Cliente de prueba');
+  await page.fill('#cHasta', enDias(30));   // S36: el brief pide la fecha de término
   await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
   await page.click('#bCrear');
-  await page.waitForSelector('#flujo .fcab');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: se abre la vista de la campaña
   await enRadar(page, () => P.slice(0, 3).forEach(p => abrir(p.id)));
   expect(await enRadar(page, () => actividadDeSesion())).toMatchObject({ ficha: 3, busqueda: 2, campana: 1 });
   await enRadar(page, () => guardadosPendientes());
@@ -95,11 +95,11 @@ test('20.2 · el tiempo con la pestaña visible se registra; de fondo no corre',
 
 test('20.3 · un miembro equipo no puede guardar la configuración: ni en la pantalla ni en la base', async ({ page }) => {
   const errores = await abrirRadar(page);
+  // S79: Ajustes es de admin: al equipo irA lo deja en el Home, sin los botones de guardar
   await enRadar(page, () => irA('cfg'));
-  await expect(page.locator('#cfgSalida [data-cfg]').first()).toBeDisabled();
-  await expect(page.locator('#cfgSalida [data-form]').first()).toBeDisabled();
+  await expect(page.locator('#vHome')).toBeVisible();
+  await expect(page.locator('#vCfg')).toBeHidden();
   await expect(page.locator('#cfgSave, #cfgReset, #formSave, #formReset')).toHaveCount(0);
-  await expect(page.locator('#cfgSalida')).toContainText('Solo un admin');
   await expect(page.locator('#hNotiAdd')).toBeHidden();
 
   const [antes] = await leerBase('config_equipo?select=cfg,version', { rol: 'admin' });
@@ -120,16 +120,6 @@ const conConfigFueraDeRango = page => page.route(/\/rest\/v1\/config_equipo/, as
   filas.forEach(f => { f.cfg = { ...(f.cfg || {}), er_tope: 99 }; });
   return route.fulfill({ response: r, json: filas });
 });
-// Anota los guardados de config_equipo y los contesta sin tocar la base.
-const espiarGuardados = page => {
-  const guardados = [];
-  page.route(/\/rest\/v1\/config_equipo/, route => {
-    if (route.request().method() !== 'PATCH') return route.fallback();
-    guardados.push(route.request().postDataJSON());
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ version: 999 }]) });
-  });
-  return guardados;
-};
 
 test('20.4 · un valor fuera de rango se sanea en memoria y un miembro equipo no intenta guardarlo', async ({ page }) => {
   const guardados = espiarGuardados(page);

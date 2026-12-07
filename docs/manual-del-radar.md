@@ -3,8 +3,8 @@
 Para todo el equipo de Von Raab. No hace falta saber de programación. Cada capítulo dice **dónde está** cada cosa y
 **qué apretar**, con los nombres de los botones tal como salen en pantalla (en **negrita**).
 
-Este manual describe el Radar tal como lo ve todo el equipo. El "Diseño clásico" de antes ya no existe: si un
-navegador lo tenía encendido, vuelve solo a esta versión.
+Este manual describe el Radar tal como lo ve todo el equipo. Hay un solo diseño: el "Diseño clásico" de antes se
+retiró y no hay cómo elegir otro. Si un navegador lo tenía guardado, abre solo este.
 
 **Índice**
 
@@ -20,6 +20,8 @@ navegador lo tenía encendido, vuelve solo a esta versión.
 10. Los enlaces públicos
 11. Qué se guarda, quién lo ve y cómo deshacer
 12. Para admins
+13. Mi día
+14. Avisos
 
 ---
 
@@ -84,9 +86,9 @@ En los dos casos, **Salir** (en tu menú: el botón **Mi cuenta**, o **Más** si
 también sin internet, y no se pierde nada: todo está guardado en la base. El código de verificación no cambia: quien lo tiene activado lo
 escribe cada vez que entra con su contraseña.
 
-**En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Creadores**,
-**Campañas**, **Clientes**, **Scouting** y **Mi cuenta** (tu menú). A un admin la barra le muestra **Home**,
-**Creadores**, **Campañas**, **Scouting** y **Más**; **Más** despliega **Clientes**, **Audiencia**, **Estadística** y
+**En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Mi día**,
+**Creadores**, **Campañas**, **Clientes**, **Scouting** y **Mi cuenta** (tu menú), con cada nombre entero. A un admin
+la barra le muestra **Home**, **Mi día**, **Creadores**, **Campañas**, **Scouting** y **Más**; **Más** despliega **Clientes**, **Audiencia**, **Estadística** y
 **Reportes**, y el menú con el resto. Los botones, el estado de cada creador, su nombre y los filtros tienen el
 tamaño de un dedo. Las tablas de **Clientes** se deslizan de lado con el nombre del cliente siempre a la vista; una
 sombra en el borde derecho avisa que hay más columnas.
@@ -101,9 +103,9 @@ sombra en el borde derecho avisa que hay más columnas.
 | "Ese código no sirve…" | El código de 6 números está mal escrito o ya cambió | Escribe el que muestra la app ahora; si sigue, revisa que la hora del teléfono sea automática |
 | "Cerramos tu sesión por inactividad…" | Entraste sin mantener la sesión y pasaron muchas horas sin usar el Radar en ese aparato | Vuelve a entrar |
 | "Pasaron 30 días: vuelve a entrar." | La sesión que mantenías en ese aparato cumplió sus días | Vuelve a entrar |
-| "No pudimos conectar con el servidor…" | Sin internet, o el servicio no responde | Revisa tu conexión; si a todos les pasa, avísale a un admin (runbook §3) |
-| "El Radar no está respondiendo…" | Tienes internet, pero la base no contesta (puede estar en pausa) | Toca **Reintentar** en un rato; si sigue, avísale a un admin (runbook §4) |
-| "La base tardó más de 15 segundos en responder." | La base o tu conexión están muy lentas | Toca **Reintentar**; si a todos les pasa, avísale a un admin |
+| "No pudimos conectar con el servidor…" | Tu aparato está sin internet | Revisa tu conexión y vuelve a intentar |
+| "El Radar no está respondiendo…" | Tienes internet, pero la base no contesta (puede estar en pausa). Puede tardar unos 20 s en aparecer | Toca **Reintentar** en un rato (tu sesión sigue guardada); si sigue, avísale a un admin (runbook §4) |
+| "La base tardó más de 15 segundos en responder." | La carga pasó 15 segundos sin recibir nada (mientras los datos vayan llegando, aunque sea lento, sigue esperando) | Toca **Reintentar**; si a todos les pasa, avísale a un admin |
 | "No pudimos revisar tu acceso…" | La base contestó con un error al revisar tu cuenta | Toca **Reintentar**; si sigue, avísale a un admin |
 | "No pudimos conectar con la base. Revisa tu conexión." | Tu aparato está sin internet | Conéctate y toca **Reintentar** |
 | "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
@@ -155,6 +157,8 @@ Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 **El menú** (a la izquierda en el computador, abajo en el celular):
 
 - **Home:** tus campañas, las alertas de lo que vence y el botón **Nuevo** (crear campaña, propuesta o creador).
+- **Mi día:** lo que te toca hoy, en un solo lugar: lo vencido, lo de hoy, lo de los próximos 7 días y lo que espera
+  respuesta. El número rojo al lado son tus vencidos (capítulo 13).
 - **Creadores:** la base de creadores, con buscador y filtros (capítulo 4).
 - **Campañas:** la lista de campañas, con pestañas **Lista** y **Calendario** (capítulos 7 y 8).
 - **Clientes:** el panel por cliente o marca (capítulo 9).
@@ -182,26 +186,69 @@ arriba en la tablet y el celular. Deshace lo último que hiciste en esta sesión
 pasar el cursor dice qué va a deshacer (por ejemplo "Deshacer: etiqueta «Serio» puesta a @ana · ⌘Z"). Apagado, no
 hay nada que deshacer. Capítulo 11.
 
+**Avisos (la campana, junto a Deshacer):** el número son tus avisos sin leer (desde 10 dice **9+**): el cliente
+respondió o confirmó una lista, un creador respondió el formulario, te asignaron algo o te mencionaron en una nota.
+Apriétala (o **G** luego **B**) para abrir **Avisos**. Capítulo 14.
+
+**Favoritos (la estrella):** en la ficha de un creador, en la cabecera de una campaña y en la de una propuesta
+guardada, el botón **Favorito** (o la tecla **S** con la ficha abierta) la deja en tus favoritos: la estrella se pone
+amarilla y aparece en la barra, en **Favoritos**, bajo el menú (hasta 7; si tienes más, **Ver todos** abre el buscador
+con todos arriba). Con la barra oculta queda solo la inicial: al pasar el cursor dice cuál es. En la tablet y el
+celular están dentro de tu menú (**Mi cuenta** o **Más**). Apretarla otra vez la quita; las dos cosas se pueden
+deshacer. Tus favoritos son tuyos (nadie más los ve, ni un admin) y te siguen en cualquier computador; puedes tener
+hasta 50. Una campaña o propuesta que se borra, o que ya no ves, sale sola de la lista.
+
+**Recientes:** las últimas 10 fichas que abriste en este computador (creadores, campañas y propuestas). Aparecen en el
+buscador (**Ctrl K**) con el campo vacío, después de tus favoritos, la última primero. Son de este aparato y de tu
+sesión: si otra persona entra en el mismo navegador, no ve las tuyas.
+
 **El buscador (Ctrl K):** el botón **Buscar…** de arriba, o las teclas **Ctrl + K** (en Mac, **⌘ + K**), abre
 "Buscar en el Radar": escribe el nombre de un creador, una campaña, una propuesta o una vista, muévete con las
-flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
+flechas y aprieta **Enter** para abrir. **Esc** lo cierra. Con el campo vacío muestra primero tus **Favoritos** y tus
+**Recientes**, y después las vistas y acciones; escribiendo, a igual parecido, un favorito sale antes.
 
-**El "?" (Atajos y ayuda):** el botón **?** (en el computador), la tecla **?** o **Atajos y ayuda** en tu menú
-(la forma de abrirlo en el celular) abre la lista de atajos,
-el enlace a este manual (**Manual del Radar**, se abre en otra pestaña) y el botón **Ver el tutorial guiado**. El
-manual también está directo en tu menú: **Manual del Radar**. En el celular, arriba de la lista dice que los atajos
-son para el teclado: ahí se busca con la lupa de arriba y lo demás está en tu menú.
+**El "?" (Atajos y ayuda):** el botón **?** (en el computador), la tecla **?**, **Atajos de teclado** en el buscador
+(**Ctrl K**) o **Atajos y ayuda** en tu menú (la forma de abrirlo en el celular) abre la hoja de atajos, el enlace a
+este manual (**Manual del Radar**, se abre en otra pestaña) y el botón **Ver el tutorial guiado**. El manual también
+está directo en tu menú: **Manual del Radar**. En el celular, arriba de la lista dice que los atajos son para el
+teclado: ahí se busca con la lupa de arriba y lo demás está en tu menú.
+
+Los atajos también están a la vista donde se usan: al pasar el cursor por un botón te dice el suyo (por ejemplo
+**Buscar en todo el Radar (⌘ K)** o **Mi día (G luego D)**), y en el buscador cada vista o acción lo muestra a la
+derecha. En un Mac dice **⌘**; en Windows, **Ctrl**.
 
 | Atajo | Qué hace |
 |---|---|
+| **En todo el Radar** | |
 | Ctrl K (⌘ K) | Buscar en todo el Radar |
 | / | Ir al buscador de Creadores |
+| G luego D | Ir a Mi día (aprieta G y, antes de un segundo y medio, D) |
+| G luego H | Ir al Home |
+| G luego C | Ir a Campañas |
+| G luego S | Ir a Scouting |
+| G luego B | Abrir tus avisos (la campana) |
 | Ctrl \ (⌘ \) | Ocultar o mostrar el menú |
 | Ctrl Z (⌘ Z) | Deshacer lo último que hiciste en esta sesión, aunque su aviso ya se haya ido (fuera de un campo de texto) |
 | ? | Atajos y ayuda |
 | Esc | Cerrar lo que esté abierto (lo de más arriba) y volver a donde estabas |
+| **En una lista** (Creadores, Scouting y los creadores de una campaña) | |
+| X | Elegir (o soltar) la fila o tarjeta donde está el cursor |
+| Shift + clic | En una casilla: elegir todos desde la última que marcaste hasta esa |
+| Ctrl A (⌘ A) | Con el cursor en la lista: elegir todos los del filtro, no solo la página |
+| Esc | Con el cursor en la lista: quitar la selección |
+| **En una ficha** (un creador, una campaña o una propuesta abierta) | |
+| N | Escribir una nota en su Historial (te lleva al campo de la nota) |
+| H | **Recordarme** sobre eso (capítulo 13) |
+| S | Agregarlo a tus favoritos, o quitarlo (la estrella) |
 
-Las teclas **/** y **?** no hacen nada mientras escribes en un campo.
+Las teclas sueltas (**/**, **?**, **X**, **N**, **H**, **S** y **G**) y **Ctrl A** no hacen nada del Radar mientras escribes en
+un campo (ahí escriben o eligen el texto, como siempre), ni con otra ventana encima (el buscador, la ayuda). Con una
+ficha abierta, **Ctrl K** también ofrece **Recordarme sobre…**.
+
+**Atajos de una sola tecla (el interruptor de la hoja):** viene encendido. Apágalo si una tecla suelta te mueve sin
+querer o si usas dictado por voz: **/**, **?**, **X**, **N**, **H**, **S** y **G** dejan de hacer algo (en la hoja quedan
+marcados **Apagado** y los botones dejan de nombrarlos). **Ctrl** o **⌘** con su letra y **Esc** siguen funcionando, y
+la hoja se sigue abriendo con el botón **?**, desde **Ctrl K** o desde tu menú. Se recuerda en este aparato.
 
 **Con el teclado** (**Tab** avanza, **Shift + Tab** retrocede, **Enter** aprieta):
 
@@ -224,17 +271,29 @@ y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con **Tu
 base no contesta, a los 20 segundos deja de decir **Guardando…** y dice **Sin conexión: no se guardó … Vuelve a
 intentarlo**; lo siguiente que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Cuando vuelve
 internet, si algo quedó sin guardar dice **Sin guardar: … Vuelve a intentarlo** (nunca **Guardado** sin haberlo
-guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que no se guardó es una propuesta de
-Scouting, el aviso dice **Haz clic aquí para reintentar**: un clic en el aviso la vuelve a guardar. Cuando lo que
-falló se guarda bien, vuelve a decir **Guardado**. Si cierras o recargas la pestaña mientras algo se está guardando
-**o mientras la barra dice que algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve a
-intentarlo. Si ya lo viste y no lo vas a guardar, haz clic en el aviso de la barra para descartarlo (si hay más de
-uno, aparece el anterior). **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
+guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que no se guardó se puede reintentar desde
+ahí (una propuesta de Scouting, un favorito…), el aviso dice **Aprieta Reintentar** (en el celular, **Toca
+Reintentar**) y al lado aparece el botón **Reintentar**, que lo vuelve a guardar. Cuando lo que falló se guarda bien,
+vuelve a decir **Guardado**. **Lo que no se guardó también aparece en una franja arriba de la pantalla**, con el mismo
+texto y el mismo botón: así lo ves aunque el pie de la barra lateral quede fuera de la pantalla o tengas una ficha
+abierta (en la tablet y el celular, la franja de arriba sale cuando hay una ficha o una ventana abierta encima; si no,
+el aviso ya está en la barra de arriba). La **✕** de la franja solo la esconde: el aviso sigue en la barra hasta que se
+guarde o lo cierres ahí; si otro guardado falla, la franja vuelve. Si cierras o recargas la pestaña mientras algo se está
+guardando **o mientras la barra dice que algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve
+a intentarlo. Si ya lo viste y no lo vas a guardar, aprieta **Cerrar**, al lado del aviso, para descartarlo (si hay más
+de uno, aparece el anterior). En la tablet y el celular, un aviso que hay que leer (lo que no se guardó o **Sin
+conexión**) va en su propia franja, abajo de la barra de arriba, con su botón al lado. Con la barra plegada, esos
+botones quedan en su dibujo: ↻ es Reintentar y ✕ es Cerrar (con el mouse encima, lo dicen). **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
 
 **"No se pudo cargar esta pantalla."** Algunas pantallas (Clientes, Reportes, Estadística, Ajustes…) se bajan la
 primera vez que las abres. Si tenías el Radar abierto desde antes de una actualización, o se cortó internet, puede
 salir este aviso con **Reintentar**. Con internet, **Reintentar** recarga la página (si algo se está guardando, el
 navegador te pregunta antes) y te deja en la misma pantalla; sin internet, la vuelve a pedir sin recargar.
+
+**"Hay una versión nueva del Radar · Recargar".** Si tenías el Radar abierto desde antes de una actualización y abres
+Kal.AI, el "?" de un gráfico, Exportar o Importar, o descargas un Excel o una presentación, puede salir este aviso
+abajo a la izquierda (y el botón dice "recarga para…"). **Recargar** hace lo mismo que el Reintentar de arriba: recarga
+la página y te deja en la misma pantalla.
 
 ## 4. Buscar y comparar creadores
 
@@ -247,17 +306,55 @@ navegador te pregunta antes) y te deja en la misma pantalla; sin internet, la vu
    el rango. Después, **Comuna**, **Contenido** y **Ordenar** (más seguidores, mejor engagement, más EMV con nosotros,
    más audiencia femenina, usuario A–Z).
 4. Aprieta un creador para abrir su **plantilla** (ficha): sus cuentas, sus números medidos, su historial con la
-   agencia y la sección **Contacto**.
+   agencia, la sección **Contacto** y, debajo, el **Historial**: las notas del equipo y los cambios de su ficha.
+   Bajo su nombre dice **de qué fecha son** sus seguidores y su ER ("Seguidores y ER al 2 nov (export)"); con más de 30
+   días, en ámbar y con "hace N días". Arriba de los resultados, la misma fecha para toda la lista.
+
+**El Historial de una ficha** (en la plantilla de un creador, al final de una campaña y en la propuesta abierta de
+Scouting) es una sola línea de tiempo, lo más nuevo arriba:
+
+- **Escribir una nota:** en "Escribe una nota para el equipo…" escribe y aprieta **Guardar nota** (o **Ctrl Enter**;
+  en Mac, **⌘ Enter**). Con **@** se abre la lista de quienes pueden ver esa ficha: elige con las flechas y Enter (o
+  con el mouse); **Esc** la cierra. La mención queda resaltada. Bajo el campo dice quién la ve: las notas de un
+  creador las ve todo el equipo; las de una campaña o propuesta, quien ve esa campaña o propuesta.
+- **Tus notas:** **Editar** la cambia ahí mismo (queda "editada") y **Borrar** la saca, con **Deshacer**. Un admin
+  también puede borrar la de otra persona. Las notas que alguien escribe mientras tienes la ficha abierta aparecen
+  solas arriba; si estás escribiendo, solo te avisa "Llegó una nota de …" sin moverte el cursor.
+- **Los cambios:** quién cambió qué y cuándo ("pasó a @ana de Invitado a Aceptó", "editó la dirección", "el cliente
+  respondió Sí"). Varios cambios seguidos de la misma persona salen juntos ("Ana cambió 4 cosas"): **Ver cuáles** los
+  abre. De un dato de contacto dice qué se cambió, nunca el valor. Lo que viene de antes del Historial dice
+  "(recuperado del registro anterior)".
+- **Filtros:** **Todo**, **Notas** o **Cambios**. **Mostrar cambios del sistema (N)** (apagado) suma lo que hacen las
+  cargas de datos y las tareas automáticas; se recuerda en este aparato. **Ver más** trae los 50 anteriores.
+- Al pasar el cursor por la hora se ve la fecha completa. Si no se pudo leer, dice por qué y ofrece **Reintentar**.
 
 **Guardar una búsqueda:** **Filtros guardados → Guardar estos filtros…**, ponle un nombre (por ejemplo "Micro de
 Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** o **Borran**.
 
-**Ver como lista y trabajar con varios a la vez:**
+**Trabajar con varios a la vez** (en las plantillas y en **Vista lista**, el botón de arriba; en el celular, un cuadrado
+con tres rayas):
 
-1. Aprieta **Vista lista** (arriba; aparece solo en Creadores).
-2. Marca las casillas de los creadores que quieras (la casilla de la cabecera marca toda la página).
-3. En la barra de abajo: **Agregar a campaña…**, **Agregar a propuesta…**, **Exportar a Excel** (sin datos de
-   contacto) o **Quitar selección**.
+1. Elige creadores con su casilla. En las plantillas la casilla aparece arriba a la derecha al pasar el mouse (o con
+   el teclado) y queda a la vista en todas apenas eliges a alguien; en la lista, la de la cabecera marca toda la
+   página. **Shift + clic** marca todos desde la última casilla que marcaste; con el teclado, **X** elige el creador
+   donde está el cursor, **Ctrl A** (⌘ A) todos los del filtro y **Esc** quita la selección.
+2. Abajo aparece la barra con cuántos van. Si eliges toda la página, ofrece **Elegir los N del filtro**. Lo elegido no
+   se pierde al cambiar de página ni de filtro: si hay elegidos que el filtro de ahora no muestra, la barra dice
+   cuántos no se ven.
+3. Las acciones de la barra:
+   - **Agregar a propuesta…** y **Agregar a campaña…**: eliges el destino y **Agregar los N**. Los que ya estaban no
+     se repiten. **Deshacer** de **Agregar a campaña…** saca solo a los que siguen como entraron: si a alguno ya le
+     cambiaste el estado, le pusiste responsable, le armaste piezas comprometidas, le mandaste el formulario o registró
+     publicaciones, se queda, y el aviso dice cuántos y por qué ("Queda 1 en la campaña con responsable"). Al elegir el destino puedes marcar **Ocultar de la búsqueda los que ya están en «…»**: queda como un
+     filtro de esta sesión, con su botón **Sin los de «…» ✕** arriba (no entra en los filtros guardados).
+   - **Etiquetar…**: elige una etiqueta de personalidad (o escribe una nueva y aprieta Enter) y **Poner a los N** o
+     **Quitar a los N**. Las etiquetas que otros pusieron se quedan.
+   - **Exportar a Excel** (sin datos de contacto) y **Quitar selección**.
+4. Cada acción dice cuántos ("20 agregados a «Verano»; 3 ya estaban") y trae **Deshacer**, que la vuelve atrás entera:
+   saca de la propuesta o de la campaña solo a los que agregó y quita la etiqueta solo a quienes la recibieron.
+5. Una acción admite hasta **500** creadores: con más, la barra dice **Elige 500 o menos**.
+
+En el celular, la barra muestra la primera acción y el resto en **Más acciones**.
 
 **Comparar dos o tres creadores:**
 
@@ -275,10 +372,20 @@ guardado para todo el equipo con **Guardar y actualizar**. En **Cuenta** eliges 
 **Qué significan los números:** el número grande es la suma de seguidores de todas sus redes; la categoría (nano,
 micro, macro, celebrity) sale de ese total. Un engagement con asterisco (sobre 25 %) hay que mirarlo con lupa. Uno de
 100 % o más no es posible (casi siempre es un porcentaje que se guardó sin dividir por 100): en vez de la cifra dice
-**a revisar**, y el porqué aparece al pasar el mouse y en su ficha. No se borra, pero no entra en promedios ni
+**a revisar** (en las listas con datos en una línea, **ER a revisar**), y el porqué aparece al pasar el mouse y en su
+ficha. No se borra, pero no entra en promedios ni
 rankings, y el cliente ve «—» en su lista, el Excel y la propuesta. Se corrige en la fuente de donde vino. Las
 plantillas **solo ficha** traen datos declarados, no medidos. El detalle está al pie de la pantalla Creadores y, para un admin, en
 **Ajustes y fórmulas → Glosario**.
+
+**De cuándo son los seguidores.** Cuando la captura automática está activada (ver "Para admins"), el Radar lee cada
+lunes los seguidores de los creadores de las campañas activas y de las propuestas abiertas. Bajo el nombre de la ficha,
+la fecha pasa a ser la de esa lectura: **Seguidores y ER al 17 nov (Apify)** (si no, la del último archivo cargado,
+**(export)**). Si sus redes tienen orígenes distintos, debajo de las cifras lo dice por red (**Instagram al 17 nov
+(Apify) · TikTok (export)**), y con dos lecturas o más aparece una línea chica por cuenta con cómo cambió (**subió 3 %
+en 2 meses**). La cifra más nueva gana: un archivo más
+viejo que la lectura no la pisa. El orden y el filtro por seguidores de Creadores usan ese mismo número. Con la captura
+apagada, la ficha se ve como siempre.
 
 ## 5. Agregar o corregir un creador
 
@@ -297,9 +404,15 @@ plantillas **solo ficha** traen datos declarados, no medidos. El detalle está a
 1. Abre su plantilla y aprieta **Editar plantilla**.
 2. Cambia lo que haga falta y aprieta **Guardar cambios**. El aviso **Guardado** trae **Deshacer** (si cambiaste la
    foto o las redes, esas no se deshacen: se vuelven a editar).
+   Las notas sobre el creador ya no van en el editor: **Escribe notas en el Historial** cierra el editor y te deja
+   escribiendo en el Historial de su plantilla (capítulo 4).
    **Borrar todo lo editado** vuelve a los datos originales de la carga: primero pregunta cuántas correcciones y
    cuáles ("¿Borrar las 3 correcciones del equipo sobre @ana?"), con **Borrar 3 correcciones** o **Cancelar**. Se
    puede deshacer: vuelven todas tal como estaban.
+   El **teléfono**, el **correo**, el **RUT** y la **dirección** no quedan como correcciones: se guardan directo en los
+   datos de contacto del creador (en el editor el campo queda vacío y **en la base:** muestra el valor nuevo). No se
+   marcan y **Borrar todo lo editado** no los toca; se deshacen con el **Deshacer** del aviso. El Historial dice qué
+   dato cambió, nunca el valor.
 3. Una plantilla con ediciones queda marcada; al pasar el cursor se ve qué campos se editaron.
 
 Solo un admin puede corregir el **usuario** de una red (para que la próxima carga de datos no lo duplique).
@@ -307,11 +420,18 @@ Solo un admin puede corregir el **usuario** de una red (para que la próxima car
 **Sus datos de contacto:** la sección **Contacto** de la plantilla (la ve todo el equipo) trae arriba **Nombre**,
 **Celular**, **Mail**, **Instagram** y **TikTok**; debajo, la **Ficha de envío** (**RUT**, que dice si el dígito
 verificador calza, **Dirección**, **Comuna**, **Ciudad** y, si están, depto, región, código postal y país) con lo que
-falta para enviar producto, y **Más datos** (tarifa declarada, agente, nota del equipo y lo demás que haya). Lo que
+falta para enviar producto, y **Más datos** (tarifa declarada, agente, **Nota de la planilla**, que viene de la carga de
+datos, y lo demás que haya). Lo que
 falta es una raya: el RUT, la dirección, la comuna y el celular se completan con **Editar plantilla**. El celular, el
 mail, el RUT y la dirección no se bajan de todos al entrar: se piden a la base al abrir la plantilla de ese creador.
 Mientras llegan dice "Cargando el celular, el mail, el RUT y la dirección…" (un instante); si no se pudieron traer
-(sin conexión, por ejemplo), lo dice y ofrece **Reintentar**. En **Editar plantilla**, lo que tiene la base aparece
+(sin conexión, por ejemplo), lo dice y ofrece **Reintentar**. Cada plantilla abierta queda anotada (de quién se vio el
+contacto, nunca el dato). Los creadores de tus campañas se abren sin límite. Fuera de ellas hay un tope de
+seguridad, pensado para frenar a quien quiera sacar la base entera con una cuenta robada: más de 2.000 creadores
+distintos en una hora, algo que el trabajo normal no alcanza. Si pasa, la plantilla dice "Por seguridad, los contactos
+de creadores fuera de tus campañas quedaron en pausa…": se reanudan solos antes de una hora, los de tus campañas siguen
+a la vista y, si no fuiste tú, avisa a un admin. Los admins no tienen tope.
+En **Editar plantilla**, lo que tiene la base aparece
 apenas llega ("Buscando lo que tiene la base…" mientras tanto). Nunca se guardan en el aparato.
 
 **Copiar datos:** en la plantilla, **Copiar los datos de contacto** (todo lo de Contacto que haya) o **Copiar ficha**.
@@ -329,6 +449,10 @@ Una propuesta es la lista de creadores que se le presenta a un cliente, con el a
    lo dice debajo.
 3. Aprieta **Proponer creadores**. El Radar llena el paso 2, **La propuesta**, con los que calzan y caben en el
    presupuesto. Puedes sacar a alguien (botón de quitar en su fila, con **Deshacer**) o agregar a mano por su @.
+   Para varios a la vez, marca sus casillas (o usa **X**, **Shift + clic**, **Ctrl A** y **Esc**, como en Creadores):
+   la barra de abajo trae **Quitar de la propuesta**, **Agregar a campaña…**, **Etiquetar…** y **Exportar a Excel**,
+   con **Deshacer**. Bajo la propuesta, **Otros que calzan con el brief** lista los de más alcance esperado que no
+   están en ella: elige los que quieras y aprieta **Agregar a la propuesta** (también con **Deshacer**).
 4. Bajo cada creador está **¿Por qué …?**: escribe en una o dos líneas por qué calza con la marca. **Esto lo ve el
    cliente** junto a su tarjeta.
 5. Paso 3, **Entregarla:** **Guardar propuesta**. Desde ese momento cada cambio se guarda solo. **Ver la propuesta**
@@ -343,6 +467,10 @@ más nueva primero (un admin ve las de todos).
 la tiene a cargo. Quien la creó queda primero ("la creó"). Solo esas personas y los admins la ven y la editan. Si la
 creaste tú (o eres admin), suma a alguien con **Agregar a alguien…** y sácalo con la **×** junto a su nombre (hay
 **Deshacer**). A quien agregas le llega el aviso "Te asignaron a «…»".
+
+**Historial de la propuesta:** debajo de Responsables, las notas del equipo sobre esa propuesta y sus cambios (quién la
+creó, qué creadores se sumaron o sacaron, qué respondió el cliente). Se escribe y se usa igual que el Historial de un
+creador (capítulo 4); las notas las ve quien ve la propuesta.
 
 Si otra persona edita la misma propuesta mientras la tienes abierta, sale "Alguien más editó esta propuesta" y tus
 últimos cambios no se guardan (para no pisar los suyos): aprieta **Recargar la propuesta** y vuelve a hacerlos.
@@ -378,7 +506,19 @@ disponible" y ya no puede responder ni confirmar.
    - **Nombre de la campaña** y **Cliente**.
    - **Plataformas** y **Formato de publicaciones** (botones para marcar).
    - **Fecha de inicio** y **Fecha de término** (obligatorias).
-   - **Keywords:** escribe y aprieta Enter para cada una; las de otras campañas se sugieren solas.
+   - **Keywords:** escribe y aprieta Enter para cada una; las de otras campañas se sugieren solas. Sirven también como
+     **hashtags de la campaña**: al importar, un post del creador con una de ellas se asigna a la campaña (capítulo 8,
+     "El cruce con el export").
+   - **Cuentas de la marca:** hasta 5 usuarios (`@marca, @marca_cl`), separados por coma. Un post que las menciona
+     también se asigna a la campaña al importar, y el que no las menciona queda marcado **Sin mención**. Más de 5 o un
+     link no se guardan: el brief lo dice en el campo.
+   - **Variantes del producto:** si el creador tiene que elegir talla, color u otra cosa, escribe una por línea, hasta
+     3: el nombre, dos puntos y las opciones separadas por coma (`Talla: S, M, L`). Hasta 20 opciones de 40 caracteres.
+     En su formulario, el creador elige una de cada una. Si una línea no tiene los dos puntos, el brief dice cuál
+     arreglar y no crea la campaña.
+   - **Requiere aprobación antes de publicar:** enciéndelo si la marca revisa el contenido antes. El creador tiene que
+     aceptar en su formulario que no publica nada sin la aprobación de la marca, y cada pieza comprometida pasa por
+     **Por revisar** y **Aprobado** (capítulo 8, "Aprobación de contenido").
    - **Qué sí** y **Qué no:** una cosa por línea, hasta 10 en cada lista y 120 caracteres cada una. **El creador las
      ve en su formulario.**
    - **Piezas por creador** y **Costo por creador (CLP)**, para la proyección. Los montos van con punto de miles
@@ -411,12 +551,30 @@ vienen del export de Lefty las sigue viendo todo el equipo.
 1. Aprieta **Enviar formulario** en la fila del creador.
 2. Aprieta **Crear enlace** y **Copiar**, y mándaselo al creador.
 3. El creador ve la marca, la campaña, las fechas, las plataformas, los formatos, las keywords y el **Qué sí / Qué
-   no**, y responde si acepta. Si acepta, deja sus datos de envío.
+   no**, y responde si acepta. Si acepta, deja sus datos de envío: nombre de quien recibe, **región**, **comuna**
+   (de la lista de esa región: escribe las primeras letras y la elige), **calle**, **número** (o S/N), depto o casa y
+   una referencia para el courier (estos dos, opcionales) y su **celular** (+56 9 y 8 dígitos). Si la campaña tiene
+   variantes, elige una de cada una (por ejemplo, su talla), y si pide aprobación, marca "Entiendo que no publico nada
+   sin la aprobación de la marca". Si algo falta o está mal, el error sale junto al campo, con cómo arreglarlo, y no se
+   envía nada.
 4. Su respuesta aparece sola en la columna (el botón pasa a **Ver respuesta**). Si acepta, queda en **Aceptó**; si
    dice que no, en **No aceptó**. Si ya está en **Publicó**, su estado no cambia.
 
 El enlace del formulario sirve para 3 envíos y vence el día que termina la campaña (si no tiene fecha de término, a
 los 30 días; nunca más de 90).
+
+**Ver lo que respondió:** **Ver respuesta** muestra la dirección completa (con comuna y región), el celular, la
+referencia, la variante que eligió y, si la campaña lo pedía, "Aceptó no publicar sin aprobación de la marca".
+
+**Lo que deja el creador es para esa campaña:** la dirección y el celular del formulario quedan en sus respuestas de
+esa campaña (**Ver respuesta** y **Descargar envíos**) y no pasan a su ficha, porque el creador acepta usarlos "solo
+para enviarme el producto de esta campaña". Para otra campaña, mándale otro formulario. Las respuestas no se borran.
+
+**Descargar envíos:** en la vista de la campaña, **Descargar envíos** baja un Excel con una fila por creador que
+aceptó (su última respuesta): creador, nombre, dirección, comuna, región, celular, variante y referencia. Nunca el RUT
+ni el correo. **Trae direcciones y teléfonos: compártelo solo con el courier** y bórralo cuando ya no sirva. Si nadie
+ha aceptado todavía, el Radar lo dice y no baja nada. Lo pueden bajar quienes ven la campaña (admins, quien la creó y
+sus responsables) y queda registrado.
 
 ## 8. Seguir la campaña
 
@@ -424,7 +582,7 @@ Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
 
 - **La cabecera:** nombre, estado (**Borrador**, **En curso**, **Terminada**, **Cerrada** o **Archivada**), cliente, fechas,
   plataformas, formatos, keywords y el **Qué sí / Qué no**. A la derecha: **Copiar las N cuentas para Lefty**,
-  **Copiar el brief** y **Reporte final**.
+  **Copiar el brief**, **Historial (N)** (baja al Historial, con el cursor en la nota) y **Reporte final**.
 - **Gestionar:** **Editar campaña**, **Agregar creadores**, **Cerrar campaña** (o **Reabrir**) y **Archivar** (o
   **Desarchivar**).
 - **Responsables:** las personas que tienen la campaña a cargo; quien la creó va primero ("la creó"). Solo ellas y
@@ -436,24 +594,141 @@ Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
   admin asigna, y sirve para que aparezca entre las campañas de esa persona.
 - **Las cifras:** Invitados, Aceptaron, Publicaron, Piezas (publicadas de comprometidas), Alcance y EMV. Un "—"
   significa "sin medir". Quien no aceptó no cuenta en Invitados ni en las piezas comprometidas: bajo Invitados dice
-  aparte cuántos no aceptaron (por ejemplo, "2 no aceptaron").
-- **Creadores:** cada invitado con su **Estado** (**Invitado**, **Aceptó**, **Publicó** o **No aceptó**), piezas,
-  redes seguidas, impresiones, EMV y **Formulario**. Cambia el estado con el selector de la fila; sale "Estado
-  cambiado" con **Deshacer**. En las campañas armadas en el Radar, cada fila trae además **Quitar**.
+  aparte cuántos no aceptaron (por ejemplo, "2 no aceptaron"). Debajo, **de qué fecha son**: "Cifras del export al 12
+  nov · a mano el 15 nov · Apify hoy" (las fuentes que tenga). Si la más nueva tiene más de 30 días, la línea sale en
+  ámbar y dice hace cuánto. Al lado, el resumen del cruce y **Revisar publicaciones** (abajo).
+- **Creadores:** cada invitado con su casilla, su **Estado** (**Invitado**, **Aceptó**, **Publicó** o **No aceptó**),
+  su **Responsable**, piezas, redes seguidas, impresiones, EMV y **Formulario**. Cambia el estado con el selector de la
+  fila; sale "Estado cambiado" con **Deshacer**. En las campañas armadas en el Radar, cada fila trae además **Quitar**.
+  Sobre la tabla: **Tabla | Tablero**, **Elegir todos** y **Solo los míos**.
+
+**El tablero:** aprieta **Tablero** (junto a "Creadores") para ver la campaña en cuatro columnas: **Invitado**,
+**Aceptó**, **Publicó** y **No aceptó**, cada una con su número. Cada creador es una tarjeta con su usuario (ábrelo para
+ver su ficha), su red, la tarifa (o **Canje**, o **Sin tarifa**), la fecha que importa (**Próxima · 21 nov**, la de su
+próxima pieza comprometida; **Vencida · 12 nov**, en rojo, si ya pasó; o **Publicó · 9 nov**) y su responsable (las
+iniciales; un círculo con "—" es sin responsable). Este aparato recuerda si dejaste **Tabla** o **Tablero**.
+
+- **Arrastrar:** toma la tarjeta y suéltala en otra columna (con el dedo, desde los puntitos ⠿ de la esquina). Mientras la
+  arrastras, la columna de destino se marca en amarillo. Sale "Moviste a @usuario a «Aceptó»" con **Deshacer**.
+- **Mover a…** (en cada tarjeta): elige la columna. Es la forma más cómoda en el celular.
+- **Con el teclado:** las flechas recorren las tarjetas (Tab salta de columna en columna); **Espacio** levanta la
+  tarjeta, **←** y **→** la cambian de columna, **Espacio** o **Enter** la suelta y **Esc** la deja donde estaba. Con
+  la tarjeta quieta, **Enter** abre la ficha.
+- **Varias a la vez:** elígelas con su casilla (o **X**, **Shift** + clic, **Ctrl/⌘ A**) y usa **Mover a…** de la
+  barra de abajo, o arrastra una de las elegidas: se mueven todas juntas, con un solo **Deshacer**.
+
+Las reglas son las de la tabla: lo que deja el selector de estado, lo deja el tablero; "No aceptó" se ve en gris y no
+cuenta en las cifras. En el celular, las columnas se recorren de lado y el título de cada una queda arriba mientras
+bajas por sus tarjetas.
+
+**El responsable de cada creador:** quién de la agencia le escribe y lo sigue en esta campaña (además de los
+responsables de la campaña). La columna **Responsable** muestra sus iniciales (pasa el mouse para ver el nombre; un
+círculo con "—" es sin responsable). Tócala para elegir a alguien del equipo o **Sin responsable**; sale "@usuario: a
+cargo de …" con **Deshacer**. **Solo los míos** deja en la tabla a los creadores que tienes a cargo (las cifras siguen
+siendo las de toda la campaña). Si otra persona te deja a cargo de creadores, te llega "Te asignaron N creadores en
+«…»".
+
+**Cambiar muchos a la vez:** marca la casilla de cada creador (con **Shift** + clic marcas todos los que están entre
+dos; con el foco en la tabla, **X** marca la fila, **Ctrl/⌘ A** todos y **Esc** quita la selección) o **Elegir todos**.
+Abajo aparece la barra de los elegidos:
+
+- **Cambiar estado a…** (en el tablero se llama **Mover a…**) → **Invitado**, **Aceptó**, **Publicó** o **No aceptó**:
+  un clic y cambian todos ("5 pasaron a «Aceptó»"). Una persona fundida cambia en todas sus plantillas.
+- **Asignar a…** → alguien del equipo o **Sin responsable** → **Asignar los N**.
+- **Quitar de la campaña** (solo en las armadas en el Radar): salen los que se pueden quitar. Los que tienen
+  publicaciones no salen: el aviso dice cuántos ("2 tienen publicaciones: cámbialos a «No aceptó»"), quedan elegidos y
+  el botón **Cambiar a «No aceptó»** del aviso lo hace.
+- **Copiar cuentas:** copia las cuentas que se siguen de los elegidos, para pegarlas en Lefty.
+- **Quitar selección.** En el celular, la primera acción queda a la vista y el resto va en **Más acciones**.
+
+Cada acción en lote se deshace de una vez (**Deshacer** del aviso, **⌘Z** / **Ctrl+Z** o el botón de la barra). Si
+alguien cambió a uno de ellos después, Deshacer no lo pisa: vuelve a los demás y lo dice ("1 lo cambió otra persona
+después: queda como lo dejó").
 
 **Si un creador dijo que no:** cambia su estado a **No aceptó**. Queda en la tabla, en gris, como historial (sigue en
 su ficha y en la campaña), pero sale de Invitados, de las piezas comprometidas, de las cuentas para Lefty, del brief y
 del reporte final. Si responde el formulario diciendo que no, el Radar lo marca solo. **Deshacer** lo devuelve.
 
 **Si agregaste a alguien por error:** **Quitar** en su fila → **Quitar de la campaña** (pide confirmación). Sale de la
-tabla, de las cifras y de la campaña; hay **Deshacer**, que lo vuelve a poner tal como estaba (estado, piezas,
-redes, canje y la respuesta del formulario, si tenía). No se puede quitar a quien ya tiene publicaciones en la campaña:
+tabla, de las cifras y de la campaña, y sus piezas comprometidas se van con él (también de **Mi día**); hay
+**Deshacer**, que lo vuelve a poner tal como estaba (estado, piezas, redes, canje, la respuesta del formulario, si
+tenía, y sus piezas comprometidas, con su estado de aprobación, su link y sus comentarios). No se puede quitar a quien ya tiene publicaciones en la campaña:
 el Radar lo dice y ofrece **Cambiar a «No aceptó»** (o borra antes sus publicaciones en **Publicaciones**). Las
 campañas que vienen del export de Lefty no traen **Quitar**: la próxima carga lo volvería a poner. Quitar no borra
 las respuestas del formulario ni sus enlaces.
+- **Piezas comprometidas:** cada pieza que un creador se comprometió a publicar, con su fecha (abajo).
 - **Publicaciones:** donde se registra lo que publicó cada creador (abajo).
 - **Tareas a mano:** las tareas con fecha (por ejemplo, dejarla bajo seguimiento en Lefty y despachar los productos).
   Márcalas con la casilla cuando estén hechas. Las vencidas salen también en las alertas del Home.
+- **Historial:** al final, las notas del equipo sobre la campaña y sus cambios (estados de cada creador, tareas,
+  publicaciones, responsables, enlaces y respuestas). Se usa igual que el de un creador (capítulo 4); las notas las ve
+  quien ve la campaña.
+
+**Piezas comprometidas (con fecha):**
+
+1. La primera vez, aprieta **Armar las piezas comprometidas**. El Radar muestra lo que va a crear desde lo que pediste
+   al invitar a cada creador (por ejemplo, 2 Reel y 1 Story), con las fechas repartidas dentro del período de la
+   campaña. Quien no aceptó no entra. Aprieta **Crear N piezas** (o **Cancelar**). Sale "Piezas comprometidas
+   creadas: N" con **Deshacer**, que las quita de una vez. Las que ya tienen trabajo se quedan (aprobadas o en
+   revisión, con comentarios, con borrador o publicadas) y el aviso dice cuántas y por qué: "Se quitaron 2. Quedan 3
+   piezas: 1 publicada, 1 aprobada o en revisión y 1 con comentarios."
+2. Cada creador muestra sus piezas: formato, red, **fecha** y estado. Cambia la fecha en la misma fila (sale "Fecha
+   cambiada" con **Deshacer**). El estado se lee en palabras: **Pendiente**, **Vence hoy**, **Vencida hace N días**
+   (en rojo) o **Publicada** (con el link de la publicación).
+3. **Agregar pieza** (por creador) suma una más: elige formato, red y fecha y aprieta **Agregar la pieza**.
+   **Quitar** la saca. Las dos traen **Deshacer**: el de **Agregar pieza** no la quita si ya tiene trabajo (lo
+   dice), y el de **Quitar** la devuelve tal como estaba (su estado, el link del borrador, quién la revisó y todos sus
+   comentarios, también los del cliente), si deshaces dentro de 24 horas y su creador sigue en la campaña.
+4. Para correr varias fechas a la vez, marca la casilla de cada pieza (con **Shift** marcas todas las que están entre
+   dos), escribe cuántos días en **Mover las fechas** (un número negativo las adelanta) y aprieta **Mover fechas**.
+   Sale "Fechas movidas: N piezas" con un solo **Deshacer**. **Quitar la selección** (o Esc) la limpia.
+5. Una pieza pasa sola a **Publicada** cuando registras su link en **Publicaciones** (la del mismo creador, la misma
+   red y un formato que calce: primero la **Aprobada**, después la **Por revisar** y, entre iguales, la de fecha más
+   cercana). Si borras esa publicación, vuelve a **Pendiente**.
+6. Con piezas comprometidas, la cifra **Piezas** compara lo publicado con esas piezas (si agregas o quitas una, cambia).
+   En el **Calendario** de Campañas, cada día con piezas comprometidas lleva un punto con su número (en rojo si alguna
+   venció sin publicarse).
+
+**Aprobación de contenido (si la campaña la pide):** cuando el brief de la campaña marca **Requiere aprobación antes
+de publicar** (capítulo 7; también con **Editar campaña**), cada pieza comprometida trae, junto a su fecha, un chip con su estado de aprobación: **Pendiente**,
+**Por revisar** (amarillo), **Cambios pedidos** (rojo), **Aprobada** (verde). El chip abre el panel de la pieza, a la
+derecha:
+
+1. **Link del borrador:** pega el link que te mandó el creador (Drive, WeTransfer, Frame.io o el que sea; empieza con
+   https://) y aprieta **Guardar link**. **Abrir el borrador** lo abre en otra pestaña. En una pieza **Aprobada**, el
+   panel avisa "Cambiar el link la vuelve a Por revisar": la aprobación era del borrador de antes, así que con
+   **Cambiar link** vuelve a **Por revisar** (su **Deshacer** devuelve el link y la deja **Aprobada**). En **Por
+   revisar** y **Aprobada** el link no se puede dejar vacío: pega el nuevo en vez de borrarlo.
+2. **Enviar a revisión** la deja en **Por revisar**. Sin link del borrador no avanza y lo dice al lado del botón.
+3. Quien revisa aprieta **Aprobar** o **Pedir cambios**. Pedir cambios necesita un comentario: escribe qué hay que
+   cambiar en el cuadro de comentario (el botón dice por qué no avanza mientras está vacío). Con el borrador nuevo,
+   **Enviar el borrador nuevo** la vuelve a **Por revisar**. Una aprobada se puede **Reabrir** (también con
+   comentario).
+4. **Comentarios:** dos pestañas, **Con el cliente** e **Internos** (se abre en Internos). Lo que escribes queda en la
+   pestaña que estás viendo, y cada comentario dice dónde quedó (**Interno**, **Lo ve el cliente** o **Del cliente**).
+   Cada pestaña guarda lo que estás escribiendo por separado: si cambias de pestaña a medio escribir, lo de
+   **Internos** no pasa a **Con el cliente** (vuelve a aparecer al volver). En **Con el cliente**, junto a los botones
+   dice **Lo verá el cliente**.
+   Los internos nunca le llegan al cliente. **Solo comentar** guarda el comentario sin cambiar el estado; el tuyo lo
+   puedes **Borrar** (con **Deshacer**, que lo vuelve a escribir en la misma pestaña). El que acompañó un cambio de
+   estado no se borra suelto: lo saca el **Deshacer** de ese cambio.
+5. **Copiar para el creador** copia lo último que se pidió cambiar con el link del borrador, para mandárselo por
+   WhatsApp o correo.
+6. Cuando registras la publicación (abajo), la pieza queda **Publicada**. Si no estaba aprobada, igual se registra
+   (manda lo que pasó), pero queda marcada **Publicada sin aprobación**. Si borras esa publicación, la pieza vuelve al
+   estado que tenía.
+
+Cada paso sale con **Deshacer**: vuelve al estado anterior (y se lleva el comentario que lo acompañó) si nadie movió
+la pieza después; si alguien la movió, lo dice y la deja como esa persona la dejó.
+
+**Que el cliente revise sin cuenta:** en una campaña que pide aprobación, **Piezas comprometidas** trae arriba
+**Compartir revisión con el cliente**. Ábrelo, elige cuántos días dura (**Vence en**: 7, 14, 30 o 90; viene marcado
+14), aprieta **Crear enlace** y **Copiar** (capítulo 10). Con ese link, el cliente ve en el celular las piezas **Por
+revisar**, **Cambios pedidos** y **Aprobadas** de la campaña, cada una con su creador, formato, fecha, **Ver el
+borrador** y los comentarios de la pestaña **Con el cliente** (firmados como "Von Raab", nunca con tu nombre). Nunca ve
+los internos, contactos ni tarifas. En las que están **Por revisar** aprieta **Aprobar** o **Pedir cambios** (con un
+comentario obligatorio). Lo que decide aparece al tiro en la campaña (la pieza cambia de estado y su comentario sale
+como **Del cliente** en el panel), en el Historial ("El cliente aprobó una pieza") y en tu campana (capítulo 14).
 
 **Registrar publicaciones:**
 
@@ -472,14 +747,78 @@ las respuestas del formulario ni sus enlaces.
    dice y ofrece **Volver a Aceptó** (no se cambia solo, porque "Publicó" también se pone a mano, por ejemplo por
    una historia sin link).
 
+**Actualizar cifras (solo si la captura automática está encendida).** Cuando un admin enciende la captura automática
+(Ajustes → Captura automática), en **Publicaciones** aparece **Actualizar cifras**. Si no está encendida, el botón no
+existe y las cifras se escriben a mano o se importan, como siempre.
+
+1. Aprieta **Actualizar cifras**. Dice "Pidiendo cifras… (tarda unos minutos)": el Radar le pide a Apify las cifras
+   públicas de las publicaciones de **Instagram** (posts y reels) y **TikTok** (videos) de esta campaña. Puedes seguir
+   trabajando, incluso en otra campaña.
+2. Al terminar dice "Cifras actualizadas · US$0,04" (lo que costó esa vez) y la tabla se pone al día. Un solo
+   **Deshacer** vuelve todas a sus cifras de antes (no toca lo que otra persona cambió mientras tanto).
+3. Lo que no es público no cambia: el alcance nunca, las vistas de una foto o carrusel tampoco, y si el creador ocultó
+   los likes, quedan los que había. Lo que escribiste a mano en una cifra que Apify no trae se conserva.
+4. Se puede pedir **una vez cada 6 horas** por campaña: antes, dice "Ya se pidieron hace menos de 6 h; vuelve a las
+   16:40" (y mientras el pedido anterior siga en curso, "vuelve más tarde"). Si se acabó el presupuesto del mes,
+   también lo dice (un admin revisa los topes).
+   Si la conexión se corta mientras pides, no vuelvas a pedir: el Radar dice "Las cifras pueden estar en camino…" y
+   revisa si el pedido llegó. Si llegó, espera las cifras como siempre; si no, dice "El pedido no llegó. Vuelve a
+   intentar".
+5. Con la captura encendida, cada publicación dice de dónde y de cuándo es su cifra: "Apify, hoy", "a mano, 3 nov" o
+   "export, 12 nov".
+
+Además, el Radar las pide solo **una vez a la semana** (lunes) y **al cierre** de cada campaña.
+
+**Historias capturadas (solo si la captura automática está encendida).** Las historias de Instagram se borran a las 24
+horas. Con la captura encendida, el Radar revisa **todos los días** (a las 20:00 en verano, 19:00 en invierno) las
+historias públicas de los creadores en **Aceptó** o **Publicó** de las campañas activas, y guarda solo las que tienen
+que ver con la campaña: las que **mencionan una cuenta de la marca** (las de "Cuentas de la marca" del brief), usan un
+**hashtag de la campaña** (sus keywords), tienen un **enlace** a la marca o vienen marcadas como **colaboración
+pagada**. Las demás no se guardan.
+
+- En la campaña aparece la sección **Historias capturadas** (solo si hay alguna): cada historia con su imagen, el
+  creador, la fecha y hora en que se publicó y qué coincidió ("Menciona @marca", "#hashtag", "Enlace", "Colaboración
+  pagada"). Si no se pudo guardar la imagen, se ve un recuadro con la fecha. **Ver las N** muestra todas.
+- Si el creador comprometió una **Story**, esa pieza pasa sola a **Publicada · capturada automáticamente**.
+- **Lo que es:** una ayuda para no perder la evidencia. **Lo que no es:** la prueba oficial. Pueden faltar historias
+  (cuentas privadas o con restricción de edad, "Mejores amigos", días en que el servicio falló) y el Radar **nunca**
+  da por incumplida una Story porque no apareció acá. Si la historia es parte del contrato, pide al creador la captura
+  de pantalla de la historia y de sus estadísticas.
+- No se guarda el texto de la historia, ni las otras cuentas que menciona, ni quién la vio. Las imágenes se borran
+  solas 180 días después de que termina la campaña (un admin puede cambiar ese plazo).
+- Si la captura no está encendida, la sección no existe.
+
 Si un creador ya viene medido en el export de la agencia, sus publicaciones registradas a mano no se suman (para no
 contarlas dos veces); una nota bajo las cifras lo dice.
+
+**El cruce con el export:** cada vez que se importan los datos (runbook §5), el Radar hace solo lo que antes se
+revisaba a mano:
+
+- **Asigna la campaña** a un post que llegó sin campaña cuando su creador está en ella (en **Aceptó** o **Publicó**),
+  la fecha es del período (más los **días de gracia** de Ajustes) y el post usa una keyword de la campaña como hashtag
+  o menciona una de sus **Cuentas de la marca**. Si calza con dos campañas, no lo asigna: queda para asignarlo a mano.
+  Al asignarlo, su pieza comprometida pasa sola a **Publicada**.
+- **Revisa cada publicación de la campaña** y le pone un chip con lo que falta: **Sin #ad** (no declara la publicidad:
+  ni un hashtag de "Cómo se declara la publicidad" de Ajustes ni "publicidad" o "colaboración pagada" en el texto),
+  **Sin hashtag** (ninguna keyword de la campaña) o **Sin mención** (no menciona la marca). Si no hay cómo saberlo (un
+  post sin texto, una campaña sin keywords o sin cuentas de la marca), no pone nada.
+- Bajo las cifras dice lo que encontró: "El export del 12 nov marcó 6 piezas como publicadas; 3 vencieron sin post; 2
+  sin #ad". Cada parte lleva a su grupo: las piezas comprometidas, o las publicaciones a las que les falta algo
+  (quedan resaltadas en la tabla). **Vencida sin post** es una pieza comprometida pendiente cuya fecha pasó hace más
+  de los días de gracia.
+- **Revisar publicaciones** hace el mismo cruce ahora, solo para esta campaña (por ejemplo, después de agregar una
+  keyword o una cuenta de la marca). El aviso dice cuántas asignó y cuántas piezas quedaron publicadas, con
+  **Deshacer** (las vuelve a dejar sin campaña). Si no hay nada nuevo: "Revisadas: no hay publicaciones nuevas de
+  esta campaña."
+- Lo que se marca **Sin #ad** o **Sin mención** aparece también en **Mi día** (capítulo 13), para quien sigue a ese
+  creador.
 
 **Editar una campaña:** **Editar campaña** reabre el brief (nombre, cliente, plataformas, formatos, fechas, keywords,
 qué sí / qué no). Aprieta **Guardar cambios** o **Cancelar**. Solo se pueden editar las campañas **armadas en el
 Radar**; las que llegan con la carga de datos no, porque la próxima carga las volvería a pisar (la vista lo dice:
 "Viene del export de Lefty: se actualiza al importar."). **Agregar creadores**
-abre la búsqueda para sumar invitados a la campaña.
+abre la búsqueda para sumar invitados a la campaña; ahí **Ocultar los que ya están en esta campaña** viene marcado
+(desmárcalo para verlos a todos).
 
 **Cerrar una campaña:** cuando una campaña armada en el Radar terminó (o se cortó antes), aprieta **Cerrar campaña**
 en su vista, o en la alerta "… terminó hace N días y sigue sin cerrar" del Home (despliega las alertas). Sale
@@ -494,7 +833,7 @@ calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con 
 **Desarchivar** la trae de vuelta. Las campañas no se pueden borrar desde el Radar.
 
 **La lista de Campañas:** filtros **Todas**, **Activas**, **Finalizadas**, **Pools** y **Archivadas**, y la pestaña
-**Calendario** con el mes y una barra por campaña. Una campaña está **activa** si su periodo todavía no termina; los
+**Calendario** con el mes y una barra por campaña (y, si las tiene, sus piezas comprometidas de cada día). Una campaña está **activa** si su periodo todavía no termina; los
 **pools** son listas de candidatos, no campañas ejecutadas.
 
 ## 9. Reporte final y panel de Clientes
@@ -528,25 +867,26 @@ calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con 
 
 ## 10. Los enlaces públicos
 
-Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar al Radar y muestran solo lo necesario.
+Hay cuatro enlaces que se mandan afuera de la agencia. Todos se abren sin entrar al Radar y muestran solo lo necesario.
 
 | Enlace | Se crea en | Quién lo abre | Cuánto dura |
 |---|---|---|---|
 | Lista para el cliente | Scouting → **Compartir con el cliente** | El cliente | 14 días (se puede elegir 7, 14, 30 o 90) |
 | Formulario de campaña | Campaña → columna **Formulario** → **Enviar formulario** | El creador | Hasta el fin de la campaña (máximo 90 días), 3 envíos |
 | Reporte de campaña | Reporte final → **Compartir reporte** | El cliente | 14 días (se puede elegir 7, 14, 30 o 90), 200 visitas |
+| Revisión de contenido | Campaña que pide aprobación → Piezas comprometidas → **Compartir revisión con el cliente** | El cliente | 14 días (se puede elegir 7, 14, 30 o 90) |
 
-**Reglas que valen para los tres:**
+**Reglas que valen para todos:**
 
 - El enlace se muestra **una sola vez**, al crearlo. Cópialo en ese momento. Mientras no recargues la página, sigue a
   la vista aunque la pantalla se actualice con cambios de otros (por ejemplo, en el reporte final); al recargar o
   cerrar, ya no se puede ver. Si se pierde, **Crear otro**.
-- En la lista y el reporte, junto a **Crear enlace** está **Vence en**: elige 7, 14, 30 o 90 días antes de crearlo
+- En la lista, el reporte y la revisión, junto a **Crear enlace** está **Vence en**: elige 7, 14, 30 o 90 días antes de crearlo
   (viene marcado 14). Mientras más corto, menos tiempo sirve si llega a quien no corresponde.
 - Debajo aparecen los enlaces de ese recurso con su estado: "Vence en N días", "Vence mañana", "Vence hoy",
   "Venció", "Ya se usó" o "Desactivado". Los días son de calendario: "Vence hoy" quiere decir que deja de servir
   durante el día de hoy (un formulario que vence con la campaña sirve hasta la medianoche del último día).
-- Si a un enlace activo de lista o reporte le quedan menos de 3 días, dice **Vence pronto** con el botón
+- Si a un enlace activo de lista, reporte o revisión le quedan menos de 3 días, dice **Vence pronto** con el botón
   **Renovar**: corre la fecha del mismo enlace con los días marcados en **Vence en** (hasta 90). El link que ya
   tiene el cliente sigue sirviendo y conserva sus respuestas: no hay que mandar nada de nuevo. Solo quien lo creó o
   un admin puede renovarlo. El formulario no se renueva: vence con la campaña (si hace falta, se crea otro).
@@ -572,14 +912,34 @@ Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar a
   dice "Este creador ya no está en la selección: no hace falta responder." y deja de contar para confirmar.
 - Si la página no termina de abrir (mala conexión en el celular), dice "No pudimos abrir el enlace" con
   **Reintentar**, que la vuelve a cargar.
+- **El formulario de campaña** pide la dirección por partes para que el courier no se pierda: la **región**, la
+  **comuna** de esa región (se busca sin tildes: "provi" encuentra Providencia; si el creador cambia la región, vuelve a
+  elegir la comuna), calle, número (o S/N), depto y referencia, y un **celular chileno** (acepta "9 1234 5678",
+  "+56912345678" o con espacios). Si el autocompletar del celular deja el número pegado a la calle, el formulario lo
+  separa solo. Lo que el creador escribe a mano no se toca ("Pasaje 7" es una calle): si termina en un número y Número
+  está vacío, debajo pregunta "¿El 7 es el número?" con **Pasarlo a Número**, y solo cambia si lo toca. Al elegir **No,
+  gracias**, la página dice "Toca Enviar respuesta para avisarle al equipo.": el "Gracias por avisar" llega después de
+  enviar, en Recibido. Si el envío no pasa, arriba dice cuántos datos revisar y cuáles ("Revisa 2 datos: Número y
+  Talla."), y cada error va junto a su campo. Las preguntas de variantes y la casilla de aprobación aparecen solo si la
+  campaña las tiene.
+- **La revisión de contenido** muestra arriba cuántas piezas hay de cada estado ("3 por revisar · 2 aprobadas") y, en
+  cada pieza **Por revisar**, **Aprobar** y **Pedir cambios**. Pedir cambios abre un cuadro "¿Qué hay que cambiar?"
+  (hasta 1.000 caracteres) y no se manda vacío: dice "Escribe qué hay que cambiar para pedir cambios.". Cada decisión
+  se guarda al tiro y la tarjeta dice "Guardando…", "Guardado", "No se guardó · Reintentar" o "Vas muy rápido: espera
+  un momento" (más de 60 decisiones en un minuto). Si el equipo movió la pieza mientras el cliente la miraba, la
+  tarjeta se pone al día y lo dice. Si le cambió el link del borrador, la decisión no se guarda: la tarjeta trae el
+  link nuevo y dice "El borrador cambió mientras lo mirabas. Revisa el nuevo antes de decidir." Si la campaña se archiva, el enlace dice "Esta revisión ya no está disponible".
 
 Si un cliente dice que el enlace no abre, ver runbook §8.
 
 ## 11. Qué se guarda, quién lo ve y cómo deshacer
 
 **Qué se guarda en la base del equipo** (a nombre de quien lo hizo): campañas, invitados y sus estados,
-publicaciones, tareas, propuestas, responsables, creadores agregados o editados, análisis de audiencia, filtros
-guardados, enlaces y las respuestas de clientes y creadores. Los creadores, sus datos y las campañas que vienen de
+publicaciones, piezas comprometidas, tareas, propuestas, responsables, creadores agregados o editados, análisis de
+audiencia, filtros guardados, enlaces, las respuestas de clientes y creadores, tus **recordatorios** (solo tuyos), las **notas** del Historial y el
+**Historial** mismo (quién cambió qué y cuándo; de un dato de contacto, solo que cambió, nunca el valor). Lo que hacen
+las cargas de datos y las tareas automáticas se borra del Historial a los 180 días; una nota borrada, a los 30 (hasta
+entonces, **Deshacer** la devuelve en la misma sesión). Los creadores, sus datos y las campañas que vienen de
 Lefty los ve todo el equipo; las campañas y propuestas creadas en el Radar, solo sus responsables y los admins.
 
 **Qué queda solo en tu navegador:** las preferencias (el **Tema**, que cada uno elige en su menú, y **Efectos de
@@ -590,8 +950,9 @@ Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo q
 **El indicador de guardado** (arriba): **Guardando…** mientras sube, **Guardado** cuando la base lo aceptó, **Sin
 conexión** si se cortó internet, **Sin guardar: …** si al volver la conexión algo quedó sin guardar (vuelve a hacerlo;
 la propuesta de Scouting se guarda sola) y "No se guardó …" con el motivo si la base lo rechazó. Con una propuesta de
-Scouting dice **Haz clic aquí para reintentar**, y el clic en el aviso la vuelve a guardar. Cerrar la pestaña con algo
-guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
+Scouting (o un favorito) dice **Aprieta Reintentar** (en el celular, **Toca Reintentar**), y el botón **Reintentar** de
+al lado la vuelve a guardar (**Cerrar** descarta un aviso que no se puede reintentar ahí). Lo que no se guardó se ve
+también en una franja arriba de la pantalla, con el mismo botón; su **✕** solo la esconde. Cerrar la pestaña con algo guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
 
 **Quién ve qué:**
 
@@ -611,6 +972,9 @@ guardándose, o con algo que no se pudo guardar y que volver a intentar podría 
 | Efectos de sonido y Entrada al abrir, en el menú | No | Sí |
 | Corregir el usuario de una red | No | Sí |
 | Revocar un enlace | Los que creó (si sigue viendo esa campaña o propuesta) | Todos |
+| Historial y notas de un creador | Ve todo (salvo lo de campañas y propuestas que no ve); escribe; edita y borra las suyas | Ve todo; borra cualquier nota |
+| Historial y notas de una campaña o propuesta | Si la ve; edita y borra las suyas | Ve todo; borra cualquier nota |
+| Recordatorios | Solo los suyos (sobre un creador, o una campaña o propuesta que ve) | Solo los suyos: tampoco ve los de otros |
 
 Los clientes y creadores, por los enlaces, nunca ven datos de contacto, tarifas ni nada fuera de su enlace. Un
 enlace sigue abriendo aunque dentro del equipo solo una persona vea esa propuesta o campaña.
@@ -624,7 +988,8 @@ fue, se puede deshacer igual, de tres formas:
 
 - la flecha **↶ (Deshacer)** junto al buscador, siempre a la vista (también en el celular). Al pasar el cursor dice
   qué va a deshacer; apagada, no hay nada que deshacer;
-- **Ctrl Z** (en Mac, **⌘ Z**) fuera de un campo de texto (dentro de un campo, Ctrl Z deshace lo que escribiste en él);
+- **Ctrl Z** (en Mac, **⌘ Z**) fuera de un campo de texto (dentro de un campo, Ctrl Z deshace lo que escribiste en él;
+  con el cursor en una casilla, deshace lo del Radar);
 - el botón **Deshacer** del aviso, mientras se ve.
 
 Cada vez deshace lo último; si la aprietas de nuevo, lo anterior (recuerda hasta 20 cosas de esta sesión, en esta
@@ -632,15 +997,20 @@ pestaña; al salir, al vencer la sesión o al recargar se olvida). Sale un aviso
 ejemplo, otra persona lo cambió después y el Radar no pisa lo suyo), el aviso dice **No se pudo deshacer: …** y por
 qué, y eso sale de la lista. Los lectores de pantalla leen los dos avisos.
 
-**Qué se deshace:** sacar a alguien de una propuesta o campaña, agregar creadores a una propuesta (con **Agregar a
-propuesta…** o por su @ en Scouting), cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de
-una campaña, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
+**Qué se deshace:** sacar a alguien (o a varios) de una propuesta o campaña, agregar creadores a una propuesta (con **Agregar a
+propuesta…**, por su @ o desde las sugerencias de Scouting), las acciones de la barra de los elegidos (**Agregar a
+campaña…** y **Etiquetar…** incluidos: una acción en lote es una sola cosa que deshacer), cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de
+una campaña, en la vista de una campaña **Cambiar estado a…**, **Asignar a…** (deshacerlo no le manda avisos a nadie y le quita el
+aviso sin leer a quien lo recibió por error) y **Quitar de la campaña** en lote (si otra
+persona cambió a alguno después, ese se queda como lo dejó y el aviso lo dice) y el responsable de un creador, registrar publicaciones, **Revisar publicaciones** (suelta lo que asignó), cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
 alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
-usuario, archivar o desarchivar una campaña, y cerrarla o reabrirla.
+usuario, archivar o desarchivar una campaña, cerrarla o reabrirla, armar, agregar, quitar o cambiar la fecha de
+las piezas comprometidas (armarlas o mover varias fechas se deshace de una vez), y escribir, editar o borrar una nota
+del Historial.
 
-**Qué no se deshace así:** crear o editar una campaña y **Agregar a campaña…** (se vuelve a editar o se saca a mano
-con **Quitar**), la foto y las redes de un creador (se vuelven a editar), importar cifras o datos, y revocar un enlace.
+**Qué no se deshace así:** crear o editar una campaña y agregar creadores desde la campaña (**Agregar creadores**; se
+vuelve a editar o se saca a mano con **Quitar**), la foto y las redes de un creador (se vuelven a editar), importar cifras o datos, y revocar un enlace.
 Después de deshacer, el cursor vuelve a donde estabas.
 
 **"Hay cambios nuevos de otra persona":** el Radar se actualiza solo cuando alguien del equipo cambia algo. Si ese
@@ -736,12 +1106,25 @@ administrar usuarios").
    Celebrity) para que ese tamaño use el suyo; deja el campo vacío para que use el alcance general de arriba. Se guarda
    con el mismo **Guardar y aplicar**, y **Volver a los valores medidos** también lo vacía. Solo el admin lo cambia;
    el equipo lo lee en Crear campaña ("Referencia de alcance").
-5. El **Glosario** explica cómo se calcula cada métrica.
+5. **Mi día** (los tres últimos campos, en días enteros entre 0 y 90; capítulo 13): **días sin respuesta del
+   cliente** (3 por defecto: una propuesta enviada pasa a "Esperando a otros" si nadie responde su lista en esos
+   días), **días que tarda un despacho** (5: el Radar no sabe cuándo llega un envío y lo da por entregado esos días
+   después de despacharlo) y **días para publicar** (7: un despacho entregado pasa a "Esperando a otros" si el creador
+   no publica en esos días). Se guardan con el mismo **Guardar y aplicar**.
+6. **El cruce con el export** (capítulo 8): **Días de gracia para publicar** (1 por defecto, de 0 a 90: una pieza
+   comprometida queda "vencida sin post" si el export no trae su publicación estos días después de su fecha; también
+   alarga el período en que un post se asigna a la campaña) y **Cómo se declara la publicidad**: los hashtags que
+   cuentan como aviso de publicidad, separados por coma (por defecto `ad, publicidad, publi, colaboracion, colab,
+   patrocinado, sponsored`). Vacío no se guarda. Se guardan con el mismo **Guardar y aplicar**, y **Volver a los
+   valores medidos** los deja como venían.
+7. El **Glosario** explica cómo se calcula cada métrica.
 
 **Auditoría:** quién tiene acceso, **Salud de la base** (qué tan completos están los datos: métricas, teléfono, RUT,
 dirección, ficha de envío; el teléfono, el RUT y la dirección se cuentan en la base al abrirla —"Contando…" un
 instante— con lo que corrigió el equipo incluido) y **Uso de la plataforma** por persona y período. Solo guarda ids y tipos de acción, nunca
-lo que se escribió. Si la persona elegida es admin, debajo aparecen sus **Acciones de admin** del período: a quién
+lo que se escribió. Debajo, **Contactos vistos**: cuántos creadores distintos vio esa persona en el período (abriendo
+su plantilla o su editor) y cuántos cada día; se guarda de quién se vio el contacto, nunca el dato, y se borra a los
+90 días. Si la persona elegida es admin, debajo aparecen sus **Acciones de admin** del período: a quién
 creó, a quién le cambió la contraseña o el rol, a quién eliminó y a quién le quitó el código (solo el nombre de
 usuario; nunca una contraseña).
 
@@ -756,3 +1139,153 @@ de esa época; lo de hoy ya está en la base. El archivo puede traer datos de co
 
 **Cargar datos nuevos de creadores** (el export de mediciones) no se hace desde el Radar: se hace por terminal y lo
 explica el runbook §5.
+
+---
+
+### Captura automática
+
+**Ajustes y fórmulas → Captura automática** (solo admin). Con Apify, el Radar trae solo las cifras de las
+publicaciones, las historias de Instagram y los seguidores. Llega **apagada**: mientras nadie cargue el token de Apify
+(lo hace quien administra Supabase, siguiendo el anexo C del runbook y `docs/captura-automatica.md` §11), la sección
+dice **"No configurada: falta el token de Apify"** y nada más.
+
+Con el token cargado:
+
+1. **Estado** ("Apagada", "Encendida" o "Encendida, sin presupuesto este mes") y **Probar conexión**: dice
+   "Conectado · plan …" o por qué no se pudo.
+2. **Gasto del mes:** una barra y el texto ("US$12,40 de US$20 · 62 %"), lo que registró el Radar en el mes (hora de
+   Chile). Si Apify deja leerlo, al lado dice lo que marca la cuenta de Apify.
+3. **Captura automática** (el interruptor de todo) y uno por tipo: **Historias de Instagram** (todos los días a las
+   20:00), **Posts y videos** (los lunes y al cierre de cada campaña), **Perfiles de campañas activas** (los lunes) y
+   **Toda la base** (una vuelta cada 90 días; apagado de fábrica). Cada uno dice cuánto costaría **aprox.** al mes con
+   lo que hay hoy en el Radar.
+4. **Actor de historias:** **Principal**; **Respaldo** solo si el principal falla varios días seguidos. **Guardar la
+   imagen de las historias:** sin imagen, la campaña muestra solo la fecha.
+5. **Topes y días:** **Tope del mes**, **Tope por campaña** (al mes) y **Tope por corrida**, en dólares (US$20, 6 y 2
+   de fábrica); **Lectura de cierre** (días después del fin de una campaña para la última lectura) e **Imágenes de
+   historias** (días que se guardan). Aprieta **Guardar topes**; un valor fuera de rango lo dice el campo y no se
+   guarda. Cuando el mes se acaba, primero se cuidan las historias y los posts al cierre.
+6. **Últimas corridas:** las 20 más nuevas, con tipo, motivo, campaña, estado, ítems, costo y cuándo. **Sin
+   presupuesto** (en ámbar) es una corrida que no se hizo porque el tope no alcanzaba; **Falló** y **Perdida**, en rojo.
+   **Actualizar** las vuelve a leer.
+
+Cada cambio trae **Deshacer**. Si otro admin guardó mientras tanto, el Radar no pisa lo suyo: avisa y muestra lo último.
+Con **Exigir código** encendido, hay que haber entrado con el código para cambiar algo (si no, la sección se ve sin
+poder tocarla).
+
+**En una campaña** (solo admin, con la captura configurada), bajo **Publicaciones**: "Captura: US$1,20 de US$6 este
+mes" y **Tope propio para esta campaña**, para darle a esa campaña un tope distinto del general (vacío, usa el
+general). El equipo no ve esta línea.
+
+## 13. Mi día
+
+**Mi día** (en el menú, justo debajo de **Home**) junta lo que te toca, para que no tengas que recorrer campaña por
+campaña. El número rojo en el menú son tus **vencidos**; el Home también lo dice debajo de las alertas ("Mi día: 3
+vencidos · 2 para hoy →": apriétalo para ir).
+
+**Qué es tuyo:**
+
+- Las campañas que creaste o donde eres **responsable**, y las propuestas que son tuyas o donde eres responsable
+  (capítulo 11).
+- Dentro de una campaña, los creadores que tienes **asignados** (columna **Responsable**, capítulo 8). Si un creador
+  tiene responsable, lo suyo le llega **solo a esa persona**; si no tiene, a todos los responsables de la campaña.
+- Una tarea a mano con persona asignada es de esa persona; sin persona, de todos los responsables de la campaña.
+- No cuentan las campañas archivadas, las cerradas ni los pools de scouting, ni los creadores que **No aceptaron**.
+
+**Los grupos:**
+
+- **Vencido:** tareas a mano y piezas comprometidas cuya fecha ya pasó, la más atrasada primero.
+- **Hoy:** lo que vence hoy, y las publicaciones de tus creadores que el cruce con el export marcó **Sin #ad** ("Pieza
+  sin #ad de @…") o **Sin mención** ("Sin mención de la marca: @…"): pídele al creador que lo corrija. **Abrir
+  campaña** te lleva a su fila. Salen hasta que el próximo export traiga el post corregido.
+- **Próximos 7 días:** lo que viene esta semana. Una tarea sin fecha no aparece nunca.
+- **Recordatorios:** los tuyos que vienen (los de hoy y los atrasados van arriba, en **Hoy** y **Vencido**). Ver
+  "Recordatorios", más abajo.
+- **Para revisar:** las piezas **Por revisar** de tus campañas que piden aprobación (capítulo 8). **Revisar** abre el
+  panel de la pieza ahí mismo.
+- **Cambios pedidos:** las piezas con **Cambios pedidos** de los creadores que te tocan, mientras esperas el borrador
+  nuevo. **Ver la pieza** abre su panel. Estas dos no se repiten en Vencido, Hoy ni Próximos.
+- **Esperando a otros:** las propuestas que enviaste (con su enlace para el cliente activo) y que el cliente no ha
+  respondido en 3 días, y los despachos que se dan por entregados (5 días después del despacho) y siguen sin
+  publicación 7 días después. El Radar no sabe cuándo llega un envío: lo **estima**. Los tres días se cambian en
+  **Ajustes y fórmulas** (capítulo 12). Los despachos los ve quien abre **Seguimiento de despacho** (un admin).
+
+Si no hay nada vencido ni para hoy, dice **Nada vencido ni para hoy.** y muestra lo que viene.
+
+**Qué puedes hacer en cada uno, sin salir de Mi día:**
+
+- **Tarea:** **Hecho** la marca como hecha (con **Deshacer**). Aparece **¿Qué sigue? (opcional)**: escribe el
+  **Próximo paso**, elige **Para cuándo** (mañana viene marcado) y aprieta **Agregar paso**; o **Omitir** (o Esc). El
+  paso nuevo queda en la misma campaña y con la misma persona asignada, y también se puede deshacer.
+- **Pieza comprometida:** **Mover fecha** abre la fecha ahí mismo; al cambiarla, la pieza se va al grupo que le toca
+  (con **Deshacer**).
+- **Propuesta:** **Abrir propuesta** la abre en Scouting. **Copiar enlace** aparece solo si creaste el enlace en esta
+  misma sesión: por seguridad el Radar no guarda el enlace y no lo puede volver a mostrar (crea otro desde la
+  propuesta).
+- **Abrir campaña** (tareas, piezas y despachos) abre la campaña con esa fila marcada en amarillo unos segundos.
+
+Todo lo que cambia se guarda al tiro y entra al historial de **Deshacer** (capítulo 11). Mi día se pone al día solo
+cuando otra persona cambia algo, cuando marcas una tarea o cambias una fecha, y al volver a la pestaña. Las propuestas
+enviadas se revisan al abrirlo y cada 10 minutos mientras lo tengas abierto.
+
+**Para admins:** arriba a la derecha, **Ver el día de** elige a otra persona del equipo y muestra su día con la misma
+regla (útil para repartir carga o cubrir a alguien). Lo que hagas desde ahí queda a tu nombre. Los recordatorios de
+otra persona no se ven: son de cada uno.
+
+### Recordatorios
+
+Para que algo no quede en tu memoria: "escribirle el jueves", "revisar si publicó", "llamar al cliente el lunes".
+
+- **Crear:** en la ficha de un creador, la cabecera de una campaña o una propuesta abierta en Scouting, aprieta
+  **Recordarme** (o la tecla **H**, o **Ctrl K** → **Recordarme sobre…**). Escribe, si quieres, **¿Qué tienes que
+  hacer?** y elige cuándo: **Esta tarde (18:00)** (hasta las 17:00), **Mañana a las 9:00**, **En 3 días**, **El lunes a
+  las 9:00** o **Elegir fecha y hora…** (la fecha y la hora, y **Recordarme**). La hora es siempre la de Chile.
+- **Dónde aparecen:** en esa ficha ("Recordatorio: mañana 9:00 · Posponer · Hecho") y en **Mi día**: los que vienen en
+  **Recordatorios**; el día que toca, en **Hoy**; si ya pasó, en **Vencido** (y cuentan en el número rojo del menú). El
+  Radar no manda correos ni notificaciones del navegador.
+- **Posponer:** **1 hora**, **Mañana a las 9:00**, **En 3 días** o **El lunes a las 9:00**. El ítem dice cuántas veces
+  lo pospusiste ("pospuesto 3 veces") y arriba de Mi día el botón **N pospuestos** muestra solo esos (apriétalo de nuevo
+  o **Ver todo** para volver): así nada queda escondido para siempre.
+- **Hecho:** lo saca de la ficha y de Mi día.
+- **Abrir ficha / campaña / propuesta** (en Mi día) lleva a lo que es el recordatorio.
+- Crear, posponer y **Hecho** traen **Deshacer**. Son **solo tuyos**: nadie más los ve, ni un admin. Puedes tener hasta
+  200 sin hacer.
+
+## 14. Avisos
+
+La **campana** (arriba, junto a **Buscar…** y la flecha de **Deshacer**; en el celular, en la fila de arriba) junta lo
+que te toca saber, sin correo, sin notificaciones del navegador y sin sonido. Su número son tus avisos **sin leer**
+(desde 10 dice **9+**). Te llega un aviso cuando:
+
+- **El cliente responde tu lista** (propuesta que es tuya o donde eres responsable): uno solo por propuesta, que va
+  sumando ("El cliente respondió 30 creadores de «Propuesta Verano»"). Cuando lo lees, lo que responda después abre uno
+  nuevo. También cuando **confirma** la lista.
+- **Un creador responde el formulario** de una campaña: le llega a quien tiene a ese creador asignado (columna
+  **Responsable**, capítulo 8); si nadie lo tiene, a los responsables de la campaña. Varios se juntan en uno ("3
+  creadores respondieron el formulario de «X»: 2 aceptaron").
+- **Te asignan algo:** una campaña, una propuesta, creadores dentro de una campaña ("Ana te asignó 3 creadores en «X»")
+  o una tarea.
+- **Te mencionan** con **@** en una nota del Historial ("Pedro te mencionó en @creador").
+- **El cliente revisa piezas** desde su enlace de revisión (capítulo 8): a quienes están a cargo de la campaña y a
+  quien sigue a ese creador. Varias se juntan en uno ("El cliente revisó 3 piezas de «X»: aprobó 2 y pidió cambios en
+  1"); abrirlo lleva a **Piezas comprometidas**.
+
+Nunca te llega un aviso por lo que hiciste tú. Los avisos no traen lo que escribió el cliente o el creador: para eso,
+abre la propuesta o la campaña.
+
+**La bandeja** (la campana, **G** luego **B**, o "N avisos sin leer →" arriba de **Mi día**) tiene **Sin leer** y
+**Leídos**, por día (**Hoy**, **Ayer**, **Esta semana**, **Antes**). Lo sin leer va en negrita y con un punto.
+
+- **Apretar un aviso** lo abre donde corresponde (la nota marcada en amarillo, la fila del creador, la tarea, la
+  propuesta) y lo deja leído.
+- **Marcar todo como leído** deja la campana en cero (con **Deshacer**).
+- **Archivar** (el ícono de la caja, a la derecha de cada aviso) lo saca de la bandeja (con **Deshacer**).
+- **Esc** la cierra y vuelves a donde estabas. Si no tienes nada, dice **Sin avisos**.
+
+Con el Radar abierto, un aviso nuevo sube el número al tiro. Si te mencionan o te asignan una tarea, además sale un
+aviso abajo con **Ver**, que lo abre; si te asignan una campaña, una propuesta o creadores, el aviso de abajo es el de
+siempre ("Te asignaron a «X»") y queda también en la bandeja.
+
+Los avisos son **solo tuyos** (nadie más los ve, ni un admin). Los leídos se borran solos a los 90 días; los sin leer
+se quedan hasta que los leas o archives.
+

@@ -130,13 +130,9 @@ describe('Kal.AI (S79)', () => {
 });
 
 describe('cargaDespachos (2026-11-18): la carga trae los despachos solo para quien abre Despacho', () => {
-  it('en B, solo un admin: el equipo no baja los despachos (nombre, RUT y comuna de quien recibe)', () => {
-    expect(cargaDespachos('admin', true)).toBe(true);
-    expect(cargaDespachos('equipo', true)).toBe(false);
-    expect(cargaDespachos(null, true)).toBe(false);   // un rol desconocido cuenta como equipo
-  });
-  it('en A (solo en el build de pruebas) Despacho lo abre cualquiera: los trae para todos, como siempre', () => {
-    expect(cargaDespachos('equipo', false)).toBe(true);
-    expect(cargaDespachos('admin', false)).toBe(true);
+  it('solo un admin: el equipo no baja los despachos (nombre, RUT y comuna de quien recibe)', () => {
+    expect(cargaDespachos('admin')).toBe(true);
+    expect(cargaDespachos('equipo')).toBe(false);
+    expect(cargaDespachos(null)).toBe(false);   // un rol desconocido cuenta como equipo
   });
 });

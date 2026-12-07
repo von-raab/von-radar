@@ -1,22 +1,18 @@
-// S18 — Login con email y contraseña y capa datos/ (docs/slices/S18-login-y-capa-datos.md).
+// S18 — Login con email y contraseña y capa datos/ (docs/historia/slices/S18-login-y-capa-datos.md).
 // Corre contra el Supabase local de la CI, con los usuarios sintéticos del seed. Los tests miran
 // conteos, estados y nombres de tablas: nunca imprimen filas.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna, enRadar, ponerSesion } from './radar.mjs';
+import { abrirRadar, enRadar, ponerSesion, recargarAlDia, RAIZ, vigilarErrores } from './radar.mjs';
 import { crearFixture } from '../importador/fixtures/sintetico.js';
 import { CLAVE_SEMILLA, CLAVE_SESION, USUARIOS, leerBase, supabaseLocal } from './sesiones.mjs';
-
-const RAIZ = path.resolve(import.meta.dirname, '..');
 
 // Abre la página sin sesión y anota las peticiones a la Data API (los datos) y los errores.
 const abrirSinSesion = async (page) => {
   const errores = [];
   const datos = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
-  page.on('console', (msg) => { if (msg.type() === 'error') errores.push(msg.text()); });
+  await vigilarErrores(page, { errores });
   page.on('response', (r) => { if (r.url().includes('/rest/v1/')) datos.push(r); });
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   await page.goto('/');
@@ -69,8 +65,7 @@ test('un miembro de equipo entra por la pantalla, ve la app completa y sale', as
   await expect(page.locator('#acceso')).toBeHidden();
   expect(await enRadar(page, () => P.filter(p => !p.manual).length)).toBe(enLaBase);
   // la sesión es persistente: sobrevive a recargar
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
 
   // Salir (menú Más) cierra la sesión y no deja datos en memoria: vuelve a la pantalla de entrar
   await page.click('#navMas');
@@ -106,8 +101,8 @@ test('la Auditoría (lee actividad, solo admin) se oculta a equipo y se ve para 
   for (const [rol, visible] of [['equipo', false], ['admin', true]]) {
     const page = await browser.newPage();
     const errores = await abrirRadar(page, { rol });
-    await page.click('#navMas');
-    await expect(page.locator('#menuMas [data-ir="audit"]')).toBeVisible({ visible });
+    // en escritorio, Auditoría está entre las secciones de la barra lateral (#bSecciones), no en el menú
+    await expect(page.locator('#bSecciones [data-ir-b="audit"]')).toBeVisible({ visible });
     expect(await page.evaluate(() => document.body.dataset.rol)).toBe(rol);
     expect(errores).toEqual([]);
     await page.close();
@@ -129,8 +124,10 @@ test('un usuario autenticado sin membresía ve "No tienes acceso" y no recibe ni
   for (const r of datos) expect(await filasDe(r)).toBe(0);
   expect(await page.evaluate(() => typeof window.__radar)).toBe('undefined');
   // y aunque pidiera los datos directo a la Data API con su sesión, la RLS no le da nada
-  for (const tabla of ['personas', 'cuentas', 'contactos', 'despachos', 'campanas', 'config_equipo']) {
-    expect((await leerBase(`${tabla}?select=*&limit=5`, { rol: 'sinacceso' })).length, tabla).toBe(0);
+  // (despachos desde S104 y contactos desde S119: el permiso de leer va por columna, así que `select=*` no pasa)
+  for (const [tabla, select] of [['personas', '*'], ['cuentas', '*'], ['contactos', 'persona_id,tarifa'], ['despachos', 'id,nombre,rut'],
+    ['campanas', '*'], ['config_equipo', '*']]) {
+    expect((await leerBase(`${tabla}?select=${select}&limit=5`, { rol: 'sinacceso' })).length, tabla).toBe(0);
   }
   // "Salir" lo devuelve a la pantalla de entrar
   await page.click('#accSalirSinAcceso');
@@ -143,8 +140,7 @@ test('un usuario autenticado sin membresía ve "No tienes acceso" y no recibe ni
 test('si la red falla a mitad de la carga: mensaje, "Reintentar" y nada a medias', async ({ page }) => {
   const errores = [];
   await ponerSesion(page);
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  await vigilarErrores(page, { consola: false, errores });
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   // las personas llegan, los contactos no
   await page.route('**/rest/v1/contactos*', (route) => route.abort('internetdisconnected'));
@@ -171,8 +167,7 @@ test('si la base no responde en 15 s, la carga se corta con su mensaje y "Reinte
   const errores = [];
   await page.clock.install();
   await ponerSesion(page);
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  await vigilarErrores(page, { consola: false, errores });
   // las personas nunca responden
   await page.route('**/rest/v1/personas*', () => {});
   await page.goto('/');

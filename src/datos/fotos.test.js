@@ -18,12 +18,12 @@ describe('urlsFirmadas', () => {
     expect(urls.size).toBe(30);
   });
   test('lo que está en memoria no se vuelve a pedir; las dos pantallas a la vez comparten la petición', async () => {
-    const { urlsFirmadas, urlEnCache } = await cargar();
+    const { urlsFirmadas } = await cargar();
     await Promise.all([urlsFirmadas(['personas/a.webp']), urlsFirmadas(['personas/a.webp'])]);
     expect(createSignedUrls).toHaveBeenCalledTimes(1);
-    await urlsFirmadas(['personas/a.webp']);
+    const urls = await urlsFirmadas(['personas/a.webp']);
     expect(createSignedUrls).toHaveBeenCalledTimes(1);
-    expect(urlEnCache('personas/a.webp')).toContain('token=t');
+    expect(urls.get('personas/a.webp')).toContain('token=t');
   });
   test('se vuelve a pedir poco antes de que venza', async () => {
     const { urlsFirmadas } = await cargar();

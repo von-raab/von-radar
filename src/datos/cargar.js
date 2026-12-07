@@ -1,5 +1,5 @@
-// La carga de datos de S18: trae de Supabase lo que el Radar necesita y lo deja con la forma de antes
-// (adaptador.js). Se llama solo con sesión y con membresía confirmada; sin eso no se pide nada.
+// La carga de datos de S18: trae de Supabase, tabla por tabla, las filas que el Radar necesita (la forma de antes se
+// la da adaptador.js, en arranque.js). Se llama solo con sesión y con membresía confirmada; sin eso no se pide nada.
 //
 // - Lee tabla por tabla, paginado: PostgREST entrega como mucho 1.000 filas por pedido (max_rows).
 // - Las tablas se piden en paralelo, y dentro de cada tabla también las páginas (rendimiento, 2026-11-16): la primera
@@ -12,11 +12,15 @@
 // - El progreso es real: filas recibidas sobre el total que informa la base.
 // - Todo o nada: si algo falla (la red, la base, el tiempo) se cancela lo que queda y se lanza un error.
 //   Nada queda a medias en memoria: quien llama recién usa los datos cuando todo llegó.
-// - Tope de 15 s para la carga entera.
-import { supabase } from './cliente.js';
-import { adaptar } from './adaptador.js';
-import { errorDeCarga, faltaLaTabla, desdesDePaginas, desdeDePagina, claveDeOrden, juntarPaginas } from '../calculo/carga.js';
+// - Tope de 15 s sin avanzar (S113, CAR-4a; antes, 15 s para la carga entera): el reloj se reinicia cada vez que
+//   termina un pedido de la carga. Con mala señal, una carga que viene llegando ya no se rinde casi lista. No hay tope
+//   total: cada pedido trae el suyo (20 s, datos/cliente.js).
+import { supabase, sondearBase } from './cliente.js';
+import { errorDeCarga, faltaLaTabla, desdesDePaginas, desdeDePagina, claveDeOrden, juntarPaginas, pideSonda, trasSonda }
+  from '../calculo/carga.js';
+import { CAMPOS_PERSONALES } from '../calculo/cache.js';
 
+/** S113: cuánto puede pasar sin que termine ningún pedido de la carga antes de rendirse (ms). */
 export const CARGA_TIMEOUT_MS = 15000;
 const POR_PAGINA = 1000;
 // Páginas de una misma tabla en vuelo a la vez, además de la primera: con hasta ~7.000 filas sale todo en la segunda
@@ -28,33 +32,53 @@ const INTENTOS = 3;
 
 // Qué se pide de cada tabla y en qué orden (el orden fija el de las listas en memoria); el cuarto elemento, si está,
 // filtra las filas. `contactos` (datos personales), desde las mejoras después de la v4, solo trae la tarifa de quien la
-// declaró: es lo único que se usa fuera de la ficha y el editor (el costo en Scouting y el canje de invitados). La fila
-// completa de un creador (COLUMNAS_CONTACTO) se pide al abrir su ficha o su editor (datos/contactos.js); en A (build de
-// pruebas), con `contactosCompletos: true`, se carga entera como antes. `despachos`, desde el 2026-11-18, solo si
+// declaró: es lo único que se usa fuera de la ficha y el editor (el costo en Scouting y el canje de invitados) y, desde
+// la revisión del 2026-12-03, las banderas `ficha_envio` y `tiene_email` que la base calcula para quien tiene algo
+// corregido (null, y no se piden, para los demás: manda la planilla; datos/adaptador.js, banderasDe). La fila
+// completa de un creador se pide al abrir su ficha o su editor (datos/contactos.js, por RPC desde S119). `despachos`,
+// desde el 2026-11-18, solo si
 // quien llama lo pide (`despachos: true`: quien puede abrir Despacho, cargaDespachos de calculo/permisos.js) y sin el
 // teléfono, que no se muestra en ninguna parte (el RUT sí: Despacho cuenta los que no validan).
-/** Las columnas de la fila completa de `contactos` (la ficha, el editor, el alta y A). */
-export const COLUMNAS_CONTACTO = 'persona_id, rut, telefono, direccion, email, tarifa, extra';
-const CONTACTOS_COMPLETOS = ['contactos', COLUMNAS_CONTACTO, 'persona_id'];
+/** S89: hasta cuándo atrás trae la carga los recordatorios ya hechos (7 días). */
+export const RECORDATORIOS_HECHOS_MS = 7 * 86400000;
 const TABLAS = [
   ['personas', 'id, usuario, nombre, tramo, seg, er, comuna, nicho, origen, personalidad, foto, extra, updated_at', 'id'],
   ['cuentas', 'id, persona_id, red, usuario, link, seg, er, tramo, audiencia, audiencia_manual, extra', 'id'],
-  ['contactos', 'persona_id, tarifa', 'persona_id', q => q.not('tarifa', 'is', null)],
+  ['contactos', 'persona_id, tarifa, ficha_envio, tiene_email', 'persona_id',
+    q => q.or('tarifa.not.is.null,ficha_envio.not.is.null')],
   ['campanas', 'id, nombre, tipo, cliente, desde, hasta, redes, origen, influencers, perfiles, activos, piezas, impresiones, emv, archivo, carga, extra, version, updated_at, created_by, updated_by, archivada_en', 'id'],
-  ['campana_creadores', 'campana_id, persona_id, piezas, activado, publico, impresiones, emv, extra', 'campana_id,persona_id'],
+  // S84: `responsable`, quién del equipo sigue a ese creador en esa campaña
+  ['campana_creadores', 'campana_id, persona_id, piezas, activado, publico, impresiones, emv, extra, responsable', 'campana_id,persona_id'],
   ['piezas', 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra', 'id'],
-  ['despachos', 'id, persona_id, archivo, hoja, lote, nombre, rut, comuna, producto, bultos, extra', 'id'],
+  // S88: con la fecha del despacho (Mi día estima cuándo llegó)
+  ['despachos', 'id, persona_id, archivo, hoja, lote, nombre, rut, comuna, producto, bultos, fecha, extra', 'id'],
   // S20: la configuración del equipo (valores, fórmulas, noticias, la lista del equipo) con su versión.
   ['config_equipo', 'bench, cfg, formulas, noticias, equipo, version', 'id'],
   // S19: el trabajo del equipo. Las ediciones son el historial entero (la vigente de cada campo es la última).
   ['propuestas', 'id, owner, nombre, estado, brief, seleccion, version, created_at, updated_at, updated_by', 'id'],
-  ['ediciones', 'id, persona_id, campo, valor, autor, creado', 'id'],
+  // S112 (SEG-1): sin los campos de contacto (la base ya los rechaza; esto es por si quedara alguna fila de antes)
+  ['ediciones', 'id, persona_id, campo, valor, autor, creado', 'id',
+    q => q.not('campo', 'in', `(${CAMPOS_PERSONALES.join(',')})`)],
   // S81: quién está a cargo de cada campaña y propuesta (las filas que la RLS deja ver: las propias y las de lo
   // que uno ve; un admin, todas). Lo que se ve de campanas, propuestas y lo que cuelga ya viene filtrado por la base.
   ['responsables', 'id, campana_id, propuesta_id, user_id, agregado_por, created_at', 'id'],
+  // S87: las piezas comprometidas con fecha de las campañas que se ven (la RLS de S81 filtra). Pocas por campaña.
+  // S96: con la aprobación (el link del borrador, quién revisó, el estado de antes de publicarse y extra.sin_aprobar)
+  ['piezas_plan', 'id, campana_id, persona_id, red, formato, fecha, estado, pieza_id, orden, borrador_link, revisado_por, ' +
+    'revisado_en, estado_previo, extra, created_by, updated_by, updated_at', 'id'],
+  // S89: los recordatorios de quien entra (la RLS deja ver solo los propios): los sin hacer y los hechos de la última
+  // semana (Deshacer y "hecho hace poco"); los más viejos se quedan en la base.
+  ['recordatorios', 'id, owner, persona_id, campana_id, propuesta_id, texto, para, pospuesto, hecho_en, updated_at', 'id',
+    q => q.or(`hecho_en.is.null,hecho_en.gte.${new Date(Date.now() - RECORDATORIOS_HECHOS_MS).toISOString()}`)],
+  // S91: los favoritos de quien entra (la RLS deja ver solo los propios; 50 como mucho), por su clave
+  ['favoritos', 'owner, tipo, ref, orden', 'owner,tipo,ref'],
+  // S92: los avisos sin leer de quien entra (la RLS deja ver solo los propios; agrupados, son pocos). Los leídos los
+  // pide la bandeja al abrirse (datos/avisos.js).
+  ['avisos', 'id, para, tipo, de, persona_id, campana_id, propuesta_id, nota_id, detalle, leido_en, archivado_en, creado', 'id',
+    q => q.is('leido_en', null).is('archivado_en', null)],
 ];
-// S81: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
-const OPCIONALES = new Set(['responsables']);
+// S81, S87, S89, S91, S92: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
+const OPCIONALES = new Set(['responsables', 'piezas_plan', 'recordatorios', 'favoritos', 'avisos']);
 const sinTabla = (tabla, error) => OPCIONALES.has(tabla) && faltaLaTabla(error);
 
 /** Las columnas que lee la carga de cada tabla (S47: los cambios en vivo dejan cada fila con esta misma forma). */
@@ -137,22 +161,27 @@ const leerVarias = (defs, control, alAvanzar = () => {}) => Promise.all(defs.map
 /**
  * Trae todas las tablas y devuelve sus filas tal como llegan, por tabla (S45: la copia local de B guarda estas,
  * sin los datos de contacto; ver calculo/cache.js). Sin `despachos: true` no pide esa tabla y la deja vacía. De
- * `contactos` trae solo persona_id y tarifa de las filas con tarifa; con `contactosCompletos: true` (A), las filas
- * enteras.
+ * `contactos` trae solo persona_id y tarifa de las filas con tarifa.
+ * `timeoutMs` es el tope sin avanzar (S113): se reinicia cada vez que termina un pedido.
  * @param {{alProgreso?: (hecho: number, total: number, tabla: string) => void, timeoutMs?: number,
- *   despachos?: boolean, contactosCompletos?: boolean}} [opciones]
+ *   despachos?: boolean}} [opciones]
  * @returns {Promise<import('./adaptador.js').Filas>}
  */
-export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIMEOUT_MS, despachos = false,
-  contactosCompletos = false } = {}) => {
+export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIMEOUT_MS, despachos = false } = {}) => {
   const control = new AbortController();
   let porTiempo = false;
-  const reloj = setTimeout(() => { porTiempo = true; control.abort(); }, timeoutMs);
-  const tablas = (despachos ? TABLAS : TABLAS.filter(([t]) => t !== 'despachos'))
-    .map(def => (contactosCompletos && def[0] === 'contactos' ? CONTACTOS_COMPLETOS : def));
+  let reloj = null;
+  // S113: 15 s sin avanzar. Se arma al empezar y de nuevo cada vez que termina un pedido (avisar).
+  const armar = () => {
+    clearTimeout(reloj);
+    reloj = setTimeout(() => { porTiempo = true; control.abort(); }, timeoutMs);
+  };
+  armar();
+  const tablas = despachos ? TABLAS : TABLAS.filter(([t]) => t !== 'despachos');
   const totales = new Map(tablas.map(([t]) => [t, 0]));
   const recibidas = new Map(tablas.map(([t]) => [t, 0]));
   const avisar = (tabla, total, hechas) => {
+    armar();
     // Si entraron filas después del conteo, el total de esa tabla sube: el progreso nunca pasa del 100 %.
     totales.set(tabla, Math.max(total, hechas));
     recibidas.set(tabla, hechas);
@@ -163,12 +192,22 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
   try {
     return /** @type {any} */ ({ despachos: [], ...Object.fromEntries(await leerVarias(tablas, control, avisar)) });
   } catch (e) {
-    const { tipo, mensaje } = errorDeCarga({ porTiempo, enLinea: navigator.onLine !== false, error: e });
+    clearTimeout(reloj);
+    const { tipo, mensaje } = await conSonda(errorDeCarga({ porTiempo, enLinea: navigator.onLine !== false, error: e }));
     throw new ErrorCarga(mensaje, tipo);
   } finally {
     clearTimeout(reloj);
   }
 };
+
+/**
+ * S106 (R1): un error de carga o de acceso por 'tiempo' o 'red' con el aparato en línea pasa por la sonda de la base
+ * (datos/cliente.js, sondearBase: hasta 5 s más): si tampoco llega, dice que puede que la base esté en pausa.
+ * @template {{tipo: string, mensaje: string}} E
+ * @param {E} error
+ */
+export const conSonda = async error =>
+  (pideSonda(error.tipo, navigator.onLine === true) ? trasSonda(error, await sondearBase()) : error);
 
 /**
  * S47: vuelve a leer algunas tablas enteras (paginadas, con las mismas columnas y el mismo orden que la carga, y
@@ -179,10 +218,3 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
  */
 export const leerTablas = async nombres =>
   Object.fromEntries(await leerVarias(TABLAS.filter(([t]) => nombres.includes(t)), new AbortController()));
-
-/**
- * Trae todas las tablas y devuelve `{meta, personas}`, con la forma del JSON de antes.
- * @param {{alProgreso?: (hecho: number, total: number, tabla: string) => void, timeoutMs?: number}} [opciones]
- * @returns {Promise<{meta: any, personas: any[]}>}
- */
-export const cargarDatos = async (opciones = {}) => adaptar(await cargarFilas(opciones));

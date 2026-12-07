@@ -2,36 +2,20 @@
 // sesión (según la casilla "Mantener mi sesión iniciada", leída antes de crear el cliente), la casilla misma y las
 // marcas del aparato. supabase-js y los dos almacenamientos son de mentira; la URL y la clave, inventadas.
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { memoria, roto, entornoCliente, soltarEntorno } from '../sesion/almacen-falso.mjs';
+import { esFallaDeRed, MSJ_SESION_SIN_RENOVAR } from '../calculo/red.js';
 
 const creados = vi.hoisted(() => []);
 vi.mock('@supabase/supabase-js', () => ({ createClient: (url, clave, opciones) => { creados.push(opciones); return { opciones }; } }));
 
-const memoria = (inicial = {}) => {
-  const m = new Map(Object.entries(inicial));
-  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } };
-};
-const roto = () => ({
-  getItem: () => { throw new Error('SecurityError'); },
-  setItem: () => { throw new Error('SecurityError'); },
-  removeItem: () => { throw new Error('SecurityError'); },
-});
-
 let local, pestana;
 const cargar = async (enLocal = {}, { sinAlmacen = false } = {}) => {
-  local = sinAlmacen ? roto() : memoria(enLocal);
-  pestana = sinAlmacen ? roto() : memoria();
-  vi.stubGlobal('localStorage', local);
-  vi.stubGlobal('sessionStorage', pestana);
-  vi.resetModules();
+  ({ local, pestana } = entornoCliente(sinAlmacen ? { local: roto(), pestana: roto() } : { local: memoria(enLocal) }));
   creados.length = 0;
   return import('./cliente.js');
 };
 
-beforeEach(() => {
-  vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321');
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'clave-publica-de-mentira');
-});
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(soltarEntorno);
 
 describe('el almacenamiento de la sesión', () => {
   test('el cliente del Radar guarda la sesión con el storage propio, en la clave de siempre', async () => {
@@ -105,6 +89,12 @@ describe('las marcas del aparato', () => {
     expect(c.tomarAvisoVencida()).toBeNull();
     c.anotarSesionVencida(30);
     expect(c.tomarAvisoVencida()).toBe(30);
+    expect(c.tomarAvisoVencida()).toBeNull();
+  });
+  test('S118: el aviso de sesión cerrada por la base se toma una sola vez', async () => {
+    const c = await cargar();
+    c.anotarSesionVencida('cerrada');
+    expect(c.tomarAvisoVencida()).toBe('cerrada');
     expect(c.tomarAvisoVencida()).toBeNull();
   });
 });
@@ -259,11 +249,148 @@ describe('el tope de tiempo de cada pedido', () => {
     expect(await estadoA(p, 0)).toBe('AbortError');
   });
 
-  test('si la base contesta a tiempo, la respuesta llega tal cual y el temporizador se limpia', async () => {
+  // S106 (R10): la respuesta llega con su estado, cabeceras y cuerpo; el temporizador se limpia al leer el cuerpo entero.
+  test('si la base contesta a tiempo, la respuesta llega igual y el temporizador se limpia', async () => {
     const f = await fetchDelCliente();
-    const respuesta = new Response('[]', { status: 200 });
-    vi.stubGlobal('fetch', vi.fn(async () => respuesta));
-    expect(await f(`${URL_BASE}/rest/v1/miembros?select=email`, { method: 'GET' })).toBe(respuesta);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })));
+    const r = await f(`${URL_BASE}/rest/v1/miembros?select=email`, { method: 'GET' });
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe('[]');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+// S106 (R1): la sonda de la base. Con la base en pausa, el arranque esperaba 15 s y decía "La base tardó más de 15
+// segundos"; ahora le pregunta a /auth/v1/health con un tope de 5 s y, si tampoco llega o contesta 540, dice que
+// puede estar en pausa. La red es de mentira.
+describe('R1: sondearBase', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const URL_BASE = 'http://127.0.0.1:54321';
+
+  test('pide /auth/v1/health con la clave publicable; si contesta 200, la base responde', async () => {
+    const c = await cargar();
+    const pedidos = [];
+    vi.stubGlobal('fetch', vi.fn(async (url, op) => { pedidos.push({ url: String(url), op }); return new Response('{}'); }));
+    expect(await c.sondearBase()).toBe('responde');
+    expect(pedidos[0].url).toBe(`${URL_BASE}/auth/v1/health`);
+    expect(new Headers(pedidos[0].op.headers).get('apikey')).toBe('clave-publica-de-mentira');
+  });
+
+  test('si el pedido no llega (Safari, Chrome) o contesta 540, la base no responde', async () => {
+    const c = await cargar();
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Load failed'); }));
+    expect(await c.sondearBase()).toBe('sin-respuesta');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 540 })));
+    expect(await c.sondearBase()).toBe('sin-respuesta');
+  });
+
+  test('si no contesta en 5 s, la base no responde', async () => {
+    const c = await cargar();
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', (_url, op) => new Promise((_, rechazar) =>
+      op.signal.addEventListener('abort', () => rechazar(new DOMException('aborted', 'AbortError')))));
+    let r = 'esperando';
+    c.sondearBase().then(x => { r = x; });
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(r).toBe('esperando');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(r).toBe('sin-respuesta');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+// S106 (R8): si la renovación del token falla con un error reintentable y el token ya venció, supabase-js manda el
+// pedido con la clave publicable (como anónimo). La base lo rechazaba como 'permiso' (definitivo): sin Reintentar ni
+// aviso al cerrar, y el cambio se perdía. Con sesión guardada, ese pedido no sale: se rechaza como falta de red.
+describe('R8: nada sale como anónimo habiendo sesión guardada', () => {
+  const URL_BASE = 'http://127.0.0.1:54321';
+  const comoAnonimo = { Authorization: 'Bearer clave-publica-de-mentira', apikey: 'clave-publica-de-mentira' };
+  const conToken = { Authorization: 'Bearer token-de-mentira', apikey: 'clave-publica-de-mentira' };
+  let pedidos;
+  const fetchDelCliente = async (enLocal) => {
+    await cargar(enLocal);
+    pedidos = [];
+    vi.stubGlobal('fetch', vi.fn(async (url) => { pedidos.push(String(url)); return new Response('[]'); }));
+    return creados.find(o => o.auth.storageKey === 'radar-sesion').global.fetch;
+  };
+
+  test('un guardado a la Data API con la clave publicable y sesión guardada no sale y es falta de red', async () => {
+    const f = await fetchDelCliente({ 'radar-sesion': '{"access_token":"vencido"}' });
+    const e = await f(`${URL_BASE}/rest/v1/propuestas?id=eq.1`, { method: 'PATCH', headers: new Headers(comoAnonimo) })
+      .then(() => 'salió', x => x);
+    expect(e).not.toBe('salió');
+    expect(pedidos).toEqual([]);
+    expect(esFallaDeRed(e)).toBe(true);
+    expect(e.message).toBe(MSJ_SESION_SIN_RENOVAR);
+  });
+
+  test('Storage tampoco sale como anónimo con sesión guardada (también en la sesión de la pestaña)', async () => {
+    const f = await fetchDelCliente({ radar_mantener_sesion: '0' });
+    pestana.setItem('radar-sesion', '{"access_token":"vencido"}');
+    const e = await f(`${URL_BASE}/storage/v1/object/fotos/personas/p1.webp`, { method: 'POST', body: 'x',
+      headers: comoAnonimo }).then(() => 'salió', x => x);
+    expect(esFallaDeRed(e)).toBe(true);
+    expect(pedidos).toEqual([]);
+  });
+
+  test('con el token de la sesión, sin sesión guardada, o a la actividad y los errores, el pedido sale', async () => {
+    let f = await fetchDelCliente({ 'radar-sesion': '{"access_token":"vigente"}' });
+    await f(`${URL_BASE}/rest/v1/propuestas?id=eq.1`, { method: 'PATCH', headers: new Headers(conToken) });
+    await f(`${URL_BASE}/rest/v1/actividad`, { method: 'POST', body: '[]', headers: new Headers(comoAnonimo) });
+    await f(`${URL_BASE}/rest/v1/errores_cliente`, { method: 'POST', body: '[]', headers: new Headers(comoAnonimo) });
+    await f(`${URL_BASE}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: new Headers(comoAnonimo) });
+    expect(pedidos).toHaveLength(4);
+    f = await fetchDelCliente({});
+    await f(`${URL_BASE}/rest/v1/miembros?select=email`, { method: 'GET', headers: new Headers(comoAnonimo) });
+    expect(pedidos).toHaveLength(1);
+  });
+});
+
+// S106 (R10): el tope de 20/60 s se soltaba al llegar las cabeceras: un cuerpo que se cortaba a medias quedaba
+// esperando para siempre (una relectura en vivo, un guardado). Ahora el reloj sigue hasta leer el cuerpo entero.
+describe('R10: el tope cubre también el cuerpo', () => {
+  const URL_BASE = 'http://127.0.0.1:54321';
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const fetchDelCliente = async () => {
+    await cargar();
+    return creados.find(o => o.auth.storageKey === 'radar-sesion').global.fetch;
+  };
+
+  test('un cuerpo que nunca termina se corta a los 20 s con un AbortError', async () => {
+    const f = await fetchDelCliente();
+    // como fetch: las cabeceras llegan, el cuerpo manda un trozo y se queda; abortar la señal corta el cuerpo
+    vi.stubGlobal('fetch', vi.fn(async (_url, op) => new Response(new ReadableStream({
+      start(c) {
+        c.enqueue(new TextEncoder().encode('[{"id":1},'));
+        op.signal.addEventListener('abort', () => c.error(new DOMException('This operation was aborted', 'AbortError')));
+      },
+    }))));
+    const r = await f(`${URL_BASE}/rest/v1/campana_creadores?select=campana_id`, { method: 'GET' });
+    let estado = 'colgado';
+    r.text().then(() => { estado = 'ok'; }, e => { estado = e?.name || 'error'; });
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(estado).toBe('colgado');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(estado).toBe('AbortError');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('un cuerpo que llega entero suelta el reloj al terminar', async () => {
+    const f = await fetchDelCliente();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[{"id":1}]', { status: 200, headers: { 'content-range': '0-0/1' } })));
+    const r = await f(`${URL_BASE}/rest/v1/miembros?select=email`, { method: 'GET' });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-range')).toBe('0-0/1');
+    expect(await r.json()).toEqual([{ id: 1 }]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('una respuesta sin cuerpo (204) suelta el reloj al llegar', async () => {
+    const f = await fetchDelCliente();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })));
+    const r = await f(`${URL_BASE}/rest/v1/propuestas?id=eq.1`, { method: 'PATCH', body: '{}' });
+    expect(r.status).toBe(204);
     expect(vi.getTimerCount()).toBe(0);
   });
 });

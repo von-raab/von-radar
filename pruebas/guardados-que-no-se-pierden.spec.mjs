@@ -1,6 +1,7 @@
 // Auditoría de fiabilidad (2026-11-18), paquete "guardados que no se pierden":
 // - E3 (fiabilidad-2): con la red cortada, un cambio en la propuesta no se guardaba y, al volver la red, la barra decía
 //   "Guardado" sin reintentar. Ahora dice "Sin guardar…" y Scouting vuelve a guardar solo; recién entonces "Guardado".
+//   La propuesta trae su Reintentar (E4d): el aviso dice "Aprieta Reintentar", no "Vuelve a intentarlo".
 // - E4 (fiabilidad-3): escribir en la propuesta y apretar "Salir" antes del segundo del autoguardado no la guardaba.
 //   Ahora el PATCH sale antes de /auth/v1/logout.
 // - E4b: cerrar la pestaña con un guardado programado o en curso no preguntaba. Ahora el navegador pide confirmar
@@ -10,30 +11,20 @@
 //   bien; reintentado con éxito, la barra dice "Guardado" y recarga sin preguntar.
 // - E4d (mejoras, 2026-11-18): con un error de la base al guardar la propuesta abierta, la barra decía "Vuelve a
 //   intentar" sin decir cómo, y "Guardar propuesta" creaba otra propuesta con lo mismo. Ahora (en B) la barra dice
-//   "Haz clic aquí para reintentar" y el clic la guarda; Guardar reintenta esa y no crea otra.
+//   "Aprieta Reintentar" (S107: antes "Haz clic aquí…", sobre la barra; S113: antes "Toca") y el botón Reintentar de
+//   al lado la guarda; Guardar reintenta esa y no crea otra.
 // Todo sintético, con un sufijo de esta corrida. E4 sale de Auth: usa una cuenta propia (e2e.s76.guardados.*), no la
 // sesión del globalSetup que comparten los demás tests.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, esperarGuardados } from './radar.mjs';
+import { abrirRadar, enRadar, esperarGuardados, armarPropuesta, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 import { crearCuentas, abrirConSesion } from './codigo.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const RED_CORTADA = /Failed to load resource|ERR_INTERNET_DISCONNECTED|Failed to fetch/;
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
 // Arma una propuesta con lo que calce y la guarda con el botón; devuelve su id.
 const guardarPropuesta = async (page, cli) => {
-  await enRadar(page, (cli) => {
-    irA('scout');
-    $('scLimpiar').click();
-    $('scCli').value = cli; $('scCamp').value = '';
-    $('scMin').value = '0'; $('scPres').value = '0'; $('scPz').value = '1';
-    $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
-    $('scSoloDesp').checked = false;
-    SC_TRAMOS.clear();
-    scProponer();
-  }, cli);
+  await armarPropuesta(page, cli);
   await page.click('#scSalvar');
   await enRadar(page, () => guardadosPendientes());
   const id = await enRadar(page, () => scActual().id);
@@ -56,12 +47,12 @@ test('E3: al volver la red, la propuesta que no se guardó se guarda sola, y rec
 
   await context.setOffline(true);
   await page.fill('#scCamp', 'Cambio sin red');
-  await expect(page.locator('#guardado')).toHaveText('Sin conexión: no se guardó la propuesta. Vuelve a intentarlo',
+  await expect(page.locator('#guardado')).toHaveText('Sin conexión: no se guardó la propuesta. Aprieta Reintentar',
     { timeout: 10_000 });
 
   await context.setOffline(false);
   // lo que falló sigue sin guardar: no dice "Guardado" mientras no salga el guardado nuevo
-  await expect(page.locator('#guardado')).toHaveText('Sin guardar: la propuesta. Vuelve a intentarlo');
+  await expect(page.locator('#guardado')).toHaveText('Sin guardar: la propuesta. Aprieta Reintentar');
   await expect(page.locator('#guardado')).toHaveAttribute('data-estado', 'guardado', { timeout: 10_000 });
   expect(patches).toEqual([200]);
   const [fila] = await leerBase(`propuestas?select=brief&id=eq.${id}`);
@@ -101,7 +92,6 @@ test.describe('salir y cerrar sin perder el último cambio', () => {
 
 test.describe('E4b: el aviso al cerrar la pestaña (solo en B)', () => {
   test('con un guardado programado, cerrar la pestaña pide confirmar; quedarse lo guarda', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     const cli = `Cliente guardados ${SUF} cerrar`;
     const id = await guardarPropuesta(page, cli);
@@ -122,7 +112,6 @@ test.describe('E4b: el aviso al cerrar la pestaña (solo en B)', () => {
   });
 
   test('sin nada por guardar, cierra sin preguntar', async ({ page }) => {
-    await enB(page);
     await abrirRadar(page);
     await guardarPropuesta(page, `Cliente guardados ${SUF} sin nada`);
     await page.click('#scCamp');
@@ -137,7 +126,6 @@ test.describe('E4b: el aviso al cerrar la pestaña (solo en B)', () => {
 
 test.describe('E4c: el aviso con un guardado que falló (solo en B)', () => {
   test('con un 500 al guardar, recargar pide confirmar; reintentado con éxito, recarga sin preguntar', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     const id = await guardarPropuesta(page, `Cliente guardados ${SUF} falla`);
 
@@ -149,7 +137,7 @@ test.describe('E4c: el aviso con un guardado que falló (solo en B)', () => {
     await page.click('#scCamp');               // un gesto de la persona: sin él, el navegador no muestra el aviso
     await page.keyboard.type('Cambio que falla');
     const barra = page.locator('#guardado');
-    await expect(barra).toHaveText(/^No se guardó la propuesta\. Haz clic aquí para reintentar/, { timeout: 10_000 });
+    await expect(barra).toHaveText(/^No se guardó la propuesta\. Aprieta Reintentar/, { timeout: 10_000 });
     // ya no hay nada en curso ni programado: lo que hace preguntar es el cambio que no se guardó
     expect(await enRadar(page, () => [scGuardadoProgramado(), scSinGuardar()])).toEqual([false, true]);
 
@@ -184,8 +172,7 @@ test.describe('E4c: el aviso con un guardado que falló (solo en B)', () => {
 });
 
 test.describe('E4d: reintentar la propuesta que no se guardó (solo en B)', () => {
-  test('con un 500, la barra dice cómo reintentar, Guardar no crea otra propuesta y el clic en la barra la guarda', async ({ page }) => {
-    await enB(page);
+  test('con un 500, la barra dice cómo reintentar, Guardar no crea otra propuesta y el botón Reintentar la guarda', async ({ page }) => {
     const errores = await abrirRadar(page);
     const cli = `Cliente guardados ${SUF} reintento`;
     const id = await guardarPropuesta(page, cli);
@@ -199,7 +186,7 @@ test.describe('E4d: reintentar la propuesta que no se guardó (solo en B)', () =
     await page.fill('#scCamp', 'Cambio que falla');
     const barra = page.locator('#guardado');
     await expect(barra).toHaveText(
-      'No se guardó la propuesta. Haz clic aquí para reintentar; si sigue pasando, avísale a un admin (código XX000).',
+      'No se guardó la propuesta. Aprieta Reintentar; si sigue pasando, avísale a un admin (código XX000).',
       { timeout: 10_000 });
 
     // "Guardar propuesta" con la propuesta abierta la reintenta: vuelve a fallar, pero no crea otra con lo mismo
@@ -208,9 +195,11 @@ test.describe('E4d: reintentar la propuesta que no se guardó (solo en B)', () =
     await expect(page.locator('#scNota')).toContainText('La propuesta no quedó guardada.');
     expect(await leerBase(deEsteCliente)).toHaveLength(1);
 
-    // la base vuelve: el clic en la barra guarda esa misma propuesta
+    // la base vuelve: el botón Reintentar de al lado guarda esa misma propuesta
     await page.unroute(PROPUESTAS);
-    await barra.click();
+    const reintentar = page.locator('#guardadoAcc');
+    await expect(reintentar).toHaveText('Reintentar');
+    await reintentar.click();
     await esperarGuardados(page);
     await expect(barra).toHaveAttribute('data-estado', 'guardado');
     expect(await enRadar(page, () => scSinGuardar())).toBe(false);

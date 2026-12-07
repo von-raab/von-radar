@@ -1,4 +1,4 @@
-// S53 · Base de las páginas públicas y los enlaces (docs/slices/S53-base-publica.md, PRD v3 §2 fila 0 y §3).
+// S53 · Base de las páginas públicas y los enlaces (docs/historia/slices/S53-base-publica.md, PRD v3 §2 fila 0 y §3).
 //
 //   * Desde el Radar (B), "Copiar enlace" crea un enlace de una propuesta y muestra el link una vez.
 //   * /p/lista/<token> abre sin sesión: publico.html, sin la app del Radar ni la sesión del equipo, con la página
@@ -7,41 +7,22 @@
 //   * anon no lee la tabla; equipo no revoca el enlace de otro.
 // Datos sintéticos: una propuesta con nombre único por corrida, que se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import { preview } from 'vite';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal, idDe } from './sesiones.mjs';
+import { abrirRadar, enRadar, RAIZ, vigilarErrores } from './radar.mjs';
+import { leerBase, escribirBase, sesionDe, supabaseLocal, idDe, crearEnlacePublico as crearEnlaceApi, crearPropuestaPorApi, borrarPropuesta,
+  rpc }
+  from './sesiones.mjs';
 
-const RAIZ = path.resolve(import.meta.dirname, '..');
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `Prueba S53 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-const crearPropuesta = async (rol = 'equipo') => {
-  const { status, filas } = await escribirBase('propuestas', { rol, cuerpo: { nombre: unico() } });
-  expect(status).toBe(201);
-  return filas[0].id;
-};
-const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
+const crearPropuesta = async (rol = 'equipo') => (await crearPropuestaPorApi({ nombre: unico() }, rol)).id;
 
-// crear_enlace_publico por la Data API, con la sesión de un rol: devuelve {id, token, expira_en}.
-const crearEnlaceApi = async (cuerpo, rol = 'equipo') => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/rest/v1/rpc/crear_enlace_publico`, {
-    method: 'POST',
-    headers: { apikey: clave, Authorization: `Bearer ${sesionDe(rol).access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cuerpo),
-  });
-  expect(r.status).toBe(200);
-  return r.json();
-};
 
 // Abre una ruta pública en una página sin sesión y devuelve los errores de consola y las peticiones hechas.
 const abrirPublica = async (page, ruta, base = '') => {
   const errores = [];
   const pedidos = [];
-  await bloquearRedExterna(page, errores);
-  page.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-  page.on('pageerror', e => errores.push(String(e)));
+  await vigilarErrores(page, { errores });
   page.on('request', r => pedidos.push(r));
   await page.goto(base + ruta);
   await expect(page.locator('#pub')).not.toHaveAttribute('data-estado', 'cargando');
@@ -61,7 +42,6 @@ test('53.1 · desde B se crea el enlace de una propuesta; sin sesión, /p/lista/
   const pid = await crearPropuesta();
   try {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -112,7 +92,6 @@ test('53.2 · revocado desde el Radar: la página dice "no válido"; inventado, 
   const pid = await crearPropuesta();
   try {
     const { token } = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid });
-    await enB(page);
     await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -178,23 +157,17 @@ test('53.4 · la sesión del equipo no se usa en la página pública, y anon no 
     await page.addInitScript(([s]) => localStorage.setItem('radar-sesion', s), [JSON.stringify(sesion)]);
     const { pedidos } = await abrirPublica(page, `/p/lista/${token}`);
     await expect(page.locator('#pub')).toHaveAttribute('data-estado', 'valido');
-    const rpc = pedidos.find(r => new URL(r.url()).pathname === '/rest/v1/rpc/enlace_publico_estado');
-    expect(rpc).toBeTruthy();
-    expect(JSON.stringify(await rpc.allHeaders())).not.toContain(sesion.access_token);
+    const pedido = pedidos.find(r => new URL(r.url()).pathname === '/rest/v1/rpc/enlace_publico_estado');
+    expect(pedido).toBeTruthy();
+    expect(JSON.stringify(await pedido.allHeaders())).not.toContain(sesion.access_token);
 
     // anon por la Data API: la tabla no, la RPC sí
     const { url, clave } = supabaseLocal();
     const tabla = await fetch(`${url}/rest/v1/enlaces_publicos?select=id`, { headers: { apikey: clave } });
     expect(tabla.ok).toBe(false);
-    const crear = await fetch(`${url}/rest/v1/rpc/crear_enlace_publico`, {
-      method: 'POST', headers: { apikey: clave, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_tipo: 'lista', p_propuesta_id: pid }),
-    });
+    const crear = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: pid });
     expect(crear.ok).toBe(false);
-    const estado = await fetch(`${url}/rest/v1/rpc/enlace_publico_estado`, {
-      method: 'POST', headers: { apikey: clave, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_token: token, p_tipo: 'lista' }),
-    });
+    const estado = await rpc('enlace_publico_estado', { p_token: token, p_tipo: 'lista' });
     expect(estado.status).toBe(200);
     expect(Object.keys(await estado.json()).sort()).toEqual(['motivo', 'tipo', 'valido', 'vence']);
   } finally {
@@ -202,11 +175,10 @@ test('53.4 · la sesión del equipo no se usa en la página pública, y anon no 
   }
 });
 
-test('53.5 · equipo no revoca el enlace que creó un admin; en A el componente no aparece', async ({ page }) => {
+test('53.5 · equipo no revoca el enlace que creó un admin', async ({ page }) => {
   const pid = await crearPropuesta();
   try {
     const { id } = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid }, 'admin');
-    await enB(page);
     await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -219,13 +191,6 @@ test('53.5 · equipo no revoca el enlace que creó un admin; en A el componente 
     expect(r.filas ?? []).toEqual([]);
     const [fila] = await leerBase(`enlaces_publicos?select=revocado_en&propuesta_id=eq.${pid}`);
     expect(fila.revocado_en).toBeNull();
-
-    // en A no se pinta nada (otra pestaña, sin el addInitScript que pone B)
-    const enA = await page.context().newPage();
-    await enA.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '1'));
-    await abrirRadar(enA);
-    await montarComponente(enA, { tipo: 'lista', propuestaId: pid });
-    await expect(enA.locator('#pruebaEnlace')).toBeEmpty();
   } finally {
     await borrarPropuesta(pid);
   }

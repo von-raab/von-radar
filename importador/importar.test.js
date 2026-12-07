@@ -136,6 +136,16 @@ describe('lo que imprime', () => {
     expect(texto).toMatch(/Aviso: 2 piezas sin link no se cargan/);
   });
 
+  test('resumir: dice cuántas cuentas quedaron con los seguidores de Apify (S101)', () => {
+    const plan = { json: 1, crea: 0, actualiza: 0, igual: 1, choques: 0, enBase: 1 };
+    const nombres = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas', 'despachos', 'config_equipo'];
+    const con = n => resumir({ plan: Object.fromEntries(nombres.map(x => [x, plan])),
+      avisos: { piezas_sin_link: 0, piezas_repetidas: 0, seguidores_respetados: n }, verificacion: null });
+    expect(con(1234)).toMatch(/Seguidores: 1\.234 cuentas quedaron con la cifra de Apify, más nueva que la del archivo\./);
+    expect(con(1)).toMatch(/Seguidores: 1 cuenta quedó con la cifra de Apify, más nueva que la del archivo\./);
+    expect(con(0)).not.toMatch(/Seguidores:/);
+  });
+
   test('resumir: avisa de las personas fundidas con las cuentas repartidas, solo con el conteo', () => {
     const plan = { json: 1, crea: 0, actualiza: 0, igual: 1, choques: 0, enBase: 1 };
     const nombres = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas', 'despachos', 'config_equipo'];
@@ -164,6 +174,18 @@ describe('lo que imprime', () => {
     expect(resumen({ piezas_asignadas: 28, piezas_sin_campana: 2 }))
       .toMatch(/Piezas nuevas: 28 con su campaña y 2 sin asignar/);
     expect(resumen({ piezas_asignadas: 0, piezas_sin_campana: 0 })).not.toMatch(/Piezas nuevas/);
+  });
+
+  test('resumir (S94): lo que hizo el cruce con las campañas, solo con conteos; sin cruce, nada', () => {
+    const plan = { json: 1, crea: 0, actualiza: 0, igual: 1, choques: 0, enBase: 1 };
+    const nombres = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas', 'despachos', 'config_equipo'];
+    const resumen = cruce => resumir({ plan: Object.fromEntries(nombres.map(n => [n, plan])),
+      avisos: { piezas_sin_link: 0, piezas_repetidas: 0 }, verificacion: null, cruce });
+    const texto = resumen({ campanas: 2, asignadas: 6, publicadas: 4, dudosas: 1, vencidas_sin_post: 3, sin_divulgacion: 2,
+      sin_hashtag: 0, sin_mencion: 5 });
+    expect(texto).toMatch(/Cruce con las campañas: 6 publicaciones asignadas \(4 piezas comprometidas quedaron publicadas\), 1 dudosa \(calza con dos campañas: se asigna a mano\)/);
+    expect(texto).toMatch(/3 piezas vencidas sin post, 2 sin #ad, 0 sin hashtag y 5 sin mención/);
+    expect(resumen(null)).not.toMatch(/Cruce/);
   });
 
   test('un JSON con una persona sin id se detiene también con --dry-run, sin escribir nada', async () => {

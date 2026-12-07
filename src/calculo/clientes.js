@@ -1,4 +1,4 @@
-// El panel por cliente o marca (S58, solo en B): las campañas agrupadas por su cliente (campanas.cliente, con el
+// El panel por cliente o marca (S58): las campañas agrupadas por su cliente (campanas.cliente, con el
 // nombre normalizado) y, por cliente, las cifras de sus campañas en un período. Las cifras de cada campaña salen
 // de cifrasDeCampana (calculo/seguimiento.js), la misma fuente que la lista de Campañas en B y la vista de la
 // campaña: así un cliente suma exactamente lo que se ve campaña por campaña. Lógica pura: campañas, personas y

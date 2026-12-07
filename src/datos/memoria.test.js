@@ -27,6 +27,14 @@ describe('anotarFilas', () => {
     anotarFilas('ediciones', [{ id: 2 }]);
     expect(filasActuales()).toBeNull();
   });
+  it('devuelve las filas que recibe, también sin nada en memoria (el guardado las devuelve tal cual)', () => {
+    const filas = [{ id: 4 }];
+    expect(anotarFilas('ediciones', filas)).toBe(filas);
+    const vacias = [];
+    expect(anotarFilas('ediciones', vacias)).toBe(vacias);
+    fijarFilas(null);
+    expect(anotarFilas('ediciones', filas)).toBe(filas);
+  });
   it('si avisar falla, el guardado no se entera', () => {
     avisoFilas(() => { throw new Error('sin IndexedDB'); });
     expect(() => anotarFilas('ediciones', [{ id: 3 }])).not.toThrow();
@@ -182,7 +190,7 @@ describe('anotarContactos y contactoLeido', () => {
     expect(filasActuales().contactos.find(f => f.persona_id === 'k7')).toMatchObject({ direccion: 'd' });
   });
   it('arranque.js ya no marca contactos pendientes: la ficha los pide sola', () => {
-    const a = readFileSync(new URL('../arranque.js', import.meta.url), 'utf8');
+    const a = readFileSync(new URL('../app/arranque.js', import.meta.url), 'utf8');
     expect(a).not.toMatch(/ContactosPendientes/);
   });
 });

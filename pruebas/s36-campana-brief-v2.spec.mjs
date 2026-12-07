@@ -1,24 +1,12 @@
 // S36 · Crear campaña v2, el brief (solo en B): plataformas y formatos como chips, fecha de inicio y de
 // término obligatorias, keywords como chips con sugerencias de las ya usadas, un desplegable buscable para la
 // ciudad y los nombres sin cortar. Todo se guarda en campanas.desde/hasta y campanas.extra y sale en el brief
-// copiable. En A nada cambia. Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
+// copiable. Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, abrirNuevaCampana, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
 
-// Los E2E de la v2 corren en B: la preferencia va antes de abrir (src/diseno.js la lee antes del login).
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
-const aCrearCampana = async page => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-};
 const chips = (page, cont) => page.$$eval(`${cont} [aria-pressed="true"]`, bs => bs.map(b => b.dataset.chip));
 const keywords = page => page.$$eval('#cKwChips .kw', ks => ks.map(k => k.firstChild.textContent));
 
@@ -26,12 +14,11 @@ const keywords = page => page.$$eval('#cKwChips .kw', ks => ks.map(k => k.firstC
 
 test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords queda guardada y al reabrir está todo',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
-  await aCrearCampana(page);
+  const errores = await abrirRadar(page);
+  await abrirNuevaCampana(page);
 
-  // en B el brief trae lo nuevo y "Red" de A no se ve
+  // el brief trae plataformas, formatos, fechas y keywords
   await expect(page.locator('#briefB')).toBeVisible();
-  await expect(page.locator('#cRedCampo')).toBeHidden();
   await expect(page.locator('#cDesde')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);   // parte en hoy
   expect(await chips(page, '#cPlat')).toEqual(['INSTA', 'TIK_TOK']);          // las de siempre, hasta tocarlas
 
@@ -97,7 +84,7 @@ test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords qued
   }, cod);
   expect(leida).toEqual({ desde: '2026-11-02', hasta: '2026-11-30', plataformas: ['INSTA', 'YOUTUBE'],
     formatos: ['Reel', 'Story'], keywords: ['skincare', `verano ${SUF}`, 'playa'] });
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await page.click('#cKwIn');
   await page.keyboard.type(`verano ${SUF}`);
   await expect(page.locator('#cKwIn-lista [role="option"]')).toHaveCount(1);
@@ -111,8 +98,8 @@ test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords qued
 
 test('en B no se crea nada sin fecha de término, con el término antes del inicio ni sin plataformas',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
-  await aCrearCampana(page);
+  const errores = await abrirRadar(page);
+  await abrirNuevaCampana(page);
   await page.fill('#cNom', `Sin fechas ${SUF}`);
   await page.click('#sug [data-add]');
 
@@ -143,13 +130,12 @@ test('en B no se crea nada sin fecha de término, con el término antes del inic
 
 test('en B la ciudad se elige en un desplegable buscable con el teclado, y los nombres sugeridos no se cortan',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
-  await aCrearCampana(page);
-  await expect(page.locator('#fCiudad')).toBeHidden();
+  const errores = await abrirRadar(page);
+  await abrirNuevaCampana(page);
   const combo = page.locator('#fCiudadIn');
   await expect(combo).toBeVisible();
   await expect(combo).toHaveAttribute('role', 'combobox');
-  await expect(combo).toHaveAccessibleName('Ciudad principal');   // su etiqueta, no la del select oculto de A
+  await expect(combo).toHaveAccessibleName('Ciudad principal');   // su etiqueta
   await expect(combo).toHaveAttribute('aria-expanded', 'false');
 
   // "N calzan" con los filtros por defecto es la gente con Instagram o TikTok (las plataformas de partida)
@@ -182,7 +168,6 @@ test('en B la ciudad se elige en un desplegable buscable con el teclado, y los n
   await expect(combo).toHaveValue('');
   await expect(page.locator('#fCiudadChips .kw')).toHaveCount(1);
   expect(await calzan()).toBe(await cuantos(elegida));
-  expect(await enRadar(page, () => $('fCiudad').value)).toBe('');     // el select de A no se toca en B
 
   const cortados = await page.$$eval('#sug .sugrow .nm b', bs => bs.filter(b => b.scrollWidth > b.clientWidth + 1).length);
   expect(cortados).toBe(0);
@@ -197,30 +182,3 @@ test('en B la ciudad se elige en un desplegable buscable con el teclado, y los n
   expect(errores).toEqual([]);
 });
 
-/* ---------- A no cambia, y al cambiar A ↔ B el brief conserva lo elegido ---------- */
-
-test('en A el brief es el de siempre, y lo elegido en B sigue ahí al volver de A', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await aCrearCampana(page);
-  await expect(page.locator('#briefB')).toBeHidden();
-  await expect(page.locator('#briefAviso')).toBeHidden();
-  await expect(page.locator('#cRedCampo')).toBeVisible();
-  await expect(page.locator('#fCiudad')).toBeVisible();
-  await expect(page.locator('#fCiudadB')).toBeHidden();
-  await expect(page.locator('#briefH')).toHaveText('Define qué campaña es y en qué red');
-
-  await cambiarDiseno(page, 'b');
-  await expect(page.locator('#briefB')).toBeVisible();
-  await page.click('#cPlat [data-chip="YOUTUBE"]');
-  await page.click('#cKwIn');
-  await page.keyboard.type('playa');
-  await page.keyboard.press('Enter');
-  await cambiarDiseno(page, 'a');
-  await expect(page.locator('#briefB')).toBeHidden();
-  await expect(page.locator('#cRedCampo')).toBeVisible();
-  await cambiarDiseno(page, 'b');
-  await expect(page.locator('#briefB')).toBeVisible();
-  expect(await chips(page, '#cPlat')).toEqual(['INSTA', 'TIK_TOK', 'YOUTUBE']);
-  expect(await keywords(page)).toEqual(['playa']);
-  expect(errores).toEqual([]);
-});

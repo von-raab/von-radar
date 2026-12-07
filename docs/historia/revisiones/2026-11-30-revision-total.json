@@ -1,0 +1,1023 @@
+{
+  "summary": "Revisión completa del Radar (origin/v5) por temas: errores, seguridad y base, rendimiento y resiliencia, accesibilidad y uso; cada hallazgo verificado",
+  "agentCount": 8,
+  "logs": [
+    "36 confirmados: alta 2, media 13, baja 21"
+  ],
+  "result": {
+    "confirmados": [
+      {
+        "tema": "errores",
+        "id": "C1",
+        "gravedad": "alta",
+        "archivos": [
+          "src/vistas/plan.js:427-446 (quitar y su deshacer)",
+          "src/datos/plan.js:14 (AL_CREAR)",
+          "src/datos/trabajo.js:415-445 (COLUMNAS_PLAN, restaurarCreadores)",
+          "supabase/migrations/20261119123748_pulido_base_v5.sql:584-622 (quitar_de_campana: el JSON de plan sin estado, borrador ni extra)",
+          "supabase/migrations/20261119135844_aprobacion_piezas.sql:94-140 (estado_plan al INSERT) y :178-200 (pieza_comentarios on delete cascade)",
+          "src/vistas/campana.js:440-485 y src/vistas/campana-lote.js:258-330"
+        ],
+        "que": "Quitar una pieza comprometida, o quitar a un creador de una campaña (que se lleva sus piezas), y después Deshacer pierde para siempre todo lo de la aprobación (S96/S97): el estado (por_revisar, cambios o aprobada), borrador_link, revisado_por/en y todos los comentarios, incluidos los del cliente, que se borran en cascada. Deshacer vuelve a crear la pieza solo con campaña, persona, red, formato, fecha y orden, y queda «Pendiente» sin nada. Si la pieza ya estaba publicada, el trigger la vuelve a vincular con estado_previo = 'pendiente' y, si la campaña pide aprobación, la marca extra.sin_aprobar = true, una alarma falsa de «publicada sin aprobar». El botón «Quitar» aparece en cada pieza, en cualquier estado (piezaHTML, plan.js:112), sin aviso. quitar_de_campana se escribió antes de la aprobación (la migración 20261119123748 va antes de la 20261119135844) y nadie la actualizó.",
+        "escenario": "Campaña con extra.aprobacion = true. La pieza Reel de @x pasa a «Por revisar» con su link de Drive, el cliente la aprueba desde su enlace y comenta «perfecto». Alguien aprieta «Quitar» en esa pieza (o «Quitar de la campaña» al creador) y al tiro «Deshacer». La pieza vuelve como «Pendiente», sin link y sin comentarios: hay que pedirle al cliente que la apruebe de nuevo y su comentario ya no existe. Si ya estaba publicada, vuelve como «Publicada sin aprobar».",
+        "propuesta": "Opción A (recomendada): no ofrecer «Quitar» en piezas fuera de «pendiente» o con comentarios (en piezaHTML y en motivoNoQuitar), y que quitar_de_campana rechace (VR002 u otro motivo) si alguna pieza tiene estado distinto de pendiente o tiene comentarios. Opción B: una RPC restaurar_piezas_plan (security invoker) que vuelva a insertar con estado, estado_previo, borrador_link y extra, con la marca radar.estado_pieza, y devuelva los comentarios. Para esto, quitar_de_campana y borrarPlan tienen que entregar la fila entera con sus comentarios, o hacer un borrado suave. Un pgTAP en 34_aprobacion y un test de vistas/plan.",
+        "esfuerzo": "medio",
+        "evidencia": "Base local (bash scripts/base-local.sh, 59 migraciones con seed). Script corr/q1.sql como admin: insert piezas_plan con borrador; cambiar_estado_pieza a 'por_revisar' y luego a 'aprobada' con comentario; un comentario más; delete; insert con las columnas de AL_CREAR. Salida antes: `36 | aprobada | https://drive.example/x | t | 2` (2 comentarios). Después de Deshacer: `37 | pendiente | (vacío) | (vacío) | {} | 0`. Código: `const AL_CREAR = ['campana_id', 'persona_id', 'red', 'formato', 'fecha', 'orden'];` (datos/plan.js:14) y `const COLUMNAS_PLAN = ['campana_id', 'persona_id', 'red', 'formato', 'fecha', 'orden'];` (trabajo.js:418). En estado_plan: `if tg_op = 'INSERT' then new.estado_previo := case when new.estado in (...) then new.estado else 'pendiente' end;` seguido de `... and coalesce(new.estado_previo, 'pendiente') <> 'aprobada' then new.extra := ... '{\"sin_aprobar\": true}'`.",
+        "veredicto": {
+          "id": "C1",
+          "real": true,
+          "gravedad": "alta",
+          "motivo": "Confirmado en el código. AL_CREAR (datos/plan.js:14) y COLUMNAS_PLAN (trabajo.js:418) solo vuelven a escribir campana_id, persona_id, red, formato, fecha y orden. El JSON de plan que arma quitar_de_campana (pulido_base_v5.sql:602-609) no lleva estado, borrador_link ni extra, y nadie lo actualizó en la migración 20261119135844, que es posterior. pieza_comentarios tiene `on delete cascade`, así que los comentarios, también los del cliente, se borran sin vuelta. Al reinsertar, estado_plan pone estado_previo = 'pendiente' y, si la campaña pide aprobación, marca sin_aprobar = true cuando la publicación ya existía. piezaHTML (vistas/plan.js:112) muestra «Quitar» en cualquier estado, sin confirmar, y motivoNoQuitar no mira el plan. Ni S96 ni S97 ni salida-v5 lo documentan como decisión: S87 solo dice que al volver las piezas tienen otro id. Mitigante: hace falta quitar algo por error, y en el camino «Quitar de la campaña» un creador con publicaciones ya queda bloqueado. Aun así, Deshacer promete restaurar y pierde para siempre lo que escribió el cliente. Dejo la gravedad alta."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P1",
+        "gravedad": "alta",
+        "archivos": [
+          "src/publico/formulario.js:298-302",
+          "src/calculo/formulario.js:77-80",
+          "src/calculo/formulario.test.js:91-101"
+        ],
+        "que": "Al salir de Calle, el formulario del creador parte solo una calle cuyo nombre termina en número (\"Pasaje 7\", \"Calle 2\", \"Ruta 68\"). El número del nombre pasa al campo Número y la dirección queda corrupta, aunque igual pasa la validación.",
+        "escenario": "Un creador vive en \"Pasaje 7 #1520\" y llena el formulario en el celular. Escribe \"Pasaje 7\" en Calle y toca Número. El formulario ya dejó Calle = \"Pasaje\" y Número = \"7\"; el creador escribe 1520 y el cursor queda al final, así que Número = \"71520\". Seis dígitos es válido: se envía y el courier recibe \"Pasaje 71520\". En el escritorio, Tab selecciona el campo y Número queda en \"1520\", pero el 7 se pierde de la calle igual.",
+        "propuesta": "No partir en silencio. Opción A: partir solo cuando el texto llegó por el autocompletar (inputType 'insertReplacementText' o un input sin teclas) y no cuando se escribió a mano. Opción B: en vez de mover el número, mostrar bajo Calle «¿El 1520 es el número? Pasarlo a Número» y que el creador decida. Agregar a formulario.test.js los casos 'Pasaje 7', 'Calle 2' y 'Ruta 68' esperando null cuando se escribieron a mano.",
+        "esfuerzo": "chico",
+        "evidencia": "Código: `if (c === 'calle' && !input('numero').value.trim()) { const s = separarNumero(t.value); if (s) { t.value = s.calle; input('numero').value = s.numero; ...` y `separarNumero = calle => { const m = /^(.*\\D)\\s+(\\d{1,6})$/.exec(...); return m && m[1].trim().length >= LIMITES.calle.min ? {...} : null }`: \"Pasaje\" mide 6 ≥ 3. El test solo cubre 'Avenida Ficticia 1234', 'Pasaje Uno 5' y 'Calle 10 Norte'. Playwright (scratchpad/calle.mjs, 390 px, táctil): tap en \"Sí, acepto\"; en Calle escribo 'Pasaje 7'; tap en Número; escribo '1520'. Salida: `calle= Pasaje | numero= 71520`.",
+        "veredicto": {
+          "id": "P1",
+          "real": true,
+          "gravedad": "alta",
+          "motivo": "Confirmado en el código. `separarNumero` usa `/^(.*\\D)\\s+(\\d{1,6})$/` y solo pide que lo que queda mida 3 o más letras, así que 'Pasaje 7' se parte en {calle:'Pasaje', numero:'7'}. En el focusout de Calle, formulario.js lo aplica siempre que Número esté vacío, sin mirar si el texto vino del autocompletar o se escribió a mano. El test cubre 'Pasaje Uno 5' pero no calles cuyo nombre es un número, y en Chile son comunes ('Pasaje 7', 'Calle 2'). Ni el S95 ni la arquitectura (paginas-publicas-y-formulario.md) lo dejan como decisión a propósito. En el escritorio, con Tab, el 7 se pierde de la calle sin ningún aviso y la dirección pasa la validación. Al celular el número puede quedar en '71520'. Es una dirección de envío corrupta en el flujo público principal; dejo la gravedad alta."
+        }
+      },
+      {
+        "tema": "errores",
+        "id": "C2",
+        "gravedad": "media",
+        "archivos": [
+          "supabase/migrations/20261119123748_pulido_base_v5.sql (private.vincular_pieza, la última versión, ~líneas 350-385)",
+          "supabase/migrations/20261119135844_aprobacion_piezas.sql:94-140"
+        ],
+        "que": "Al registrar o asignar una publicación a la campaña, private.vincular_pieza elige la pieza comprometida pendiente (pieza_id null) por fecha más cercana, sin mirar su estado de aprobación. S96 no la cambió. En una campaña con aprobación, una publicación puede quedar en una pieza «Pendiente» o «Cambios pedidos», que queda marcada sin_aprobar = true, mientras la pieza «Aprobada» que de verdad se publicó sigue esperando, con su fecha vencida. Mi día, el tablero y el Historial muestran una alarma falsa y una pieza pendiente que no lo está.",
+        "escenario": "Campaña con aprobación. @x tiene el Reel A (fecha 5 dic, Aprobada) y el Reel B (fecha 12 dic, Pendiente, sin borrador). @x publica el Reel A el 10 de diciembre y el equipo lo registra (o lo asigna el cruce al importar). La base vincula la publicación con B (2 días contra 5): B queda «Publicada sin aprobar» y A sigue «Aprobada» sin publicar, y desde el 6 de diciembre figura vencida.",
+        "propuesta": "En vincular_pieza, y también en la búsqueda inversa de estado_plan al INSERT, ordenar primero por estado: `order by (pp.persona_id = new.persona_id) desc, (pp.estado = 'aprobada') desc, (pp.estado = 'por_revisar') desc, pp.fecha is null, abs(...)`. Así se prefiere lo aprobado antes que la cercanía de fecha. Agregar un pgTAP con dos piezas (una aprobada lejos y una pendiente cerca).",
+        "esfuerzo": "chico",
+        "evidencia": "Script corr/q2.sql en la base local: campaña camp-sintetica-2 con aprobación, A = Reel 2026-12-05 aprobada y B = Reel 2026-12-12 pendiente; insert into piezas (... 'reel', '2026-12-10' ...). Salida: `38 | 2026-12-05 | aprobada | (vacío) | {}` y `39 | 2026-12-12 | publicada | pendiente | {\"sin_aprobar\": true}`. Código: `order by (pp.persona_id = new.persona_id) desc, pp.fecha is null, abs(pp.fecha - coalesce(new.fecha, current_date)), pp.fecha, pp.orden nulls last, pp.id` (no mira pp.estado).",
+        "veredicto": {
+          "id": "C2",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Confirmado. private.vincular_pieza, en su última versión (pulido_base_v5.sql:363-375), ordena por persona, por fecha nula y por distancia de fecha, y no mira pp.estado. Las migraciones posteriores no la redefinen: cruzar_publicaciones solo la menciona. Con A aprobada el 5/12, B pendiente el 12/12 y la publicación el 10/12, la distancia es 5 contra 2 y gana B. Como B no estaba aprobada, estado_plan la marca sin_aprobar. El Radar no ofrece re-vincular a mano: pieza_id solo se lee en src. Para arreglarlo hay que quitar y volver a agregar, y eso pierde el estado (ver C1). Pasa con dos o más piezas del mismo formato y creador, que es habitual. Gravedad media: alarma falsa y una pieza aprobada que figura vencida, sin pérdida de datos."
+        }
+      },
+      {
+        "tema": "errores",
+        "id": "C3",
+        "gravedad": "media",
+        "archivos": [
+          "src/calculo/personas.js:126-133 (fundirPersonas: la base es la de más seguidores)",
+          "src/estado.js:213,336-337 (PID solo con p.id)",
+          "src/vistas/ficha.js:279 (montarHistorial persona id: p.id)",
+          "src/datos/historial.js:24-27 y 50-53 (linea_de_tiempo y crearNota con un solo id)",
+          "src/vistas/favoritos.js:51 (tituloFicha: PID.get(ref))",
+          "src/vistas/recordatorios.js:55-65 (nombreFicha y conIds: PID.get)",
+          "src/vistas/alta-editor.js:41 (persDe por id)"
+        ],
+        "que": "Un creador fundido (filas ig: y tt: del mismo usuario) usa como id el de la plantilla con más seguidores, y ese id cambia cuando el importador actualiza seguidores. Todo lo de la v5 que se guarda por el id que había al momento queda colgando del id viejo y ya no se encuentra: las notas y el Historial de la ficha (linea_de_tiempo filtra por un solo persona_id), el favorito (tituloFicha da null, así que sale como «ya no está» y la estrella aparece apagada), los recordatorios en Mi día y la bandeja («un creador») y las etiquetas de personalidad (PERS[id]). Además, aunque la base no cambie, la ficha nunca muestra los cambios de las otras filas del creador.",
+        "escenario": "@creadora tiene ig:creadora (50.000) y tt:creadora (48.000), así que la base es ig. El equipo deja 3 notas, la marca favorita y le pone un recordatorio. El import de la semana trae tt con 52.000 y la base pasa a tt. Al abrir la ficha, el Historial sale sin las notas, la estrella apagada y el favorito de la barra «ya no está». El recordatorio dice «un creador».",
+        "propuesta": "Opción A: elegir la plantilla base de forma estable (la más antigua, la de origen manual o el menor id), no por seguidores, para que p.id no cambie. Opción B (además): que PID mapee todos los p.ids a la persona fundida, y que linea_de_tiempo acepte una lista de persona_id (p_ids text[]) para leer el Historial de todas las filas. Test: agruparPersonas con seguidores que se cruzan debe dejar el mismo p.id.",
+        "esfuerzo": "medio",
+        "evidencia": "Script corr/fundida.mjs con src/calculo/personas.js: `antes  p.id = ig:creadora_sintetica ids = [ 'ig:…', 'tt:…' ]` y `después p.id = tt:creadora_sintetica ids = [ 'tt:…', 'ig:…' ]`. Código: `const or = [...g].sort((a, b) => ((a.sc ? 1 : 0) - (b.sc ? 1 : 0)) || ((b.seg || 0) - (a.seg || 0))); const base = or[0];` (personas.js). Luego `P.forEach(p => PID.set(p.id, p));` (estado.js:337), `montarHistorial(ficha.querySelector('#fhist'), { tipo: 'persona', id: p.id })` (ficha.js:279) y en linea_de_tiempo `where (h.persona_id = v_persona ...)`.",
+        "veredicto": {
+          "id": "C3",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Confirmado. fundirPersonas (calculo/personas.js) elige como base la plantilla medida con más seguidores, y su id pasa a ser p.id. PID solo indexa p.id (estado.js:337). Lo de la v5 que se guarda con un solo id no usa p.ids: tituloFicha y nombreFicha/conIds con PID.get(ref), montarHistorial/linea_de_tiempo con `h.persona_id = v_persona` y `n.persona_id = v_persona`, y crearNota. En cambio, lo de campaña (gruposDeLote, quitar_creador, reporte_publico) sí usa todos los ids o private.familia: la v5 rompió esa convención. No encontré ninguna decisión documentada que fije el id base. Que la base cambie exige que los seguidores de dos cuentas se crucen en un import, algo poco frecuente pero posible en creadores con cifras parecidas. Además, sin ningún cambio, el Historial de la ficha nunca muestra lo anotado con los otros ids. Gravedad media: no se pierden datos, quedan inalcanzables desde la ficha."
+        }
+      },
+      {
+        "tema": "seguridad-base",
+        "id": "SB-01",
+        "gravedad": "alta",
+        "archivos": [
+          "supabase/migrations/20261116124433_responsables.sql:318",
+          "supabase/migrations/20261014135548_esquema_base_y_rls.sql:439",
+          "supabase/migrations/20261119161348_formulario_v2.sql",
+          "supabase/migrations/20261118191946_historial.sql:354"
+        ],
+        "que": "La política \"campanas: admin, creador, responsable o importada (borrar)\" (origen = 'import') y el GRANT DELETE a authenticated dejan a cualquier cuenta equipo borrar todas las campañas importadas. Las FK con ON DELETE CASCADE se llevan campana_creadores (estados y respuestas en extra), piezas_plan, notas, pasos, responsables, enlaces, respuestas_formulario e historial. La app nunca borra campañas: solo las archiva. Las piezas quedan con campana_id null y luego se pueden borrar todas con la política \"sin campaña o de una campaña que ve (borrar)\". piezas no tiene trigger de historial al borrar, así que no queda rastro. respuestas_formulario también tiene una política DELETE que la app no usa.",
+        "escenario": "Una cuenta equipo hace DELETE /rest/v1/campanas?origen=eq.import y después DELETE /rest/v1/piezas?campana_id=is.null. Puede ser una contraseña de 6 caracteres robada (al equipo no se le exige código) o la cuenta robot de la vigía, cuya clave vive en los secretos de GitHub. Se pierde todo el trabajo de las campañas importadas, incluido su historial, y no queda rastro. El importador recrea las campañas desde el JSON, pero no lo que hizo el equipo. No hay respaldo (SB-02).",
+        "propuesta": "Migración: (1) borrar la política de DELETE de campanas y crear \"campanas: solo admin borra\" con (select private.rol_actual()) = 'admin', o hacer revoke delete on public.campanas from authenticated, porque la app solo archiva. (2) Revoke delete on public.respuestas_formulario from authenticated y borrar su política, porque ninguna pantalla la usa. (3) Opcional: un trigger AFTER DELETE en piezas que llame a private.anotar, para dejar rastro. Agregar al pgTAP que equipo no borra campañas y que admin sí.",
+        "esfuerzo": "chico",
+        "evidencia": "Probado en la base local (bash scripts/base-local.sh), como equipo (sub 5eed…0001, aal1): `delete from public.campanas where origen='import'` devolvió camp-sintetica-1. Antes había 10 campana_creadores, 17 filas de historial y 6 piezas; después, 0 / 0, y `delete from public.piezas where campana_id is null` borró las 6. En src/datos no hay ninguna llamada a from('campanas').delete(); el único borrado de piezas es datos/piezas.js:85.",
+        "veredicto": {
+          "id": "SB-01",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Es cierto en el código de v5. La política \"campanas: admin, creador, responsable o importada (borrar)\" (responsables.sql:318) deja a cualquier equipo borrar campañas con origen='import', y casi todas las FK hacia campanas son ON DELETE CASCADE: campana_creadores, pasos, piezas_plan, historial, notas, enlaces, respuestas_formulario y otras. piezas queda en SET NULL. src/datos no borra campañas nunca. Lo que lo atenúa: S81 (docs/slices/S81-responsables.md:53-54) lo decidió a propósito: \"Editar = ver… incluido borrarla por la API, como antes: la UI nunca borra campañas\". Hoy en producción es peor, porque \"campanas: miembros borran\" deja a cualquier miembro borrar cualquier campaña. Además, un equipo ya podía borrar directamente las piezas de una campaña que ve (responsables.sql:450), y se necesita una cuenta comprometida o maliciosa. Aun así, la decisión choca con la propia regla de no_acepto_y_quitar: el equipo no puede quitar campana_creadores de una importada que no tiene a cargo, pero sí puede borrar la campaña entera y se lleva esas filas y el historial en cascada. Arreglarlo cuesta poco (solo admin borra) y no rompe nada de la UI. Bajo la gravedad a media porque fue una decisión documentada y la v5 ya restringe más que producción."
+        }
+      },
+      {
+        "tema": "seguridad-base",
+        "id": "SB-02",
+        "gravedad": "alta",
+        "archivos": [
+          "docs/runbook.md:374",
+          "scripts/respaldo.sh",
+          "docs/ESTADO.md:326",
+          "docs/salida-v4.md"
+        ],
+        "que": "No existe ningún respaldo real de producción. El único mecanismo es el workflow Respaldo semanal, que no corre desde el 2026-11-10 (Actions sin minutos), y el plan gratis de Supabase no tiene respaldos automáticos. Lo siguiente que viene son 32 migraciones en tres salidas, que nunca corrieron contra un Supabase real.",
+        "escenario": "Una migración de la v4, mejoras o la v5 falla a la mitad o deja mal los datos, o pasa un borrado como el de SB-01. No hay desde dónde restaurar, y se pierden contactos, campañas, propuestas y el trabajo del equipo.",
+        "propuesta": "Antes del paso 1 de salida-v4.md, sacar un respaldo desde el Mac con lo que ya está instalado (pg_dump 17 en /opt/homebrew/opt/postgresql@17/bin y gpg en /opt/homebrew/bin): `RESPALDO_CLAVE=… bash scripts/respaldo.sh volcar \"$SUPABASE_DB_URL\" ~/respaldos/radar-AAAA-MM-DD.dump.gpg` y luego `… verificar`. Guardar el archivo fuera del repo y la frase en el gestor de contraseñas. Dejarlo escrito como paso 0 obligatorio de cada salida-*.md, mientras la CI esté en pausa.",
+        "esfuerzo": "chico",
+        "evidencia": "docs/runbook.md:375-377: \"todavía no hay un respaldo real: la corrida del 2026-11-10 no llegó a partir porque GitHub Actions está en pausa\". ESTADO.md:326: \"el respaldo semanal… no corren desde el 2026-11-10\". `ls /opt/homebrew/opt/postgresql@17/bin/pg_dump` y `which gpg` existen.",
+        "veredicto": {
+          "id": "SB-02",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Sigue abierto. Ya lo había encontrado la auditoría anterior (.auditoria-resultado.json, vivos operacion-1 y decisiones[0], que recomendaba un respaldo desde el Mac y una sección \"Respaldo sin GitHub Actions\"), y no se hizo: el runbook no tiene esa sección y ~/radar-respaldos existe pero está vacío. pg_dump 17 y gpg están instalados, y scripts/respaldo.sh tiene volcar y verificar. Refuto en parte el escenario de la migración: salida-v4.md, paso 6, ya dice \"Hoy no existe ningún respaldo… Sin respaldo no se toca la base\" y para si el respaldo falla, y ninguna salida avanza sin Actions de todos modos. Lo que queda en pie es que hoy no hay ninguna copia de los datos personales reales de producción, justo con el proyecto recién reactivado y con un borrado por API posible desde cualquier miembro. Es una decisión pendiente del dueño, no un defecto del código."
+        }
+      },
+      {
+        "tema": "seguridad-base",
+        "id": "SB-03",
+        "gravedad": "alta",
+        "archivos": [
+          ".github/workflows/supabase-sin-pausas.yml:16",
+          "docs/runbook.md:274",
+          "docs/ESTADO.md:297"
+        ],
+        "que": "Lo único que evita la pausa del plan gratis es el workflow \"Supabase sin pausas\" más la vigía, y los dos dependen de GitHub Actions, que está sin minutos. Por eso el proyecto está pausado hoy. Si se reactiva sin cambiar esto, se vuelve a pausar a los ~7 días.",
+        "escenario": "Se reactiva Supabase y Actions sigue sin minutos. A la semana el proyecto vuelve a pausarse: nadie entra al Radar, y los enlaces públicos (lista del cliente, formulario del creador, reporte, revisión) muestran error a clientes y creadores.",
+        "propuesta": "Que la actividad no dependa de Actions. La opción simple y definitiva es el plan Pro (runbook §4, \"Evitarlo para siempre\"). Si no, un ping externo dos veces por semana a GET {VITE_SUPABASE_URL}/rest/v1/miembros?select=email&limit=1 con la clave pública: un cron de Vercel, un servicio de cron externo o un recordatorio manual. Mientras tanto, apuntar en ESTADO.md la fecha límite de la próxima pausa. Lo decide el dueño.",
+        "esfuerzo": "chico",
+        "evidencia": "supabase-sin-pausas.yml: `on: schedule: cron '0 12 * * 1,4'` (solo GitHub Actions). ESTADO.md:297: \"GitHub Actions en pausa desde el 2026-11-10\". runbook.md:274-277: \"Con el proyecto pausado, nadie entra al Radar y los enlaces públicos no abren… Lo que ya lo evita: el workflow Supabase sin pausas\".",
+        "veredicto": {
+          "id": "SB-03",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Es cierto y ya pasó: el proyecto se pausó. supabase-sin-pausas.yml y la vigía solo corren en GitHub Actions, que está sin minutos. El runbook §4 y ESTADO.md (decisión 1: recuperar Actions) lo reconocen, pero no hay plan B. Lo matizo: la pausa del plan gratis es por inactividad, así que el uso real del equipo durante la semana también la evita. Solo vuelve a pausarse si nadie entra en ~7 días. Es un riesgo operativo, no un defecto del código, y la solución la decide el dueño (Pro o un ping externo). Nota: las líneas citadas de ESTADO.md (:297, :326) no existen porque el archivo tiene 72 líneas, pero el contenido está ahí."
+        }
+      },
+      {
+        "tema": "seguridad-base",
+        "id": "SB-05",
+        "gravedad": "alta",
+        "archivos": [
+          "supabase/migrations/20261014135548_esquema_base_y_rls.sql:564",
+          "src/arranque.js:297",
+          "src/datos/cargar.js:48",
+          "CLAUDE.md:49"
+        ],
+        "que": "La política \"despachos: miembros leen\" y el GRANT SELECT de todas las columnas dejan a cualquier equipo leer nombre, RUT, teléfono y comuna de todos los destinatarios de despachos. Desde el 2026-11-18 la app solo los baja para admin (cargaDespachos), y nunca pide el teléfono. La regla quedó solo en la pantalla, no en la base.",
+        "escenario": "Una cuenta equipo, la vigía o una contraseña robada hace GET /rest/v1/despachos?select=nombre,rut,telefono,comuna y se lleva de una vez los datos personales de todos los que recibieron productos, aunque la pantalla nunca se los muestra.",
+        "propuesta": "Migración: drop policy \"despachos: miembros leen\" y crear \"despachos: solo admin lee\" con (select private.es_miembro()) and (select private.rol_actual()) = 'admin'. Además, revoke select on public.despachos from authenticated, más un grant select de las columnas de cargar.js:48 (sin telefono). Actualizar pgTAP 03_acceso.test.sql:88 y probar que equipo ve 0 filas.",
+        "esfuerzo": "chico",
+        "evidencia": "En la base local, como equipo (5eed…0001, aal1): `select count(*), count(rut), count(telefono) from public.despachos` → 3 | 3 | 3. Los privilegios de columna de authenticated sobre despachos incluyen rut y telefono. arranque.js:297: \"los despachos… solo los baja quien puede abrir Despacho: un admin\". CLAUDE.md: \"nunca el teléfono de despachos\".",
+        "veredicto": {
+          "id": "SB-05",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Es cierto. La única política de lectura de despachos es \"despachos: miembros leen\" (es_miembro, sin rol), el GRANT SELECT cubre todas las columnas (rut y telefono incluidos) y el pgTAP 03_acceso:88 lo fija. Hubo una decisión explícita (historia-por-slice.md:476 y permisos_minimos.sql B: \"la RLS sigue dejando leer la tabla a todo miembro: es minimizar lo que baja cada navegador\"), pero se tomó el 2026-11-18, cuando el diseño A todavía bajaba despachos para todos. A se retiró el 2026-11-19. Hoy ningún código del equipo lee despachos: cargaDespachos solo para admin, Mi día no se los muestra al equipo (S88) y ninguna RPC invoker los lee. El motivo para dejarlo abierto ya no existe, así que cerrar la RLS a admin es barato y coincide con la regla de CLAUDE.md. Bajo a media porque hace falta una cuenta equipo comprometida y son pocos registros (unos 267)."
+        }
+      },
+      {
+        "tema": "seguridad-base",
+        "id": "SB-06",
+        "gravedad": "media",
+        "archivos": [
+          "supabase/migrations/20261119161348_formulario_v2.sql:706",
+          "src/publico/formulario.js:48",
+          "supabase/migrations/20261014135548_esquema_base_y_rls.sql:524"
+        ],
+        "que": "enviar_formulario guarda el teléfono y la dirección del creador en respuestas_formulario, que solo ven quienes ven la campaña. Además los copia a contactos, que lee cualquier miembro y no se borra nunca. El formulario le promete al creador \"Acepto que Von Raab use estos datos solo para enviarme el producto de esta campaña\" y \"Los ve solo el equipo de Von Raab que coordina el envío\". Ni respuestas_formulario ni esa copia tienen un plazo de borrado.",
+        "escenario": "Un creador acepta la campaña X y deja su dirección. Meses después, cualquier persona del equipo, aunque no esté en X, abre su ficha y ve el teléfono y la dirección, que además se usan en otras campañas. Es un uso fuera de lo consentido y se puede reclamar con la ley de datos personales (la Ley 21.719 entra en vigencia a fines de 2026).",
+        "propuesta": "Opción A, la que recomiendo: dejar de copiar a contactos (borrar el bloque insert into public.contactos … on conflict) y que Despacho lea respuestas_formulario. Opción B: cambiar el texto del consentimiento para que cubra la ficha y futuras campañas. Y en los dos casos, un pg_cron que borre (o vacíe nombre, dirección y teléfono de) respuestas_formulario N días después de campanas.hasta. Lo decide el dueño.",
+        "esfuerzo": "medio",
+        "evidencia": "formulario_v2.sql:706: `insert into public.contactos as k (persona_id, telefono, direccion) values (e.persona_id, v_telefono, v_calle || ' ' || v_numero …) on conflict (persona_id) do update …`. Política contactos SELECT: `( SELECT private.es_miembro())` sin otra condición. En la base local hay solo 9 jobs de pg_cron y ninguno toca respuestas_formulario ni contactos.",
+        "veredicto": {
+          "id": "SB-06",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Es cierto y viene de antes: está en producción desde S55 (formulario_creadores.sql:252), y S95 lo repite (formulario_v2.sql:703-712). Si el creador acepta, enviar_formulario copia teléfono y dirección a contactos, que cualquier miembro lee y que no tiene plazo de borrado. El texto que acepta el creador dice \"solo para enviarme el producto de esta campaña\" y \"Los ve solo el equipo de Von Raab que coordina el envío\". La copia a contactos fue una decisión del PRD v3 (\"Se guarda en despachos/contactos\"), pero ningún doc ni auditoría anterior revisó que choca con el consentimiento ni la retención (0 menciones). La Ley 21.719 entra en vigencia el 1 de diciembre de 2026. Es más una decisión legal y de producto del dueño que un error de código; se mitiga con poco esfuerzo cambiando el texto o quitando la copia, y queda el plazo de borrado de respuestas_formulario."
+        }
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R1",
+        "gravedad": "media",
+        "archivos": [
+          "src/arranque.js:122",
+          "src/arranque.js:349-356",
+          "src/datos/sesion.js:59-69",
+          "src/datos/sesion.js:42",
+          "src/calculo/carga.js:16"
+        ],
+        "que": "Con Supabase en pausa, el Radar nunca dice \"en pausa\" a quien vuelve después de una hora o más. Espera 15 s, dice \"La base tardó más de 15 segundos\", \"Reintentar\" lo manda a la pantalla de entrar y entrar dice \"Revisa tu conexión\".",
+        "escenario": "Hoy (2026-11-30) el proyecto está en pausa. Alguien que usó el Radar hace más de 1 h abre la app. El token de acceso venció y supabase-js intenta renovarlo; el host no existe (NXDOMAIN), así que el error es de red y auth-js reintenta durante unos 25 s (200, 400 … 12.800 ms, hasta 30 s). El arranque espera esa renovación con TOPE_ACCESO_MS = 15 s y dice \"La base tardó más de 15 segundos en responder.\" Al apretar \"Reintentar\", auth-js tiene la falla guardada (enfriamiento de 60 s): getSession devuelve session null con error. sesionActual() ignora el error y devuelve null, y el Radar muestra \"Entrar\" aunque la sesión sigue guardada. Al escribir la contraseña, signInWithPassword falla por red y mensajeDe responde \"No pudimos conectar con el servidor. Revisa tu conexión\". El mensaje que ya existe (MSJ_SIN_RESPUESTA, \"puede que la base esté en pausa\") solo aparece si el token aún vale (menos de 1 h), lo que casi nunca pasa después de 7 días sin uso.",
+        "propuesta": "1) En sesionActual, si getSession trae `error` y isAuthRetryableFetchError(error), lanzar un error de red en vez de devolver null: el arranque muestra el error con \"Reintentar\" y no manda a Entrar. 2) Ante 'tiempo' o 'red' con navigator.onLine === true, hacer una sonda de 5 s a `${URL}/auth/v1/health`; si falla por red, decir MSJ_SIN_RESPUESTA (\"El Radar no está respondiendo… puede que la base esté en pausa\"). 3) En mensajeDe (login), con status 0 y navigator.onLine, usar el mismo texto. Un test por caso con fetch de mentira que rechace con TypeError. Esfuerzo chico.",
+        "esfuerzo": "chico",
+        "evidencia": "`host fxnohhtyhchxvjhpedzd.supabase.co` → `Host … not found: 3(NXDOMAIN)` (curl: `Could not resolve host`), mientras `host api.supabase.com` resuelve. Con DNS que no resuelve, el navegador ve un fallo de red y no el 540 que documenta Supabase.\nnode_modules/@supabase/auth-js/dist/module/GoTrueClient.js, __loadSession: tras fallar la renovación, `return this._returnResult({ data: { session: null }, error });`. Reintenta mientras `Date.now() + nextBackOffInterval - startedAt < AUTO_REFRESH_TICK_DURATION_MS` (30 s) y REFRESH_FAILURE_COOLDOWN_MS = 60 s.\nsrc/datos/sesion.js: `const { data } = await supabase.auth.getSession(); const s = data.session || null; if (!s) return null;` (el error no se mira).\ncalculo/carga.js:16: `if (porTiempo) return { tipo: 'tiempo', mensaje: 'La base tardó más de 15 segundos en responder.' };`\nsesion.js:42: `if (!estado || error?.name === 'AuthRetryableFetchError') return 'No pudimos conectar con el servidor. Revisa tu conexión…'`.",
+        "veredicto": {
+          "id": "R1",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Confirmado leyendo auth-js 2.118. _recoverAndRefresh, al arrancar, reintenta la renovación unos 25 s (200 ms a 12,8 s, mientras quede margen dentro de los 30 s). Si el error es de red, no borra la sesión. Durante 60 s, __loadSession devuelve el fallo guardado: `{session:null, error}`. sesionActual (sesion.js:60-62) no mira `error` y devuelve null, así que \"Reintentar\" (arranque.js:354-356) manda a Entrar. Al entrar, mensajeDe:42 dice \"Revisa tu conexión\". El runbook (fila 2 y §4) da \"tardó más de 15 segundos\" como síntoma de la pausa y afirma que desde el 18-11 ya no sale \"Revisa tu conexión\" con red; en el login sigue saliendo. Matiz: hoy `host` sí resuelve el proyecto, así que el NXDOMAIN no está comprobado ahora. Si el proyecto pausado responde con un HTTP 540, que no es 502/503/504, la renovación falla como no reintentable y auth-js borra la sesión. En los dos casos nunca aparece MSJ_SIN_RESPUESTA. Es el caso de hoy y lo que preguntó el usuario: se mantiene en media."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P3",
+        "gravedad": "media",
+        "archivos": [
+          "src/publico/formulario.js:175",
+          "src/publico/formulario.js:277-283"
+        ],
+        "que": "\"No, gracias\" muestra el agradecimiento antes de enviar nada. El creador cree que ya respondió, cierra la página y el equipo nunca se entera del rechazo.",
+        "escenario": "El creador toca \"No, gracias\" y al tiro lee \"Gracias por avisar. Si cambias de idea, escríbele a tu contacto en Von Raab.\", con un botón \"Enviar respuesta\" abajo. Cierra la pestaña. enviar_formulario no se llamó, la campaña lo sigue viendo como Invitado sin responder y el equipo lo persigue o le manda producto.",
+        "propuesta": "Antes de enviar, decir lo que falta: «Toca Enviar respuesta para avisarle al equipo». Dejar «Gracias por avisar» solo para la pantalla Recibido, que ya existe con su propio texto.",
+        "esfuerzo": "chico",
+        "evidencia": "`<p class=\"fc-no\" id=\"fcNo\" hidden>Gracias por avisar. Si cambias de idea, escríbele a tu contacto en Von Raab.</p>`; en change: `envio.hidden = !si; no.hidden = si; boton.hidden = false;`. Playwright (scratchpad/calle.mjs), texto de #fcForm tras tocar No: `... No, gracias Gracias por avisar. Si cambias de idea, escríbele a tu contacto en Von Raab. Enviar respuesta`.",
+        "veredicto": {
+          "id": "P3",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Confirmado. `#fcNo` ('Gracias por avisar. Si cambias de idea…') se muestra en el change del radio 'no', antes de llamar a enviar_formulario, y debajo queda el botón 'Enviar respuesta'. El texto da a entender que la respuesta ya llegó. La pantalla Recibido tiene su propio agradecimiento, así que este no hace falta y engaña. Ningún doc lo justifica; el E2E s55 solo revisa que se vea. Se arregla cambiando el texto."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P4",
+        "gravedad": "media",
+        "archivos": [
+          "publico.html:20",
+          "src/publico/formulario.js:89",
+          "src/publico/formulario.js:148",
+          "src/publico/formulario.js:243-251",
+          "src/publico/lista.js:97"
+        ],
+        "que": "En las páginas públicas todo el <main> es una región viva (aria-live=\"polite\"). Lo que se pinta dentro (la lista entera, el reporte, la sección de envío) se lee de corrido. En el formulario se suman diez errores vivos y el resumen role=alert, que se reescribe en cada tecla.",
+        "escenario": "Un cliente con VoiceOver abre /p/lista: al cargar, el lector lee las 20 tarjetas sin parar, y en /p/reporte lee el reporte completo. En el formulario, un creador envía con 6 campos vacíos y oye el resumen (alert) más 6 errores polite. Después, mientras corrige un campo, el resumen «Revisa N datos» se vuelve a anunciar de forma asertiva a cada tecla que cambia un error, interrumpiendo lo que escribe.",
+        "propuesta": "Quitar aria-live (y aria-busy) de #pub y anunciar solo el cambio de estado («Enlace abierto», «Este enlace venció») en un <p role=\"status\"> aparte. Quitar aria-live de cada .fc-err: ya están en aria-describedby y se leen al llegar al campo. Reescribir #fcResumen solo al enviar, no en marcar(). Con eso, los avisos que importan (Guardado, Recibido) ya no se tapan con otros.",
+        "esfuerzo": "chico",
+        "evidencia": "publico.html: `<main class=\"pub-main\" id=\"pub\" data-estado=\"cargando\" aria-live=\"polite\" aria-busy=\"true\">`; main.js pone aria-busy=false antes de que lista/formulario/reporte pinten dentro de #pubContenido. formulario.js: `const errHTML = c => `<span class=\"fc-err\" id=\"fc_${c}_err\" aria-live=\"polite\"></span>`` y `<div class=\"fc-resumen\" id=\"fcResumen\" role=\"alert\" ...>`; marcar() llama a mostrarResumen() en cada revisión y `form.addEventListener('input', ... revisar(c))`. Playwright: `main aria-live: polite` en /p/lista. Ningún doc ni test lo menciona (grep vacío).",
+        "veredicto": {
+          "id": "P4",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Confirmado. publico.html deja `#pub` con aria-live='polite' para siempre. main.js pone aria-busy=false y crea #pubContenido dentro; después lista, revisión y reporte pintan su contenido entero dentro de esa región viva, y eso se anuncia como cambio. Cada .fc-err tiene su propio aria-live, aunque ya está en aria-describedby. #fcResumen (role=alert) se reescribe desde marcar() cada vez que cambia la cantidad de errores mientras se escribe; si es a cada tecla depende del lector, porque el texto a veces no cambia. Ningún doc ni test lo trata. Afecta a gente de afuera que usa lector de pantalla."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P5",
+        "gravedad": "media",
+        "archivos": [
+          "src/publico/revision.js:134",
+          "src/publico/revision.js:137-143",
+          "src/publico/revision.js:185-190",
+          "src/publico/lista.js:134-143",
+          "src/publico/lista.js:256-273"
+        ],
+        "que": "En la revisión y en la lista para el cliente, el foco se pierde al actuar y el resultado no se anuncia. La revisión rehace la tarjeta entera con innerHTML y su aviso aria-live nace de nuevo cada vez, así que \"Guardando…\" y \"No se guardó · Reintentar\" no se anuncian. La lista rehace el pie y el foco cae al body tras \"Volver\" y \"Sí, confirmar\"; \"Selección confirmada\" llega dentro de un role=status recién insertado.",
+        "escenario": "Revisión: el cliente toca «Aprobar» con teclado o lector de pantalla. La tarjeta se rehace («Guardando…»), el botón desaparece y el foco queda en el body. Si falla, no oye «No se guardó» y no sabe que hay un Reintentar. Lista: el cliente pulsa «Confirmar selección», luego «Volver» y el foco cae al body. Al confirmar también cae al body, y el aviso de confirmación no es fiable para el lector, que lo omite según cómo esté armado.",
+        "propuesta": "Revisión: dejar .rv-estado como nodo fijo fuera de lo que se repinta (o actualizar solo su texto) y, si falla, llevar el foco a «Reintentar» o al nombre del creador. Lista: tras «Volver», foco a «Confirmar selección»; tras confirmar, foco a .pl-confirmada (tabindex=-1). Dejar en la página un #plVivo role=status vacío desde el principio y escribir ahí «Selección confirmada».",
+        "esfuerzo": "chico",
+        "evidencia": "revision.js: `nodo.innerHTML = cuerpo(p, t)` y cuerpo() termina en `<p class=\"rv-estado\" ... aria-live=\"polite\">${estadoHTML(t)}</p>`; en el error, `t.estado = 'error'; pintarTarjeta(id);` sin foco. Playwright (scratchpad/lista.mjs, teclado): `tras Confirmar: BUTTON.pub-btn Sí, confirmar` / `tras Volver: BODY` / `tras Sí, confirmar: BODY`; pie: `<div class=\"pl-confirmada\" role=\"status\"><b>Selección confirmada</b>...` (insertado ya lleno).",
+        "veredicto": {
+          "id": "P5",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Confirmado en parte. En la revisión, el éxito sí lleva el foco a .rv-usuario y #rvResumen es persistente; el problema está en 'Guardando…' y en el error. `pintarTarjeta(id)` rehace la tarjeta con innerHTML y sin foco, así que el foco cae al body, y el `<p class=\"rv-estado\" aria-live>` nace de nuevo ya con 'No se guardó', lo que los lectores suelen no anunciar. En la lista, 'confirmar' sí enfoca 'Sí, confirmar'. En cambio 'confirmar-no' llama a pintarPie() sin foco, y 'Sí, confirmar' rehace el pie (el botón se reemplaza al quedar desactivado), así que el foco se pierde en los dos. Además, 'Selección confirmada' llega en un role=status que se inserta ya lleno. Es el paso clave del cliente externo."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P6",
+        "gravedad": "media",
+        "archivos": [
+          "src/estilos/formulario-publico.css:30-36",
+          "src/estilos/formulario-publico.css:47-49",
+          "src/estilos/formulario-publico.css:83-87",
+          "src/estilos/publico-lista.css:7",
+          "src/estilos/publico-lista.css:70",
+          "src/estilos/publico-lista.css:84",
+          "src/estilos/publico-revision.css:7",
+          "src/estilos/publico-revision.css:83",
+          "src/estilos/publico-revision.css:92"
+        ],
+        "que": "En las páginas públicas, los bordes de campos, opciones y botones secundarios quedan bajo el 3:1 que pide WCAG 1.4.11. Además, la opción elegida del formulario (Sí, No, la talla) solo se distingue por un amarillo de 1,41:1 sobre blanco. El arreglo de bordes (accesibilidad-8, --b-control-borde) se hizo solo en la app interna; ningún test mira los tokens --p-* ni --pl-* / --rv-*.",
+        "escenario": "Un creador abre el formulario al sol o con baja visión. Los campos de dirección (blanco sobre hueso, borde de 1,88:1) casi no se ven como cajas, y entre \"S\", \"M\" y \"L\" no distingue cuál marcó, porque la elegida es amarilla sobre blanco (1,41:1), con el mismo texto. En la lista, los botones Sí/No/Duda sin elegir y el comentario tienen borde #E4E4DE (1,28:1 en claro, 1,28:1 en oscuro).",
+        "propuesta": "Crear --p-control-borde de 3:1 o más en claro y en oscuro (por ejemplo, #8A8A84 en claro da 3,26:1 sobre el fondo y 5,17:1 sobre #171716) y usarlo en .fc-campo input/select, .cbx-in, .fc-opcion, .fc-vop, .pl-op, .pl-coment textarea, .rv-op.cambios, .rv-form textarea y .rv-sec. A la opción elegida, sumarle una marca que no dependa del color (un visto o un borde de 2 px en --p-text). Extender contraste-b.test.js con los tokens de publico*.css.",
+        "esfuerzo": "chico",
+        "evidencia": "Cálculo con la fórmula de WCAG (node, scratchpad): color-mix 28% de #141413 sobre blanco = #bdbdbd → 1.88:1; 22% = #cbcbcb → 1.62 (1.52 contra #F8F8F5); oscuro 28% → 2.40, 22% → 1.96; #F3DA28 elegido contra #FFFFFF → 1.41; #E4E4DE contra #FFFFFF → 1.28 y contra #F8F8F5 → 1.20; #2C2C29 contra #171716 → 1.28. CSS: `.fc-opcion:has(input:checked){background:var(--p-am);border-color:var(--p-am);color:var(--p-am-tinta)}` (el texto no cambia: #141413 = --p-am-tinta).",
+        "veredicto": {
+          "id": "P6",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Confirmado. El arreglo de accesibilidad-8 (--b-control-borde) se limitó a B a propósito ('en B…', solo src/estilos/b/ y contraste-b.test.js). Las páginas públicas quedaron fuera sin que ningún doc lo decidiera. Recalculé los contrastes: color-mix 28% da #BDBDBD, 1,88:1 sobre blanco; #E4E4DE da 1,28:1; #2C2C29 sobre #171716 da 1,28:1; la opción elegida #F3DA28 contra blanco da 1,41:1, con el mismo texto. Matiz: a los botones con texto (pl-op, rv-sec) no se les exige borde de 3:1 por 1.4.11. Lo que sí falla es la caja de los campos de dirección y el estado elegido de las tallas, que se distingue solo por el color."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P8",
+        "gravedad": "media",
+        "archivos": [
+          "src/vistas/pieza.js:155-163",
+          "src/vistas/pieza.js:306-307",
+          "src/vistas/pieza.js:358-363",
+          "src/vistas/pieza.js:369"
+        ],
+        "que": "En el panel de una pieza, el borrador del comentario sigue en el campo al cambiar de pestaña, y su destino cambia con ella. Un comentario empezado en «Internos» se manda al cliente si alguien pasa a «Con el cliente» y aprieta «Solo comentar» o «Pedir cambios».",
+        "escenario": "Ana escribe en Internos «Este creador siempre atrasa, no lo invitemos más» y, antes de guardar, toca «Con el cliente» para releer lo que pidió el cliente. El texto sigue en el campo (ahora rotulado «Comentario para el cliente»), Ana aprieta «Solo comentar» y el comentario interno aparece en el enlace /p/revision del cliente. Hay Deshacer, pero el cliente puede haberlo visto antes.",
+        "propuesta": "Guardar un borrador por pestaña (BORRADOR[pestaña]) en vez de llevar el texto de una a otra. Otra opción: al cambiar de pestaña con texto escrito, preguntar «¿Mandar este texto al cliente?». Como mínimo, mostrar «Lo verá el cliente» junto a los botones cuando la pestaña es la del cliente.",
+        "esfuerzo": "chico",
+        "evidencia": "pintar(): `const texto = cuerpo.querySelector('#pzTexto')?.value || ''; cuerpo.innerHTML = panelHTML(f, COMENTARIOS); ... if (ta && texto) { ta.value = texto; marcarListos(); }`; el cambio de pestaña: `PESTANA = p; sfx('tick'); pintar(`#pzTab-${p}`);`; al comentar: `const interno = PESTANA === 'internos'; ... comentar(id, texto, interno)`; los botones de estado: `pasarA(id, estado, { texto: ta?.value || '', interno: PESTANA === 'internos' })`.",
+        "veredicto": {
+          "id": "P8",
+          "real": true,
+          "gravedad": "media",
+          "motivo": "Confirmado. `pintar()` guarda el valor de #pzTexto y lo vuelve a poner después de rehacer el panel, y el cambio de pestaña pasa por pintar(). El destino lo decide `PESTANA` al enviar, tanto en comentar como en pasarA. S96 decidió que el comentario quede en la pestaña que se ve, pero no que el borrador pase de Internos a Cliente. La etiqueta cambia a 'Comentario para el cliente', lo que ayuda a notarlo, pero no hay aviso ni confirmación. Un comentario interno puede salir hacia el enlace del cliente; Deshacer llega tarde si el cliente ya lo vio."
+        }
+      },
+      {
+        "tema": "errores",
+        "id": "C4",
+        "gravedad": "media",
+        "archivos": [
+          "src/vistas/pieza.js:110-120 (el campo del link se edita salvo en publicada) y 257-285 (guardarBorrador)",
+          "supabase/migrations/20261119135844_aprobacion_piezas.sql:62-63 (grant update (borrador_link) sin condición de estado)"
+        ],
+        "que": "El link del borrador de una pieza se puede cambiar con la pieza «Por revisar» o «Aprobada», y la pieza sigue igual. La base no lo impide (grant update de borrador_link y ningún chequeo en estado_plan). La aprobación del cliente o del equipo queda asociada a un contenido que ya no es el que vio. Al publicarse, la pieza cuenta como aprobada (sin sin_aprobar), aunque el borrador final nunca se revisó. Con la pieza «Por revisar», el cliente puede aprobar desde su enlace un link que el equipo cambió mientras lo miraba.",
+        "escenario": "El cliente aprueba el borrador A del Reel de @x. Después alguien del equipo pega el link B (otro corte) con «Cambiar link»: la pieza sigue «Aprobada». @x publica B y el Radar lo muestra como publicado con aprobación.",
+        "propuesta": "En estado_plan (BEFORE UPDATE): si cambia borrador_link y el estado es 'por_revisar' o 'aprobada', devolverla a 'pendiente' (o a 'cambios') con una marca, o rechazar con VR014 'borrador_aprobado'. En pieza.js, dejar el campo readonly fuera de pendiente y cambios, con la indicación «Reabre la pieza para cambiar el borrador». Un pgTAP del caso.",
+        "esfuerzo": "chico",
+        "evidencia": "pieza.js:115-116: `value=\"${esc(f.borrador_link || '')}\"${f.estado === 'publicada' ? ' readonly' : ''}>` y `${f.estado === 'publicada' ? '' : `<button type=\"submit\" ...>${f.borrador_link ? 'Cambiar link' : 'Guardar link'}</button>`}`. La migración da `grant update (borrador_link, estado) on table public.piezas_plan to authenticated;` y estado_plan solo revisa cambios de `estado`, no de `borrador_link`. information_schema.column_privileges en la base local: `piezas_plan|borrador_link|UPDATE`.",
+        "veredicto": {
+          "id": "C4",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "El comportamiento existe: pieza.js:115-116 deja editar el link salvo cuando la pieza está publicada, la migración da `grant update (borrador_link, ...)` sin condición, y estado_plan solo revisa cambios de `estado`. Eso rompe la idea del flujo de S96, donde cambios → por_revisar significa «borrador nuevo», es decir, que la aprobación corresponde a un link concreto. Bajo la gravedad a baja porque: el equipo es chico y de confianza; Deshacer avisa del cambio de link; y el contenido de un link de Drive o Frame.io puede cambiar sin que cambie el link, así que la protección propuesta sería parcial. Se parece más a un vacío del producto que a un error de cálculo."
+        }
+      },
+      {
+        "tema": "errores",
+        "id": "C5",
+        "gravedad": "baja",
+        "archivos": [
+          "src/vistas/campana-lote.js:185-210 (asignar y su Deshacer con era)",
+          "supabase/migrations/20261119125253_avisos.sql:259-288 (avisos_asignacion y el trigger campana_creadores_avisos)"
+        ],
+        "que": "Deshacer «Asignar a…» en lote devuelve cada fila a su responsable de antes con un UPDATE de responsable. El trigger campana_creadores_avisos avisa en todo cambio a un responsable no nulo, y no distingue un Deshacer. El responsable de antes recibe un aviso nuevo «Te asignaron N creadores en «X»» por algo que nunca dejó de ser suyo.",
+        "escenario": "Ana es responsable de 10 creadores. Pedro los asigna por error a Juan y aprieta Deshacer. Ana recibe en la bandeja «Te asignaron 10 creadores en «Campaña Y»», y Juan, que alcanzó a recibir el suyo, lo sigue teniendo sin leer.",
+        "propuesta": "Que asignar_creadores con p_revisar = true (el Deshacer) ponga una marca local (set_config('radar.deshacer', 'si', true)) y que avisos_asignacion no avise con esa marca. Opcional: borrar el aviso sin leer que dejó la asignación deshecha.",
+        "esfuerzo": "chico",
+        "evidencia": "campana-lote.js:205: `asignarCreadores(c.id, ids, antes, { era: uid })`. avisos.sql: `create trigger campana_creadores_avisos after update of responsable on public.campana_creadores for each row when (new.responsable is not null and new.responsable is distinct from old.responsable) execute function private.avisos_asignacion();` y la función llama `private.avisar(array[new.responsable], 'asignacion', '{\"que\": \"creadores\"}', ...)` sin otra condición.",
+        "veredicto": {
+          "id": "C5",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. deshacerAsignar (campana-lote.js:205) hace un UPDATE de responsable hacia el valor de antes. El trigger campana_creadores_avisos se dispara cuando `new.responsable is not null and distinct from old`, y private.avisar solo excluye a quien hace la acción (v_quien), sin ninguna marca de deshacer. Ana, que no es quien deshace, recibe un aviso agrupado «Te asignaron N creadores». El aviso de Juan sigue sin leer. Es ruido en la bandeja, sin daño a los datos."
+        }
+      },
+      {
+        "tema": "errores",
+        "id": "C6",
+        "gravedad": "baja",
+        "archivos": [
+          "src/vistas/midia-resumen.js:48-49 (hoy: hoyISO())",
+          "src/ui/fechas.js:5-10 (hoyISO = fecha del aparato)",
+          "src/calculo/midia.js:1-4 (dice que hoy es la fecha de Chile)",
+          "src/calculo/recordatorios.js:126-130 (estadoRecordatorio con la hora de Chile)"
+        ],
+        "que": "En Mi día, pasos y piezas comprometidas usan como «hoy» la fecha del aparato (hoyISO, con la zona del navegador), y los recordatorios usan la de Chile (partesChile). El cálculo de Mi día dice que «hoy» es la fecha de Chile. Con un aparato fuera de la zona de Chile (viaje, un computador en UTC), la misma vista mezcla dos «hoy» y una pieza que vence hoy aparece en «Vencido» o en «Próximos» mientras los recordatorios salen bien.",
+        "escenario": "Alguien del equipo de viaje, con el computador en hora de Europa (UTC+1), abre Mi día a las 21:00 de Chile del 4 de diciembre: el aparato ya está en el 5. Las piezas con fecha 4 salen como vencidas «ayer», las del 5 como «hoy» y los recordatorios del 4 como de hoy.",
+        "propuesta": "Calcular el «hoy» de Mi día (y de plan, campana y tablero) con la fecha de Chile, como diaDeChile o partesChile(new Date()).fecha, en vez de hoyISO(); o hacer que hoyISO use America/Santiago. Un test con TZ distinta (vi.useFakeTimers y process.env.TZ).",
+        "esfuerzo": "chico",
+        "evidencia": "midia-resumen.js:48-49: `export const itemsDe = (yo = YO.id, esperando = []) => itemsMiDia({ yo, hoy: hoyISO(), ...`. fechas.js:5: `const isoLocal = d => new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);` (zona del aparato). recordatorios.js: `const d = diasEntre(partesChile(ahora).fecha, partesChile(new Date(rec.para)).fecha);` (zona America/Santiago). calculo/midia.js:3: \"'hoy' es la fecha local de Chile\".",
+        "veredicto": {
+          "id": "C6",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "La mezcla existe: itemsDe usa hoyISO(), con la zona del aparato, y recordatorios.js usa partesChile, con America/Santiago. El comentario de calculo/midia.js dice «fecha local de Chile». Pero hoyISO con la zona del aparato es la convención de toda la app, usada en más de 20 archivos desde antes de la v5 (alertas, campañas, plan, tablero), y el equipo trabaja en Chile. Solo se nota con un aparato fuera de la zona de Chile cerca de la medianoche, y lo único inconsistente son los recordatorios de S89. Es un caso borde de impacto mínimo. Si se corrige, conviene hacerlo en hoyISO para toda la app y no solo en Mi día."
+        }
+      },
+      {
+        "tema": "seguridad-base",
+        "id": "SB-04",
+        "gravedad": "alta",
+        "archivos": [
+          "supabase/functions/admin-usuarios/manejador.js:97",
+          "supabase/functions/admin-usuarios/manejador.js:100",
+          "supabase/functions/admin-usuarios/manejador.test.js:304",
+          "supabase/functions/captura/manejador.js:159",
+          "supabase/migrations/20261110154349_segundo_factor_admins.sql:45"
+        ],
+        "que": "La base trata a quien tiene un código verificado y entra solo con la contraseña (aal1) como no miembro (private.es_miembro). admin-usuarios, en cambio, solo pide aal2 si \"Exigir código a los admins\" está encendido, y saca el rol de miembros con la clave secreta, sin mirar los factores. Con la exigencia apagada (así llega la v4 hasta el paso 14, y también si un admin la apaga), basta la contraseña de un admin que ya activó su código. El manual promete lo contrario: \"con el código activado, la contraseña sola no sirve para nada\". captura (estado, probar) tiene el mismo patrón, pero ahí solo filtra información.",
+        "escenario": "El admin A ya activó su código y \"Exigir código\" sigue apagado. Alguien con la contraseña de A hace login (aal1) y llama a POST /functions/v1/admin-usuarios {accion:'crear', usuario:'x', clave:'abcdef', rol:'admin'}: crea un admin nuevo sin código y entra con él con todos los permisos. También puede llamar quitar_factor o cambiar_clave sobre otro admin. El código de A no lo protegió.",
+        "propuesta": "En el manejador, después de miembroPorUserId: si usuario.aal !== 'aal2' y (exigirCodigo() o el usuario tiene un factor verificado), responder 403. Para saber si tiene factor, agregar repo.tieneCodigo(id) con auth.admin.mfa.listFactors, que repo.js ya usa en datosDeCuentas. Así queda igual que es_miembro(). Hacer lo mismo en captura/manejador.js. Cambiar el test \"con Exigir código apagado, aal1 basta\" (manejador.test.js:304): para un admin con factor debe dar 403.",
+        "esfuerzo": "chico",
+        "evidencia": "manejador.js:97-100: `const yo = await repo.miembroPorUserId(usuario.id); if (yo?.rol !== 'admin') falla(403…); if (usuario.aal !== 'aal2' && (await repo.exigirCodigo())) falla(403, SIN_CODIGO);`. El test (líneas 17-20) dice \"El admin de siempre ya confirmó su código\" (factores = [[ADMIN.id, 1]]), y en 304-306 `repo.config.exigir = false; … token: 'tok-admin-aal1' … toBe(200)`. Base: es_miembro() exige aal2 si existe un auth.mfa_factors verificado.",
+        "veredicto": {
+          "id": "SB-04",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "La inconsistencia es real. Con la exigencia apagada, admin-usuarios/manejador.js solo pide aal2 si exigirCodigo() está encendido y no mira si el admin tiene un factor verificado. private.es_miembro() (segundo_factor_admins.sql:45-65), en cambio, trata como no miembro a quien tiene un factor verificado y entra con aal1. El test manejador.test.js:304 fija ese comportamiento. captura repite el patrón (manejador.js:193). La ventana es chica: salida-v4.md, paso 14, manda que cada admin active su código y que se encienda \"Exigir código\" el mismo día, y avisa que en ese intervalo la contraseña sola basta. Con la exigencia encendida no se puede explotar. Solo queda expuesto un admin que activó su código mientras la exigencia sigue apagada, o si un admin la vuelve a apagar, y hace falta además su contraseña. El arreglo es chico y alinea la función con la promesa del manual, pero no es de gravedad alta."
+        }
+      },
+      {
+        "tema": "seguridad-base",
+        "id": "SB-07",
+        "gravedad": "media",
+        "archivos": [
+          "supabase/migrations/20261014135548_esquema_base_y_rls.sql:524",
+          "src/datos/contactos.js:21",
+          "src/calculo/cache.js:26"
+        ],
+        "que": "contactos (RUT, teléfono, dirección, correo) y ediciones (su columna valor guarda las correcciones de rut, teléfono, dirección y email) se pueden leer enteros por la API desde cualquier cuenta equipo. La app solo necesita la fila de una persona al abrir su ficha (contactos.js:21, .in('persona_id', lista)). Las cuentas equipo no tienen código obligatorio, la contraseña mínima es de 6 caracteres, y la cuenta de la vigía es equipo con la clave en los secretos de GitHub.",
+        "escenario": "Con una sola contraseña de equipo filtrada se hace GET /rest/v1/contactos?select=* y GET /rest/v1/ediciones?campo=in.(rut,telefono,direccion,email) y se baja toda la base de contacto de los creadores, sin que quede ninguna marca en actividad.",
+        "propuesta": "Cambiar la lectura directa por una RPC security definer contacto_de(p_ids text[]) con tope (por ejemplo, 20 ids por llamada) que anote en actividad. Dejar SELECT directo de contactos y de las ediciones con campo personal solo a admin (política o vista). Ajustar datos/contactos.js y el pgTAP. Como mínimo, si no: excluir a la vigía con un rol propio sin acceso a contactos.",
+        "esfuerzo": "medio",
+        "evidencia": "En la base local, como equipo: `select count(*), count(rut), count(telefono) from public.contactos` → 25 | 25 | 25 (todas las del seed). Privilegios de columna de authenticated: contactos SELECT incluye rut, telefono, direccion, email; ediciones SELECT: \"ediciones: miembros leen\" = es_miembro(). cache.js:26 confirma que ediciones guarda esos campos (CAMPOS_PERSONALES).",
+        "veredicto": {
+          "id": "SB-07",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Lo de contactos es cierto: cualquier equipo puede leer la tabla entera por la API. La auditoría anterior (refutados[7]) ya notó que la seguridad la decide la RLS y no lo que baja la app. Pero es el modelo de acceso elegido (permisos-y-roles.md: \"contactos: el equipo lee y agrega\"): el equipo puede abrir la ficha de cualquier creador y ver su contacto, así que la RLS no puede filtrar por fila. Lo único que se gana es fricción y rastro. La RPC con tope de 20 ids no impide sacarlo todo en un bucle, solo agrega la marca en actividad. Lo de ediciones lo refuto: la app ya baja todas las ediciones, incluidas las de rut, teléfono, dirección y email, en la carga de cada usuario (cargar.js, tabla ediciones sin filtro; cache.js solo las saca de la copia local). Leerlas por la API no es un acceso nuevo. Queda como endurecimiento opcional con rastro de auditoría, de gravedad baja."
+        }
+      },
+      {
+        "tema": "seguridad-base",
+        "id": "SB-08",
+        "gravedad": "media",
+        "archivos": [
+          "supabase/migrations/20261014135548_esquema_base_y_rls.sql:439",
+          "supabase/migrations/20261118191946_historial.sql:357",
+          "src/datos/trabajo.js:330"
+        ],
+        "que": "El GRANT UPDATE de campanas a authenticated cubre todas las columnas (origen, id, created_at, carga, archivo, influencers…). La app solo edita nombre, cliente, desde, hasta, redes, extra y archivada_en (editarCampana). Un responsable puede cambiar origen de 'import' a 'radar': la campaña sale de campanas_visibles() para el resto del equipo, y el trigger campanas_historial no mira origen, así que no queda rastro. El INSERT también acepta origen = 'import' sin restricción.",
+        "escenario": "Un equipo asignado como responsable de una campaña importada hace PATCH /rest/v1/campanas?id=eq.X {origen:'radar'}. Para los demás equipo desaparecen la campaña y, por la RLS, sus creadores, piezas, plan y notas, hasta la próxima importación. En el historial no queda nada.",
+        "propuesta": "Migración: revoke update on public.campanas from authenticated; grant update (nombre, cliente, desde, hasta, redes, extra, archivada_en) on public.campanas to authenticated. En la política de INSERT, agregar origen = 'radar' al WITH CHECK (el importador usa service_role). pgTAP: equipo no cambia origen.",
+        "esfuerzo": "chico",
+        "evidencia": "En la base local: insert en responsables (camp-sintetica-1, equipo 0001). Como 0001: `update public.campanas set origen='radar', created_at='2020-01-01' where id='camp-sintetica-1'` → 1 fila. Como equipo2 (0005): count de esa campaña antes 1 y después 0. Lo último del historial es el 'responsable' de antes; el cambio de origen no dejó nada. Privilegios de columna: campanas UPDATE = activos, archivada_en, archivo, carga, cliente, created_at, created_by, … origen, … version.",
+        "veredicto": {
+          "id": "SB-08",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Es cierto. El GRANT UPDATE de campanas a authenticated es de tabla entera (esquema_base_y_rls.sql:439), ninguna migración lo baja a columnas, y el trigger campanas_firma solo protege created_by y updated_by. origen se puede cambiar, y el trigger campanas_historial no lo mira (historial.sql:357-363). Corrijo el escenario: no se arregla \"en la próxima importación\". El importador (tablas.js:62, choque: existente.origen !== 'import') lo trata como choque, no la recupera y el problema queda a la vista. Para explotarlo hace falta un equipo malicioso que sea responsable o creador. Los admins siguen viendo la campaña y no se pierden datos. Es un endurecimiento barato y coherente con \"permisos mínimos\" (GRANT por columna, más origen='radar' en el WITH CHECK del INSERT), pero de gravedad baja."
+        }
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R2",
+        "gravedad": "media",
+        "archivos": [
+          "src/calculo/carga.js:18",
+          "src/datos/trabajo.js:62",
+          "src/datos/config.js:26"
+        ],
+        "que": "En Safari e iPhone, un pedido que no llega a la base no se reconoce como falta de red: la carga dice \"La base respondió con un error\", el acceso dice \"No pudimos revisar tu acceso\" y los guardados salen con el genérico en vez de \"Sin conexión\".",
+        "escenario": "Un iPhone con wifi sin internet, en el metro, o con la base en pausa: navigator.onLine sigue en true. WebKit rechaza fetch con `TypeError: Load failed` y postgrest-js lo entrega como message 'TypeError: Load failed', status 0. La regex /fetch|network|abort/ no lo reconoce y el status 0 no es ≥ 500. Resultado: el tipo queda 'base' y la persona lee \"La base respondió con un error al cargar los datos\" o, en el arranque, \"No pudimos revisar tu acceso… avísale a un admin\". Un guardado sale como errorGenerico (tipo 'base', no 'red'): la barra no pasa a \"Sin conexión\" y alVolverRed no lo vuelve a rotular.",
+        "propuesta": "Una sola función esFallaDeRed(error), en calculo/, que se use en carga.js, trabajo.js y config.js. Reconoce status 0 sin `code` de Postgres o el name TypeError y AbortError, además de los textos 'Failed to fetch', 'NetworkError', 'Load failed' y 'network connection was lost'. Agregar los textos de Safari a los tests. Esfuerzo chico.",
+        "esfuerzo": "chico",
+        "evidencia": "Script del scratchpad (safari.mjs) que importa calculo/carga.js:\n\"TypeError: Failed to fetch\" -> El Radar no está respondiendo… (puede que la base esté en pausa)\n\"TypeError: Load failed\" -> La base respondió con un error al cargar los datos. | No pudimos revisar tu acceso. Vuelve a intentar y, si sigue, avísale a un admin.\npostgrest-js: `message: `${fetchError.name}: ${fetchError.message}`, … status: 0`. `grep -rn \"Load failed\" src` no encuentra nada; los tests solo usan 'Failed to fetch'.",
+        "veredicto": {
+          "id": "R2",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado: postgrest-js arma `message: '${name}: ${message}', status: 0`. \"TypeError: Load failed\" no cumple /fetch|network|abort/ y el status 0 no es ≥ 500, así que el tipo queda 'base'. trabajo.js:62 y config.js:26 usan la misma regex. Con \"The network connection was lost\" sí reconoce la red, y sin red (`navigator.onLine` false) también. Lo que cambia es el texto y el rótulo: un errorGenerico 'base' igual es reintentable, no queda en DEFINITIVOS. En el acceso, \"avísale a un admin\" es incluso un buen consejo. Bajo de media a baja."
+        }
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R4",
+        "gravedad": "media",
+        "archivos": [
+          "supabase/migrations/20261119122547_captura_base.sql:313-352",
+          "supabase/functions/captura/manejador.js:254-279",
+          "supabase/functions/captura/historias-corrida.js:111-138"
+        ],
+        "que": "Lo gastado en el mes y en la campaña solo suma costo_usd, que se llena al terminar la corrida: lo comprometido en corridas en vuelo (tope_usd) no cuenta entre pedidos distintos, así que los topes del mes y de la campaña se pueden pasar.",
+        "escenario": "Tope del mes US$20 con US$19 gastados. Dos personas aprietan \"Actualizar cifras\" en 3 campañas en el mismo minuto. Cada pedido lee gasto_mes = 19 (las corridas de los otros siguen en 'pendiente' o 'corriendo', con costo_usd null), calcula presupuesto = min(2, 20 − 19, …) = 1 y lanza su corrida con maxTotalChargeUsd = 1. Se comprometen US$3 y el mes cierra en US$22. Lo mismo pasa entre el job de historias y un pedido manual, y entre dos pedidos sobre la misma campaña (gasto_campana tiene el mismo hueco). Dentro de un mismo pedido sí se descuenta (`gastadoMes += d.maxTotalChargeUsd`), pero eso no se comparte.",
+        "propuesta": "En gasto_mes y gasto_campana, sumar `coalesce(k.costo_usd, case when k.estado in ('pendiente','corriendo') then k.tope_usd end, 0)`, y lo mismo en el reparto. Mover decidir + crearCaptura a una RPC con `pg_advisory_xact_lock(hashtext('captura'))` que relea lo gastado y cree la fila 'pendiente' en la misma transacción, para que dos pedidos no lean el mismo saldo. pgTAP: dos capturas pendientes con tope cuentan en el gasto. Esfuerzo medio.",
+        "esfuerzo": "medio",
+        "evidencia": "private.gasto_mes: `select coalesce(sum(k.costo_usd), 0) from public.capturas k, m where k.creada >= …` (no mira estado ni tope_usd).\nmanejador.js lanzarPosts: `let gastadoMes = Number(await repo.gastoMes()) || 0;` … `const id = await repo.crearCaptura({ ...fila, estado: 'pendiente', tope_usd: d.maxTotalChargeUsd });` … `gastadoMes += d.maxTotalChargeUsd;` (solo en memoria de ese pedido).",
+        "veredicto": {
+          "id": "R4",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. private.gasto_mes y gasto_campana (captura_base.sql, la única migración que las define) suman solo costo_usd. lanzarPosts descuenta tope_usd solo en la memoria de ese pedido. Dos pedidos o el job en paralelo leen el mismo saldo. El exceso tiene techo: cada corrida va con maxTotalChargeUsd ≤ tope_corrida (US$2), el mismo campo tiene `enfriado` de 6 h y existe la segunda barrera documentada (captura-automatica.md §3 y paso 4: límite mensual de la cuenta de Apify = tope + 25 %). Además, la captura está apagada. Es real, pero de pocos dólares: baja."
+        }
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R5",
+        "gravedad": "media",
+        "archivos": [
+          "supabase/functions/captura/manejador.js:184-188",
+          "supabase/functions/captura/manejador.js:237-246",
+          "supabase/functions/captura/resolver.js:8",
+          "src/datos/cliente.js:79-104",
+          "src/vistas/publicaciones.js:326"
+        ],
+        "que": "\"Actualizar cifras\" resuelve los links cortos de TikTok uno por uno (hasta 5 s cada uno) antes de crear la corrida. El Radar corta el pedido a los 60 s y ofrece reintentar, y el reintento pasa el chequeo de \"una cada 6 h\" porque la primera todavía no insertó su fila: quedan dos corridas pagadas.",
+        "escenario": "Una campaña con 20 piezas de TikTok pegadas como vm.tiktok.com/…, con TikTok lento desde la IP de Supabase (3-5 s por redirección). La función tarda unos 80 s en resolver. A los 60 s, conTopeYKeepalive aborta /functions/v1/captura, actualizarCifras lanza ErrorGuardado('red') y la barra dice \"Sin conexión: no se guardó el pedido de cifras. Haz clic aquí para reintentar\". La persona hace clic. El segundo pedido lee ultimaManual(cid) = null, porque el primero sigue resolviendo, y pasa `enfriado`. Los dos lanzan su corrida con el tope de la campaña: doble cobro. Con 30 o más links lentos, además se pasa el límite de pared de la Edge Function (150 s en Free) y nunca sale nada.",
+        "propuesta": "1) Crear la fila de captura ('pendiente', sin run_id) antes de resolver los links, para que el enfriamiento la vea; mejor aún, un índice único parcial sobre (campana_id) where motivo = 'manual' and estado in ('pendiente','corriendo'), con el insert como candado. 2) Resolver los cortos en paralelo de a 8 con un plazo total (por ejemplo 20 s). 3) En el Radar, ante el corte de 60 s, no ofrecer reintentar ese pedido sino \"Las cifras pueden estar en camino\": releer capturas de la campaña en vez de volver a pedir. Esfuerzo medio.",
+        "esfuerzo": "medio",
+        "evidencia": "manejador.js 'actualizar': `const e = enfriado({ ultima: await repo.ultimaManual(cid), … }); if (!e.ok) return no('muy_seguido' …); … await lanzarPosts(…)`. Dentro de lanzarPosts: `for (const p of piezas) { … if (k.corto) { const largo = await resolverCorto(p.link)…` (en serie) y recién después `repo.crearCaptura(...)`.\nresolver.js: `const ESPERA_MS = 5000;`.\ncliente.js: `if (/\\/(storage|functions)\\/v1\\//.test(url)) return TOPE_LARGO_MS;` (60 s).\npublicaciones.js:326: `guardando(actualizarCifras(cid), 'el pedido de cifras', { id: cid, reintentar: () => pedirCifras(cid) })`.",
+        "veredicto": {
+          "id": "R5",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. Los cortos se resuelven en serie con 5 s cada uno (resolver.js) antes de crearCaptura. ultimaManual mira 'pendiente/corriendo/terminada', pero la fila todavía no existe. TOPE_LARGO_MS para /functions es de 60 s. actualizarCifras convierte el corte (status 0) en ErrorGuardado 'red', que es reintentable con pedirCifras. El segundo pedido pasa `enfriado` y quedan dos corridas. Hacen falta un TikTok lento o que demore la IP de Supabase (unos 12 links cortos a 5 s) y que alguien apriete reintentar. El gasto doble queda acotado por el tope de campaña y por el límite de Apify, y la captura está apagada: baja. El límite de pared con más de 30 links lentos también es real."
+        }
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R6",
+        "gravedad": "media",
+        "archivos": [
+          "supabase/functions/captura/apify.js:58-72",
+          "supabase/functions/captura/manejador.js:70-81",
+          "supabase/functions/captura/manejador.js:527-531"
+        ],
+        "que": "Hay tres caminos en que Apify cobra una corrida que el Radar anota con costo 0 o sin run_id, y que por eso no cuenta para los topes: el reintento de un POST que no es idempotente, la falla al guardar el run_id y los pedidos a Apify sin tope de tiempo.",
+        "escenario": "a) POST /acts/…/runs responde 502, o se corta la conexión después de que Apify aceptó la corrida. `pedir` la reintenta una vez y quedan dos corridas: la primera no queda en ninguna fila y nadie la cuenta. b) iniciarCorrida sale bien, pero `repo.actualizarCaptura(id, {run_id, estado:'corriendo'})` falla por un hipo de la base. El catch marca la fila 'fallida' con `costo_usd: 0, costo_final: true` y sin run_id. Apify sigue corriendo y cobra, y el webhook busca por run_id (capturaPorRun), no la encuentra y se pierde. c) fetch a Apify no tiene timeout. Si la función muere por el límite de pared entre iniciar y guardar el run_id, reconciliar la pasa a 'perdida' (`if (!k.run_id)`) y su costo nunca se lee.",
+        "propuesta": "No reintentar POST /runs; reintentar solo los GET. Si hace falta reintentar, mandar antes el id de captura en el input y buscar la corrida en GET /actor-runs?desc=1 antes de volver a lanzar. En crearLanzarCorrida, separar las dos fallas: si iniciarCorrida salió bien y lo que falló fue guardarla, reintentar el update 2-3 veces y, si no se puede, dejar la fila 'corriendo' con el run_id en un log estructurado, nunca 'fallida' con costo 0. Poner AbortSignal.timeout(20 s) en cada pedido a Apify. En reconciliar, para las 'perdida' y las fallidas recientes, listar GET /actor-runs del mes y sumar el usageTotalUsd que no tenga fila (o al menos avisar con ultimo_aviso). Esfuerzo medio.",
+        "esfuerzo": "medio",
+        "evidencia": "apify.js: `const r = await f(`${base}${ruta}`, init).catch(() => null); … const reintentable = !r || r.status === 429 || r.status >= 500; if (!reintentable || intento >= 1) throw …` (también para method 'POST'; fetch sin signal).\nmanejador.js crearLanzarCorrida: `try { const run = await apify.iniciarCorrida(…); await repo.actualizarCaptura(id, { run_id: run.id, estado: 'corriendo' }); return true; } catch { await repo.actualizarCaptura(id, { estado: 'fallida', … costo_usd: 0, costo_final: true }); return false; }`.\nconsultas.js `leer`: `if (error) throw new Error(...)`, así que un update fallido sí lanza.",
+        "veredicto": {
+          "id": "R6",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. `pedir` (apify.js) reintenta también POST /runs cuando la red falla, con 429 o con 5xx. crearLanzarCorrida pone en un solo try iniciarCorrida y actualizarCaptura: si el update lanza (consultas.js `leer` lanza), la fila queda 'fallida' con costo 0 y sin run_id, y el webhook la ignora (capturaPorRun da null y responde ignorada). Ningún fetch a Apify tiene tope de tiempo. reconciliar pasa a 'perdida' las que no tienen run_id sin leer su costo. Cada camino es raro, cada corrida perdida cuesta como mucho US$2 y el límite mensual de la cuenta de Apify sigue siendo la barrera. Con la captura apagada: baja."
+        }
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R7",
+        "gravedad": "media",
+        "archivos": [
+          "src/main.js:144",
+          "src/main.js:402",
+          "src/main.js:409",
+          "src/main.js:452",
+          "src/vistas/reportes.js:189-192",
+          "src/vistas/lote.js:167-176",
+          "src/vistas/clientes.js:211",
+          "src/vistas/publicaciones.js:591"
+        ],
+        "que": "Después de un deploy, los import() que no pasan por irA quedan rotos hasta recargar. Fallan en silencio, como el \"?\", Exportar, Importar y Kal.AI, o piden \"Prueba de nuevo\" para siempre, como los Excel, .pptx e Importar cifras. El arreglo de la auditoría anterior (recarga-vista.js) solo cubre irA.",
+        "escenario": "Vienen 3 deploys seguidos (v4, mejoras y v5) y las sesiones mantenidas duran 30 días con la pestaña abierta. Tras el deploy, Vercel deja de servir los /assets/*-hash.js viejos. Alguien con el Radar abierto desde ayer aprieta el \"?\" de un gráfico: `cargarVista('est').then(…)` rechaza con 404, sin catch, y no pasa nada en pantalla (solo un error a errores_cliente). Lo mismo con Exportar o Importar del menú Más y con Kal.AI. En Reportes, \"Google Slides\" pide pptx-libs-*.js, falla y el botón dice \"No se pudo. Prueba de nuevo\"; el navegador deja el import() fallado en caché y cada reintento falla igual. Excel del lote, Excel de Clientes e Importar cifras dicen \"Vuelve a intentarlo\".",
+        "propuesta": "Un solo lugar: `window.addEventListener('vite:preloadError', …)` más un helper `importarOAvisar(f)` que, ante un fallo de import() con red, muestre un aviso fijo: \"Hay una versión nueva del Radar · Recargar\", que guarde la vista con reintentarVista y recargue. Usarlo en los 4 cargarVista sueltos de main.js y en los import() de write-excel-file, read-excel-file y pptx-libs. Mejor todavía: al volver el foco a la pestaña, comparar el hash de index.html (fetch no-cache) con el cargado y ofrecer recargar antes de que falle. Esfuerzo chico.",
+        "esfuerzo": "chico",
+        "evidencia": "main.js:144 `if (n) { e.stopPropagation(); cargarVista('est').then(m => m.abrirNfo(n.dataset.nfo)); }`; :402 `cargarVista('mas').then(m => m.abrirExportar())`; :409 `cargarVista('mas').then(m => m.abrirImportar())`; :452 `const abrirKal = modo => cargarVista('kalai').then(m => m.tutAbrir(modo));` (ninguno con catch).\nreportes.js: `catch (err) { … btn.textContent = 'No se pudo. Prueba de nuevo'; }`.\nlote.js: `catch { return { ok: false, texto: 'No se pudo armar el Excel. Vuelve a intentarlo.' }; }`.\n`grep -rn \"preloadError\" src` no encuentra nada.\nvercel.json: assets `immutable` y sin rewrite catch-all.",
+        "veredicto": {
+          "id": "R7",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Es real a medias. main.js:144, 402, 409 y 452 llaman cargarVista(...).then sin catch. Los import() de write-excel-file, read-excel-file y pptx tampoco tienen manejo de un deploy nuevo, y no hay vite:preloadError (la auditoría anterior lo dejó como \"opcional\" y no se hizo). Vercel sin Skew Protection no sirve los /assets viejos. Pero exagera: main.js:556 precarga en reposo 'est', 'aud' y 'mas' al admin (el equipo no ve Más) y 'midia' a todos, así que en una sesión abierta antes del deploy el \"?\", Exportar e Importar ya están cargados. Quedan de verdad Kal.AI (falla en silencio) y las librerías de Excel y pptx, que fallan con un aviso hasta recargar."
+        }
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R8",
+        "gravedad": "baja",
+        "archivos": [
+          "node_modules/@supabase/supabase-js/dist/index.mjs:836-840",
+          "src/datos/sesion.js:59",
+          "src/ui/guardado.js:17",
+          "src/datos/trabajo.js:62-66"
+        ],
+        "que": "Si la renovación del token falla con un error reintentable (Auth con 5xx, o red que vuelve a medias) y el token ya venció, supabase-js manda el pedido con la clave publicable, es decir como anon. El guardado falla como 'permiso' (\"Revisa que sigas con acceso\"), que la barra trata como definitivo: no ofrece reintentar y no avisa al cerrar la pestaña.",
+        "escenario": "Notebook que vuelve de una suspensión de 2 h; el token venció. Auth de Supabase tiene un incidente (502/503) mientras PostgREST responde. La persona cambia el estado de un creador. getSession intenta renovar, recibe AuthRetryableFetchError, devuelve session null y _getAccessToken cae en `this.supabaseKey`. El PATCH o la RPC salen como anon y la base responde 42501. traducir lo convierte en 'permiso': \"La base no te dejó guardar. Revisa que sigas con acceso.\" DEFINITIVOS no lo deja reintentar y haySinGuardar no lo cuenta: al cerrar la pestaña no hay aviso y el cambio se pierde.",
+        "propuesta": "En conTopeYKeepalive (o en traducir), si un pedido a /rest/v1 o /storage (que no sean actividad ni errores) lleva `Authorization: Bearer <clave publicable>` habiendo sesión guardada en almacenSesion, no mandarlo y rechazar como red: \"No se pudo renovar tu sesión: se reintenta al volver la conexión\". Queda como 'red', reintentable y con aviso al cerrar. Test con un getSession falso que devuelva {session:null, error: AuthRetryableFetchError}. Esfuerzo chico.",
+        "esfuerzo": "chico",
+        "evidencia": "supabase-js: `async _getAccessToken() { return (await this._getSessionToken()) ?? this.supabaseKey; }`.\nauth-js __loadSession: con renovación fallida y el token vencido → `{ data: { session: null }, error }`.\nguardado.js: `const DEFINITIVOS = new Set(['conflicto', 'permiso', 'repetido']);` y `haySinGuardar: () => [...errores.values()].some(x => x.reintentable)`.\ntrabajo.js traducir: `if (codigo === '42501' || … ) return new ErrorGuardado('La base no te dejó guardar. Revisa que sigas con acceso.', 'permiso');`.",
+        "veredicto": {
+          "id": "R8",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado: supabase-js `_getAccessToken` vuelve a la clave publicable cuando getSession no tiene sesión, y __loadSession devuelve null mientras dura el enfriamiento de 60 s tras una renovación fallida con el token vencido. Además del caso de Auth con 5xx, hay uno más probable: un notebook que despierta con el wifi tardando más de 25 s. La persona guarda dentro del minuto siguiente, el pedido sale como anon, la base responde 42501 o 0 filas, y queda como 'permiso' en DEFINITIVOS: sin reintentar y sin aviso al cerrar. Es una ventana angosta: baja."
+        }
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R9",
+        "gravedad": "baja",
+        "archivos": [
+          "src/vistas/vivo.js:75-83",
+          "src/vistas/vivo.js:338",
+          "src/datos/cache.js:55-61"
+        ],
+        "que": "La copia local (unos 6 MB: 6.500 personas, cuentas, piezas, participaciones y ediciones) se reescribe entera en IndexedDB 1 s después de cada guardado propio y de cada cambio en vivo. put() hace el structured clone en el hilo principal, así que hay tirones mientras se escribe.",
+        "escenario": "En Scouting, alguien escribe el brief con pausas. Cada pausa de 1 s guarda la propuesta; a la vuelta, anotarFilas llama a avisoFilas → guardarCopiaPronto, y 1 s después armarCopia + put. Medido: un clon de unos 6 MB tarda unos 70 ms en un Mac M; en un notebook o celular de gama media (CPU ×4, como la auditoría anterior) son ~280 ms. Si la persona retoma la escritura justo ahí, la tecla se congela (INP > 200 ms). Lo mismo pasa con cada cambio ajeno en vivo.",
+        "propuesta": "Escribir la copia como mucho cada 60 s (o en visibilitychange 'hidden' y pagehide), dentro de requestIdleCallback, en vez de 1 s después de cada cambio. Si se quiere fina, guardar por tabla (una clave por tabla) y reescribir solo las tablas tocadas: propuestas o campana_creadores pesan KB, no MB. Esfuerzo chico.",
+        "esfuerzo": "chico",
+        "evidencia": "vivo.js: `const guardarCopiaPronto = () => { … relojCopia = setTimeout(() => { … guardarCopia(armarCopia(filas, YO.id, Date.now())); }, 1000); };` y `avisoFilas(() => { guardarCopiaPronto(); });` (cada guardado propio).\ncache.js: `a.put(copia, CLAVE)` (la copia entera en una sola clave).\nMedición (/private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/clon.mjs, filas sintéticas del volumen real): `JSON MB 6.15 structuredClone ms/vez 69.8`.",
+        "veredicto": {
+          "id": "R9",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado: guardarCopiaPronto (vivo.js) espera 1 s y reescribe la copia entera con un solo put() (cache.js), y avisoFilas la llama en cada guardado propio y en cada cambio en vivo. El structured clone de IDB corre en el hilo principal. La auditoría anterior midió tareas largas de 165-190 ms (CPU ×4) al abrir con la copia, y eso cuadra. Es un tirón de rendimiento, no un fallo; se arregla barato reescribiendo con menos frecuencia o en reposo."
+        }
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R10",
+        "gravedad": "baja",
+        "archivos": [
+          "src/datos/cliente.js:116-133",
+          "src/vistas/vivo.js:229-237",
+          "src/datos/memoria.js:155-168"
+        ],
+        "que": "El tope de 20/60 s de cada pedido se suelta al llegar las cabeceras (`.finally(clearTimeout)`). Un cuerpo que se corta a medias queda esperando para siempre en todo pedido que no traiga su propia señal (relecturas en vivo, guardados, ficha). Así vuelve el problema de la auditoría anterior: un guardado colgado traba los cambios en vivo.",
+        "escenario": "Wifi que se cae justo mientras llegan las 5.000 filas de campana_creadores en la relectura tras reconectar Realtime (leerTablas, sin señal externa). fetch ya resolvió con las cabeceras y el temporizador se limpió. response.json() no termina nunca: releerComoCarga deja su diario en DIARIOS, que crece con cada guardado y cambio en vivo, y alVolver no termina. Si el cuerpo que se corta es el de un guardado, \"Guardando…\" queda fijo y guardadosPendientes() traba procesarLote, así que los cambios en vivo no se pintan.",
+        "propuesta": "Mantener el temporizador hasta que el cuerpo se lea entero: envolver la Response y limpiar el reloj al terminar `body` (por ejemplo con un TransformStream que llame clearTimeout en flush o close), o dar un tope total de pedido + cuerpo. El caso de la carga de 15 s sigue igual. Test con un ReadableStream que nunca cierra. Esfuerzo chico.",
+        "esfuerzo": "chico",
+        "evidencia": "cliente.js: `const reloj = setTimeout(cortar, ms); … return Promise.resolve().then(() => fetch(entrada, { ...opciones, signal: control.signal })).finally(() => { clearTimeout(reloj); });`. El comentario dice que \"el cuerpo se lee después con la señal propia\", pero sin reloj esa señal ya no se aborta por tiempo; solo lo haría una señal externa.",
+        "veredicto": {
+          "id": "R10",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "El hueco existe: conTopeYKeepalive limpia el reloj cuando llegan las cabeceras (`.finally(clearTimeout)`), y leerTablas usa `new AbortController()` que nadie aborta, así que un cuerpo que se queda a medias no tiene tope. Pero es poco probable. Al cambiar o caerse la red, Chrome falla el pedido en curso (ERR_NETWORK_CHANGED). Los guardados devuelven cuerpos chicos, que llegan casi con las cabeceras. Solo una conexión medio abierta y en silencio a mitad de un cuerpo grande lo dispara. Real en el código, baja en la práctica."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P7",
+        "gravedad": "media",
+        "archivos": [
+          "src/vistas/creadores.js:634-647",
+          "index.html:350-357"
+        ],
+        "que": "En Creadores con \"Vista lista\", las filas no se pueden abrir con el teclado. El <tr data-accion=\"ficha\"> no tiene tabindex ni role, y la celda del @usuario es un <b>; solo las casillas de elegir son enfocables.",
+        "escenario": "Alguien del equipo que trabaja con teclado (o con lector de pantalla) cambia a «Vista lista» para comparar cifras en columnas. Recorre la tabla con Tab y solo pasa por «Elegir @x». No hay cómo abrir la ficha de ningún creador sin el mouse; en la vista de tarjetas sí se puede.",
+        "propuesta": "En la celda del usuario, poner `<button type=\"button\" class=\"lnk\" data-accion=\"ficha\" data-id=\"…\">@u</button>` (el listener de acciones ya resuelve el data-accion más cercano) y dejar el <tr> como está, para que el clic en la fila siga funcionando.",
+        "esfuerzo": "chico",
+        "evidencia": "Escaneo de elementos con data-accion sin role ni tabindex (node, scratchpad): única salida real `src/vistas/creadores.js:636 tr ficha`. Playwright (scratchpad/lista-cre.mjs, 1280 px): 40 filas; Tab desde «Vista lista» → ... `INPUT#loteTodos`, `EN-FILA INPUT Elegir @sintetica_50`, `EN-FILA INPUT Elegir @sintetica_49`...; `enfocables dentro de #lbody: 40` (todos son las casillas).",
+        "veredicto": {
+          "id": "P7",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. El `<tr data-accion=\"ficha\">` no tiene tabindex ni role, y acciones.js solo activa con teclado lo que tiene role=button o role=link. La celda del usuario es un `<b>`. Sin el modo lote, la tabla no tiene nada enfocable; con él, solo las casillas. Ningún atajo abre la ficha desde la lista. Bajo la gravedad porque la vista de tarjetas, la de por defecto, sí se abre con teclado (role=button, tabindex=0) y la app es interna, de un equipo chico."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P9",
+        "gravedad": "baja",
+        "archivos": [
+          "src/vistas/alertas.js:190-196",
+          "src/vistas/alertas.js:273-275"
+        ],
+        "que": "En Campañas, las pestañas Lista y Calendario (role=tab) y los botones de mes se rehacen con innerHTML al usarlos: el foco cae al body. Las pestañas tampoco responden a las flechas, que es lo que anuncia role=tab.",
+        "escenario": "Con teclado, alguien pulsa «Calendario», queda en el body y tiene que volver con Tab desde arriba. Al avanzar de mes con «Mes siguiente ›» pasa lo mismo, una vez por mes. Con lector de pantalla oye «pestaña 2 de 2», prueba ← → y no pasa nada.",
+        "propuesta": "Tras pintarCalendarioCamps, devolver el foco al botón equivalente (por data-modo o data-n). Dar a las pestañas tabindex móvil, flechas y Home/End (como pieza.js:411) o quitarles role=tab y usar aria-pressed.",
+        "esfuerzo": "chico",
+        "evidencia": "`pest.innerHTML = [...].map(... `<button type=\"button\" role=\"tab\" class=\"cpstab\" aria-selected=...>`)`; `'cps-modo': el => { ...; pintarCalendarioCamps(); }`. Playwright (scratchpad/cal.mjs): `tras Enter en Calendario: BODY`, `tras Enter en mes siguiente: BODY`, `flecha derecha en pestaña: BUTTON.cpstab Lista` (no se mueve).",
+        "veredicto": {
+          "id": "P9",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. `pintarCalendarioCamps()` rehace #cpsPestanas y el calendario con innerHTML, y las acciones 'cps-modo', 'cal-mes' y 'cal-hoy' no devuelven el foco, así que cae al body. Las pestañas tienen role=tab sin tabindex móvil ni manejo de flechas, a diferencia de pieza.js. Es teclado en una vista interna."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P10",
+        "gravedad": "baja",
+        "archivos": [
+          "src/ui/combobox.js:132-139"
+        ],
+        "que": "El combobox (la comuna del formulario público, la ciudad y las keywords de la app) no anuncia cuántas opciones hay ni que no hay ninguna. «Ninguna comuna de esta región se llama así» es un <li role=\"presentation\"> dentro del listbox, sin región viva.",
+        "escenario": "Un creador ciego escribe «Ñuble» en Comuna con la región equivocada. La lista muestra «Ninguna comuna de esta región se llama así», pero el lector no dice nada. Al salir del campo, lo escrito se borra (vuelve a vacío) y recién ahí oye «Elige la comuna de la lista».",
+        "propuesta": "Agregar al combobox un <span class=\"cv-sr\" role=\"status\"> propio y escribir ahí «7 comunas» o el texto de `nada` después de cada filtrado (con un debounce de ~300 ms).",
+        "esfuerzo": "chico",
+        "evidencia": "`: `<li class=\"cbx-nada\" role=\"presentation\">${... esc(o.nada || 'Nada calza con eso')}</li>``; el único aviso vivo del combobox es aria-activedescendant. En el formulario, los aria-live son solo #pub y los .fc-err (salida de scratchpad/comuna.mjs).",
+        "veredicto": {
+          "id": "P10",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. `pintarLista()` deja el vacío como `<li role=\"presentation\">` y el combobox no tiene ninguna región viva propia: solo aria-activedescendant, que está vacío cuando no hay opción resaltada. El lector no oye 'ninguna comuna…' ni cuántas opciones hay hasta que sale del campo y aparece el error. Sigue el patrón básico de WAI-ARIA, pero falta ese aviso recomendado."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P11",
+        "gravedad": "baja",
+        "archivos": [
+          "src/estilos/b/creadores.css:846-850",
+          "src/estilos/b/plan.css:34",
+          "src/estilos/publico-lista.css:93"
+        ],
+        "que": "Algunas casillas y enlaces quedan chicos al tacto, sin área extra: la casilla de elegir en las tarjetas de Creadores (22×22, sobre la tarjeta que abre la ficha), la de elegir pieza comprometida (16×16) y «Reintentar» de la lista pública (unos 20 px de alto).",
+        "escenario": "Al celular, en Creadores, quien quiere elegir varios creadores falla el toque por pocos píxeles y se le abre la ficha. En la lista pública, el cliente ve «No se guardó · Reintentar» y tiene que acertarle a un subrayado de 13 px.",
+        "propuesta": "En @media (pointer:coarse), agrandar la zona de toque sin cambiar el dibujo: un ::before de 44×44 centrado, o un label que envuelva la casilla, como ya hace .tb-selbox. Para .pl-link, min-height:44px con padding (como .rv-link, que ya tiene 24).",
+        "esfuerzo": "chico",
+        "evidencia": "Playwright (scratchpad/sonda.mjs y sonda2.mjs, 390 px, hasTouch, pointer:coarse = true): `input.selcas.carta-sel 22x22` ×40, sin label (el padre es `DIV.item 358x345`); al tocar a 16 px del centro se cae en `DIV.carta` / `DIV.real`; `input.pl-sel 16x16 \"Elegir el Reel de @…\"`. Las casillas del tablero sí miden 44×44 (`LABEL tb-selbox 44 44`). CSS: `.pl-link{padding:0;...;font:inherit}` dentro de .pl-estado de 13 px.",
+        "veredicto": {
+          "id": "P11",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. La casilla de las tarjetas mide 22×22 tanto en el escritorio como bajo el media del celular (creadores.css), está encima de la tarjeta que abre la ficha y ningún @media (pointer:coarse) la agranda. `#vCampana .pl-sel` mide 16×16, sin regla al tacto: plan.css solo agranda .pl-quitar, y el test celular-desborde vigila solo ese. `.pl-link` va con padding 0 dentro de un .pl-estado de 13 px. Un toque fallido abre la ficha o no reintenta, pero no rompe nada."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P12",
+        "gravedad": "baja",
+        "archivos": [
+          "src/estilos/b/creadores.css:747",
+          "src/estilos/b/admin.css:670",
+          "src/estilos/b/plan.css:112"
+        ],
+        "que": "En modo oscuro, el texto blanco sobre --b-neg (#E5566F) da 3,56:1, bajo el 4,5:1 que pide WCAG. Pasa en «Borrar» de los filtros guardados (13 px), en el botón de peligro de Usuarios y en el número de piezas vencidas del calendario (10,5 px).",
+        "escenario": "Un admin con el tema oscuro va a borrar un filtro guardado o un usuario: el botón rojo con letra blanca de 13 px se lee con dificultad. En el calendario de Campañas, el «2» de piezas vencidas, de 10,5 px, apenas se lee.",
+        "propuesta": "En oscuro, usar texto #141413 sobre --b-neg (5,17:1), o un token --b-neg-sobre que valga #fff en claro (5,78:1) y #141413 en oscuro. Agregarlo a contraste-b.test.js.",
+        "esfuerzo": "chico",
+        "evidencia": "Con contraste-css.js: `neg claro #C4242A 5.78 neg oscuro #E5566F 3.56` (contra #FFFFFF); #141413 sobre #E5566F = 5.17. Reglas: `.pbtn.peligro{background:var(--b-neg);...;color:#fff}`, `.usr-peligro{background:var(--b-neg);...;color:#FFFFFF}`, `.cal-pz.vencida{background:var(--b-neg);color:#fff}`.",
+        "veredicto": {
+          "id": "P12",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. En oscuro, --b-neg vale #E5566F (base.css, el tema oscuro y el del sistema), y recalculé #FFF sobre ese rojo en 3,56:1. Las tres reglas citadas usan color:#fff o #FFFFFF sobre var(--b-neg). #141413 da 5,17:1. Afecta textos chicos de acciones poco frecuentes."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P13",
+        "gravedad": "baja",
+        "archivos": [
+          "index.html:187-188",
+          "src/ui/guardado.js:206-214",
+          "src/ui/guardado.js:233"
+        ],
+        "que": "El indicador de guardado #guardado es un <button> con role=\"status\": el lector lo anuncia como estado, no como botón, aunque tiene su propio texto para reintentar («Haz clic aquí para reintentar»), y el role pisa el de botón.",
+        "escenario": "Falla el guardado de la propuesta. El lector dice «No se guardó la propuesta… Haz clic aquí para reintentar», pero al recorrer los controles no encuentra un botón: el rol que expone es status, y quien navega por botones no lo halla.",
+        "propuesta": "Separar las dos cosas: un <span role=\"status\"> con el texto y, al lado, un <button> «Reintentar» que aparece solo cuando se puede reintentar. Así el texto del aviso puede decir «Toca Reintentar» y no «haz clic aquí».",
+        "esfuerzo": "chico",
+        "evidencia": "`<button class=\"guardado\" id=\"guardado\" role=\"status\" aria-live=\"polite\" data-estado=\"\" title=\"Estado del guardado en la base del equipo\"></button>` y `$('guardado').addEventListener('click', indicador.alClic);`; guardado.js: `const COMO_REINTENTAR = 'Haz clic aquí para reintentar';`.",
+        "veredicto": {
+          "id": "P13",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. `<button id=\"guardado\" role=\"status\" aria-live=\"polite\">` hace que el rol status reemplace al de botón. guardado.js le pone un listener de clic que reintenta o descarta, y el texto dice 'Haz clic aquí para reintentar'. Quien navega por botones no lo encuentra como botón. Hay otras vías para reintentar en las vistas, así que el impacto es bajo."
+        }
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P14",
+        "gravedad": "baja",
+        "archivos": [
+          "src/vistas/duelo.js:26-31",
+          "src/vistas/duelo.js:42-44",
+          "index.html:288"
+        ],
+        "que": "Hay nombres accesibles que no dicen de quién son o que cambian al usarse. El botón de comparar de cada tarjeta se llama «comparar» y pasa a «elegido» (con aria-pressed). Los ✕ del dock dicen solo «Quitar». El buscador de Creadores (#q) no tiene etiqueta, solo placeholder.",
+        "escenario": "Con lector de pantalla, en la lista de botones de Creadores aparecen 50 «comparar», sin el creador. Al apretar uno, el nombre cambia a «elegido, presionado», que se lee como un botón distinto. En el dock, tres «Quitar» iguales.",
+        "propuesta": "aria-label fijo «Comparar @usuario» con aria-pressed para el estado (el texto visible puede seguir cambiando). En el dock, aria-label «Quitar @usuario de la comparación». En #q, <label class=\"cv-sr\" for=\"q\">Buscar creadores</label>.",
+        "esfuerzo": "chico",
+        "evidencia": "`<button class=\"cmpchip${on ? ' on' : ''}\" data-accion=\"comparar\" ... aria-pressed=\"${on}\" title=\"...\">${on ? 'elegido' : 'comparar'}</button>`; `<button data-accion=\"quitar-comparar\" ... aria-label=\"Quitar\">✕</button>`; index.html: `<input id=\"q\" type=\"search\" placeholder=\"Nombre, @usuario o ciudad…\" autocomplete=\"off\">`. Playwright (scratchpad/sonda.mjs): `SINNOMBRE input#q (solo placeholder)`; listado de botones de #vBusca: `|cmpchip|comparar` ×28.",
+        "veredicto": {
+          "id": "P14",
+          "real": true,
+          "gravedad": "baja",
+          "motivo": "Confirmado. `cmpChip` no tiene aria-label: el nombre es el texto 'comparar' o 'elegido', que cambia, y el title va como descripción, sin el usuario. El ✕ del dock tiene aria-label='Quitar' sin decir de quién. `#q` no tiene label (solo placeholder, que el navegador usa como nombre de respaldo, y por eso no es un fallo duro). Son nombres pobres en una vista interna."
+        }
+      }
+    ],
+    "descartados": [
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R3",
+        "que": "Con la base en pausa o caída, la copia local (S45) no sirve: el Radar no abre ni para consultar, porque miMembresia, leerSeguridad y estadoCodigo tienen que responder antes de usarla.",
+        "motivo": "Se decidió a propósito. arranque.js lo dice: \"La copia se lee mientras se revisa el acceso, pero se usa solo si hay membresía\", y S45 (datos-y-carga.md) es para abrir al instante, no un modo sin conexión. Además, el escenario no se sostiene: con una copia de hace 2 días el token ya venció, y como muestra R1, sesionActual devuelve null antes de llegar a abrirConSesion y miMembresia. Es una función nueva que abre una puerta de seguridad (ver datos sin confirmar la membresía), no un defecto."
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R11",
+        "que": "La carga inicial tiene un tope fijo de 15 s para todo y es todo o nada, aunque esté avanzando. En una red lenta que sí avanza se descarta lo recibido y \"Reintentar\" empieza de cero. Lo que se baja crece solo: `ediciones` trae el historial entero, no la vigente de cada campo, y `piezas` suma historias con la captura.",
+        "motivo": "El tope total de 15 s es una decisión de S75 (\"Tope de 15 s para la carga entera\", cargar.js) y \"todo o nada\" también está documentado. La auditoría anterior midió 7,2 s en 4G lento: la mitad del margen. El caso de 0,5 Mbps es supuesto y no está medido, y quien mantiene la sesión abre con la copia y carga detrás. Que crezca `ediciones` es razonable como mejora futura, pero sin una cifra de filas actual no es un defecto comprobado."
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "id": "R12",
+        "que": "Lo que carga al abrir: el CSS sale sin minificar (584 KB, 112 KB gz), bloquea la pantalla de entrar y creció desde la auditoría anterior (495/94,6 KB). Además, main.js y lo que importa (1,1 MB, 335 KB gz) se pide recién cuando los datos ya están en memoria, en serie con ellos.",
+        "motivo": "Ya decidido y revisado. vite.config.js deja el CSS sin minificar a propósito (lightningcss reescribe :is() y las media queries; \"queda para otro paso, con un control del CSSOM\"). La auditoría anterior tiene los dos puntos en \"refutados\": red-y-carga-3 (main.js se pide después de los datos) y red-y-carga-4 (el CSS bloqueante del login). Además, el CSS va con `immutable` y queda en caché después de la primera visita. Que haya crecido de 495 a 584 KB no cambia esa decisión."
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "id": "P2",
+        "que": "La lista de comunas se abre encima del campo Calle. Al celular, tocar donde se ve Calle para seguir elige la comuna que está debajo del dedo.",
+        "motivo": "Es como funciona cualquier lista desplegable. La lista (`position:absolute`, con sombra y 264 px de alto) se ve encima de Calle: en esa zona el creador no ve Calle, ve las opciones. Tocar una opción visible y que quede elegida es lo esperado, y la comuna elegida se ve en el campo. La prueba de Playwright calculó dónde estaba Calle debajo de la lista, pero eso no es lo que ve una persona. Puede haber algún toque equivocado al querer cerrar la lista, pero no es un defecto claro."
+      }
+    ],
+    "resumenes": [
+      {
+        "tema": "errores",
+        "resumen": "Revisé solo lectura /Users/balu/von-radar-revision-total (origin/v5, commit 79d0219). Primero comprobé que todo estuviera en verde: 4216 tests de Vitest y 58 archivos pgTAP (2465 aserciones) pasan sobre una base local con las 59 migraciones y el seed. También comparé con un script las columnas que lee el cliente y las 17 RPC que llama contra el esquema real, y calzan.\n\nLas migraciones de la v5 no rompen los datos que ya están en producción. Los constraints nuevos o reemplazados (respuestas_formulario, enlaces_publicos y los de piezas_plan) aceptan las filas actuales. private.recuperar_historial solo toma autores de columnas que ya apuntan a auth.users, y el detalle va recortado.\n\nEncontré 6 problemas con un escenario concreto:\n- **Alta (1):** \"Quitar\" una pieza comprometida, o quitar a un creador de la campaña, y después \"Deshacer\", borra para siempre el estado de aprobación, el link del borrador y los comentarios, también los del cliente. Si la pieza ya estaba publicada, al deshacer queda marcada como \"publicada sin aprobar\". Lo reproduje en la base local.\n- **Media (3):**\n  - Al registrar una publicación, la base la vincula con la pieza de fecha más cercana sin mirar si está aprobada. Queda \"sin aprobar\" una pieza que no correspondía y la aprobada sigue esperando. También reproducido.\n  - En un creador fundido (dos filas del mismo usuario), la fila \"base\" cambia cuando otra lo pasa en seguidores. Con eso desaparecen de su ficha las notas e Historial, la estrella de favorito, el nombre en recordatorios y las etiquetas de personalidad.\n  - El link del borrador se puede cambiar con la pieza \"Por revisar\" o \"Aprobada\" sin que vuelva a revisión. Lo aprobado ya no es lo que se publica.\n- **Baja (2):**\n  - Deshacer un \"Asignar a…\" le vuelve a mandar \"Te asignaron\" al responsable de antes.\n  - Mi día calcula \"hoy\" con la hora del aparato para pasos y piezas, y con la hora de Chile para recordatorios.\n\nNo repetí lo ya resuelto en las auditorías anteriores ni en las notas de S83 a S102. Tampoco revisé a fondo la captura con Apify, que está apagada. No edité el repo, no hice commits y no toqué producción. La base local quedó detenida y borrada. Los scripts quedaron en /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/corr/."
+      },
+      {
+        "tema": "seguridad-base",
+        "resumen": "Revisé seguridad y base en /Users/balu/von-radar-revision-total (origin/v5). Solo leí: levanté la base local (59 migraciones y seed) en el scratchpad, probé ahí la RLS con los usuarios ficticios y la apagué al terminar. Encontré 8 problemas reales: 5 de gravedad alta y 3 media.\n\nLo que está bien:\n- Los 58 pgTAP pasan (2465 aserciones).\n- gitleaks revisó 1150 commits y no encontró claves.\n- Todas las funciones tienen search_path fijo.\n- anon no tiene permisos sobre ninguna tabla. Solo ejecuta las 9 RPC públicas security definer, y todas validan el token: 32 bytes, guardado como sha256, con vencimiento, tope de usos y 60 respuestas por minuto.\n- Todas las FK tienen índice.\n- Los triggers caros salen temprano cuando no hay cambio.\n- No hay XSS: todo pasa por esc(), los href por urlSegura y borrador_link tiene CHECK http(s).\n- La CSP y las cabeceras de vercel.json están bien. Los logs de las Edge Functions y de errores_cliente no llevan datos personales. resolverCorto solo abre hosts de TikTok.\n\nLo más grave:\n1. Cualquier cuenta equipo puede borrar por la API todas las campañas importadas. El borrado se lleva en cascada el trabajo del equipo y su historial, y no existe ningún respaldo real.\n2. admin-usuarios deja administrar con la sola contraseña a un admin que activó su código, mientras \"Exigir código\" esté apagado. Así se salta el 2FA.\n3. La RLS deja a cualquier equipo leer los despachos con RUT y teléfono, aunque la app ya los restringe a admin.\n\nAdemás, el formulario copia el teléfono y la dirección del creador a contactos, que lee todo el equipo y no se borran nunca. Eso contradice lo que el formulario promete.\n\nLos avisos de producción (get_advisors, security) volvieron con la lista vacía. Lo más probable es que sea porque el proyecto está pausado, así que no son una señal válida: hay que volver a pedirlos cuando esté activo."
+      },
+      {
+        "tema": "rendimiento-resiliencia",
+        "resumen": "Revisión de rendimiento y resiliencia de origin/v5 (worktree /Users/balu/von-radar-revision-total), solo lectura. El build de producción se armó en el scratchpad (/private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/dist).\n\nQué está bien y no repito:\n- Se arreglaron los hallazgos de fiabilidad de la auditoría anterior: tope de 20/60 s por pedido, mensaje de \"base en pausa\" en la carga, \"Reintentar\" que recarga una vista perdida después de un deploy, y los avisos \"Sin guardar\".\n- No encontré recorridos O(n²) sobre los 6.500 creadores: la búsqueda se arma una vez por persona, se pagina de a 40 y los cambios en vivo se aplican por partes.\n- No encontré listeners ni timers que se acumulen: los de Ajustes se enganchan una sola vez y las colas de actividad y errores tienen tope.\n- Realtime se reconecta con espera que crece de 1 s a 30 s y vuelve a leer las tablas al reconectarse.\n\nMedí hoy que con el proyecto en pausa el DNS de fxnohhtyhchxvjhpedzd.supabase.co responde NXDOMAIN (no existe). El navegador no ve un código 540: ve un fallo de red. Con eso, el Radar nunca dice \"en pausa\" a quien vuelve después de una hora o más: espera 15 s, dice \"La base tardó…\", y \"Reintentar\" lo manda a la pantalla de entrar, que dice \"Revisa tu conexión\". En Safari y iPhone el error de red (\"Load failed\") ni siquiera se reconoce como falta de red. Además, la copia local no sirve con la base caída: el Radar no abre ni para mirar.\n\nLa función captura y sus topes de gasto son lo más delicado cuando se encienda Apify:\n- lo gastado en el mes no cuenta las corridas en vuelo;\n- \"Actualizar cifras\" puede lanzar dos corridas si el Radar corta a los 60 s y la persona reintenta;\n- hay caminos en que Apify cobra una corrida que el Radar anota con costo 0.\n\nOtros puntos:\n- Los import() que están fuera de irA quedan rotos después de cada uno de los 3 deploys que vienen.\n- La copia local de unos 6 MB se reescribe entera 1 s después de cada guardado.\n- El CSS de 584 KB sin minificar bloquea la pantalla de entrar.\n\nLo operativo, que ya está anotado en ESTADO: la pausa de hoy viene de que \"Supabase sin pausas\" corre en GitHub Actions, que está sin minutos. Mientras no haya CI, nada evita otra pausa.\n\nFuentes externas: https://supabase.com/docs/guides/troubleshooting/http-status-codes (540 = proyecto en pausa) y https://supabase.com/docs/guides/platform/free-project-pausing."
+      },
+      {
+        "tema": "accesibilidad-uso",
+        "resumen": "Revisé accesibilidad y uso en /Users/balu/von-radar-revision-total (origin/v5, 79d0219), solo leyendo. Usé las skills design:accessibility-review y ux-heuristics, el build de test contra la base de mentira del kit (scripts/revision-visual/base-falsa.mjs) y sondas de Playwright propias, que dejé en el scratchpad: sonda.mjs, tab.mjs, lista.mjs, cal.mjs, calle.mjs, comuna2.mjs y lista-cre.mjs, bajo /private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/. No edité ni commiteé nada: el árbol queda limpio, salvo dist-test/, que el build:test generó y git ignora.\n\nLa app interna está bien cuidada en teclado y foco: las capas, el tablero con su #tbVivo, la paleta, los avisos con Deshacer, las @menciones y los tokens de B en claro y oscuro. Varios hallazgos de la auditoría anterior ya están arreglados: lang, Saltar al contenido, nav, el menú Más y los bordes de B. Lo que sigue abierto está sobre todo en las tres páginas públicas, las que abren personas de afuera desde el celular:\n\n- **Formulario del creador:**\n  - Al salir de Calle, \"Pasaje 7\" se parte solo y el número del creador queda pegado al 7. Lo comprobé en el navegador: Calle = \"Pasaje\", Número = \"71520\". La dirección de envío sale mal sin que nadie lo note.\n  - Con la lista de comunas abierta, tocar donde se ve el campo Calle elige una comuna equivocada. Comprobado: escribir \"san\" y tocar Calle deja \"San José de Maipo\".\n  - \"No, gracias\" muestra \"Gracias por avisar\" antes de enviar, y la respuesta puede no llegar nunca.\n- **Las tres páginas públicas:**\n  - El <main> entero es aria-live, así que el lector de pantalla lee de corrido la lista, el formulario o el reporte completos.\n  - En la revisión, los avisos de guardado se crean de nuevo en cada repintado y no se anuncian.\n  - En la lista, el foco se pierde al usar \"Volver\" y \"Sí, confirmar\".\n  - Los bordes de los campos y botones miden de 1,2:1 a 1,9:1. Además, la opción elegida (Sí, No, la talla) se distingue con un amarillo de 1,4:1 sobre blanco. WCAG pide 3:1 y la app interna ya se arregló, pero las públicas no.\n- **App interna:**\n  - Creadores en \"Vista lista\" no deja abrir la ficha con el teclado: las filas no tienen nada enfocable salvo la casilla.\n  - En el panel de una pieza, lo que uno escribe en \"Internos\" sigue en el campo al cambiar a \"Con el cliente\", y se envía al cliente.\n  - En Campañas, las pestañas Lista y Calendario y el cambio de mes dejan el foco en el body.\n  - También hay detalles menores: el buscador de comunas no anuncia nada, algunas casillas son chicas al tacto, los botones de peligro en oscuro dan 3,56:1, #guardado es un botón con role=\"status\", \"comparar\" no nombra al creador y el buscador #q no tiene etiqueta (solo placeholder).\n\nNo pude probar con un lector de pantalla real (VoiceOver o NVDA) ni en un celular físico: lo que digo de lectores sale del código y de las reglas de ARIA, y lo del toque, de Playwright con pantalla táctil simulada."
+      }
+    ]
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Revisar"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Verificar"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "revisar:errores",
+      "phaseIndex": 1,
+      "phaseTitle": "Revisar",
+      "agentId": "a5cee3881b2649d1b",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796043691046,
+      "queuedAt": 1796043691024,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Revisé solo lectura /Users/balu/von-radar-revision-total (o…",
+      "promptPreview": "Revisas el código del Radar Von-Raab (app interna de marketing de influencers de la agencia Von Raab: Vite + JS vanilla, Supabase; lo usa un equipo chico, y los clientes y creadores entran a páginas públicas). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-revision-total (worktree de origin/v5, que tiene v4 + mejoras + v5 y aún no está en producción). No edites el repo, no haga…",
+      "promptFramed": true,
+      "lastProgressAt": 1796044455442,
+      "tokens": 342490,
+      "toolCalls": 127,
+      "durationMs": 764394,
+      "resultPreview": "{\"resumen\":\"Revisé solo lectura /Users/balu/von-radar-revision-total (origin/v5, commit 79d0219). Primero comprobé que todo estuviera en verde: 4216 tests de Vitest y 58 archivos pgTAP (2465 aserciones) pasan sobre una base local con las 59 migraciones y el seed. También comparé con un script las columnas que lee el cliente y las 17 RPC que llama contra el esquema real, y calzan.\\n\\nLas migracione…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "revisar:seguridad-base",
+      "phaseIndex": 1,
+      "phaseTitle": "Revisar",
+      "agentId": "a5753581233443b11",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796043691046,
+      "queuedAt": 1796043691025,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Revisé seguridad y base en /Users/balu/von-radar-revision-t…",
+      "promptPreview": "Revisas el código del Radar Von-Raab (app interna de marketing de influencers de la agencia Von Raab: Vite + JS vanilla, Supabase; lo usa un equipo chico, y los clientes y creadores entran a páginas públicas). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-revision-total (worktree de origin/v5, que tiene v4 + mejoras + v5 y aún no está en producción). No edites el repo, no haga…",
+      "promptFramed": true,
+      "lastProgressAt": 1796044855960,
+      "tokens": 342356,
+      "toolCalls": 124,
+      "durationMs": 1163744,
+      "resultPreview": "{\"resumen\":\"Revisé seguridad y base en /Users/balu/von-radar-revision-total (origin/v5). Solo leí: levanté la base local (59 migraciones y seed) en el scratchpad, probé ahí la RLS con los usuarios ficticios y la apagué al terminar. Encontré 8 problemas reales: 5 de gravedad alta y 3 media.\\n\\nLo que está bien:\\n- Los 58 pgTAP pasan (2465 aserciones).\\n- gitleaks revisó 1150 commits y no encontró c…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "revisar:rendimiento-resiliencia",
+      "phaseIndex": 1,
+      "phaseTitle": "Revisar",
+      "agentId": "aea1d5f5e704e884b",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796043691047,
+      "queuedAt": 1796043691025,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Revisión de rendimiento y resiliencia de origin/v5 (worktre…",
+      "promptPreview": "Revisas el código del Radar Von-Raab (app interna de marketing de influencers de la agencia Von Raab: Vite + JS vanilla, Supabase; lo usa un equipo chico, y los clientes y creadores entran a páginas públicas). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-revision-total (worktree de origin/v5, que tiene v4 + mejoras + v5 y aún no está en producción). No edites el repo, no haga…",
+      "promptFramed": true,
+      "lastProgressAt": 1796044381638,
+      "tokens": 332848,
+      "toolCalls": 98,
+      "durationMs": 689417,
+      "resultPreview": "{\"resumen\":\"Revisión de rendimiento y resiliencia de origin/v5 (worktree /Users/balu/von-radar-revision-total), solo lectura. El build de producción se armó en el scratchpad (/private/tmp/claude-501/-Users-balu-paid/9492424c-b002-4b7b-9549-70b217e01576/scratchpad/dist).\\n\\nQué está bien y no repito:\\n- Se arreglaron los hallazgos de fiabilidad de la auditoría anterior: tope de 20/60 s por pedido, …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "revisar:accesibilidad-uso",
+      "phaseIndex": 1,
+      "phaseTitle": "Revisar",
+      "agentId": "ac00e543e7e9b3c70",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796043691047,
+      "queuedAt": 1796043691025,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Revisé accesibilidad y uso en /Users/balu/von-radar-revisio…",
+      "promptPreview": "Revisas el código del Radar Von-Raab (app interna de marketing de influencers de la agencia Von Raab: Vite + JS vanilla, Supabase; lo usa un equipo chico, y los clientes y creadores entran a páginas públicas). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-revision-total (worktree de origin/v5, que tiene v4 + mejoras + v5 y aún no está en producción). No edites el repo, no haga…",
+      "promptFramed": true,
+      "lastProgressAt": 1796044412980,
+      "tokens": 276936,
+      "toolCalls": 83,
+      "durationMs": 720758,
+      "resultPreview": "{\"resumen\":\"Revisé accesibilidad y uso en /Users/balu/von-radar-revision-total (origin/v5, 79d0219), solo leyendo. Usé las skills design:accessibility-review y ux-heuristics, el build de test contra la base de mentira del kit (scripts/revision-visual/base-falsa.mjs) y sondas de Playwright propias, que dejé en el scratchpad: sonda.mjs, tab.mjs, lista.mjs, cal.mjs, calle.mjs, comuna2.mjs y lista-cre…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "verificar:rendimiento-resiliencia",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "a9df5174d2a7b56ec",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796044381716,
+      "queuedAt": 1796044381709,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Revisas el código del Radar Von-Raab (app interna de marketing de influencers de la agencia Von Raab: Vite + JS vanilla, Supabase; lo usa un equipo chico, y los clientes y creadores entran a páginas públicas). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-revision-total (worktree de origin/v5, que tiene v4 + mejoras + v5 y aún no está en producción). No edites el repo, no haga…",
+      "promptFramed": true,
+      "lastProgressAt": 1796044638394,
+      "tokens": 193464,
+      "toolCalls": 46,
+      "durationMs": 256677,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"R1\",\"real\":true,\"gravedad\":\"media\",\"motivo\":\"Confirmado leyendo auth-js 2.118. _recoverAndRefresh, al arrancar, reintenta la renovación unos 25 s (200 ms a 12,8 s, mientras quede margen dentro de los 30 s). Si el error es de red, no borra la sesión. Durante 60 s, __loadSession devuelve el fallo guardado: `{session:null, error}`. sesionActual (sesion.js:60-62) no mira `error` …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "verificar:accesibilidad-uso",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "a98a2d70bf73a6df0",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796044413008,
+      "queuedAt": 1796044413004,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Revisas el código del Radar Von-Raab (app interna de marketing de influencers de la agencia Von Raab: Vite + JS vanilla, Supabase; lo usa un equipo chico, y los clientes y creadores entran a páginas públicas). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-revision-total (worktree de origin/v5, que tiene v4 + mejoras + v5 y aún no está en producción). No edites el repo, no haga…",
+      "promptFramed": true,
+      "lastProgressAt": 1796044583138,
+      "tokens": 140982,
+      "toolCalls": 28,
+      "durationMs": 170130,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"P1\",\"real\":true,\"gravedad\":\"alta\",\"motivo\":\"Confirmado en el código. `separarNumero` usa `/^(.*\\\\D)\\\\s+(\\\\d{1,6})$/` y solo pide que lo que queda mida 3 o más letras, así que 'Pasaje 7' se parte en {calle:'Pasaje', numero:'7'}. En el focusout de Calle, formulario.js lo aplica siempre que Número esté vacío, sin mirar si el texto vino del autocompletar o se escribió a mano. El …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "verificar:errores",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "a2a5d503105f1f5be",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796044455488,
+      "queuedAt": 1796044455479,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Revisas el código del Radar Von-Raab (app interna de marketing de influencers de la agencia Von Raab: Vite + JS vanilla, Supabase; lo usa un equipo chico, y los clientes y creadores entran a páginas públicas). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-revision-total (worktree de origin/v5, que tiene v4 + mejoras + v5 y aún no está en producción). No edites el repo, no haga…",
+      "promptFramed": true,
+      "lastProgressAt": 1796044559841,
+      "tokens": 114541,
+      "toolCalls": 19,
+      "durationMs": 104353,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"C1\",\"real\":true,\"gravedad\":\"alta\",\"motivo\":\"Confirmado en el código. AL_CREAR (datos/plan.js:14) y COLUMNAS_PLAN (trabajo.js:418) solo vuelven a escribir campana_id, persona_id, red, formato, fecha y orden. El JSON de plan que arma quitar_de_campana (pulido_base_v5.sql:602-609) no lleva estado, borrador_link ni extra, y nadie lo actualizó en la migración 20261119135844, que e…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 8,
+      "label": "verificar:seguridad-base",
+      "phaseIndex": 2,
+      "phaseTitle": "Verificar",
+      "agentId": "ae6e596ae6f12187b",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796044856017,
+      "queuedAt": 1796044855979,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Revisas el código del Radar Von-Raab (app interna de marketing de influencers de la agencia Von Raab: Vite + JS vanilla, Supabase; lo usa un equipo chico, y los clientes y creadores entran a páginas públicas). Responde en español.\nTrabaja SOLO LECTURA en /Users/balu/von-radar-revision-total (worktree de origin/v5, que tiene v4 + mejoras + v5 y aún no está en producción). No edites el repo, no haga…",
+      "promptFramed": true,
+      "lastProgressAt": 1796045051326,
+      "tokens": 152000,
+      "toolCalls": 36,
+      "durationMs": 195304,
+      "resultPreview": "{\"veredictos\":[{\"id\":\"SB-01\",\"real\":true,\"gravedad\":\"media\",\"motivo\":\"Es cierto en el código de v5. La política \\\"campanas: admin, creador, responsable o importada (borrar)\\\" (responsables.sql:318) deja a cualquier equipo borrar campañas con origen='import', y casi todas las FK hacia campanas son ON DELETE CASCADE: campana_creadores, pasos, piezas_plan, historial, notas, enlaces, respuestas_formul…"
+    }
+  ],
+  "totalTokens": 1895617,
+  "totalToolCalls": 561
+}

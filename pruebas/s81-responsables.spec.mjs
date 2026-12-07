@@ -1,4 +1,4 @@
-// S81 · Responsables de campañas y propuestas (solo en B; docs/slices/S81-responsables.md).
+// S81 · Responsables de campañas y propuestas (solo en B; docs/historia/slices/S81-responsables.md).
 //
 //   * Quién ve qué, en la base: lo que crea un miembro equipo no lo ve ni lo edita otro equipo, hasta que quien lo
 //     creó (o un admin) lo deja como responsable. El admin ve todo. Las importadas las siguen viendo todos.
@@ -10,22 +10,11 @@
 // Tres sesiones: `equipo` (crea), `equipo2` (ajeno / asignado) y `admin`. Todo sintético, con nombre único por
 // corrida, y se borra al final. Sin datos de creadores.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
-import { leerBase, escribirBase, asignar, idDe } from './sesiones.mjs';
+import { abrirRadar, enRadar, q, abrirComo, suscrita, tieneCampana, isoEnDias } from './radar.mjs';
+import { leerBase, escribirBase, asignar, idDe, crearPropuestaPorApi, borrarCampana, borrarPropuesta } from './sesiones.mjs';
 
-const q = encodeURIComponent;
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `S81 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
-const abrirComo = async (browser, rol) => {
-  const contexto = await browser.newContext();
-  const page = await contexto.newPage();
-  await enB(page);
-  const errores = await abrirRadar(page, { rol });
-  return { contexto, page, errores };
-};
-const suscrita = page => expect.poll(() => enRadar(page, () => suscripcionVivo()), { timeout: 15000 }).toBe('suscrito');
-const tieneCampana = (page, nombre) => enRadar(page, n => todasCampanas().some(c => c.nombre === n), nombre);
 
 /** Una campaña del Radar creada por un rol, por la Data API. */
 const crearCampana = async (nombre, { rol = 'equipo', extra = {} } = {}) => {
@@ -33,13 +22,8 @@ const crearCampana = async (nombre, { rol = 'equipo', extra = {} } = {}) => {
   expect(r.status).toBe(201);
   return r.filas[0].id;
 };
-const crearPropuesta = async (nombre, { rol = 'equipo' } = {}) => {
-  const r = await escribirBase('propuestas', { rol, cuerpo: { nombre, brief: { cli: nombre, camp: 'S81' }, seleccion: [] } });
-  expect(r.status).toBe(201);
-  return r.filas[0].id;
-};
-const borrarCampana = (id, rol = 'equipo') => escribirBase(`campanas?id=eq.${q(id)}`, { rol, metodo: 'DELETE' });
-const borrarPropuesta = (id, rol = 'equipo') => escribirBase(`propuestas?id=eq.${id}`, { rol, metodo: 'DELETE' });
+const crearPropuesta = async (nombre, { rol = 'equipo' } = {}) =>
+  (await crearPropuestaPorApi({ nombre, brief: { cli: nombre, camp: 'S81' }, seleccion: [] }, rol)).id;
 const responsablesDe = (filtro, rol = 'admin') => leerBase(`responsables?select=id,user_id,agregado_por&${filtro}`, { rol });
 
 test('81.1 · en la base: lo de un equipo no lo ve ni lo edita otro equipo hasta que lo asignan; el admin ve todo', async () => {
@@ -88,7 +72,6 @@ test('81.1 · en la base: lo de un equipo no lo ve ni lo edita otro equipo hasta
 test('81.2 · en la vista de la campaña, quien la creó agrega y quita responsables con el selector', async ({ page }) => {
   const nombre = unico();
   const cid = await crearCampana(nombre);
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, id => abrirCampanaVista(id), cid);
 
@@ -121,7 +104,7 @@ test('81.2 · en la vista de la campaña, quien la creó agrega y quita responsa
 test('81.3 · al asignado le llega "Te asignaron a «X»", la ve en Tus campañas con su marca y no puede cambiar los responsables',
   async ({ browser }) => {
     const nombre = unico();
-    const cid = await crearCampana(nombre, { extra: { desde: '2026-11-01', hasta: '2027-01-31' } });
+    const cid = await crearCampana(nombre, { extra: { desde: '2026-11-01', hasta: isoEnDias(60) } });
     const asignado = await abrirComo(browser, 'equipo2');
     await suscrita(asignado.page);
     expect(await tieneCampana(asignado.page, nombre)).toBe(false);
@@ -156,7 +139,6 @@ test('81.3 · al asignado le llega "Te asignaron a «X»", la ve en Tus campaña
 test('81.4 · en Scouting, la propuesta abierta muestra sus responsables y quien la creó agrega a otra persona', async ({ page }) => {
   const nombre = unico();
   const pid = await crearPropuesta(nombre);
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, async id => { await irA('scout'); scAbrirPropuesta(scPropuestas().find(x => x.id === id)); }, pid);
 
@@ -180,7 +162,7 @@ test('81.4 · en Scouting, la propuesta abierta muestra sus responsables y quien
 test('81.5 · la vista Equipo es solo del admin: por persona, sus campañas activas, propuestas abiertas y tareas pendientes',
   async ({ browser }) => {
     const nombre = unico();
-    const cid = await crearCampana(nombre, { extra: { desde: '2026-11-01', hasta: '2027-01-31' } });
+    const cid = await crearCampana(nombre, { extra: { desde: '2026-11-01', hasta: isoEnDias(60) } });
     const pid = await crearPropuesta(nombre);
     const paso = `Tarea ${nombre}`;
     expect((await escribirBase('campana_pasos', { cuerpo: { campana_id: cid, paso, vence: '2026-01-15' } })).status).toBe(201);
@@ -221,19 +203,6 @@ test('81.5 · la vista Equipo es solo del admin: por persona, sus campañas acti
     await borrarCampana(cid);
     await borrarPropuesta(pid);
   });
-
-test('81.6 · en A no hay bloque de responsables ni vista Equipo', async ({ page }) => {
-  const nombre = unico();
-  const pid = await crearPropuesta(nombre, { rol: 'admin' });
-  const errores = await abrirRadar(page, { rol: 'admin' });   // abrirRadar deja A si el test no pidió B
-  await enRadar(page, async id => { await irA('scout'); scAbrirPropuesta(scPropuestas().find(x => x.id === id)); }, pid);
-  await expect(page.locator('#scResp')).toBeHidden();
-  await enRadar(page, () => irA('equipo'));
-  await expect(page.locator('#vEquipo')).toBeHidden();
-  expect(errores).toEqual([]);
-  await enRadar(page, () => scGuardarYa());
-  await borrarPropuesta(pid, 'admin');
-});
 
 // 2026-11-18: la base deja renovar y revocar un enlace público solo a quien lo creó o a un admin. El responsable
 // asignado ve el enlace de la lista que creó otra persona, sin "Renovar" ni "Revocar" (la base se lo rechazaría), y

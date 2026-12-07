@@ -1,25 +1,12 @@
-/* Las poses de Kal.AI. Hasta el 2026-11-16 venían en base64 dentro de este archivo (la CSP del artifact bloqueaba
-   las imágenes externas): ~750 KB en el JS de Kal.AI, que se volvían a bajar enteros con cada cambio de ese JS. Ahora
-   son archivos aparte (ui/kal/*.webp): Vite los publica en assets/ con hash (vercel.json los deja en caché un año,
-   inmutables) y el navegador los pide recién al abrir Kal.AI (poseLista, precargarPoses). La CSP de producción ya deja 'self'. */
+/* Las poses de Kal.AI: archivos aparte (ui/kal/*.webp), no base64 en el JS. Vite los publica en assets/ con hash
+   (vercel.json los deja en caché un año, inmutables) y el navegador los pide recién al abrir Kal.AI (poseLista,
+   precargarPoses); la CSP de producción deja 'self'. */
 // S46: la cara vive en kal-cara.js (la usa el botón de la barra al entrar); estas, solo al abrir Kal.AI.
 import { KAL_CARA } from './kal-cara.js';
 
-export const KAL = {
-  cara: KAL_CARA,
-  saluda: new URL('./kal/saluda.webp', import.meta.url).href,
-  senala: new URL('./kal/senala.webp', import.meta.url).href,
-  idea: new URL('./kal/idea.webp', import.meta.url).href,
-  pulgar: new URL('./kal/pulgar.webp', import.meta.url).href,
-  piensa: new URL('./kal/piensa.webp', import.meta.url).href,
-  explica: new URL('./kal/explica.webp', import.meta.url).href,
-  pantalla: new URL('./kal/pantalla.webp', import.meta.url).href,
-  celebra: new URL('./kal/celebra.webp', import.meta.url).href,
-  dato: new URL('./kal/dato.webp', import.meta.url).href,
-  sorpresa: new URL('./kal/sorpresa.webp', import.meta.url).href,
-  alerta: new URL('./kal/alerta.webp', import.meta.url).href,
-  lupa: new URL('./kal/lupa.webp', import.meta.url).href,
-};
+// Las poses, cada una en ui/kal/<pose>.webp (Vite arma el glob de ./kal/*.webp con el template literal).
+const POSES = ['saluda', 'senala', 'idea', 'pulgar', 'piensa', 'explica', 'pantalla', 'celebra', 'dato', 'sorpresa', 'alerta', 'lupa'];
+export const KAL = { cara: KAL_CARA, ...Object.fromEntries(POSES.map(p => [p, new URL(`./kal/${p}.webp`, import.meta.url).href])) };
 
 // Cada pose se pide una sola vez y su imagen queda referenciada acá: así el navegador la conserva decodificada en
 // memoria y un <img> nuevo con la misma URL (cada paso de Kal.AI repinta la tarjeta) sale completo al tiro.

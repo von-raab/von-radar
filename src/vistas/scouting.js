@@ -1,7 +1,7 @@
 // Scouting: el brief del cliente, la propuesta de creadores que arma la plataforma (quiénes entran
 // y en qué orden lo decide seleccionar, en calculo/scouting.js) y de ahí la propuesta imprimible.
 // Todo el cálculo usa nuestros propios benchmarks.
-import { esc, urlSegura, sinAc, nf, kf, p0, clp, clpk, erCopia } from '../ui/formato.js';
+import { esc, urlSegura, sinAc, nf, kf, p0, clp, clpk, erCopia, kpi } from '../ui/formato.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { imgFoto } from '../ui/fotos.js';
 import { guardando, conPausa, yaNoFaltaGuardar } from '../ui/guardado.js';
@@ -9,24 +9,30 @@ import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
-import { esB } from '../ui/version.js';
 import { leerCampoNum } from '../ui/campos-num.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
+import { costoDe, seleccionar, sugeridos, SC_TOPE_CANJE } from '../calculo/scouting.js';
+import { textoLote, reponerVarios } from '../calculo/lote.js';
+import { montarSeleccion, casillaSel } from '../ui/seleccion.js';
+import { montarBarraLote } from './lote.js';
 import { erParaCliente } from '../calculo/engagement.js';
 import { mismoBrief } from '../calculo/trabajo.js';
 import { juntarPorque, PORQUE_MAX } from '../calculo/brief.js';
 import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
-import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin, versionP } from '../estado.js';
+import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin, versionP } from '../app/estado.js';
 import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
 import { abrirModal, cerrarDuelo } from './duelo.js';
 import { referenciaDe } from './referencia.js';
 import { persDe } from './alta-editor.js';
 import { pintarListaCliente } from './lista-cliente.js';
 import { pintarResponsables } from './responsables.js';
+import { montarHistorial } from './historial.js';
+import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
+import { botonFavorito, anotarReciente } from './favoritos.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
+import { irA } from '../ui/navegacion.js';
 
 // El brief entra arriba, la plataforma propone gente de la base ordenada por alcance por peso,
 // y de ahí sale una propuesta imprimible. Todo el cálculo usa nuestros propios benchmarks.
@@ -46,9 +52,9 @@ let SC_BRIEF = null;
 const SC_LISTA = [...T.propuestas].sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
 let SC_ACTUAL = null;
 const scNombre = B2 => [B2.cli || 'Sin cliente', B2.camp].filter(Boolean).join(' · ');
-// S54: el porqué de cada creador para el cliente (brief.porque, lo lee la lista pública). Desde S68 se escribe en B,
+// S54: el porqué de cada creador para el cliente (brief.porque, lo lee la lista pública). Desde S68 se escribe
 // en la fila de cada creador ("¿Por qué este creador?"): SC_PORQUE tiene solo lo escrito acá, y al guardar va encima de
-// lo que ya tenía la propuesta abierta (juntarPorque; un texto vacío lo borra). En A no hay campo y se conserva igual.
+// lo que ya tenía la propuesta abierta (juntarPorque; un texto vacío lo borra).
 let SC_PORQUE = {};
 const scPorqueDe = id => SC_PORQUE[id] ?? SC_ACTUAL?.brief?.porque?.[id] ?? '';
 const scCambios = () => {
@@ -77,7 +83,7 @@ const scGuardarEn = (x, c) => {
       if (x._fallo) { x._fallo = null; yaNoFaltaGuardar('la propuesta', x.id); }
       return { ok: true, valor: x };
     }
-    // La barra de guardado lo puede reintentar (mejoras): "Haz clic aquí para reintentar" llama a scReintentar(x).
+    // La barra de guardado lo puede reintentar (mejoras): su botón Reintentar (S107) llama a scReintentar(x).
     const r = await guardando(scGuardarTrasCorte(x, c), 'la propuesta', { id: x.id, reintentar: () => scReintentar(x) });
     // _fallo: lo último que no se pudo guardar de esta propuesta (scSinGuardar; si ya no está abierta, el reintento de
     // la barra lo vuelve a mandar). Un conflicto no: lo resuelve "Recargar la propuesta".
@@ -131,30 +137,16 @@ const scGuardarAbierta = async x => {
   }
   return r;
 };
-// "Deshacer" de sacar a alguien de una propuesta que ya no está abierta: se guarda directo en esa (en la fila de
-// guardados, con la versión que dejó el anterior), sin tocar la pantalla. Sin id o si la base no lo acepta, no se
-// deshace (devuelve false y el aviso no dice "Deshecho"); un conflicto se ve al volver a abrirla y editarla.
-const scDevolverA = (x, id, pos) => {
+// "Deshacer" en una propuesta que ya no está abierta (sacar o agregar a alguien, S44 y 2026-11-17; un lote, S83): se
+// guarda directo en la de origen (en la fila de guardados, con la versión que dejó el anterior), sin tocar la
+// pantalla; `cambiar` dice cómo queda su selección. Sin id o si la base no lo acepta, no se deshace (devuelve false y
+// el aviso no dice "Deshecho"); un conflicto se ve al volver a abrirla y editarla.
+const scCambiarEn = (x, cambiar) => {
   if (!x) return Promise.resolve(false);
   scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
     if (x._creando) await x._creando;
     if (!x.id || x._conflicto) return { ok: false };
-    const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: reinsertar(x.seleccion || [], id, pos) }),
-      'la propuesta', { id: x.id });
-    if (r.ok) Object.assign(x, r.valor);
-    return r;
-  });
-  return scEnCurso.then(r => !!r?.ok);
-};
-// 2026-11-17: lo mismo para "Deshacer" de agregar a alguien: lo saca directo de la propuesta de origen si ya no está
-// abierta, con la versión que dejó el guardado anterior.
-const scSacarDe = (x, id) => {
-  if (!x) return Promise.resolve(false);
-  scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
-    if (x._creando) await x._creando;
-    if (!x.id || x._conflicto) return { ok: false };
-    const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: (x.seleccion || []).filter(y => y !== id) }),
-      'la propuesta', { id: x.id });
+    const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: cambiar(x.seleccion || []) }), 'la propuesta', { id: x.id });
     if (r.ok) Object.assign(x, r.valor);
     return r;
   });
@@ -212,6 +204,16 @@ const scPintarActual = () => {
   pintarListaCliente($('scCliente'), x);
   // S81 (B): quién está a cargo de la propuesta abierta (recién cuando ya está guardada: tiene id)
   pintarResponsables($('scResp'), x && x.id != null ? { tipo: 'propuesta', id: x.id } : null);
+  // S89 (B): "Recordarme" y mis recordatorios de la propuesta abierta (recién guardada: tiene id)
+  const rec = $('scRec');
+  if (rec) {
+    const f = x && x.id != null ? { tipo: /** @type {const} */ ('propuesta'), id: x.id } : null;
+    rec.classList.toggle('oculto', !f);
+    // S91: y la estrella de favoritos, junto a "Recordarme"
+    rec.innerHTML = f ? `${botonFavorito(f, 'pbtn sec chico')}${botonRecordar(f, 'pbtn sec chico')}${lineasRecordatorios(f)}` : '';
+  }
+  // S86 (B): las notas y los cambios de la propuesta abierta (vistas/historial.js)
+  montarHistorial($('scHist'), x && x.id != null ? { tipo: 'propuesta', id: x.id, titulo: 3 } : null);
 };
 // Carga una propuesta en la pantalla: el brief, la selección y la nota con sus propios conteos.
 export const scAbrirPropuesta = x => {
@@ -227,6 +229,8 @@ export const scAbrirPropuesta = x => {
     t.setAttribute('aria-pressed', String(SC_TRAMOS.has(t.dataset.sctramo))));
   SC_SEL = [...(x.seleccion || [])];
   SC_ACTUAL = x; SC_PORQUE = {};
+  if (x.id != null) anotarReciente({ tipo: 'propuesta', id: x.id });   // S91: para ⌘K (Recientes)
+  SC_SELC?.limpiar(); SC_SUGC?.limpiar();   // S83: lo elegido era de la otra propuesta
   if (!x._conflicto) { $('scConflicto').classList.add('oculto'); $('scConflicto').innerHTML = ''; }
   // la nota se vuelve a armar con el brief de esta propuesta: la de la anterior no aplica
   const B2 = scBrief(); SC_BRIEF = scClave(B2); scNotaDe(B2);
@@ -254,6 +258,12 @@ export const scFundir = () => {
 export const scSiAbiertaRecargar = x => { if (SC_ACTUAL === x) scAbrirPropuesta(x); };
 /** Las propuestas del equipo de esta sesión (las cargadas y las guardadas acá): las usa "Importar mis datos". */
 export const scPropuestas = () => SC_LISTA;
+/** Va a Scouting y abre la propuesta `id` (texto o número), si está: la paleta ⌘K, favoritos, Equipo y Mi día. */
+export const abrirPropuestaPorId = async id => {
+  const x = SC_LISTA.find(y => String(y.id) === String(id));
+  await irA('scout');
+  if (x) scAbrirPropuesta(x);
+};
 // "Seguir donde quedé" (Home): la última propuesta que esta persona guardó.
 export const scUltimaMia = () => SC_LISTA.find(x => x.id && x.updated_by && x.updated_by === YO.id) || null;
 const scQuien = x => x.updated_by && x.updated_by === YO.id ? 'tuya' : 'de otra persona del equipo';
@@ -318,9 +328,25 @@ const porqueFila = (p, i) => {
       aria-describedby="scpqn${i}" placeholder="Lo que verá el cliente junto a su tarjeta: por qué calza con la marca">${esc(v)}</textarea>
     <span class="scpq-n" id="scpqn${i}" aria-live="polite">${v.length}/${PORQUE_MAX}</span></div></td></tr>`;
 };
+// Lo elegido con el brief de la pantalla, y su alcance y EMV esperados (los KPIs, el texto y la vista de la propuesta).
+const scTotales = () => {
+  const B2 = scBrief(), ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
+  return { B2, ps, alc: ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0), emv: ps.reduce((a,p) => a + scEmv(p, B2.pz), 0) };
+};
+// Las celdas de un creador, de la casilla al envío: iguales en la propuesta y en "Otros que calzan". `sel` es la
+// selección de esa tabla (S83).
+const celdasCreador = (p, B2, sel) => `<td>${casillaSel(p.id, p.u, !!sel?.tiene(p.id))}<span class="av">${
+  p.foto ? imgFoto(p) : esc(p.ini)}</span><button
+    class="lnk" data-accion="ficha" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
+    ${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>` : ''}</td>
+  <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
+  <td class="r">${nf(p.seg)}</td>
+  <td class="r">${kf(scAlcance(p) * B2.pz)}</td>
+  <td class="r">${clpk(scEmv(p, B2.pz))}</td>
+  <td class="r">${scCosto(p) ? clp(scCosto(p) * B2.pz) : '—'}</td>
+  <td>${p.ficha_envio ? '<span class="e g">listo</span>' : '<span class="e w">falta ficha</span>'}</td>`;
 export const scPintar = () => {
-  const B2 = scBrief();
-  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
+  const { B2, ps, alc, emv } = scTotales();
   // El desglose de la nota sale de lo elegido ahora y no de lo que se propuso: después de
   // agregar o quitar a mano tiene que seguir diciendo lo mismo que los KPIs. Solo está mientras
   // la nota es la de la última propuesta; guardar o limpiar la reemplazan. Y si el brief de la
@@ -345,10 +371,10 @@ export const scPintar = () => {
     $('scSalida').innerHTML = `<div class="vacia">Llena el brief y aprieta
       <b>Proponer creadores</b>.</div>`;
     $('scH2').textContent = 'Se puede agregar y quitar a mano';   // tras Limpiar no queda el conteo viejo
+    scPintarSug();
+    scPintarLote();
     return;
   }
-  const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
-  const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
   const cost = ps.reduce((a,p) => a + scCosto(p)*B2.pz, 0);
   const seg = ps.reduce((a,p) => a + (p.seg||0), 0);
   $('scKpis').innerHTML = [
@@ -359,25 +385,20 @@ export const scPintar = () => {
     [cost ? clpk(cost) : 'canje', 'costo', cost ? `${p0(cost/(B2.pres||cost))} del presupuesto` : 'sin tarifas cargadas'],
     [cost ? '×'+(emv/cost).toLocaleString('es-CL',{maximumFractionDigits:1}) : '—', 'retorno en EMV', ''],
     // (un "—" queda marcado como dato que falta por ui/sindato.js)
-  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
-      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+  ].map(([v,l,s2],i) => kpi(v, l, s2, i)).join('');
 
   $('scH2').textContent = `${ps.length} elegidos · clic en el nombre para ver su plantilla`;
+  // S83: una casilla por fila y la de toda la propuesta en la cabecera, dentro de la celda del creador (la tabla se
+  // vuelve filas en el celular por la posición de cada columna); la barra de los elegidos va aparte
   $('scSalida').innerHTML = `<div class="tablaw"><table class="lst"><thead><tr>
-      <th>Creador</th><th>Categoría</th><th class="r">Seguidores</th>
+      <th><input type="checkbox" class="selcas" id="scLoteTodos" data-sc-todos
+        aria-label="Elegir todos los de la propuesta">Creador</th><th>Categoría</th><th class="r">Seguidores</th>
       <th class="r">Alcance esperado</th><th class="r">EMV esperado</th><th class="r">Costo</th>
       <th>Envío</th><th></th></tr></thead><tbody>
-    ${ps.map((p,i) => `<tr style="--i:${Math.min(i,12)}"${esB() ? ' class="conpq"' : ''}>
-      <td><span class="av">${p.foto ? imgFoto(p) : esc(p.ini)}</span><button class="lnk" data-accion="ficha" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
-        ${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>`:''}</td>
-      <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
-      <td class="r">${nf(p.seg)}</td>
-      <td class="r">${kf(scAlcance(p)*B2.pz)}</td>
-      <td class="r">${clpk(scEmv(p, B2.pz))}</td>
-      <td class="r">${scCosto(p) ? clp(scCosto(p)*B2.pz) : '—'}</td>
-      <td>${p.ficha_envio ? '<span class="e g">listo</span>' : '<span class="e w">falta ficha</span>'}</td>
+    ${ps.map((p,i) => `<tr style="--i:${Math.min(i,12)}" class="conpq${SC_SELC?.tiene(p.id) ? ' elegida' : ''}" data-sel-id="${esc(p.id)}">
+      ${celdasCreador(p, B2, SC_SELC)}
       <td><button class="addb quitar" data-scq="${esc(p.id)}" title="Sacar de la propuesta">−</button></td>
-    </tr>${esB() ? porqueFila(p, i) : ''}`).join('')}</tbody></table></div>
+    </tr>${porqueFila(p, i)}`).join('')}</tbody></table></div>
     <div class="campos" style="margin:16px 0 0">
       <label style="min-width:280px"><span class="eyebrow">Agregar a mano</span>
         <input id="scAdd" list="scLista" placeholder="@usuario" autocomplete="off">
@@ -434,7 +455,7 @@ export const scPintar = () => {
     SC_SEL.push(p.id); sfx('mas'); scPintar();
     // 2026-11-17 (B): con "Deshacer", que lo saca de la propuesta donde se agregó (aunque ya se haya abierto otra)
     avisar(textoAviso('agregar-a-propuesta', p.u), { que: `@${p.u} agregado a la propuesta`, deshacer: () => {
-      if (SC_ACTUAL !== x) return scSacarDe(x, p.id);
+      if (SC_ACTUAL !== x) return scCambiarEn(x, sel => sel.filter(y => y !== p.id));
       if (!SC_SEL.includes(p.id)) return { ok: false, motivo: 'Ya no estaba en la lista.' };
       SC_SEL = SC_SEL.filter(y => y !== p.id); sfx('menos'); scPintar(); return true; } });
   };
@@ -443,12 +464,105 @@ export const scPintar = () => {
   // datalist el foco sigue en el campo; al salir, no.
   inp.addEventListener('change', () => { if (document.activeElement === inp) agregar(); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } });
+  scPintarSug();
+  scPintarLote();
 };
-const scTexto = () => {
+/* ---------- S83: la selección y el lote en Scouting ----------
+   Casillas en la lista de la propuesta y en las sugerencias (los que calzan con el brief y no están, de más alcance a
+   menos). Cada lista tiene su barra de los elegidos (vistas/lote.js): en la propuesta, Quitar de la propuesta,
+   Agregar a campaña…, Etiquetar… y Exportar a Excel; en las sugerencias, Agregar a la propuesta. Elegir en una
+   suelta lo elegido en la otra (una barra a la vez). Quitar y agregar cambian la pantalla al tiro y el autoguardado
+   guarda con la versión; "Deshacer" vuelve a la propuesta de origen aunque ya se haya abierto otra (scCambiarEn). */
+let SC_SELC = null, SC_SUGC = null, SC_BARRA = null, SC_SUG_BARRA = null;
+let SC_SUG = [];   // las sugerencias a la vista, en orden
+const scNombreActual = x => x?.nombre || scNombre(scBrief());
+const scPintarSug = () => {
+  const el = $('scSug'); if (!el) return;
   const B2 = scBrief();
-  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
-  const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
-  const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
+  const ver = SC_BRIEF != null || SC_ACTUAL != null;
+  SC_SUG = ver ? sugeridos(scCandidatos(B2), SC_SEL, scAlcance) : [];
+  el.classList.toggle('oculto', !ver);
+  if (!ver) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="scsug-cab"><h3>Otros que calzan con el brief</h3>
+      <span>${SC_SUG.length ? `Los ${SC_SUG.length === 1 ? '' : nf(SC_SUG.length) + ' '}de más alcance esperado que no están en la
+        propuesta. Elige y agrégalos.` : 'Todos los que calzan ya están en la propuesta.'}</span></div>
+    ${SC_SUG.length ? `<div class="tablaw"><table class="lst"><thead><tr>
+      <th>Creador</th><th>Categoría</th><th class="r">Seguidores</th><th class="r">Alcance esperado</th>
+      <th class="r">EMV esperado</th><th class="r">Costo</th><th>Envío</th><th></th></tr></thead><tbody>
+      ${SC_SUG.map(p => `<tr data-sel-id="${esc(p.id)}"${SC_SUGC?.tiene(p.id) ? ' class="elegida"' : ''}>
+        ${celdasCreador(p, B2, SC_SUGC)}<td></td></tr>`).join('')}
+      </tbody></table></div>` : ''}`;
+};
+const scPintarLote = () => {
+  const todos = /** @type {HTMLInputElement | null} */ ($('scLoteTodos'));
+  if (todos && SC_SELC) {
+    const n = SC_SEL.filter(id => SC_SELC.tiene(id)).length;
+    todos.checked = !!n && n === SC_SEL.length; todos.indeterminate = !!n && n < SC_SEL.length;
+  }
+  SC_BARRA?.pintar(); SC_SUG_BARRA?.pintar();
+};
+// Quitar de la propuesta los elegidos: la pantalla al tiro (el autoguardado guarda con la versión); Deshacer los vuelve
+// a poner donde estaban, en esta propuesta o, si ya se abrió otra, directo en la de origen.
+const scQuitarLote = async ids => {
+  const x = SC_ACTUAL, antes = [...SC_SEL], fuera = new Set(ids);
+  const sacados = antes.filter(id => fuera.has(id));
+  SC_SEL = antes.filter(id => !fuera.has(id));
+  SC_SELC?.limpiar();
+  sfx('menos'); scPintar();
+  const texto = textoLote({ accion: 'quitar', n: sacados.length, destino: scNombreActual(x) });
+  return { ok: true, n: sacados.length, accion: 'quitar-de-propuesta', texto, que: texto, deshacer: () => {
+    if (SC_ACTUAL !== x) return scCambiarEn(x, sel => reponerVarios(sel, antes, sacados));
+    SC_SEL = reponerVarios(SC_SEL, antes, sacados); sfx('mas'); scPintar(); return true;
+  } };
+};
+// Agregar a la propuesta los elegidos de las sugerencias, al final; Deshacer saca solo a esos.
+const scSumarLote = async ids => {
+  const x = SC_ACTUAL, nuevos = ids.filter(id => !SC_SEL.includes(id));
+  SC_SEL = [...SC_SEL, ...nuevos];
+  SC_SUGC?.limpiar();
+  sfx('mas'); scPintar();
+  const texto = textoLote({ accion: 'agregar', n: nuevos.length, destino: scNombreActual(x), yaEstaban: ids.length - nuevos.length });
+  const fuera = new Set(nuevos);
+  return { ok: true, n: nuevos.length, accion: 'sumar-a-propuesta', texto, que: texto, deshacer: () => {
+    if (SC_ACTUAL !== x) return scCambiarEn(x, sel => sel.filter(id => !fuera.has(id)));
+    if (!SC_SEL.some(id => fuera.has(id))) return { ok: false, motivo: 'Ya no estaban en la lista.' };
+    SC_SEL = SC_SEL.filter(id => !fuera.has(id)); sfx('menos'); scPintar(); return true;
+  } };
+};
+const scVerProp = () => !$('vScout').classList.contains('oculto');
+const montarLoteScouting = () => {
+  // una barra a la vez: elegir en una lista suelta lo elegido en la otra
+  const soltar = otra => () => { if (otra()?.n()) otra().limpiar(); };
+  const soltarSug = soltar(() => SC_SUGC), soltarProp = soltar(() => SC_SELC);
+  SC_SELC = montarSeleccion($('scSalida'), { ids: () => SC_SEL,
+    alCambiar: e => { if (e.n) soltarSug(); scPintarLote(); } });
+  SC_SUGC = montarSeleccion($('scSug'), { ids: () => SC_SUG.map(p => p.id),
+    alCambiar: e => { if (e.n) soltarProp(); scPintarLote(); } });
+  SC_BARRA = montarBarraLote($('scLoteBarra'), {
+    pre: 'scLote', sel: SC_SELC, visible: scVerProp, visibles: () => SC_SEL,
+    acciones: ['sacar', 'campana', 'etiqueta', 'excel'],
+    propias: { sacar: { texto: 'Quitar de la propuesta', hacer: scQuitarLote } },
+    alTerminar: () => scPintar(),
+    foco: () => $('scLoteTodos'),
+  });
+  SC_SUG_BARRA = montarBarraLote($('scSugBarra'), {
+    pre: 'scSugLote', sel: SC_SUGC, visible: scVerProp, visibles: () => SC_SUG.map(p => p.id),
+    acciones: ['sumar'],
+    propias: { sumar: { texto: 'Agregar a la propuesta', hacer: scSumarLote } },
+    alTerminar: () => scPintar(),
+    foco: () => /** @type {HTMLElement | null} */ ($('scSug').querySelector('input[data-sel]')),
+  });
+  // la casilla de la cabecera: toda la propuesta o nada
+  $('scSalida').addEventListener('change', e => {
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement) || !t.hasAttribute('data-sc-todos') || !SC_SELC) return;
+    if (t.checked) SC_SELC.todo(); else SC_SELC.limpiar();
+    sfx(t.checked ? 'tick' : 'menos');
+  });
+};
+
+const scTexto = () => {
+  const { B2, ps, alc, emv } = scTotales();
   return [`PROPUESTA DE INFLUENCERS — ${B2.cli || 'cliente'}${B2.camp ? ' · '+B2.camp : ''}`,
     `${ps.length} creadores · ${kf(alc)} de alcance esperado · ${clp(emv)} de EMV esperado`,
     `Von-Raab · ${new Date().toLocaleDateString('es-CL')}`, '',
@@ -462,17 +576,13 @@ const scTexto = () => {
       persDe(p.id).length ? `   Personalidad: ${persDe(p.id).join(', ')}` : '',
       p.cuentas.filter(c=>c.link).map(c=>'   '+c.link).join('\n'),
     ].filter(Boolean).join('\n')),
-    // 2026-11-18, en B: de dónde sale la referencia de alcance de estos creadores, dicho para el cliente
-    '', esB() ? `${referenciaDe(ps, { paraCliente: true })} EMV: ${clp(CFG.emv_imp)} por impresión.`
-      : `Alcance y EMV proyectados con los benchmarks medidos por la agencia: ${p0(CFG.imp_seg_INSTA)} de los seguidores por pieza en Instagram, ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.`,
+    // 2026-11-18: de dónde sale la referencia de alcance de estos creadores, dicho para el cliente
+    '', `${referenciaDe(ps, { paraCliente: true })} EMV: ${clp(CFG.emv_imp)} por impresión.`,
   ].join('\n');
 };
 export const scVerPropuesta = () => {
-  const B2 = scBrief();
-  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
+  const { B2, ps, alc, emv } = scTotales();
   if (!ps.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
-  const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
-  const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
   $('propBox').innerHTML = `
     <div class="propbarra">
       <button class="pbtn" id="propImp">Imprimir o guardar como PDF</button>
@@ -489,10 +599,8 @@ export const scVerPropuesta = () => {
           <div><b>${kf(alc)}</b><span>alcance esperado</span></div>
           <div><b>${clpk(emv)}</b><span>EMV esperado</span></div>
         </div>
-        <p class="propnota">${esB() ? `${esc(referenciaDe(ps, { paraCliente: true }))} EMV: ${clp(CFG.emv_imp)} por
-          impresión.` : `Alcance y EMV proyectados con los números que la agencia midió en sus
-          propias campañas: ${p0(CFG.imp_seg_INSTA)} de los seguidores por pieza en Instagram,
-          ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.`}
+        <p class="propnota">${esc(referenciaDe(ps, { paraCliente: true }))} EMV: ${clp(CFG.emv_imp)} por
+          impresión.
           ${B2.pz} ${B2.pz===1?'pieza':'piezas'} por creador.</p>
         <p class="propfecha">${new Date().toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'})}</p>
       </div>
@@ -527,24 +635,27 @@ export const scVerPropuesta = () => {
       </div>`).join('')}
     </div>`;
   $('propw').classList.add('on'); sfx('abrir');
-  // 2026-11-17: capa modal en B (ui/capa.js): el foco entra al título, Tab no sale y "Volver" o Escape (S40, solo en B)
-  // devuelven el foco a "Ver la propuesta"
-  abrirCapa($('propw'), { cerrar: esB() ? cerrarPropuesta : undefined });
+  // 2026-11-17: capa modal (ui/capa.js): el foco entra al título, Tab no sale y "Volver" o Escape (S40) devuelven el
+  // foco a "Ver la propuesta"
+  abrirCapa($('propw'), { cerrar: cerrarPropuesta });
   $('propX').onclick = cerrarPropuesta;
   $('propImp').onclick = () => window.print();
 };
 const cerrarPropuesta = () => { $('propw').classList.remove('on'); sfx('cerrar'); cerrarCapa($('propw')); };
+/**
+ * Las opciones de un selector (Comuna, Contenido) con cuántos creadores tiene cada valor: primero la vacía (`cero`) y
+ * después el que más tiene; los empates, en el orden de P o como diga `desempate` (Creadores, por nombre).
+ */
+export const opcionesConConteo = (campo, cero, desempate = () => 0) => {
+  const t = {};
+  P.forEach(p => { const v = campo(p); if (v) t[v] = (t[v]||0)+1; });
+  return `<option value="">${cero}</option>` + Object.entries(t).sort((a,b) => b[1]-a[1] || desempate(a[0], b[0]))
+    .map(([k,n2]) => `<option value="${esc(k)}">${esc(k)} (${n2})</option>`).join('');
+};
 const scPintarBrief = () => {
-  const cuenta = campo => {
-    const t = {};
-    P.forEach(p => { const v = campo(p); if (v) t[v] = (t[v]||0)+1; });
-    return Object.entries(t).sort((a,b) => b[1]-a[1]);
-  };
   if (!$('scComuna').dataset.listo) {
-    $('scComuna').innerHTML = '<option value="">Cualquiera</option>' +
-      cuenta(p => p.comuna).map(([k,n2]) => `<option value="${esc(k)}">${esc(k)} (${n2})</option>`).join('');
-    $('scNicho').innerHTML = '<option value="">Cualquiera</option>' +
-      cuenta(p => p.contacto?.nicho).map(([k,n2]) => `<option value="${esc(k)}">${esc(k)} (${n2})</option>`).join('');
+    $('scComuna').innerHTML = opcionesConConteo(p => p.comuna, 'Cualquiera');
+    $('scNicho').innerHTML = opcionesConConteo(p => p.contacto?.nicho, 'Cualquiera');
     $('scTramos').innerHTML = '<span class="eyebrow" style="align-self:center">Categorías</span>' +
       TRAMO_ORDEN.map(t => `<button class="tag" data-sctramo="${t}" aria-pressed="false"
         >${esc(TRAMO_LBL[t])}</button>`).join('');
@@ -569,10 +680,11 @@ export const pintarScout = () => { scPintarBrief(); scPintar(); scPintarActual()
 
 // Los listeners de la vista. main.js lo llama donde estaba este código.
 export const montarScouting = () => {
+  montarLoteScouting();
   $('scProponer').onclick = scProponer;
   $('scLimpiar').onclick = () => { scAutoguardado.ya(); SC_ACTUAL = null; scPintarActual();
     $('scConflicto').classList.add('oculto'); $('scConflicto').innerHTML = '';
-    SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null; SC_PORQUE = {};
+    SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null; SC_PORQUE = {}; SC_SELC?.limpiar(); SC_SUGC?.limpiar();
     document.querySelectorAll('[data-sctramo]').forEach(b => b.setAttribute('aria-pressed','false'));
     $('scNota').innerHTML = ''; scPintar(); sfx('menos'); };
   $('scVer').onclick = scVerPropuesta;
@@ -583,11 +695,11 @@ export const montarScouting = () => {
   };
   // Guardar crea una propuesta nueva en la base, a nombre de quien la guarda, y la deja abierta: desde
   // ahí cada cambio se guarda solo. Entra al tiro a la lista; si la base no la acepta, sale y se dice.
-  // Mejoras (2026-11-18, solo en B): con una propuesta abierta, Guardar guarda esa (y reintenta lo que no se pudo
+  // Mejoras (2026-11-18): con una propuesta abierta, Guardar guarda esa (y reintenta lo que no se pudo
   // guardar), no crea otra igual; otra se empieza con Limpiar. En conflicto (alguien más la editó) guardar en esa
-  // pisaría lo suyo: crea una nueva con lo de la pantalla, y la nota lo dice. En A, como antes.
+  // pisaría lo suyo: crea una nueva con lo de la pantalla, y la nota lo dice.
   $('scSalvar').onclick = () => {
-    const abierta = esB() ? SC_ACTUAL : null;
+    const abierta = SC_ACTUAL;
     if (abierta && !abierta._conflicto) return scGuardarAbierta(abierta);
     if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
     scAutoguardado.ya();
@@ -624,7 +736,6 @@ export const montarScouting = () => {
           <span class="val"><b>${clpk((x.brief || {}).pres)}</b></span></div>`).join('')
         : '<p class="nota">Todavía no hay ninguna guardada.</p>'}</div>`;
     abrirModal();
-    $('cmpX').onclick = cerrarDuelo;
   };
   document.body.addEventListener('click', e => {
     const t = e.target.closest('[data-sctramo]');
@@ -637,7 +748,7 @@ export const montarScouting = () => {
       // S44 (B): "Deshacer" lo vuelve a poner en su lugar; el guardado automático guarda la propuesta igual que al sacarlo.
       // Si mientras tanto se abrió otra propuesta, vuelve a la de origen (x), no a la que está a la vista.
       avisar(textoAviso('sacar-de-propuesta', PID.get(id)?.u || ''), { deshacer: () => {
-        if (SC_ACTUAL !== x) return scDevolverA(x, id, pos);
+        if (SC_ACTUAL !== x) return scCambiarEn(x, sel => reinsertar(sel, id, pos));
         SC_SEL = reinsertar(SC_SEL, id, pos); sfx('mas'); scPintar(); return true; } });
       return; }
     const a = e.target.closest('[data-scabrir]');

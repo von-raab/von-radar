@@ -1,5 +1,6 @@
-// "Copiar enlace" (S53, solo en B): el componente que comparte un recurso con alguien de afuera por una página
-// pública (/p/<tipo>/<token>). Lo usan S54 (la lista de una propuesta), S55 (el formulario de un creador) y S57
+// "Copiar enlace" (S53): el componente que comparte un recurso con alguien de afuera por una página
+// pública (/p/<tipo>/<token>). Lo usan S54 (la lista de una propuesta), S55 (el formulario de un creador), S97 (la
+// revisión de contenido de una campaña) y S57
 // (el reporte final): cada uno lo monta en su contenedor con el recurso.
 //
 //   montarEnlacePublico(el, {tipo: 'lista', propuestaId: 12})
@@ -24,7 +25,6 @@ import { esc } from './formato.js';
 import { copiarBtn } from './copiar.js';
 import { guardando } from './guardado.js';
 import { avisar } from './avisos.js';
-import { esB } from './version.js';
 import {
   urlEnlace, filasEnlaces, venceTexto, confirmarRevocar, pedidoEnlace, DIAS_ENLACE, DIAS_POR_DEFECTO,
   puedeGestionarEnlace, notaEnlaceAjeno,
@@ -33,7 +33,7 @@ import { crearEnlace, listarEnlaces, revocarEnlace, renovarEnlace } from '../dat
 import { miembroActual } from '../datos/memoria.js';
 import { equipoYaLeido } from '../datos/responsables.js';
 
-/** @typedef {{tipo: 'lista'|'formulario'|'reporte', propuestaId?: number, campanaId?: string, personaId?: string, expiraEn?: string, maxUsos?: number}} Recurso */
+/** @typedef {{tipo: 'lista'|'formulario'|'reporte'|'revision', propuestaId?: number, campanaId?: string, personaId?: string, expiraEn?: string, maxUsos?: number}} Recurso */
 
 /** @type {WeakMap<HTMLElement, {recurso: Recurso, nuevo: {id: number, url: string, vence: string} | null, enlaces: any[], error: string, confirmar: number|null, origen: string, dias: number}>} */
 const ESTADO = new WeakMap();
@@ -46,6 +46,13 @@ const ESTADO = new WeakMap();
 const RECIENTES = new Map();
 /** @param {Recurso} r */
 const claveRecurso = r => [r.tipo, r.propuestaId ?? '', r.campanaId ?? '', r.personaId ?? ''].join('|');
+/**
+ * S88: el link recién creado de un recurso en esta sesión (Mi día lo ofrece con "Copiar enlace"), o null. La base
+ * guarda solo el hash: un link de antes de recargar no se puede volver a mostrar.
+ * @param {Recurso} recurso
+ * @returns {string | null}
+ */
+export const enlaceReciente = recurso => RECIENTES.get(claveRecurso(recurso))?.url ?? null;
 const olvidarNuevo = s => { s.nuevo = null; RECIENTES.delete(claveRecurso(s.recurso)); };
 
 const contenedor = el => /** @type {HTMLElement|null} */ (el.closest('[data-enlace-pub]'));
@@ -193,13 +200,12 @@ const registrarAcciones = () => {
 };
 
 /**
- * Monta "Copiar enlace" en `el` para un recurso. Solo en B: en A deja el contenedor vacío.
+ * Monta "Copiar enlace" en `el` para un recurso.
  * @param {HTMLElement} el @param {Recurso} recurso
  * @param {{origen?: string}} [opciones] origen del link (por defecto, el de la página)
  * @returns {Promise<void>}
  */
 export const montarEnlacePublico = async (el, recurso, { origen = location.origin } = {}) => {
-  if (!esB()) { el.innerHTML = ''; el.removeAttribute('data-enlace-pub'); ESTADO.delete(el); return; }
   registrarAcciones();
   el.dataset.enlacePub = recurso.tipo;
   el.classList.add('enlace-pub');

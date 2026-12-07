@@ -11,12 +11,10 @@ import { sfx } from '../ui/sonido.js';
 import { tend, flecha } from '../ui/tendencias.js';
 import { EDADES, TRAMO_LBL, personaDeCuenta } from '../calculo/personas.js';
 import { ER_BINS, erBin, percentilEmp, erConfiable as erConfiableCon } from '../calculo/engagement.js';
-import { P, PID, CFG, T, invalidarFitER, versionP } from '../estado.js';
+import { P, PID, CFG, T, invalidarFitER, versionP } from '../app/estado.js';
 import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
 import { invalidarUniversos } from './estadistica.js';
-
-const bandera = iso => !iso || iso.length !== 2 ? '' :
-  String.fromCodePoint(...[...iso.toUpperCase()].map(ch => 127397 + ch.charCodeAt(0)));
+import { barraGenero } from './ficha.js';
 
 // Campos que todavía no llegan medidos. Se completan a mano y quedan guardados.
 const A_NUM = [
@@ -133,7 +131,7 @@ const pkAbrir = on => {
   $('aPickBtn').setAttribute('aria-expanded', String(on));
   if (on) { $('aPkQ').value = ''; pkPintarLista(); $('aPkQ').focus(); }
 };
-const metroL = (l,v,top,ban='') => `<div class="metro"><span class="lab">${ban ? `<span class="bandera">${ban}</span> ` : ''}${esc(l)}</span>
+const metroL = (l,v,top) => `<div class="metro"><span class="lab">${esc(l)}</span>
   <span class="via"><i class="${top?'top':''}" style="width:${v == null ? 0 : Math.min(100,v*100)}%"></i></span>
   <span class="val">${v == null ? '—' : pf(v,0)}</span></div>`;
 
@@ -229,11 +227,7 @@ export const aInforme = () => {
   <div class="bloque">
     <h4>Género y edad</h4>
     <div class="de">Medido · audiencia de seguidores</div>
-    ${f != null ? `<div class="gen">
-      <div class="genbar"><i style="width:${f}%;background:var(--negro)"></i>
-        <i style="width:${100-f}%;background:var(--vr)"></i></div>
-      <div class="genlab"><span>Mujeres ${f}%</span><span>Hombres ${100-f}%</span></div></div>`
-    : '<p class="nota">Sin datos de género.</p>'}
+    ${f != null ? barraGenero(f) : '<p class="nota">Sin datos de género.</p>'}
     ${e.some(v=>v) ? `<div class="metros">${EDADES.map((n,i) =>
       metroL(n, e[i], (e[i]||0) === mxE)).join('')}</div>` : ''}
     <p class="nota" style="margin:12px 0 0">La medición entrega el género y la edad por
@@ -258,7 +252,7 @@ export const aInforme = () => {
     <h4>Ubicación</h4>
     <div class="de">Top 3 del export · la lista larga viene del informe</div>
     ${(c.paises||[]).some(x=>x&&x[0]) ? `<div class="metros">${
-      c.paises.filter(x=>x&&x[0]).map((x,i) => metroL(x[0], x[1], i===0, bandera(x[0]))).join('')}</div>` : ''}
+      c.paises.filter(x=>x&&x[0]).map((x,i) => metroL(x[0], x[1], i===0)).join('')}</div>` : ''}
     ${(c.ciudades||[]).some(x=>x&&x[0]) ? `<div class="metros" style="margin-top:12px">${
       c.ciudades.filter(x=>x&&x[0]).map((x,i) => metroL(x[0], x[1], i===0)).join('')}</div>` : ''}
     ${lista('paisesX').datos.length ? `<h4 style="margin-top:16px">Países (informe)</h4>

@@ -13,7 +13,7 @@ vi.mock('./cargadores.js', () => ({
   },
 }));
 
-const { cargarVista, vistaCargada, vistasPedidas, precargarEnReposo, VISTAS_PEREZOSAS } = await import('./perezosas.js');
+const { cargarVista, vistaCargada, precargarEnReposo, VISTAS_PEREZOSAS } = await import('./perezosas.js');
 
 describe('cargarVista', () => {
   beforeEach(() => vi.useRealTimers());
@@ -38,9 +38,8 @@ describe('cargarVista', () => {
     expect(vistaCargada('rep')).not.toBeNull();
   });
 
-  it('lista las vistas que cargan aparte y espera las pedidas', async () => {
+  it('lista las vistas que cargan aparte', () => {
     expect(VISTAS_PEREZOSAS).toEqual(['est', 'kalai', 'rep']);
-    await expect(vistasPedidas()).resolves.toBeInstanceOf(Array);
   });
 });
 

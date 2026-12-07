@@ -20,7 +20,6 @@ test('el enlace del HTML ya trae esa dirección (antes de que montarAyuda la pon
 describe('la ayuda en el celular', () => {
   const montar = async ({ tactil, menu = 'Más' }) => {
     vi.resetModules();
-    vi.doMock('./version.js', () => ({ esB: () => true }));
     vi.doMock('./permisos.js', () => ({ nombreMenu: () => menu }));
     vi.stubGlobal('matchMedia', q => ({ matches: tactil && q === '(hover:none) and (pointer:coarse)' }));
     const antes = [];
@@ -57,4 +56,47 @@ describe('la ayuda en el celular', () => {
     abrir();
     expect(antes).toEqual([]);
   });
+});
+
+// S90: la hoja de "?" se arma desde el registro (calculo/atajos.js), agrupada; la tabla fija de index.html salió.
+describe('la hoja de atajos', () => {
+  afterEach(() => { vi.doUnmock('./version.js'); vi.doUnmock('./permisos.js'); });
+  const hoja = async o => {
+    vi.resetModules();
+    vi.doMock('./permisos.js', () => ({ nombreMenu: () => 'Más' }));
+    const { hojaAtajos } = await import('./ayuda.js');
+    const { ATAJOS } = await import('../calculo/atajos.js');
+    return { html: hojaAtajos(o), ATAJOS };
+  };
+  test('tres grupos con sus títulos, en orden, y todos los atajos del registro', async () => {
+    const { html, ATAJOS } = await hoja({ esMac: true, unaTecla: true });
+    const titulos = [...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map(m => m[1]);
+    expect(titulos).toEqual(['En todo el Radar', 'En una lista', 'En una ficha']);
+    for (const a of ATAJOS) expect(html).toContain(a.texto.replace(/«|»/g, ''));
+    expect((html.match(/<dt>/g) || []).length).toBe(ATAJOS.length);
+  });
+  test('las teclas según el sistema, y la secuencia con "luego"', async () => {
+    const mac = (await hoja({ esMac: true, unaTecla: true })).html;
+    const win = (await hoja({ esMac: false, unaTecla: true })).html;
+    expect(mac).toContain('<kbd>⌘</kbd> <kbd>K</kbd>');
+    expect(win).toContain('<kbd>Ctrl</kbd> <kbd>K</kbd>');
+    expect(win).toContain('<kbd>G</kbd> luego <kbd>D</kbd>');
+    expect(win).toContain('<kbd>Shift</kbd> + clic');
+  });
+  test('con los de una tecla apagados, esos se marcan apagados; los de Ctrl/⌘ no', async () => {
+    const { html } = await hoja({ esMac: false, unaTecla: false });
+    expect(html).toMatch(/<div class="ay-off"><dt><kbd>X<\/kbd><\/dt>/);
+    expect(html).toMatch(/<div><dt><kbd>Ctrl<\/kbd> <kbd>K<\/kbd><\/dt>/);
+    expect((html.match(/class="ay-off"/g) || []).length).toBe(11);   // /, ?, las cinco G, X, N, H y S
+  });
+});
+
+// Revisión v5: la nota del interruptor nombra cada tecla suelta que apaga (S91 sumó la S de favoritos).
+test('la nota de "Atajos de una sola tecla" nombra todas las teclas sueltas del registro', async () => {
+  const { ATAJOS } = await import('../calculo/atajos.js');
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const nota = (html.match(/<p class="ay-nota" id="ayUnaNota">([\s\S]*?)<\/p>/) || [])[1] || '';
+  const primeras = [...new Set(ATAJOS.filter(a => a.unaTecla).map(a => a.teclas[0]))];
+  expect(primeras.length).toBeGreaterThan(5);
+  for (const t of primeras) expect(nota, `falta ${t}`).toMatch(new RegExp(`(^|[\\s,])${t.replace(/[?/]/g, '\\$&')}([\\s,.]|$)`));
 });

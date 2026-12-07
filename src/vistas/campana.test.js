@@ -2,14 +2,16 @@
 // la base, un editarCampana de mentira que contesta en el próximo tick. Todo sintético.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ acciones: {}, campanas: [], editar: [], avisos: [], fallar: false, P: [], guardados: [], pub: null }));
-const el = () => ({ hidden: false, innerHTML: '', classList: { contains: () => true, add() {}, remove() {}, toggle() {} },
-  addEventListener() {}, setAttribute() {}, focus() {}, querySelector: () => null, querySelectorAll: () => [] });
-vi.mock('../ui/dom.js', () => ({ $: () => el() }));
-vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
+const h = vi.hoisted(() => ({ acciones: {}, campanas: [], editar: [], avisos: [], fallar: false, P: [], guardados: [], pub: null,
+  sonidos: [], foco: [], aLaVista: false }));
+// la vista de la campaña está oculta salvo que el test diga que se ve (h.aLaVista); el foco anota a quién va
+const el = id => ({ hidden: false, innerHTML: '', classList: { contains: c => !(c === 'oculto' && h.aLaVista), add() {}, remove() {},
+  toggle() {} }, addEventListener() {}, setAttribute() {}, focus() { h.foco.push(id); }, querySelector: () => null,
+  querySelectorAll: () => [] });
+vi.mock('../ui/dom.js', () => ({ $: id => el(id) }));
+vi.mock('../ui/sonido.js', () => ({ sfx: s => { h.sonidos.push(s); } }));
 vi.mock('../ui/navegacion.js', () => ({ irA: async () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
-vi.mock('../ui/version.js', () => ({ esB: () => true }));
 vi.mock('../ui/copiar.js', () => ({ copiarBtn: () => {} }));
 // anota qué se guardó y de qué registro (`id`): con él, el indicador cuenta aparte la falla de cada uno
 vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
@@ -18,8 +20,8 @@ vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
 } }));
 vi.mock('../ui/esqueleto.js', () => ({ barra: () => '', esqueleto: () => '', errorBloque: () => '' }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
-vi.mock('../estado.js', () => ({
-  P: h.P, todasCampanas: () => h.campanas,
+vi.mock('../app/estado.js', () => ({
+  P: h.P, T: { plan: [] }, todasCampanas: () => h.campanas,
   cpsCambiar: c => { const x = h.campanas.find(y => y.id === c.id); if (x) Object.assign(x, c); },
 }));
 vi.mock('../datos/trabajo.js', () => ({
@@ -36,11 +38,27 @@ vi.mock('../datos/trabajo.js', () => ({
 }));
 vi.mock('./alertas.js', () => ({ pasosLeidos: () => [], repintarAlertas: () => {}, estadoPasos: () => 'ok' }));
 vi.mock('./publicaciones.js', () => ({ publicacionesHTML: () => '', montarPublicaciones: o => { h.pub = o; }, releerPiezas: () => {} }));
-vi.mock('./formulario-creador.js', () => ({ abrirFormularioCreador: async () => {}, montarFormularioCreador: () => {},
-  cerrarFormularioCreador: () => {} }));
+vi.mock('./formulario-creador.js', () => ({ abrirFormularioCreador: async () => {}, montarFormularioCreador: () => {} }));
 vi.mock('./campanas.js', () => ({ briefDeCampana: () => '', editarCampanaB: async () => {} }));
+// S95: "Descargar envíos" tiene su propio módulo (vistas/envios.test.js); acá, que el botón lo llame y avise
+vi.mock('./envios.js', () => ({ descargarEnvios: async c => { h.envios = (h.envios || 0) + 1; return h.envios > 1
+  ? { ok: false, texto: 'Nadie ha aceptado con sus datos todavía: no hay envíos que descargar.' }
+  : { ok: true, n: 2, texto: `Envíos descargados: 2 creadores (${c.id}).` }; } }));
 vi.mock('./creadores.js', () => ({ armarEnCampana: async () => {} }));
 vi.mock('./responsables.js', () => ({ responsablesHTML: () => '' }));
+vi.mock('./favoritos.js', () => ({ botonFavorito: () => '', anotarReciente: () => {} }));   // S91
+// S86: el Historial de la campaña no se prueba acá
+vi.mock('./historial.js', () => ({ montarHistorial: () => {}, enfocarNota: () => {}, cuentaDe: () => 0 }));
+vi.mock('./cruce.js', () => ({ cruceHTML: () => '', repintarCruce: () => {}, montarCruce: () => {} }));   // S94
+vi.mock('./plan.js', () => ({ planHTML: () => '', montarPlan: () => {}, releerPlan: async () => {}, cerrarPlan: () => {}, trasPintarPlan: () => {} }));
+// S84: el lote de la campaña tiene su propio módulo (con la barra de S83, que trae la ficha): acá no se prueba
+vi.mock('./campana-lote.js', () => ({ montarLoteCampana: () => ({ verTodos() {} }), filasVisibles: () => [],
+  soloMiosOn: () => false, celdaSel: () => '', celdaResp: () => '', herramientasHTML: () => '', sinMiosHTML: () => '',
+  pintarLote: () => {}, limpiarLote: () => {}, moverLote: async () => {}, elegidosLote: () => new Set(), equipoLote: () => [] }));
+// S93: el tablero tiene su propio módulo (vistas/tablero.test.js); acá se ve la tabla
+vi.mock('./tablero.js', () => ({ montarTablero: () => {}, modoActual: () => 'tabla', modoTablero: () => false,
+  selectorModoHTML: () => '', tableroDeCampana: () => '', repintarTablero: () => {}, trasPintarTablero: () => {},
+  limpiarTablero: () => {}, pintandoCampana: pintar => pintar() }));
 
 let V;
 beforeAll(async () => {
@@ -52,6 +70,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.campanas.length = 0; h.editar.length = 0; h.avisos.length = 0; h.fallar = false; h.P.length = 0; h.guardados.length = 0;
+  h.sonidos.length = 0; h.foco.length = 0; h.aLaVista = false;
   h.campanas.push({ id: 'c1', nombre: 'Campaña sintética', tipo: 'campana', origen: 'radar', version: 1, archivada_en: null });
 });
 const esperar = () => new Promise(r => setTimeout(r, 5));
@@ -73,6 +92,30 @@ describe('Archivar (S68)', () => {
     expect(await h.avisos[0].o.deshacer()).toBe(true);
     expect(h.editar).toHaveLength(2);
     expect(h.campanas[0].archivada_en).toBeNull();
+  });
+});
+
+describe('Archivar y cerrar con la vista abierta: el sonido y a dónde va el foco', () => {
+  const tras = async (accion, campana = {}) => {
+    Object.assign(h.campanas[0], campana);
+    await V.abrirCampanaVista('c1');
+    h.aLaVista = true; h.sonidos.length = 0; h.foco.length = 0;
+    await accion();
+    await esperar(); await esperar();   // el guardado y, después, el foco (va en el cuadro siguiente)
+    return { sonidos: [...h.sonidos], foco: h.foco.at(-1) };
+  };
+  it('archivar suena "menos" y deja el foco en Desarchivar; desarchivar, "mas" y en Archivar', async () => {
+    expect(await tras(() => h.acciones['cv-archivar-si']())).toEqual({ sonidos: ['menos'], foco: 'cvDesarchivar' });
+    expect(await tras(() => h.avisos[0].o.deshacer())).toEqual({ sonidos: ['mas'], foco: 'cvArchivar' });
+  });
+  it('cerrar suena "listo" y deja el foco en Reabrir; reabrir, "mas" y en Cerrar', async () => {
+    expect(await tras(() => h.acciones['cv-cerrar']())).toEqual({ sonidos: ['listo'], foco: 'cvReabrir' });
+    expect(await tras(() => h.acciones['cv-reabrir'](), { cerrada: true })).toEqual({ sonidos: ['mas'], foco: 'cvCerrar' });
+  });
+  it('si la base no acepta, suena "nada" y no se mueve el foco', async () => {
+    h.fallar = true;
+    expect(await tras(() => V.cerrarCampanaConAviso('c1', true))).toEqual({ sonidos: ['nada'], foco: undefined });
+    expect(await tras(() => h.acciones['cv-archivar-si']())).toEqual({ sonidos: ['nada'], foco: undefined });
   });
 });
 
@@ -129,5 +172,16 @@ describe('el estado de cada creador, con su registro', () => {
     expect(ids).toHaveLength(2);
     expect(ids[0]).toBeTruthy();
     expect(ids[0]).not.toBe(ids[1]);
+  });
+});
+
+describe('Descargar envíos (S95)', () => {
+  it('baja el Excel de la campaña a la vista y avisa cuántos; sin envíos, avisa por qué', async () => {
+    await V.abrirCampanaVista('c1');
+    const boton = { dataset: {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null, textContent: 'Descargar envíos' };
+    await h.acciones['cv-envios'](boton);
+    await h.acciones['cv-envios'](boton);
+    expect(h.avisos.map(a => a.t)).toEqual(['Envíos descargados: 2 creadores (c1).',
+      'Nadie ha aceptado con sus datos todavía: no hay envíos que descargar.']);
   });
 });

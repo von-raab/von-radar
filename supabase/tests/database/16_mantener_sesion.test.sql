@@ -7,6 +7,7 @@
 --
 -- Todo lo de acá es sintético y no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -38,12 +39,12 @@ select ok(not has_column_privilege('anon', 'public.config_equipo', 'sesion_dias'
 -- La RLS: un equipo la lee (la app la necesita al entrar) y no la cambia; un admin sí. Sin exigencia de código.
 update public.config_equipo set exigir_codigo_admins = false where id;
 set local role authenticated;
-select set_config('request.jwt.claims',
-  '{"sub":"c8200000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}', true);
+select pruebas.claims(
+  '{"sub":"c8200000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}');
 select is((select c.sesion_dias from public.config_equipo c where c.id), 30, 'un equipo lee sesion_dias');
 select is_empty($$update public.config_equipo set sesion_dias = 60 where id returning 1$$, 'un equipo no cambia sesion_dias');
-select set_config('request.jwt.claims',
-  '{"sub":"c8200000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}', true);
+select pruebas.claims(
+  '{"sub":"c8200000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}');
 select isnt_empty($$update public.config_equipo set sesion_dias = 60 where id returning 1$$, 'un admin cambia sesion_dias');
 reset role;
 select set_config('request.jwt.claims', '', true);

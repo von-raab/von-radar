@@ -62,7 +62,39 @@ describe('main.js', () => {
   it('repintarVista repinta con conservarFoco', async () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
-    const main = readFileSync(join(import.meta.dirname, '../main.js'), 'utf8');
+    const main = readFileSync(join(import.meta.dirname, '../app/main.js'), 'utf8');
     expect(main).toMatch(/const repintarVista = [\s\S]{0,400}conservarFoco\(\(\) => irA\(vistaActual\)\)/);
+  });
+});
+
+// Falla 3 de la tercera corrida de la CI de v5: el panel de una pieza se abre desde su chip y, mientras está abierto,
+// la campaña se repinta (un cambio propio o en vivo): al cerrarlo, el chip de antes ya no está y el foco caía al <body>.
+describe('volverFoco', () => {
+  it('al elemento si sigue en la página; si no, al nuevo con el mismo selector', async () => {
+    const { volverFoco } = await import('./foco.js');
+    const viejo = el('button', { dataset: { accion: 'pieza-abrir', id: '33' } });
+    const nuevo = el('button', { dataset: { accion: 'pieza-abrir', id: '33' } });
+    const d = documento(null, { 'button[data-accion="pieza-abrir"][data-id="33"]': nuevo });
+    volverFoco({ el: viejo, sel: selectorDeFoco(viejo) }, d);
+    expect(viejo.enfocado).toBe(1);
+    viejo.isConnected = false;
+    volverFoco({ el: viejo, sel: selectorDeFoco(viejo) }, d);
+    expect(nuevo.enfocado).toBe(1);
+    expect(nuevo.opciones).toEqual({ preventScroll: true });
+  });
+  it('sin nada que recordar, o si el nuevo no está, no hace nada', async () => {
+    const { volverFoco } = await import('./foco.js');
+    const d = documento(null, {});
+    expect(() => volverFoco(null, d)).not.toThrow();
+    const viejo = el('button', { id: 'x' }); viejo.isConnected = false;
+    volverFoco({ el: viejo, sel: 'button[id="x"]' }, d);
+    expect(d.activeElement).toBe(d.body);
+  });
+  it('el panel de la pieza lo usa al cerrarse', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const js = readFileSync(join(import.meta.dirname, '../vistas/pieza.js'), 'utf8');
+    expect(js).toMatch(/volver = recordarFoco\(document\.activeElement\)/);
+    expect(js).toMatch(/addEventListener\('close', \(\) => \{[\s\S]{0,300}volverFoco\(volver\)/);
   });
 });

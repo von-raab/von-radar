@@ -1,12 +1,10 @@
-// S53 · Enlaces públicos (docs/PRD-v3-tipo-lefty.md §2 fila 0). Lógica pura: la ruta /p/<ruta>/<token> que abre
+// S53 · Enlaces públicos (docs/historia/PRD-v3-tipo-lefty.md §2 fila 0). Lógica pura: la ruta /p/<ruta>/<token> que abre
 // publico.html, el link que se comparte desde el Radar y cómo se lee lo que responde la RPC pública
 // (enlace_publico_estado). Sin DOM ni red: lo usan src/publico/ y src/ui/enlace-publico.js.
 
-/** Los tipos de enlace, tal como los guarda la base (enlaces_publicos.tipo). */
-export const TIPOS_ENLACE = Object.freeze(['lista', 'formulario', 'reporte']);
-
-/** El tramo de la URL de cada tipo: el formulario va corto (/p/form/…), como lo pide el PRD. */
-export const RUTA_DE_TIPO = Object.freeze({ lista: 'lista', formulario: 'form', reporte: 'reporte' });
+/** Por cada tipo de enlace (como lo guarda la base, enlaces_publicos.tipo), el tramo de su URL: el formulario va
+ * corto (/p/form/…), como lo pide el PRD. */
+export const RUTA_DE_TIPO = Object.freeze({ lista: 'lista', formulario: 'form', reporte: 'reporte', revision: 'revision' });
 
 const TIPO_DE_RUTA = Object.freeze(Object.fromEntries(Object.entries(RUTA_DE_TIPO).map(([t, r]) => [r, t])));
 
@@ -30,7 +28,7 @@ export const leerRutaPublica = ruta => {
 /**
  * El link que se comparte.
  * @param {string} origen por ejemplo 'https://von-radar.vercel.app' (con o sin / al final)
- * @param {string} tipo uno de TIPOS_ENLACE @param {string} token
+ * @param {string} tipo una clave de RUTA_DE_TIPO @param {string} token
  * @returns {string}
  */
 export const urlEnlace = (origen, tipo, token) => {
@@ -124,7 +122,7 @@ export const notaEnlaceAjeno = (nombre, pronto) => {
 };
 
 /** Quién deja de poder abrir el enlace de cada tipo, dicho para la persona (S66). */
-const QUIEN_LO_ABRE = Object.freeze({ lista: 'El cliente', reporte: 'El cliente', formulario: 'El creador' });
+const QUIEN_LO_ABRE = Object.freeze({ lista: 'El cliente', reporte: 'El cliente', revision: 'El cliente', formulario: 'El creador' });
 
 /**
  * S66 (U20): lo que dice el segundo toque de "Revocar": la acción en el botón y, al lado, la consecuencia. Desactivar
@@ -162,7 +160,11 @@ export const pedidoEnlace = (recurso, dias, ahora) => {
 
 /** Los códigos que lanzan las RPC públicas (raise exception '<código>'). */
 const CODIGOS_RPC = new Set(['enlace_no_valido', 'lista_no_disponible', 'lista_confirmada', 'persona_ajena',
-  'demasiadas_respuestas']);
+  'demasiadas_respuestas',
+  // S97: la revisión del cliente (revisar_pieza)
+  'revision_no_disponible', 'decision_no_valida', 'falta_comentario', 'comentario_largo', 'pieza_ajena', 'pieza_no_por_revisar',
+  // S111 (BUG-2): el borrador que el cliente vio ya no es el de la pieza
+  'borrador_cambio']);
 
 /**
  * S77: el código de una RPC pública que falló, o null (un error técnico no se muestra ni se guarda).

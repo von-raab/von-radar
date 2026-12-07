@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasDe, piezasTxt, pasosIniciales, creadoresDeCampana,
   cifrasDeCampana, piezasRegistradas, medidosDe, piezasDelReporte, noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado,
-  queQuitarCreador } from './seguimiento.js';
+  queQuitarCreador, comprometidasPorPlan } from './seguimiento.js';
 
 describe('estadoDe', () => {
   test('manda el estado que guardó el equipo', () => {
@@ -260,5 +260,117 @@ describe('queCambioEstado y queQuitarCreador', () => {
   test('sin usuario no queda una @ suelta', () => {
     expect(queCambioEstado('', 'publico')).toBe('estado de un creador a Publicó');
     expect(queQuitarCreador(null)).toBe('quitar a un creador de la campaña');
+  });
+});
+
+describe('S87: las comprometidas de un creador con piezas comprometidas son las de su plan', () => {
+  const filas = [
+    { estado: 'acepto', piezas_por_formato: { Reel: 2 }, pub: 2 },
+    { estado: 'acepto', piezas_por_formato: { Reel: 1 }, pub: 1 },
+    { estado: 'rechazo', piezas_por_formato: { Reel: 4 }, pub: 4 },
+  ];
+  test('con plan, cuenta sus filas; sin plan, lo de la invitación', () => {
+    expect(cifrasCampana(filas, [3, null, null]).comprometidas).toBe(4);
+    expect(cifrasCampana(filas, [0, null, null]).comprometidas).toBe(3);
+  });
+  test('quien no aceptó sigue sin contar, tenga o no plan', () => {
+    expect(cifrasCampana(filas, [null, null, 5]).comprometidas).toBe(3);
+  });
+  test('sin plan, las cifras son exactamente las de siempre', () => {
+    expect(cifrasCampana(filas, [])).toEqual(cifrasCampana(filas));
+    expect(cifrasCampana(filas, [null, null, null])).toEqual(cifrasCampana(filas));
+  });
+  test('comprometidasPorPlan: cuántas filas del plan tiene cada creador en esa campaña (null si ninguna)', () => {
+    const gente = [{ p: { id: 'a' } }, { p: { id: 'b1', ids: ['b1', 'b2'] } }, { p: { id: 'c' } }];
+    const plan = [
+      { campana_id: 'k', persona_id: 'a', formato: 'Reel' }, { campana_id: 'k', persona_id: 'a', formato: 'Story' },
+      { campana_id: 'k', persona_id: 'b2', formato: 'Reel' }, { campana_id: 'otra', persona_id: 'c', formato: 'Reel' },
+    ];
+    expect(comprometidasPorPlan(gente, plan, 'k')).toEqual([2, 1, null]);
+    expect(comprometidasPorPlan(gente, [], 'k')).toEqual([null, null, null]);
+  });
+  test('cifrasDeCampana con el plan; sin plan de esa campaña, igual que antes', () => {
+    const camp = { id: 'k1', nombre: 'K1' };
+    const P = [
+      { id: 'a', u: 'a', hist: [{ cid: 'k1', estado: 'acepto', piezas_por_formato: { Reel: 1 }, pub: 1 }] },
+      { id: 'b', u: 'b', hist: [{ cid: 'k1', estado: 'acepto', piezas_por_formato: { Reel: 2 }, pub: 2 }] },
+    ];
+    const plan = [{ campana_id: 'k1', persona_id: 'a', formato: 'Reel' }, { campana_id: 'k1', persona_id: 'a', formato: 'Post' }];
+    expect(cifrasDeCampana(P, camp, plan).comprometidas).toBe(4);
+    expect(cifrasDeCampana(P, camp, [{ campana_id: 'otra', persona_id: 'a', formato: 'Reel' }])).toEqual(cifrasDeCampana(P, camp));
+  });
+});
+
+/* ---------- S84: el lote en la campaña ---------- */
+import { gruposDeLote, textoLoteEstado, textoLoteQuitar, textoCambiadosDespues } from './seguimiento.js';
+
+describe('gruposDeLote (S84)', () => {
+  const filas = [
+    { p: { id: 'a', u: 'ana' }, h: {} },
+    { p: { id: 'b', u: 'beto', ids: ['b', 'b2'] }, h: {} },
+    { p: { id: 'c', u: 'caro', ids: [] }, h: {} },
+  ];
+  test('un grupo por elegido, con todos los ids de la persona fundida, en el orden de la tabla', () => {
+    expect(gruposDeLote(filas, new Set(['c', 'b']))).toEqual([['b', 'b2'], ['c']]);
+  });
+  test('quien no está en la campaña no forma grupo; sin elegidos, ninguno', () => {
+    expect(gruposDeLote(filas, ['a', 'zeta'])).toEqual([['a']]);
+    expect(gruposDeLote(filas, [])).toEqual([]);
+  });
+  test('devuelve copias: cambiar un grupo no cambia la persona', () => {
+    const g = gruposDeLote(filas, ['b']);
+    g[0].push('x');
+    expect(filas[1].p.ids).toEqual(['b', 'b2']);
+  });
+});
+
+describe('textoLoteEstado (S84)', () => {
+  test('cuántos pasaron y a qué estado', () => {
+    expect(textoLoteEstado(5, 'acepto')).toBe('5 pasaron a «Aceptó»');
+    expect(textoLoteEstado(1, 'rechazo')).toBe('1 pasó a «No aceptó»');
+    expect(textoLoteEstado(1200, 'publico')).toBe('1.200 pasaron a «Publicó»');
+  });
+  test('y cuántos ya estaban', () => {
+    expect(textoLoteEstado(3, 'acepto', 2)).toBe('3 pasaron a «Aceptó»; 2 ya estaban');
+    expect(textoLoteEstado(3, 'acepto', 1)).toBe('3 pasaron a «Aceptó»; 1 ya estaba');
+  });
+  test('sin ninguno que cambiar', () => {
+    expect(textoLoteEstado(0, 'invitado', 4)).toBe('Ninguno cambió: los 4 ya estaban en «Invitado»');
+    expect(textoLoteEstado(0, 'invitado', 1)).toBe('Ninguno cambió: ya estaba en «Invitado»');
+  });
+});
+
+describe('textoLoteQuitar (S84)', () => {
+  test('cuántos salieron', () => {
+    expect(textoLoteQuitar({ quitados: 8 })).toBe('8 quitados de la campaña');
+    expect(textoLoteQuitar({ quitados: 1 })).toBe('1 quitado de la campaña');
+  });
+  test('los que tienen publicaciones no salen y se dice qué hacer', () => {
+    expect(textoLoteQuitar({ quitados: 8, conPublicaciones: 2 }))
+      .toBe('8 quitados de la campaña. 2 tienen publicaciones: cámbialos a «No aceptó»');
+    expect(textoLoteQuitar({ quitados: 0, conPublicaciones: 1 }))
+      .toBe('No se quitó ninguno. 1 tiene publicaciones: cámbialo a «No aceptó»');
+  });
+  test('los que no salieron por otra razón', () => {
+    expect(textoLoteQuitar({ quitados: 3, otros: 2 })).toBe('3 quitados de la campaña. 2 no se pudieron quitar: vuelve a intentarlo');
+    expect(textoLoteQuitar({ quitados: 3, otros: 1 })).toBe('3 quitados de la campaña. 1 no se pudo quitar: vuelve a intentarlo');
+  });
+});
+
+describe('textoCambiadosDespues (S84)', () => {
+  test('lo que otra persona cambió después de un lote no se pisa al deshacer', () => {
+    expect(textoCambiadosDespues(0)).toBe('');
+    expect(textoCambiadosDespues(1)).toBe('1 lo cambió otra persona después: queda como lo dejó.');
+    expect(textoCambiadosDespues(3)).toBe('3 los cambió otra persona después: quedan como los dejó.');
+  });
+});
+
+// Pulido v5: quitar a un creador se lleva sus piezas comprometidas; si Deshacer devuelve al creador pero no ellas, lo dice.
+import { textoSinPlan } from './seguimiento.js';
+describe('textoSinPlan (pulido v5)', () => {
+  test('nada que decir si todas volvieron', () => { expect(textoSinPlan(0)).toBe(''); });
+  test('uno o varios, con qué hacer', () => {
+    expect(textoSinPlan(1)).toBe('Volvió sin sus piezas comprometidas: ármalas de nuevo.');
+    expect(textoSinPlan(3)).toBe('3 volvieron sin sus piezas comprometidas: ármalas de nuevo.');
   });
 });

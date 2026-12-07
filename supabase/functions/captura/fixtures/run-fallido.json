@@ -1,0 +1,14 @@
+{
+  "data": {
+    "id": "run_sint_02",
+    "actId": "act_sint_tt",
+    "status": "FAILED",
+    "statusMessage": "Mensaje interno sintético del actor que no se muestra",
+    "startedAt": "2026-11-17T13:00:00.000Z",
+    "finishedAt": "2026-11-17T13:00:40.000Z",
+    "defaultDatasetId": "ds_sint_02",
+    "usageTotalUsd": 0.004,
+    "pricingInfo": { "pricingModel": "PAY_PER_EVENT", "minimalMaxTotalChargeUsd": 0.1 },
+    "options": { "maxTotalChargeUsd": 2, "maxItems": 3 }
+  }
+}

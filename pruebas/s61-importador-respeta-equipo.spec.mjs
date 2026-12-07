@@ -2,32 +2,15 @@
 // las piezas del export cuya campaña no es clara (campana_id null): registrar ese link en una campaña se la asigna, y suma. Si el link
 // ya es de otra campaña no se mueve, y el aviso dice en cuál. Links sintéticos, con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q, crearCampanaEnB, SUF } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
 
-const abrirEnB = async page => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page);
-};
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
 /** Crea en B una campaña con un creador y devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cHasta', '2026-12-20');
-  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
-  await page.fill('#cNom', nombre);
-  await page.fill('#cCli', 'Cliente S61');
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
-  const [pid] = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
+  const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre, cliente: 'Cliente S61' });
   return { cod, pid };
 };
 
@@ -48,7 +31,7 @@ const pegarYGuardar = async (page, pid, link) => {
 };
 
 test('en B, registrar un link que el importador trajo sin campaña se lo asigna a la campaña y suma en sus cifras', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const { cod, pid } = await crearCampana(page, `Sin campaña ${SUF}`);
   const link = `https://www.youtube.com/shorts/S61a${SUF}`;
   const id = await piezaPrevia(pid, link);
@@ -71,7 +54,7 @@ test('en B, registrar un link que el importador trajo sin campaña se lo asigna 
 });
 
 test('en B, un link que ya es de otra campaña no se mueve y el aviso dice en cuál', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const [otra] = await leerBase('campanas?select=id,nombre&origen=eq.import&order=id&limit=1');
   expect(otra).toBeTruthy();
   const { cod, pid } = await crearCampana(page, `En otra ${SUF}`);

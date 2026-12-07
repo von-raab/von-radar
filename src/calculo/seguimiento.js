@@ -1,4 +1,4 @@
-// La campaña en marcha, tipo Lefty (S38, solo en B): en qué estado va cada creador invitado (invitado, aceptó,
+// La campaña en marcha, tipo Lefty (S38): en qué estado va cada creador invitado (invitado, aceptó,
 // publicó y, desde el 2026-11-17, no aceptó), las cifras de la campaña que salen de esos estados y las tareas a mano
 // que nacen al ponerla en marcha. Lógica pura: los creadores, las fechas y "hoy" llegan por parámetro.
 //
@@ -80,24 +80,27 @@ export const piezasDe = h => {
  * (según el estado), las piezas publicadas medidas (null si no hay ninguna fila medida: se muestra "—"), las
  * comprometidas y el alcance (impresiones) y EMV medidos. Sin nada medido, `alcance` y `emv` son null (se
  * muestran como "—", no como cero). Desde el 2026-11-17, quien no aceptó no cuenta en invitados, aceptaron ni
- * comprometidas: va en `rechazaron`. Lo medido de su fila sí se suma.
+ * comprometidas: va en `rechazaron`. Lo medido de su fila sí se suma. Desde S87, un creador con piezas comprometidas
+ * (`piezas_plan`) compromete esas: `delPlan[i]` es cuántas tiene la fila `i` (comprometidasPorPlan); sin plan (null
+ * o 0), lo de su invitación, como siempre.
  * @param {readonly FilaCreador[]} filas
+ * @param {readonly (number | null | undefined)[]} [delPlan]
  * @returns {{invitados: number, rechazaron: number, aceptaron: number, publicaron: number, piezas: number | null,
  *   comprometidas: number, alcance: number | null, emv: number | null}}
  */
-export const cifrasCampana = filas => {
+export const cifrasCampana = (filas, delPlan = []) => {
   let rechazaron = 0, aceptaron = 0, publicaron = 0, piezas = null, comprometidas = 0, alcance = 0, emv = 0;
-  for (const h of filas) {
+  filas.forEach((h, i) => {
     const e = estadoDe(h);
     if (e === 'rechazo') rechazaron++;
     else if (e !== 'invitado') aceptaron++;
     if (e === 'publico') publicaron++;
     const pz = piezasDe(h);
     if (pz.publicadas != null) piezas = (piezas || 0) + pz.publicadas;
-    if (e !== 'rechazo') comprometidas += pz.comprometidas || 0;
+    if (e !== 'rechazo') comprometidas += Math.floor(n(delPlan[i])) || pz.comprometidas || 0;
     alcance += n(h.imp);
     emv += n(h.emv);
-  }
+  });
   return { invitados: filas.length - rechazaron, rechazaron, aceptaron, publicaron, piezas, comprometidas,
     alcance: alcance || null, emv: emv || null };
 };
@@ -142,13 +145,34 @@ export const creadoresDeCampana = (personas, camp) => personas.flatMap(p => {
  * una sola fuente, los creadores de la campaña (campana_creadores en p.hist) con el estado que les puso el equipo.
  * No usa el resumen del export (campanas.influencers / activos), que cuenta perfiles que no están en la base y no
  * se entera de los estados que se cambian a mano. Desde S56 suma las piezas registradas en el Radar (piezasRegistradas),
- * así la lista, la vista y el panel de Clientes (S58) dicen lo mismo.
+ * así la lista, la vista y el panel de Clientes (S58) dicen lo mismo. Desde S87, con `plan` (las filas de `piezas_plan`
+ * en memoria), las comprometidas de quien tiene piezas comprometidas son esas (comprometidasPorPlan).
  * @param {readonly {id?: unknown, u?: unknown, hist?: any[], top_posts?: any[]}[]} personas
  * @param {{id: string, nombre?: string | null, cliente?: string | null}} camp
+ * @param {readonly {campana_id: string, persona_id: string}[]} [plan]
  */
-export const cifrasDeCampana = (personas, camp) => {
+export const cifrasDeCampana = (personas, camp, plan = []) => {
   const filas = creadoresDeCampana(personas, camp);
-  return cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasRegistradas(personas, camp.id), medidosDe(filas));
+  return cifrasConPiezas(cifrasCampana(filas.map(f => f.h), comprometidasPorPlan(filas, plan, camp.id)),
+    piezasRegistradas(personas, camp.id), medidosDe(filas));
+};
+
+/**
+ * S87: cuántas piezas comprometidas (`piezas_plan`) tiene en la campaña cada creador de `filas` (con cualquiera de sus
+ * ids, si es una fundida), en el mismo orden; null si no tiene ninguna. Es el segundo argumento de cifrasCampana.
+ * @param {readonly {p: {id?: unknown, ids?: readonly unknown[]}}[]} filas
+ * @param {readonly {campana_id: string, persona_id: string}[] | null | undefined} plan
+ * @param {string} campId
+ * @returns {(number | null)[]}
+ */
+export const comprometidasPorPlan = (filas, plan, campId) => {
+  /** @type {Map<string, number>} */
+  const por = new Map();
+  (plan || []).forEach(f => { if (f.campana_id === campId) por.set(String(f.persona_id), (por.get(String(f.persona_id)) || 0) + 1); });
+  return filas.map(({ p }) => {
+    const ids = Array.isArray(p.ids) && p.ids.length ? p.ids : [p.id];
+    return ids.reduce((/** @type {number} */ a, id) => a + (por.get(String(id)) || 0), 0) || null;
+  });
 };
 
 /**
@@ -229,3 +253,62 @@ export const pasosIniciales = (c, hoy) => {
     { paso: 'Despachar los productos', vence: tope(masDias(inicio, DIAS_DESPACHO)) },
   ];
 };
+
+/* ---------- S84: el lote en la campaña ----------
+   La tabla de creadores de la campaña lleva casillas (S83) y una barra: Cambiar estado a…, Asignar a…, Quitar de la
+   campaña y Copiar cuentas. Lo puro: los grupos que van a la base (los ids de cada persona fundida) y las frases. */
+
+const milesCL = (/** @type {number} */ x) => Math.round(x).toLocaleString('es-CL');
+
+/**
+ * Los grupos para guardar_estado_creadores: por cada elegido que está en la campaña, todos sus ids (una persona
+ * fundida tiene una fila por id), en el orden de la tabla. Copias: se pueden cambiar sin tocar a la persona.
+ * @param {readonly {p: {id: string, ids?: readonly string[]}}[]} creadores los de creadoresDeCampana
+ * @param {Iterable<string>} idsElegidos
+ * @returns {string[][]}
+ */
+export const gruposDeLote = (creadores, idsElegidos) => {
+  const elegidos = new Set(idsElegidos);
+  return creadores.filter(f => elegidos.has(f.p.id)).map(f => (f.p.ids?.length ? [...f.p.ids] : [f.p.id]));
+};
+
+/**
+ * La frase del estado en lote: "5 pasaron a «Aceptó»; 2 ya estaban".
+ * @param {number} n los que cambiaron @param {EstadoCreador} estado @param {number} [yaEstaban]
+ */
+export const textoLoteEstado = (n, estado, yaEstaban = 0) => {
+  const e = `«${ESTADO_LBL[estado] ?? estado}»`;
+  if (!n) return `Ninguno cambió: ${yaEstaban === 1 ? 'ya estaba' : `los ${milesCL(yaEstaban)} ya estaban`} en ${e}`;
+  return `${milesCL(n)} ${n === 1 ? 'pasó' : 'pasaron'} a ${e}${yaEstaban
+    ? `; ${milesCL(yaEstaban)} ${yaEstaban === 1 ? 'ya estaba' : 'ya estaban'}` : ''}`;
+};
+
+/**
+ * La frase de "Quitar de la campaña" en lote: cuántos salieron y, de los que no, por qué (con publicaciones en la
+ * campaña no se puede: se ofrece cambiarlos a "No aceptó").
+ * @param {{quitados: number, conPublicaciones?: number, otros?: number}} o
+ */
+export const textoLoteQuitar = ({ quitados, conPublicaciones = 0, otros = 0 }) => {
+  const partes = [quitados ? `${milesCL(quitados)} ${quitados === 1 ? 'quitado' : 'quitados'} de la campaña` : 'No se quitó ninguno'];
+  if (conPublicaciones) partes.push(conPublicaciones === 1 ? '1 tiene publicaciones: cámbialo a «No aceptó»'
+    : `${milesCL(conPublicaciones)} tienen publicaciones: cámbialos a «No aceptó»`);
+  if (otros) partes.push(`${milesCL(otros)} ${otros === 1 ? 'no se pudo quitar' : 'no se pudieron quitar'}: vuelve a intentarlo`);
+  return partes.join('. ');
+};
+
+/**
+ * Lo que dice Deshacer cuando no volvió a algunos porque otra persona los cambió después ('' si no hubo).
+ * @param {number} n
+ */
+export const textoCambiadosDespues = n => !n ? ''
+  : n === 1 ? '1 lo cambió otra persona después: queda como lo dejó.'
+    : `${milesCL(n)} los cambió otra persona después: quedan como los dejó.`;
+
+/**
+ * Pulido v5: quitar a un creador de la campaña se lleva sus piezas comprometidas y Deshacer las vuelve a crear. Si el
+ * creador volvió pero ellas no (la base no las aceptó), esto lo dice. '' si volvieron todas.
+ * @param {number} n cuántos volvieron sin su plan
+ */
+export const textoSinPlan = n => !n ? ''
+  : n === 1 ? 'Volvió sin sus piezas comprometidas: ármalas de nuevo.'
+    : `${milesCL(n)} volvieron sin sus piezas comprometidas: ármalas de nuevo.`;

@@ -1,0 +1,143 @@
+/* ============================================================================================
+   S88 · Mi día
+     #navMiDia     la entrada de la barra (después de Home) con el número de vencidos (.cuenta)
+     .hal-midia    la línea "Mi día: 3 vencidos · 2 para hoy →" al final del banner de alertas del Home
+     #vMiDia       la vista: Vencido, Hoy, Próximos 7 días y Esperando a otros; cada ítem con su acción
+     .md-marcada   la fila de la campaña que se abrió desde Mi día (se apaga sola)
+   Todo bajo :root[data-diseno="b"].
+   ============================================================================================ */
+
+/* ---------- la entrada de la barra ---------- */
+:root[data-diseno="b"] #navMiDia{position:relative}
+:root[data-diseno="b"] #navMiDia .cuenta{margin-left:auto;min-width:20px;padding:0 6px;border-radius:var(--b-r-chip);
+  background:var(--b-neg-bg);color:var(--b-neg-ink);font-size:12px;font-weight:600;line-height:20px;text-align:center;
+  font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #navMiDia .cuenta[hidden]{display:none}
+:root[data-diseno="b"] .md-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (min-width:1100px){
+  /* con la barra plegada (solo íconos), el número va sobre el ícono */
+  :root[data-diseno="b"][data-menu="plegado"] #navMiDia .cuenta{position:absolute;top:1px;right:0;min-width:16px;padding:0 4px;
+    font-size:10.5px;line-height:16px}
+}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] #navMiDia .cuenta{margin-left:2px}
+}
+
+/* ---------- la línea del Home ----------
+   Debajo de la cabecera del banner (y de su lista): la que llega con los pasos no corre la cabecera (S44). */
+:root[data-diseno="b"] #vHome .hal-midia{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin:8px 0 0;
+  padding:0 14px;border:1px solid var(--b-border);border-radius:var(--b-r-control);background:var(--b-surface);
+  color:var(--b-text);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+:root[data-diseno="b"] #vHome .hal-midia:hover{background:var(--b-raised)}
+:root[data-diseno="b"] #vHome .hal-midia:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] #vHome .hal-midia-txt{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-diseno="b"] #vHome .hal-midia-ir{color:var(--b-muted);transition:transform .16s ease-out}
+:root[data-diseno="b"] #vHome .hal-midia:hover .hal-midia-ir{transform:translateX(3px)}
+/* con alertas, la cabecera y su lista llevan su propia caja: la línea, debajo, no se mete dentro de su borde. El borde
+   del banner queda transparente y no en 0: si no, la cabecera sube 1 px cuando llega la línea (S44, E2E 44.1) */
+:root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab:not(.cero)){background:transparent;border-color:transparent}
+:root[data-diseno="b"] #vHome .halertas:has(.hal-midia) .hal-cab:not(.cero){border:1px solid var(--b-border);
+  border-radius:var(--b-r-control);background:var(--b-surface)}
+:root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab[aria-expanded="true"]) .hal-cab{border-color:var(--b-control);
+  border-bottom-left-radius:0;border-bottom-right-radius:0}
+:root[data-diseno="b"] #vHome .halertas:has(.hal-midia) .hal-lista:not([hidden]){border:1px solid var(--b-control);border-top:0;
+  border-radius:0 0 var(--b-r-control) var(--b-r-control);background:var(--b-surface)}
+
+/* ---------- la vista ---------- */
+@media (min-width:1100px){
+  :root[data-diseno="b"]:has(#vMiDia:not(.oculto)) #navMiDia{background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+}
+:root[data-diseno="b"] #vMiDia .titfila{max-width:960px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+:root[data-diseno="b"] #vMiDia #mdTit:focus{outline:none}
+:root[data-diseno="b"] #vMiDia #mdTit:focus-visible{outline:2px solid var(--b-text);outline-offset:4px}
+:root[data-diseno="b"] #vMiDia .md-quien{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-quien select{height:var(--b-control-h);max-width:240px;padding:0 28px 0 10px;
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);background-color:var(--b-surface);color:var(--b-text);
+  font:inherit;font-size:13.5px}
+:root[data-diseno="b"] #vMiDia #mdCuerpo{display:grid;gap:var(--b-gap);max-width:960px;padding-bottom:48px;min-width:0}
+
+:root[data-diseno="b"] #vMiDia .md-vacio{margin:0;padding:18px var(--b-pad);border:1px solid var(--b-border);
+  border-radius:var(--b-r-control);background:var(--b-surface);font-size:15px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #vMiDia .md-aviso{margin:0;font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-aviso .lnk{font-size:13px;font-weight:600;color:var(--b-text)}
+
+:root[data-diseno="b"] #vMiDia .md-grupo{padding:var(--b-pad);background:var(--b-surface);border:1px solid var(--b-border);
+  border-radius:var(--b-r-control);min-width:0}
+:root[data-diseno="b"] #vMiDia .md-cab{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+:root[data-diseno="b"] #vMiDia .md-cab h2{margin:0;font-family:var(--b-letra);font-size:var(--b-fs-seccion);font-weight:600;
+  color:var(--b-text);text-wrap:balance}
+:root[data-diseno="b"] #vMiDia .md-n{min-width:22px;padding:0 7px;border-radius:var(--b-r-chip);background:var(--b-raised);
+  font-size:12px;font-weight:600;line-height:20px;text-align:center;color:var(--b-text);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vMiDia .md-g-vencido .md-n{background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #vMiDia .md-g-vencido{border-left:3px solid var(--b-neg)}
+:root[data-diseno="b"] #vMiDia .md-nada{margin:0;font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-grupo > .md-aviso{margin:0 0 6px}
+
+:root[data-diseno="b"] #vMiDia .md-lista{margin:0;padding:0;list-style:none}
+:root[data-diseno="b"] #vMiDia .md-it{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;
+  column-gap:14px;row-gap:6px;padding:10px 0;border-top:1px solid var(--b-rule);min-width:0}
+:root[data-diseno="b"] #vMiDia .md-it:first-child{border-top:0}
+:root[data-diseno="b"] #vMiDia .md-tipo{justify-self:start;padding:1px 8px;border-radius:var(--b-r-chip);background:var(--b-raised);
+  font-size:12px;font-weight:500;line-height:18px;color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-txt{display:grid;gap:2px;min-width:0}
+:root[data-diseno="b"] #vMiDia .md-tit{font-size:14px;font-weight:600;line-height:1.35;color:var(--b-text);overflow-wrap:anywhere}
+:root[data-diseno="b"] #vMiDia .md-det{font-size:12.5px;line-height:1.45;color:var(--b-muted);overflow-wrap:anywhere}
+:root[data-diseno="b"] #vMiDia .md-it.vencido .md-cuando{color:var(--b-neg-ink);font-weight:500}
+:root[data-diseno="b"] #vMiDia .md-acc{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 14px}
+:root[data-diseno="b"] #vMiDia .md-acc .lnk{font-size:13px;font-weight:600;color:var(--b-text);white-space:nowrap}
+:root[data-diseno="b"] #vMiDia .md-acc .lnk:hover{text-decoration:underline;text-underline-offset:2px}
+:root[data-diseno="b"] #vMiDia .md-acc .pbtn.chico{min-height:30px;white-space:nowrap}
+:root[data-diseno="b"] #vMiDia .md-fecha{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-fecha input,
+:root[data-diseno="b"] #vMiDia .md-sigue input{height:var(--b-control-h);padding:0 8px;border:1px solid var(--b-control-borde);
+  border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);font:inherit;font-size:13.5px}
+
+/* "¿Qué sigue?" después de marcar un paso */
+:root[data-diseno="b"] #vMiDia .md-sigue{padding:14px var(--b-pad);border:1px solid var(--b-control);border-radius:var(--b-r-control);
+  background:var(--b-surface);animation:md-entra .18s ease-out}
+:root[data-diseno="b"] #vMiDia .md-sigue-tit{margin:0 0 10px;font-size:14px;color:var(--b-text)}
+:root[data-diseno="b"] #vMiDia .md-sigue-tit span{color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-sigue-campos{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px}
+:root[data-diseno="b"] #vMiDia .md-sigue-campos label{display:grid;gap:4px;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-sigue-paso{flex:1 1 260px;min-width:0}
+:root[data-diseno="b"] #vMiDia .md-sigue-paso input{width:100%;box-sizing:border-box}
+:root[data-diseno="b"] #vMiDia .md-sigue input[aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] #vMiDia .md-sigue .lnk{min-height:var(--b-control-h);font-size:13px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #vMiDia .md-sigue-err{margin:8px 0 0;font-size:13px;color:var(--b-neg-ink)}
+@keyframes md-entra{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  :root[data-diseno="b"] #vMiDia .md-sigue{animation:none}
+  :root[data-diseno="b"] #vHome .hal-midia-ir{transition:none}
+}
+
+/* la fila que se abrió desde Mi día, marcada unos segundos en la campaña */
+:root[data-diseno="b"] #vCampana .md-marcada{background:var(--b-am-100);
+  box-shadow:inset 3px 0 0 var(--b-am-tinta);  /* taste-skill-ignore: la marca de unos segundos de la fila abierta (una fila de tabla no lleva borde propio) */
+  transition:background .6s ease-out}
+:root[data-diseno="b"] #vCampana .md-marcada:focus{outline:none}
+
+@media (max-width:699.98px){
+  :root[data-diseno="b"] #vMiDia .md-it{grid-template-columns:auto minmax(0,1fr)}
+  :root[data-diseno="b"] #vMiDia .md-acc{grid-column:1 / -1;justify-content:flex-start}
+  :root[data-diseno="b"] #vMiDia .md-quien{flex:1 1 100%}
+  :root[data-diseno="b"] #vMiDia .md-quien select{flex:1;max-width:none}
+  :root[data-diseno="b"] #vHome .hal-midia{min-height:44px}
+  /* la barra de abajo suma Mi día después de Home: admin, 6 de 24 columnas (la fila de "Más", 4 de 6); equipo, 7 de 28 */
+  :root[data-diseno="b"] header nav{grid-template-columns:repeat(24,minmax(0,1fr))}
+  :root[data-diseno="b"] header nav :is(#navClientes,#navAud,#navEst,#navRep){grid-column:span 6}
+  /* pulido v5: el equipo tiene 7 entradas; en partes iguales, a 390 px "Campañas" salía cortada. Cada columna mide al
+     menos lo que su nombre y el resto se reparte parejo (Home y Mi día dejan su sobra a los nombres largos) */
+  :root[data-diseno="b"] body[data-menu-sesion] header nav{grid-template-columns:none;grid-auto-flow:column;
+    grid-auto-columns:minmax(min-content,1fr)}
+  :root[data-diseno="b"] body[data-menu-sesion] header nav :is(button,#navClientes){grid-row:1;grid-column:auto}
+  /* bajo 360 px los siete nombres enteros no caben: partes iguales y "…", como antes (nada queda fuera de la pantalla) */
+  @media (max-width:359.98px){
+    :root[data-diseno="b"] body[data-menu-sesion] header nav{grid-auto-columns:minmax(0,1fr)}
+  }
+  :root[data-diseno="b"] #navMiDia .cuenta{position:absolute;top:3px;left:calc(50% + 4px);min-width:16px;padding:0 4px;
+    font-size:10.5px;line-height:16px}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] #vMiDia .md-acc :is(.lnk,.pbtn.chico){min-height:44px}
+  :root[data-diseno="b"] #vMiDia :is(.md-fecha input,.md-sigue input,.md-quien select){height:44px}
+}

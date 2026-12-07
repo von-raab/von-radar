@@ -24,10 +24,15 @@ const repoFalso = () => {
   const reloj = { ahora: new Date('2026-11-16T12:00:00Z') };   // S80: la hora de las filas del registro
   const correos = { enviados: [], falla: '' };
   const sesiones = new Map([[ADMIN.id, 1], ['u-eq', 2]]);   // cuántas sesiones abiertas tiene cada cuenta
+  const vencidas = new Set();
   return {
     cuentas, miembros, tokens, sesiones, factores, registro, config, reloj, correos,
     usuarioDeToken: async t => (tokens.has(t) ? { ...tokens.get(t) } : null),
+    // S118: la base ya no cuenta como miembro a quien está en `vencidas` (sesión de más de sesion_dias, o borrada)
+    vencidas,
+    sesionViva: async t => !vencidas.has(t),
     exigirCodigo: async () => config.exigir,
+    tieneCodigo: async id => (factores.get(id) || 0) > 0,
     miembroPorUserId: async id => [...miembros.values()].find(m => m.user_id === id) || null,
     miembroPorEmail: async e => miembros.get(e) || null,
     listarMiembros: async () => [...miembros.values()],
@@ -89,6 +94,22 @@ describe('acceso', () => {
   });
   test('sin sesión: 401', async () => {
     expect(await json(await pedir({ accion: 'listar' }, { token: null }))).toMatchObject({ status: 401, error: expect.stringMatching(/sesión/) });
+  });
+  test('S118: un token válido para Auth cuya sesión la base ya no cuenta (más de sesion_dias): 401', async () => {
+    const cuentasAntes = repo.cuentas.size;
+    repo.vencidas.add('tok-admin');
+    expect(await json(await pedir({ accion: 'listar' }, { token: 'tok-admin' }))).toMatchObject({ status: 401, error: expect.stringMatching(/venció/) });
+    expect((await pedir({ accion: 'crear', usuario: 'ficticio.z', rol: 'admin', clave: 'abc123' }, { token: 'tok-admin' })).status).toBe(401);
+    expect(repo.cuentas.size).toBe(cuentasAntes);
+  });
+  test('S118: si la base no responde al preguntar por la sesión: 500 con registro (no un 401 que saque a todos) y no se hace nada', async () => {
+    const espia = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const cuentasAntes = repo.cuentas.size;
+    repo.sesionViva = async () => { throw Object.assign(new Error('500'), { name: 'ErrorConfigEquipo' }); };
+    expect((await pedir({ accion: 'crear', usuario: 'ficticio.z', rol: 'admin', clave: 'abc123' }, { token: 'tok-admin' })).status).toBe(500);
+    expect(repo.cuentas.size).toBe(cuentasAntes);
+    expect(espia.mock.calls.flat().join(' ')).toContain('ErrorConfigEquipo');
+    espia.mockRestore();
   });
   test('con un token que Auth no reconoce: 401', async () => {
     expect((await pedir({ accion: 'listar' }, { token: 'tok-falso' })).status).toBe(401);
@@ -271,6 +292,23 @@ describe('eliminar', () => {
     expect(repo.cuentas.has('u-eq')).toBe(true);
     expect(repo.miembros.has('ficticio.equipo@vonraab.com')).toBe(true);
   });
+  test('BUG-10: si Auth no borra la cuenta de un admin, le devuelve el rol que tenía', async () => {
+    repo.miembros.get('ficticio.equipo@vonraab.com').rol = 'admin';
+    repo.borrarCuenta = async () => ({ error: { status: 500 } });
+    const r = await json(await pedir({ accion: 'eliminar', usuario: 'ficticio.equipo' }));
+    expect(r).toMatchObject({ status: 500, error: 'No se pudo eliminar la cuenta. Vuelve a intentar.' });
+    expect(repo.miembros.get('ficticio.equipo@vonraab.com').rol).toBe('admin');
+    expect(repo.cuentas.has('u-eq')).toBe(true);
+  });
+  test('BUG-10: a alguien del equipo no le cambia el rol si Auth falla', async () => {
+    const cambios = [];
+    const cambiarRol = repo.cambiarRol;
+    repo.cambiarRol = async (email, rol) => { cambios.push(rol); return cambiarRol(email, rol); };
+    repo.borrarCuenta = async () => ({ error: { status: 500 } });
+    expect((await pedir({ accion: 'eliminar', usuario: 'ficticio.equipo' })).status).toBe(500);
+    expect(cambios).toEqual([]);
+    expect(repo.miembros.get('ficticio.equipo@vonraab.com').rol).toBe('equipo');
+  });
   test('si la base frena el borrado de la fila (VR001), el mismo mensaje claro', async () => {
     repo.borrarMiembro = async () => ({ error: { code: 'VR001' } });
     const r = await json(await pedir({ accion: 'eliminar', usuario: 'ficticio.equipo' }));
@@ -301,9 +339,27 @@ describe('S76 · aal2 para administrar usuarios', () => {
   test('con el código confirmado (aal2): pasa', async () => {
     expect((await pedir({ accion: 'listar' })).status).toBe(200);
   });
-  test('con "Exigir código a los admins" apagado, aal1 basta', async () => {
+  test('con "Exigir código a los admins" apagado, a un admin SIN código le basta aal1', async () => {
     repo.config.exigir = false;
+    repo.factores.set(ADMIN.id, 0);
     expect((await pedir({ accion: 'listar' }, { token: 'tok-admin-aal1' })).status).toBe(200);
+  });
+  // S104 (SB-04): como la base (private.es_miembro), quien ya activó su código no entra solo con la contraseña,
+  // aunque la exigencia esté apagada.
+  test('SB-04: con la exigencia apagada, un admin CON código y sesión sin código (aal1) recibe 403', async () => {
+    repo.config.exigir = false;
+    const r = await json(await pedir({ accion: 'listar' }, { token: 'tok-admin-aal1' }));
+    expect(r).toMatchObject({ status: 403, error: 'Confirma tu código de verificación para administrar usuarios.' });
+  });
+  test('SB-04: con la exigencia apagada, aal1 con código tampoco crea un admin', async () => {
+    repo.config.exigir = false;
+    const r = await pedir({ accion: 'crear', usuario: 'prueba.sb04', clave: 'abcdef', rol: 'admin' }, { token: 'tok-admin-aal1' });
+    expect(r.status).toBe(403);
+    expect(repo.miembros.has('prueba.sb04@vonraab.com')).toBe(false);
+  });
+  test('SB-04: con el código confirmado (aal2) y la exigencia apagada, pasa', async () => {
+    repo.config.exigir = false;
+    expect((await pedir({ accion: 'listar' })).status).toBe(200);
   });
   test('un equipo sigue recibiendo "Solo un admin" (primero el rol, después el código)', async () => {
     expect(await json(await pedir({ accion: 'listar' }, { token: 'tok-equipo' })))

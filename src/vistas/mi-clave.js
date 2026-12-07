@@ -1,4 +1,4 @@
-// S65: "Cambiar mi contraseña", en el menú Más (en A y en B: es de todos). Un <dialog> modal (#dClave, index.html)
+// S65: "Cambiar mi contraseña", en el menú Más (es de todos). Un <dialog> modal (#dClave, index.html)
 // con la contraseña actual y la nueva, cada una con "Mostrar". La actual se verifica volviendo a entrar y la nueva
 // sigue la política de siempre (6 o más, sin caracteres obligatorios): todo eso es cambiarMiClave (datos/sesion.js).
 // La sesión en uso se conserva. Las claves no se guardan en ningún lado ni se loguean, y al cerrar se borran de los
@@ -7,29 +7,11 @@
 // S71: la actual se verifica con signInWithPassword, así que con el CAPTCHA encendido en Auth también pide la
 // verificación de Cloudflare Turnstile: el widget (#mcCaptcha) se dibuja la primera vez que se abre el diálogo, solo
 // si el build trae VITE_TURNSTILE_SITE_KEY, y se reinicia después de cada intento (el token es de un solo uso).
-import { $ } from '../ui/dom.js';
+import { $, mensajeEn, verClave } from '../ui/dom.js';
 import { cambiarMiClave } from '../datos/sesion.js';
-import { captchaActivo, faltaCaptcha } from '../calculo/captcha.js';
+import { crearVerificacion } from '../sesion/captcha-perezoso.js';
 
-const SITIO_CAPTCHA = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
-// Así escrita, sin la clave Vite la vuelve falsa al armar y captcha.js no entra al build (ver arranque.js).
-const pedirCaptcha = import.meta.env.VITE_TURNSTILE_SITE_KEY ? () => import('../captcha.js') : null;
-/** @type {{token: () => string, estado: () => string, reiniciar: () => void} | null} */
-let mcCaptcha = null;
-let mcCaptchaPedido = false;
-const prepararCaptcha = () => {
-  if (mcCaptchaPedido || !pedirCaptcha || !captchaActivo(SITIO_CAPTCHA)) return;
-  mcCaptchaPedido = true;
-  pedirCaptcha().then(({ crearCaptcha }) => {
-    mcCaptcha = crearCaptcha($('mcCaptcha'), (estado) => { if (estado === 'error') mcMensaje(faltaCaptcha('error', '')); });
-  }, () => { mcCaptchaPedido = false; mcMensaje(faltaCaptcha('error', '')); });
-};
-/** Qué falta de la verificación ('' si está apagada o resuelta) y el token. */
-const mcVerificacion = () => {
-  if (!captchaActivo(SITIO_CAPTCHA)) return { token: '', falta: '' };
-  const token = mcCaptcha?.token() || '';
-  return { token, falta: faltaCaptcha(mcCaptcha?.estado() || 'cargando', token) };
-};
+const captcha = crearVerificacion(() => $('mcCaptcha'), texto => mcMensaje(texto));
 
 export const MC_LISTO = 'Listo: tu contraseña cambió. La próxima vez entra con la nueva.';
 
@@ -54,10 +36,7 @@ export const enviarMiClave = async ({ actual, nueva, token = '', falta = '' }, c
 
 const MC_CAMPOS = { actual: 'mcActual', nueva: 'mcNueva' };
 
-const mcMensaje = (texto, tipo = 'error') => {
-  const m = $('mcMsg');
-  m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo;
-};
+const mcMensaje = mensajeEn('mcMsg');
 const mcMarcar = (campo) => {
   Object.values(MC_CAMPOS).forEach(id => $(id).removeAttribute('aria-invalid'));
   if (MC_CAMPOS[campo]) { $(MC_CAMPOS[campo]).setAttribute('aria-invalid', 'true'); $(MC_CAMPOS[campo]).focus(); }
@@ -73,7 +52,7 @@ export const abrirMiClave = () => {
   const d = /** @type {HTMLDialogElement} */ ($('dClave'));
   mcLimpiar(); mcMarcar(''); mcMensaje('');
   if (!d.open) d.showModal();
-  prepararCaptcha();
+  captcha.preparar();
   $('mcActual').focus();
 };
 
@@ -82,13 +61,7 @@ export const montarMiClave = () => {
   const d = /** @type {HTMLDialogElement} */ ($('dClave'));
   d.addEventListener('close', () => { mcLimpiar(); mcMensaje(''); });
   $('mcCerrar').addEventListener('click', () => d.close());
-  d.querySelectorAll('[data-mc-ver]').forEach(btn => btn.addEventListener('click', () => {
-    const campo = $(btn.getAttribute('aria-controls'));
-    const ver = campo.getAttribute('type') === 'password';
-    campo.setAttribute('type', ver ? 'text' : 'password');
-    btn.setAttribute('aria-pressed', String(ver));
-    btn.textContent = ver ? 'Ocultar' : 'Mostrar';
-  }));
+  d.querySelectorAll('[data-mc-ver]').forEach(btn => btn.addEventListener('click', () => verClave(btn)));
   $('mcForm').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const btn = /** @type {HTMLButtonElement} */ ($('mcGuardar'));
@@ -96,13 +69,13 @@ export const montarMiClave = () => {
     btn.disabled = true; btn.textContent = 'Guardando…';
     mcMensaje('');
     try {
-      const { token, falta } = mcVerificacion();
+      const { token, falta } = captcha.verificacion();
       const r = await enviarMiClave({
         actual: /** @type {HTMLInputElement} */ ($('mcActual')).value,
         nueva: /** @type {HTMLInputElement} */ ($('mcNueva')).value,
         token, falta,
       });
-      if (token) mcCaptcha?.reiniciar();
+      if (token) captcha.reiniciar();
       if (r.limpiar) mcLimpiar();
       mcMensaje(r.mensaje, r.tipo);
       mcMarcar(r.campo);

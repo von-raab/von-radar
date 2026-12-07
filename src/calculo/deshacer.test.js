@@ -278,3 +278,22 @@ describe('crearDeshacedor: el historial, una a la vez y el aviso del resultado',
     expect(d.lista()).toEqual([]);
   });
 });
+
+describe('S84: un Deshacer en lote que no pisó lo que otra persona cambió después', () => {
+  test('resultadoDeshacer deja pasar la nota de un deshecho a medias', () => {
+    expect(resultadoDeshacer({ ok: true, nota: '2 los cambió otra persona después: quedan como los dejó.' }))
+      .toEqual({ ok: true, nota: '2 los cambió otra persona después: quedan como los dejó.' });
+    expect(resultadoDeshacer({ ok: true, nota: '' })).toEqual({ ok: true });
+  });
+  test('textoDeshecho la suma al final', () => {
+    expect(textoDeshecho('5 pasaron a «Aceptó»', '2 los cambió otra persona después: quedan como los dejó.'))
+      .toBe('Deshecho: 5 pasaron a «Aceptó». 2 los cambió otra persona después: quedan como los dejó.');
+  });
+  test('el deshacedor la dice en su aviso', async () => {
+    const dichos = [];
+    const d = crearDeshacedor({ avisar: t => dichos.push(t) });
+    const e = d.agregar({ que: 'estado de 3 creadores', deshacer: () => ({ ok: true, nota: '1 lo cambió otra persona después: queda como lo dejó.' }) });
+    expect(await d.deshacer(e)).toBe(true);
+    expect(dichos).toEqual(['Deshecho: estado de 3 creadores. 1 lo cambió otra persona después: queda como lo dejó.']);
+  });
+});

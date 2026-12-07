@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { palabrasDe, indicePaleta, buscarPaleta, resaltar, TOPES } from './paleta.js';
+import { palabrasDe, indicePaleta, buscarPaleta, resaltar, TOPES, GRUPOS, marcarFichas } from './paleta.js';
 
 // el mismo sinAc de ui/formato.js (calculo/ no importa ui/: la paleta recibe la normalización por parámetro)
 const sinAc = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -107,6 +107,14 @@ describe('buscarPaleta', () => {
     expect(ids(buscarPaleta(base(), 'cafeteria', sinAc), 'propuesta')).toEqual([7]);
     expect(ids(buscarPaleta(base(), 'lanzamiento', sinAc), 'propuesta')).toEqual([7]);
   });
+  // S90: cada comando lleva su atajo (el id del registro de calculo/atajos.js) para mostrarlo a la derecha
+  it('una vista o acción conserva su atajo; las demás entradas no traen', () => {
+    const ix = indicePaleta({ vistas: [{ id: 'home', titulo: 'Home', atajo: 'ir-home' }, { id: 'cfg', titulo: 'Ajustes' }],
+      creadores: [persona('p9', 'una', 'Una')] }, sinAc);
+    expect(ix.find(e => e.id === 'home')?.atajo).toBe('ir-home');
+    expect(ix.find(e => e.id === 'cfg')?.atajo).toBeUndefined();
+    expect(ix.find(e => e.id === 'p9')?.atajo).toBeUndefined();
+  });
   it('las vistas también por sus palabras clave', () => {
     expect(ids(buscarPaleta(base(), 'configuracion', sinAc), 'vista')).toEqual(['cfg']);
     expect(ids(buscarPaleta(base(), 'formulas', sinAc), 'vista')).toEqual(['cfg']);
@@ -140,5 +148,49 @@ describe('resaltar', () => {
   it('sin coincidencia o sin palabras, nada', () => {
     expect(resaltar('Home', ['zz'], sinAc)).toBeNull();
     expect(resaltar('Home', [], sinAc)).toBeNull();
+  });
+});
+
+// S91: con la consulta vacía, Favoritos y Recientes van primero; con texto, un favorito gana el desempate.
+describe('favoritos y recientes', () => {
+  const ids = (grupos, tipo) => (grupos.find(g => g.tipo === tipo)?.items || []).map(e => e.id);
+  const FAV = [{ tipo: 'campana', ref: 'c2', orden: 1 }, { tipo: 'persona', ref: 'p3', orden: 0 }, { tipo: 'persona', ref: 'no-esta', orden: 2 }];
+  const REC = [{ tipo: 'propuesta', ref: '7' }, { tipo: 'persona', ref: 'p3' }, { tipo: 'persona', ref: 'p1' }];
+  it('GRUPOS empieza con Favoritos y Recientes', () => {
+    expect(GRUPOS.slice(0, 2)).toEqual([['favorito', 'Favoritos'], ['reciente', 'Recientes']]);
+  });
+  it('sin texto: Favoritos (por su orden), Recientes (el último primero, sin los favoritos) y después las vistas', () => {
+    const g = buscarPaleta(marcarFichas(base(), { favoritos: FAV, recientes: REC }), '', sinAc);
+    expect(g.map(x => x.tipo)).toEqual(['favorito', 'reciente', 'vista']);
+    expect(ids(g, 'favorito')).toEqual(['p3', 'c2']);
+    expect(ids(g, 'reciente')).toEqual([7, 'p1']);
+    expect(g[0].items[1].tipo).toBe('campana');   // cada uno abre lo suyo
+  });
+  it('una ficha que ya no está (o no se ve) no se muestra', () => {
+    const g = buscarPaleta(marcarFichas(base(), { favoritos: FAV, recientes: [] }), '', sinAc);
+    expect(ids(g, 'favorito')).not.toContain('no-esta');
+    expect(g.map(x => x.tipo)).toEqual(['favorito', 'vista']);
+  });
+  it('sin texto, las vistas y acciones van todas (sin el tope de 6), también con favoritos', () => {
+    const vistas = Array.from({ length: 9 }, (_, i) => ({ id: 'v' + i, titulo: 'Vista ' + i }));
+    const g = buscarPaleta(marcarFichas(indicePaleta({ vistas, creadores: [persona('a', 'una', 'Una')] }, sinAc),
+      { favoritos: [{ tipo: 'persona', ref: 'a', orden: 0 }] }), '', sinAc);
+    expect(g.find(x => x.tipo === 'vista')?.items).toHaveLength(9);
+  });
+  it('sin favoritos ni recientes, como antes: solo las vistas', () => {
+    expect(buscarPaleta(marcarFichas(base(), {}), '', sinAc).map(x => x.tipo)).toEqual(['vista']);
+  });
+  it('con texto, un favorito gana el desempate dentro de su grupo', () => {
+    const ix = indicePaleta({ creadores: [persona('a', 'pe_chico', 'A', 10), persona('b', 'pe_grande', 'B', 99)] }, sinAc);
+    expect(ids(buscarPaleta(ix, 'pe', sinAc), 'creador')).toEqual(['b', 'a']);
+    const conFav = marcarFichas(ix, { favoritos: [{ tipo: 'persona', ref: 'a', orden: 0 }] });
+    expect(ids(buscarPaleta(conFav, 'pe', sinAc), 'creador')).toEqual(['a', 'b']);
+    expect(buscarPaleta(conFav, 'pe', sinAc).map(x => x.tipo)).toEqual(['creador']);   // con texto no hay grupo Favoritos
+  });
+  it('no toca las entradas que recibe (la paleta las reusa entre aperturas)', () => {
+    const ix = base();
+    const antes = JSON.stringify(ix);
+    marcarFichas(ix, { favoritos: FAV, recientes: REC });
+    expect(JSON.stringify(ix)).toBe(antes);
   });
 });

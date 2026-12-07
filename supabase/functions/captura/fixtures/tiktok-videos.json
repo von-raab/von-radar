@@ -1,0 +1,34 @@
+[
+  {
+    "webVideoUrl": "https://www.tiktok.com/@sintetica_03/video/7300000000000000001",
+    "createTimeISO": "2026-11-05T15:00:00.000Z",
+    "playCount": 80000,
+    "diggCount": 4000,
+    "commentCount": 120,
+    "shareCount": 60,
+    "collectCount": 300,
+    "isAd": true,
+    "text": "Nuevo video sintético",
+    "hashtags": [{ "name": "MarcaFicticia" }],
+    "mentions": ["@marca_ficticia"],
+    "authorMeta": { "name": "sintetica_03", "fans": 20000 }
+  },
+  {
+    "webVideoUrl": "https://www.tiktok.com/@sintetica_05/video/7300000000000000002",
+    "createTimeISO": "2026-11-06T01:00:00.000Z",
+    "playCount": 1500,
+    "diggCount": 90,
+    "commentCount": 4,
+    "collectCount": 2,
+    "isAd": false,
+    "text": "Colaboración pagada con la marca ficticia",
+    "hashtags": [],
+    "mentions": [],
+    "authorMeta": { "name": "sintetica_05", "fans": 3000 }
+  },
+  {
+    "url": "https://www.tiktok.com/@sintetica_06/video/7300000000000000003",
+    "error": "Video is private or unavailable",
+    "errorCode": "VIDEO_PRIVATE"
+  }
+]

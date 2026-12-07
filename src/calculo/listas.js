@@ -1,4 +1,4 @@
-// S54 · Listas para el cliente (docs/PRD-v3-tipo-lefty.md §2 fila 2). Lógica pura, sin DOM ni red: la usan la
+// S54 · Listas para el cliente (docs/historia/PRD-v3-tipo-lefty.md §2 fila 2). Lógica pura, sin DOM ni red: la usan la
 // página pública /p/lista/<token> (src/publico/lista.js) y el panel de respuestas del Radar
 // (vistas/lista-cliente.js).
 import { erParaCliente } from './engagement.js';

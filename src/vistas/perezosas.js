@@ -13,6 +13,7 @@ const MONTAR = {
   rep: m => m.montarReportes(),
   mas: m => m.montarMas(),
   equipo: m => m.montarEquipo(),
+  midia: m => m.montarMiDia(),
   clientes: m => m.montarClientes(),
   repfinal: m => m.montarReporteFinal(),
 };
@@ -46,9 +47,6 @@ export const cargarVista = nombre => {
 
 /** El módulo si ya llegó, o null (para lo que solo importa si la vista ya se abrió, como sus cachés). */
 export const vistaCargada = nombre => LISTAS.get(nombre) || null;
-
-/** Para los E2E: espera a que llegue todo lo que ya se pidió. */
-export const vistasPedidas = () => Promise.allSettled([...PEDIDAS.values()]);
 
 /**
  * Pide estas vistas cuando el navegador no tiene nada que hacer, una por vez, sin apurar a nadie.

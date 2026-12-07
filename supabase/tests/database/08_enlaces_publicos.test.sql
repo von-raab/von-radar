@@ -1,4 +1,4 @@
--- S53 · enlaces_publicos: la base de las páginas públicas (docs/PRD-v3-tipo-lefty.md §2 fila 0 y §3).
+-- S53 · enlaces_publicos: la base de las páginas públicas (docs/historia/PRD-v3-tipo-lefty.md §2 fila 0 y §3).
 --
 --   * Estructura: la tabla, el hash único, la coherencia tipo ↔ recurso, el vencimiento de 30 días por defecto.
 --   * crear_enlace_publico (security definer desde S64, ver 10_crear_enlace_publico): solo miembros; devuelve el token una vez; la base guarda el sha256.
@@ -10,6 +10,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -108,7 +109,7 @@ select ok(not has_function_privilege('authenticated', 'private.validar_enlace(te
 -- 3. Sin membresía: no crea
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e0000000-0000-4000-8000-000000000003","role":"authenticated"}';
+select pruebas.claims('{"sub":"e0000000-0000-4000-8000-000000000003","role":"authenticated"}');
 select throws_ok(
   $$select public.crear_enlace_publico('lista', 990053)$$,
   '42501', null::text, 'sin membresía: no crea enlaces'
@@ -120,7 +121,7 @@ reset role;
 -- 4. Miembro A crea enlaces: el token sale una vez, la base guarda el hash
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e0000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e0000000-0000-4000-8000-000000000001","role":"authenticated"}');
 -- Los tokens quedan en variables de la transacción para usarlos más abajo.
 do $$
 begin
@@ -222,7 +223,7 @@ reset role;
 -- 7. Revocar: quien lo creó o un admin; B no; sin vuelta atrás
 -- =======================================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e0000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select pruebas.claims('{"sub":"e0000000-0000-4000-8000-000000000002","role":"authenticated"}');
 select results_eq('select count(*)::int from public.enlaces_publicos', array[5], 'B (equipo) lee los enlaces del equipo');
 select is_empty(
   $$update public.enlaces_publicos set revocado_en = now() where true returning 1$$,
@@ -235,7 +236,7 @@ select is(
 );
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e0000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e0000000-0000-4000-8000-000000000001","role":"authenticated"}');
 select isnt_empty(
   $$update public.enlaces_publicos set revocado_en = '2000-01-01' where tipo = 'reporte' returning 1$$,
   'A revoca el suyo'
@@ -251,7 +252,7 @@ select ok(
 );
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e0000000-0000-4000-8000-000000000004","role":"authenticated"}';
+select pruebas.claims('{"sub":"e0000000-0000-4000-8000-000000000004","role":"authenticated"}');
 select isnt_empty(
   $$update public.enlaces_publicos set revocado_en = now()
      where id = (select e.id from public.enlaces_publicos e where e.revocado_en is null and e.expira_en > now() and e.max_usos is null) returning 1$$,

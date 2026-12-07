@@ -1,92 +1,52 @@
-// S60: B es la versión por defecto (decisión P1 del PRD v4). Una visita nueva, sin nada guardado en el
-// navegador, abre B. El selector A | B ya no está en la barra ni en el menú Más. El interruptor "Diseño clásico (la
-// versión anterior)" que S60 había dejado en Ajustes para admin se fue el 2026-11-16 (ver abajo).
-// Ojo: abrirRadar fija radar_diseno_clasico = '1' (A) si el test no lo fijó (así los E2E viejos siguen en A); el primer
-// test abre a su manera, con ponerSesion + page.goto, justamente para no pasar por eso.
-// 2026-11-16 (decisión del usuario): para las personas solo existe B. Lo que se publica (dist/, npm run build) abre
-// siempre B y borra radar_diseno_clasico; solo el build de pruebas (dist-test/, el de estos E2E) la sigue respetando.
-// Eso se prueba al final, contra dist/ con vite preview (como s22-csp y s46), y en src/diseno.test.js.
+// S60: B es la versión por defecto (decisión P1 del PRD v4). 2026-11-19 (decisión del usuario): el diseño clásico (A)
+// se retiró del todo, también del build de pruebas. Un navegador con una preferencia vieja guardada (radar_diseno = 'a'
+// del selector A | B, o radar_diseno_clasico = '1' del interruptor de Ajustes) entra a B sin aviso y las claves se
+// borran: en dist-test/ (el de estos E2E) y en dist/ (lo que se publica, al final con vite preview, como s22-csp y
+// s46). Que A no vuelva al código lo vigila src/revisiones/un-solo-diseno.test.js; la limpieza, src/app/tema-y-barra.test.js.
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import { loadEnv, preview } from 'vite';
-import { abrirRadar, ponerSesion, bloquearRedExterna, verificarPuente, cambiarDiseno, simularTurnstile } from './radar.mjs';
+import { abrirRadar, ponerSesion, verificarPuente, simularTurnstile, RAIZ, vigilarErrores } from './radar.mjs';
 
-const RAIZ = path.resolve(import.meta.dirname, '..');
-
-const html = page => page.locator('html');
-const enB = page => page.addInitScript(() => {
-  if (localStorage.getItem('radar_diseno_clasico') === null) localStorage.setItem('radar_diseno_clasico', '0');
-});
-
-// Abre "/" como una persona: con la sesión del rol, sin intro y sin pasar por abrirRadar (que fijaría A).
+// Abre "/" como una persona: con la sesión del rol, sin intro y sin pasar por abrirRadar.
 const abrirComoPersona = async (page, rol, errores) => {
   await ponerSesion(page, rol);
   await page.addInitScript(() => {
     if (localStorage.getItem('radar_intro_modo') === null) localStorage.setItem('radar_intro_modo', 'nunca');
   });
-  await bloquearRedExterna(page, errores);
-  page.on('console', msg => { if (msg.type() === 'error') errores.push(msg.text()); });
-  page.on('pageerror', err => errores.push(String(err)));
+  await vigilarErrores(page, { errores });
   await page.goto('/');
   await page.waitForSelector('#hKpis .hk');
   await verificarPuente(page);
 };
 
-test('una visita nueva, sin nada guardado, abre B y no muestra el selector A | B', async ({ page }) => {
-  const errores = [];
-  await abrirComoPersona(page, 'equipo', errores);
-
-  expect(await page.evaluate(() => localStorage.getItem('radar_diseno_clasico'))).toBeNull();
-  expect(await page.evaluate(() => document.documentElement.dataset.diseno)).toBe('b');
-  // ni en la barra ni en el menú Más
-  await expect(page.locator('.abtest, [data-diseno-btn], #abMenu')).toHaveCount(0);
-  await expect(page.locator('[aria-label*="prueba A/B"], [title*="en prueba"]')).toHaveCount(0);
-  expect(errores).toEqual([]);
-});
-
-test('la elección vieja del selector A | B no cuenta: con radar_diseno = "a" guardado, equipo abre B', async ({ page }) => {
-  // Alguien del equipo que apretó "A" en el selector de antes quedaría atrapado en A: el interruptor es solo de admin.
+test('una preferencia vieja guardada (radar_diseno = "a" y el diseño clásico, "1") no cuenta: abre B y se borra',
+  async ({ page }) => {
+  // sin cartel ni errores en la consola
   const errores = [];
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('s60-viejo')) {
       sessionStorage.setItem('s60-viejo', '1');
       localStorage.setItem('radar_diseno', 'a');
+      localStorage.setItem('radar_diseno_clasico', '1');
     }
   });
+  const viejas = () => page.evaluate(() => ['radar_diseno', 'radar_diseno_clasico'].map(k => localStorage.getItem(k)));
   await abrirComoPersona(page, 'equipo', errores);
-  expect(await page.evaluate(() => document.documentElement.dataset.diseno)).toBe('b');
-  expect(await page.evaluate(() => localStorage.getItem('radar_diseno'))).toBeNull();
+  expect(await viejas()).toEqual([null, null]);
+  await expect(page.locator('#navClientes')).toBeVisible();   // Clientes, que nunca existió en A
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
-  expect(await page.evaluate(() => document.documentElement.dataset.diseno)).toBe('b');
+  expect(await viejas()).toEqual([null, null]);
   expect(errores).toEqual([]);
 });
 
-test('abrirRadar sin radar_diseno_clasico sigue abriendo A, como los E2E de siempre', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await expect(html(page)).not.toHaveAttribute('data-diseno', /./);
-  expect(await page.evaluate(() => localStorage.getItem('radar_diseno_clasico'))).toBe('1');
-  expect(errores).toEqual([]);
-});
-
-test('Ajustes ya no trae el interruptor "Diseño clásico", tampoco para un admin (ni en B ni en A)', async ({ page }) => {
-  // 2026-11-16: era solo de admin; ahora no existe. En A (que existe solo en el build de pruebas) tampoco aparece.
-  await enB(page);
+test('Ajustes → Seguridad (S76) tiene su interruptor con estilos', async ({ page }) => {
+  // La fila no se quedó sin estilos cuando se fue el interruptor "Diseño clásico" de Ajustes (2026-11-16).
   const errores = await abrirRadar(page, { rol: 'admin' });
-  const sinInterruptor = async () => {
-    await expect(page.locator('#vCfg')).toBeVisible();
-    await expect(page.locator('#cfgClasico, #cfgDiseno, [data-diseno-clasico]')).toHaveCount(0);
-    await expect(page.locator('#vCfg')).not.toContainText('Diseño clásico');
-  };
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   await page.waitForSelector('#vCfg:not(.oculto)');
-  await sinInterruptor();
-  // Seguridad (S76) sigue con su interruptor: la fila no se quedó sin estilos
   await expect(page.locator('#cfgExigirCodigo')).toHaveAttribute('role', 'switch');
   expect(await page.locator('#cfgExigirCodigo').evaluate(b => [b.offsetWidth, b.offsetHeight])).toEqual([44, 26]);
-  await cambiarDiseno(page, 'a');
-  await expect(html(page)).not.toHaveAttribute('data-diseno', /./);
-  await sinInterruptor();
   expect(errores).toEqual([]);
 });
 
@@ -109,18 +69,11 @@ test.describe('en producción (dist/, vite preview) solo existe B', () => {
     }
     if (localStorage.getItem('radar_intro_modo') === null) localStorage.setItem('radar_intro_modo', 'nunca');
   });
-  const vigilar = async page => {
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('console', msg => { if (msg.type() === 'error') errores.push(msg.text()); });
-    page.on('pageerror', err => errores.push(String(err)));
-    return errores;
-  };
   const estado = page => page.evaluate(() => ({
     diseno: document.documentElement.dataset.diseno, clave: localStorage.getItem('radar_diseno_clasico') }));
 
   test('la pantalla de entrar ya abre en B y borra el diseño clásico guardado', async ({ page }) => {
-    const errores = await vigilar(page);
+    const errores = await vigilarErrores(page);
     // S71: si dist/ se armó con la clave del sitio, la pantalla de entrar dibuja el CAPTCHA (acá, el falso)
     const sitio = process.env.VITE_TURNSTILE_SITE_KEY || loadEnv('production', RAIZ, 'VITE_').VITE_TURNSTILE_SITE_KEY;
     if (sitio) await simularTurnstile(page);
@@ -133,7 +86,7 @@ test.describe('en producción (dist/, vite preview) solo existe B', () => {
 
   for (const rol of ['equipo', 'admin']) {
     test(`${rol}: con el diseño clásico guardado abre B, la clave se borra y al recargar sigue en B`, async ({ page }) => {
-      const errores = await vigilar(page);
+      const errores = await vigilarErrores(page);
       await ponerSesion(page, rol);
       await conClasicoGuardado(page);
       await page.goto(base + '/');

@@ -6,6 +6,8 @@
 //   node importador/prueba-ci.mjs contar esperado              cada tabla tiene los conteos del fixture
 //   node importador/prueba-ci.mjs barreras <fixture>           las barreras de seguridad frenan, y no escriben nada
 //   node importador/prueba-ci.mjs equipo <fixture0> <fixture1> el trabajo del equipo sobrevive a una carga con novedades
+//   node importador/prueba-ci.mjs cruce <fixture>              (S94) el cruce del final de la carga: publicada por su
+//                                                              hashtag, vencida sin post, "Sin #ad", e idempotente
 //
 // Usa SUPABASE_URL y SUPABASE_SECRET_KEY del entorno: el workflow les pone la URL y la clave del stack local.
 // Todo lo que crea es sintético. Solo imprime conteos y nombres de pruebas, nunca filas.
@@ -20,6 +22,7 @@ import { importar } from './cargar.js';
 import { esLocal } from './entorno.js';
 import { TABLAS, TABLAS_EN_ORDEN } from './tablas.js';
 import { CAMBIOS_VARIANTE_1, ESPERADO, VARIANTE_1 } from './fixtures/sintetico.js';
+import { crearTap } from '../scripts/tap.mjs';
 
 const IMPORTAR = fileURLToPath(new URL('./importar.js', import.meta.url));
 const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: clave } = process.env;
@@ -28,19 +31,7 @@ if (!esLocal(url)) { console.error('Estas pruebas solo corren contra el Supabase
 const cliente = crearCliente(url, clave);
 const base = crearBase(cliente);
 
-/* ---------- salida tipo TAP ---------- */
-let n = 0;
-let fallas = 0;
-const ok = (cond, desc, detalle = '') => {
-  n += 1;
-  if (cond) console.log(`ok ${n} - ${desc}`);
-  else { fallas += 1; console.log(`not ok ${n} - ${desc}${detalle ? `  (${detalle})` : ''}`); }
-};
-const terminar = () => {
-  console.log(`1..${n}`);
-  if (fallas) { console.error(`${fallas} de ${n} comprobaciones fallaron.`); process.exit(1); }
-  console.log(`Las ${n} comprobaciones pasaron.`);
-};
+const { ok, terminar } = crearTap();
 
 /* ---------- la base, vista por fuera del importador ---------- */
 const TODAS = [...TABLAS_EN_ORDEN, 'ediciones', 'propuestas'];
@@ -245,13 +236,73 @@ const comandoEquipo = async (archivo0, archivo1) => {
   terminar();
 };
 
+/* ---------- cruce <fixture> (S94) ---------- */
+// Con el fixture ya cargado: el equipo arma en el Radar una campaña de agosto con la keyword "sintetico" y la cuenta de
+// la marca "cuenta_ficticia", con tres creadores en "Aceptó" y dos piezas comprometidas. Dos publicaciones del export
+// quedan sin campaña (como las que trae una carga nueva). Al importar, el cruce las asigna (por su hashtag), deja
+// publicada la pieza comprometida del primero, cuenta la del segundo como vencida sin post y marca "Sin #ad" las dos
+// publicaciones (su texto no declara la publicidad). Importar otra vez no cambia nada.
+const comandoCruce = async archivo => {
+  const CAMP = 'camp-s94-cruce';
+  const [A, B, C] = ['sint-me-0001', 'sint-me-0002', 'sint-me-0003'];
+  const escribir = async (descripcion, pedido) => {
+    const { error } = await pedido;
+    if (error) throw new Error(`no pude preparar "${descripcion}" (código ${error.code || error.status})`);
+  };
+  await escribir('campaña', cliente.from('campanas').insert({ id: CAMP, nombre: 'Campaña del cruce', origen: 'radar', tipo: 'campana',
+    desde: '2026-08-01', hasta: '2026-08-31', extra: { keywords: ['sintetico'], cuentas_marca: ['cuenta_ficticia'] } }));
+  try {
+    await escribir('creadores', cliente.from('campana_creadores').insert([A, B, C].map(persona_id =>
+      ({ campana_id: CAMP, persona_id, piezas: 1, extra: { estado: 'acepto' } }))));
+    await escribir('piezas comprometidas', cliente.from('piezas_plan').insert([
+      { campana_id: CAMP, persona_id: A, red: 'INSTA', formato: 'Reel', fecha: '2026-08-03' },
+      { campana_id: CAMP, persona_id: B, red: 'INSTA', formato: 'Reel', fecha: '2026-08-05' },
+    ]));
+    await escribir('publicaciones sin campaña', cliente.from('piezas').update({ campana_id: null }).in('persona_id', [A, C]));
+    const piezasDe = async () => (await leer('piezas', ['id', 'persona_id', 'campana_id', 'extra'])).filter(p => [A, B, C].includes(p.persona_id));
+    const planDe = async () => (await leer('piezas_plan', ['id', 'persona_id', 'estado', 'pieza_id'])).filter(p => [A, B].includes(p.persona_id));
+    ok((await piezasDe()).filter(p => p.persona_id !== B).every(p => p.campana_id === null && p.extra?.texto),
+      'preparación: las publicaciones de A y C están sin campaña y traen su texto (extra.texto)');
+
+    let r = correr(['--archivo', archivo]);
+    ok(r.codigo === 0, 'la carga termina bien', `salida ${r.codigo}`);
+    ok(/Cruce con las campañas: 2 publicaciones asignadas \(1 pieza comprometida quedó publicada\)/.test(r.salida),
+      'la salida dice lo que hizo el cruce, con conteos');
+    const piezas = await piezasDe();
+    ok(piezas.filter(p => p.persona_id !== B).every(p => p.campana_id === CAMP), 'las dos publicaciones quedaron en la campaña (por su hashtag)');
+    const plan = await planDe();
+    const pa = plan.find(p => p.persona_id === A), pb = plan.find(p => p.persona_id === B);
+    ok(pa?.estado === 'publicada' && piezas.some(p => p.id === pa.pieza_id && p.persona_id === A), 'la pieza comprometida de A quedó publicada con su post');
+    ok(pb?.estado === 'pendiente', 'la de B sigue pendiente: vencida sin post');
+    const pc = piezas.find(p => p.persona_id === C);
+    ok(pc?.extra?.chequeo?.divulga === false && pc.extra.chequeo.hashtag === true && pc.extra.chequeo.mencion === true,
+      'la publicación de C quedó "Sin #ad" (con el hashtag y la mención de la marca)');
+    const corridas = await leer('importaciones', ['id', 'detalle']);
+    const cruce = corridas[corridas.length - 1]?.detalle?.cruce;
+    // detalle es jsonb: Postgres guarda las llaves en su orden (por largo), no en el que se escribieron
+    const ordenado = o => o && Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+    ok(iguales(ordenado(cruce?.por_campana?.[CAMP]), ordenado({ asignadas: 2, publicadas: 1, dudosas: 0, vencidas_sin_post: 1,
+      sin_divulgacion: 2, sin_hashtag: 0, sin_mencion: 0 })), 'importaciones.detalle.cruce guarda el resumen de la campaña (solo conteos)',
+    JSON.stringify(cruce?.por_campana?.[CAMP]));
+
+    const antes = huella([await piezasDe(), await planDe()]);
+    r = correr(['--archivo', archivo, '--sin-cambios']);
+    ok(r.codigo === 0, 'importar otra vez termina bien, con 0 cambios');
+    ok(huella([await piezasDe(), await planDe()]) === antes, 'importar otra vez no cambia ninguna publicación ni pieza comprometida');
+  } finally {
+    await cliente.from('campanas').delete().eq('id', CAMP);
+  }
+  terminar();
+};
+
 /* ---------- ---------- */
 const [comando, ...resto] = process.argv.slice(2);
 try {
   if (comando === 'contar') await comandoContar(resto[0]);
   else if (comando === 'barreras' && resto[0]) await comandoBarreras(resto[0]);
   else if (comando === 'equipo' && resto[1]) await comandoEquipo(resto[0], resto[1]);
-  else { console.error('Uso: prueba-ci.mjs contar vacio|esperado · barreras <fixture> · equipo <fixture0> <fixture1>'); process.exit(2); }
+  else if (comando === 'cruce' && resto[0]) await comandoCruce(resto[0]);
+  else { console.error('Uso: prueba-ci.mjs contar vacio|esperado · barreras <fixture> · equipo <fixture0> <fixture1> · cruce <fixture>'); process.exit(2); }
 } catch (error) {
   // El mensaje de un error inesperado podría citar datos: aquí solo hay datos sintéticos, pero se mantiene la regla.
   console.error(`La prueba se interrumpió: ${error.name}: ${error.message}`);

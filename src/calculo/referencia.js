@@ -1,4 +1,3 @@
-// @ts-check
 // La referencia de alcance por tamaño (hallazgo datos-y-calculos-4, 2026-11-18). El alcance por pieza de cada red
 // (imp_seg_INSTA, imp_seg_TIK_TOK) se mide en una campaña cargada, que hasta hoy solo tuvo creadores Nano y Micro, y
 // la proyección lo usaba igual para todos los tamaños. Un admin puede ajustarlo por tamaño en Ajustes y fórmulas: se

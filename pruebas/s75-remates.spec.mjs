@@ -1,6 +1,6 @@
-// S75 · Remates de la verificación del 2026-11-10 (docs/slices/S75-remates-de-la-verificacion.md).
+// S75 · Remates de la verificación del 2026-11-10 (docs/historia/slices/S75-remates-de-la-verificacion.md).
 //
-//   * Home: los KPI "Campañas activas" y "Campañas finalizadas" no cuentan las archivadas en B (A no cambia).
+//   * Home: los KPI "Campañas activas" y "Campañas finalizadas" no cuentan las archivadas.
 //   * Carga: sin red en el aparato, "Revisa tu conexión"; con red y Supabase sin contestar, "El Radar no está
 //     respondiendo…" (ese caso lo prueba s18-login-datos).
 //   * Ayuda en el celular: "Atajos y ayuda" y "Tutorial guiado" en el menú Más de B (#bAyuda se oculta bajo 700 px).
@@ -11,12 +11,16 @@
 //     y sin violar la CSP de producción (contra su propio vite preview de dist/, como s22-csp); el "?" lo enlaza.
 // Todo sintético: lo que se crea lleva un nombre único por corrida.
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { preview } from 'vite';
-import { abrirRadar, enRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { abrirRadar, enRadar, ponerSesion, vigilarErrores, isoEnDias } from './radar.mjs';
+import { escribirBase, leerBase, crearEnlacePublico, crearPropuestaPorApi } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
+// Los capítulos del manual (sus "## "): "el manual entero" es que /manual.html trae todos. Se cuentan en la fuente
+// para que un capítulo nuevo (S88 sumó Mi día; S92, Avisos) no deje viejo el número.
+const CAPITULOS = readFileSync(path.resolve(import.meta.dirname, '../docs/manual-del-radar.md'), 'utf8')
+  .split('\n').filter(l => l.startsWith('## ')).length;
 
 // Suma a la memoria (no a la base) una campaña activa y una finalizada, archivadas, y repinta el Home. Todo en una
 // sola evaluación, sin esperas: un cambio en vivo de otro test no se cuela entre el antes y el después.
@@ -38,25 +42,16 @@ const kpisAntesYDespues = page => enRadar(page, () => {
 });
 
 test('75.3 · en B, los KPI de campañas del Home no cuentan las archivadas', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const { antes, despues } = await kpisAntesYDespues(page);
   expect(despues).toEqual(antes);
   expect(errores).toEqual([]);
 });
 
-test('75.3 · en A, los KPI siguen contando todas (A no cambia)', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  const { antes, despues } = await kpisAntesYDespues(page);
-  expect(despues).toEqual(antes.map(n => n + 1));
-  expect(errores).toEqual([]);
-});
-
 test('75.4 · si el aparato no tiene red, la carga dice "Revisa tu conexión"', async ({ page }) => {
   const errores = [];
   await ponerSesion(page);
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  await vigilarErrores(page, { consola: false, errores });
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   // el aparato se queda sin red justo cuando se piden los contactos
   await page.route('**/rest/v1/contactos*', async (route) => {
@@ -74,7 +69,6 @@ test.describe('75.5 · en el celular (390 px, táctil)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('B: "Atajos y ayuda" y el tutorial están en el menú Más', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     await expect(page.locator('#bAyuda')).toBeHidden();
     await page.tap('#navMas');
@@ -91,16 +85,7 @@ test.describe('75.5 · en el celular (390 px, táctil)', () => {
   });
 });
 
-test('75.5 · A: el menú Más no trae "Atajos y ayuda"', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await page.click('#navMas');
-  await expect(page.locator('#bTutM')).toBeVisible();
-  await expect(page.locator('#bAyudaM')).toBeHidden();
-  expect(errores).toEqual([]);
-});
-
 test('75.6 · el "?" de B enlaza /manual.html, que trae el manual entero', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#bAyuda');
   const enlace = page.locator('#ayuda a[data-manual]');
@@ -110,7 +95,8 @@ test('75.6 · el "?" de B enlaza /manual.html, que trae el manual entero', async
   await manual.waitForLoadState();
   expect(new URL(manual.url()).pathname).toBe('/manual.html');
   await expect(manual.locator('h1')).toHaveText('Manual del Radar');
-  await expect(manual.locator('main h2')).toHaveCount(12);
+  expect(CAPITULOS, 'los capítulos de docs/manual-del-radar.md').toBeGreaterThanOrEqual(14);
+  await expect(manual.locator('main h2')).toHaveCount(CAPITULOS);
   await expect(manual.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(manual.locator('script')).toHaveCount(0);
   await expect(manual.locator('a.man-volver')).toHaveAttribute('href', '/');
@@ -128,10 +114,7 @@ test.describe('75.6 · /manual.html con la CSP de producción', () => {
   test.afterAll(() => servidor?.close());
 
   test('carga sin violaciones ni errores, con noindex (no-cache lo prueba cabeceras-vercel.test.js)', async ({ page }) => {
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
-    page.on('pageerror', (e) => errores.push(String(e)));
+    const errores = await vigilarErrores(page);
     await page.addInitScript(() => {
       window.__violaciones = [];
       document.addEventListener('securitypolicyviolation',
@@ -141,7 +124,7 @@ test.describe('75.6 · /manual.html con la CSP de producción', () => {
     expect(resp.status()).toBe(200);
     expect(resp.headers()['content-security-policy']).toBeTruthy();
     expect(resp.headers()['x-robots-tag']).toMatch(/noindex/);
-    await expect(page.locator('main h2')).toHaveCount(12);
+    await expect(page.locator('main h2')).toHaveCount(CAPITULOS);
     // el CSS del manual cargó (la columna de lectura no ocupa toda la pantalla)
     expect(await page.locator('main').evaluate(m => getComputedStyle(m).maxWidth)).toBe('760px');
     expect(await page.evaluate(() => window.__violaciones)).toEqual([]);
@@ -150,7 +133,6 @@ test.describe('75.6 · /manual.html con la CSP de producción', () => {
 });
 
 test('75.8 · B: una campaña importada explica por qué no se edita; una del Radar no', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const importada = await enRadar(page, () => todasCampanas().find(c => c.origen !== 'radar' && c.tipo !== 'pool_scouting')?.id);
   expect(importada, 'el fixture sintético trae campañas importadas').toBeTruthy();
@@ -159,10 +141,10 @@ test('75.8 · B: una campaña importada explica por qué no se edita; una del Ra
   await expect(page.locator('#cvImportada')).toHaveText('Viene del export de Lefty: se actualiza al importar.');
 
   // una armada en el Radar (en memoria, sin tocar la base) sí se edita y no trae la línea
-  await enRadar(page, () => {
-    cpsLeer().push({ id: 'S75-RADAR', nombre: 'S75 del Radar', tipo: 'campana', desde: '2026-12-01', hasta: '2026-12-20' });
+  await enRadar(page, fechas => {
+    cpsLeer().push({ id: 'S75-RADAR', nombre: 'S75 del Radar', tipo: 'campana', ...fechas });
     return abrirCampanaVista('S75-RADAR');
-  });
+  }, { desde: isoEnDias(-2), hasta: isoEnDias(60) });
   await expect(page.locator('#cvEditar')).toBeVisible();
   await expect(page.locator('#cvImportada')).toHaveCount(0);
   await enRadar(page, () => { cpsLeer().splice(cpsLeer().findIndex(c => c.id === 'S75-RADAR'), 1); });
@@ -171,29 +153,16 @@ test('75.8 · B: una campaña importada explica por qué no se edita; una del Ra
 
 // ---------- 75.10 · la lista de una propuesta descartada ----------
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02'];
-const crearPropuesta = async () => {
-  const { status, filas } = await escribirBase('propuestas', { cuerpo: {
-    nombre: `Prueba S75 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, estado: 'enviada',
-    seleccion: SELECCION, brief: { cli: 'Cliente Ficticio S75' } } });
-  expect(status).toBe(201);
-  return filas[0].id;
-};
+const crearPropuesta = async () => (await crearPropuestaPorApi({
+  nombre: `Prueba S75 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, estado: 'enviada',
+  seleccion: SELECCION, brief: { cli: 'Cliente Ficticio S75' } })).id;
 const descartar = async id => {
   const r = await escribirBase(`propuestas?id=eq.${id}&select=id`, { metodo: 'PATCH', cuerpo: { estado: 'descartada' } });
   expect(r.status).toBe(200);
 };
-const crearEnlace = async propuestaId => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/rest/v1/rpc/crear_enlace_publico`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json', Authorization: `Bearer ${sesionDe('equipo').access_token}` },
-    body: JSON.stringify({ p_tipo: 'lista', p_propuesta_id: propuestaId }) });
-  expect(r.status).toBe(200);
-  return (await r.json()).token;
-};
+const crearEnlace = async propuestaId => (await crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId })).token;
 const abrirLista = async (page, token) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', e => errores.push(String(e)));
+  const errores = await vigilarErrores(page, { consola: false });
   await page.goto(`/p/lista/${token}`);
   await expect(page.locator('#pub')).not.toHaveAttribute('data-estado', 'cargando');
   return errores;

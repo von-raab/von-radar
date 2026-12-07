@@ -1,4 +1,4 @@
-// S64 · La base más cerrada (docs/slices/S64-base-mas-cerrada.md, PRD v4 §3).
+// S64 · La base más cerrada (docs/historia/slices/S64-base-mas-cerrada.md, PRD v4 §3).
 //
 //   * Los enlaces públicos se crean solo por la RPC crear_enlace_publico (security definer): un INSERT directo por la
 //     Data API falla, y el enlace que crea la RPC abre la página pública.
@@ -6,28 +6,14 @@
 //   * Confirmar la lista no sube la versión de la propuesta: el autoguardado del dueño sigue guardando.
 // Datos sintéticos: una propuesta con nombre único por test, que se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
-import { bloquearRedExterna } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { vigilarErrores } from './radar.mjs';
+import { escribirBase, leerBase, rpc, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
 
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02'];
 const unico = () => `Prueba S64 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-const crearPropuesta = async () => {
-  const { status, filas } = await escribirBase('propuestas', { cuerpo: { nombre: unico(), estado: 'enviada', seleccion: SELECCION } });
-  expect(status).toBe(201);
-  return filas[0];
-};
-const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
+const crearPropuesta = () => crearPropuestaPorApi({ nombre: unico(), estado: 'enviada', seleccion: SELECCION });
 
-const rpc = async (nombre, cuerpo, rol = null) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, {
-    method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
-    body: JSON.stringify(cuerpo),
-  });
-};
 
 test('64.1 · el enlace creado por la RPC abre la lista pública, que muestra iniciales y ninguna foto', async ({ page }) => {
   const propuesta = await crearPropuesta();
@@ -39,14 +25,12 @@ test('64.1 · el enlace creado por la RPC abre la lista pública, que muestra in
     expect(await leerBase(`enlaces_publicos?select=id&propuesta_id=eq.${propuesta.id}`)).toEqual([]);
 
     // la RPC sí, y lo deja a nombre de quien la llama
-    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuesta.id }, 'equipo');
+    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuesta.id }, { rol: 'equipo' });
     expect(r.status).toBe(200);
     const { token } = await r.json();
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
 
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('pageerror', e => errores.push(String(e)));
+    const errores = await vigilarErrores(page, { consola: false });
     await page.goto(`/p/lista/${token}`);
     await expect(page.locator('#pub')).toHaveAttribute('data-estado', 'valido');
     const tarjetas = page.locator('.pl-tarjeta');
@@ -71,7 +55,7 @@ test('64.1 · el enlace creado por la RPC abre la lista pública, que muestra in
 test('64.2 · confirmar la lista aprueba la propuesta sin subirle la versión; el guardado del dueño sigue entrando', async () => {
   const propuesta = await crearPropuesta();
   try {
-    const { token } = await (await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuesta.id }, 'equipo')).json();
+    const { token } = await (await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuesta.id }, { rol: 'equipo' })).json();
     expect((await rpc('confirmar_lista', { p_token: token })).status).toBe(200);
     const [despues] = await leerBase(`propuestas?select=estado,version&id=eq.${propuesta.id}`);
     expect(despues).toEqual({ estado: 'aprobada', version: propuesta.version });

@@ -1,4 +1,4 @@
-// S45, abrir al instante (solo en B): la copia local de lo último cargado, en IndexedDB del navegador (nativo,
+// S45, abrir al instante: la copia local de lo último cargado, en IndexedDB del navegador (nativo,
 // sin librerías). Lo que se guarda lo arma calculo/cache.js: sin datos de contacto, con el usuario y la versión
 // del esquema. Una sola copia por aparato, en una sola clave.
 //

@@ -7,22 +7,19 @@
 //   está respondiendo (S75), y "Revisa tu conexión" queda para cuando el aparato no tiene red.
 // Las fallas se simulan con page.route; el tiempo, con page.clock. Todo sintético y con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, ponerSesion, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, ponerSesion, vigilarErrores, armarPropuesta, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const SIN_RESPUESTA = 'El Radar no está respondiendo';
 
-// Lo que hace abrirRadar antes de cargar, sin esperar el Home: la sesión de equipo, sin intro, en A, sin red externa.
+// Lo que hace abrirRadar antes de cargar, sin esperar el Home: la sesión de equipo, sin intro, sin red externa.
 const prepararArranque = async (page) => {
   const errores = [];
   await ponerSesion(page);
   await page.addInitScript(() => {
     localStorage.setItem('radar_intro_modo', 'nunca');
-    if (localStorage.getItem('radar_diseno_clasico') === null) localStorage.setItem('radar_diseno_clasico', '1');
   });
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  await vigilarErrores(page, { consola: false, errores });
   return errores;
 };
 // Contesta con ese estado (con Retry-After: 0, supabase-js reintenta sin esperar; un 503 de Auth no bota a nadie).
@@ -113,18 +110,6 @@ test.describe('el arranque con un pedido que nunca contesta', () => {
     expect(errores).toEqual([]);
   });
 });
-
-// Arma una propuesta con lo que calce, sin guardarla todavía (como pruebas/s63-scouting-guardado.spec.mjs).
-const armarPropuesta = (page, cli) => enRadar(page, (cli) => {
-  irA('scout');
-  $('scLimpiar').click();
-  $('scCli').value = cli; $('scCamp').value = '';
-  $('scMin').value = '0'; $('scPres').value = '0'; $('scPz').value = '1';
-  $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
-  $('scSoloDesp').checked = false;
-  SC_TRAMOS.clear();
-  scProponer();
-}, cli);
 
 test('un guardado sin respuesta se corta a los 20 s ("Sin conexión: no se guardó…") y el siguiente sí sale', async ({ page }) => {
   await page.clock.install();

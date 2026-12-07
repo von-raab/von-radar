@@ -1,4 +1,3 @@
-// @ts-check
 // Estadística: la normal, la mediana, el ajuste log-normal y la recta de tamaño contra
 // engagement. Todo recibe sus datos por parámetro: nada lee la base ni la configuración.
 

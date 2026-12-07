@@ -1,6 +1,7 @@
 -- Login: el hook "before user created" solo deja crear cuentas cuyo correo esté en `miembros`
 -- (desde S18 no mira el dominio), y `miembros.user_id` queda vinculado sin importar el orden.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -78,7 +79,7 @@ alter table public.miembros add constraint miembros_email_vonraab
 
 -- Nadie más puede llamarlo.
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"b0000000-0000-4000-8000-000000000009","role":"authenticated"}';
+select pruebas.claims('{"sub":"b0000000-0000-4000-8000-000000000009","role":"authenticated"}');
 select throws_ok(
   $$select private.antes_de_crear_usuario('{"user":{"email":"prueba.login@vonraab.com"}}')$$,
   '42501', null::text,

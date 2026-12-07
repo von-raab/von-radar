@@ -2,16 +2,14 @@
 // copias (ui/formato.js y las tres páginas públicas) y una ya se había desviado: la de publico/main.js daba 'null'
 // con null. Este test falla si vuelve a aparecer una copia.
 import { test, expect } from 'vitest';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { esc } from './escape.js';
 import { esc as escFormato } from './formato.js';
 
 const SRC = join(import.meta.dirname, '..');
-const archivos = dir => readdirSync(dir).flatMap(n => {
-  const ruta = join(dir, n);
-  return statSync(ruta).isDirectory() ? archivos(ruta) : /\.js$/.test(n) && !/\.test\.js$/.test(n) ? [ruta] : [];
-});
+const archivos = dir => readdirSync(dir, { recursive: true }).filter(n => /\.js$/.test(n) && !/\.test\.js$/.test(n))
+  .map(n => join(dir, n));
 const rel = r => relative(SRC, r).split(sep).join('/');
 
 test('escapa los cinco caracteres que rompen el HTML, también la comilla simple', () => {

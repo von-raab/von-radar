@@ -25,15 +25,23 @@ export const seguridadDe = (fila) => ({
 
 let SEGURIDAD = seguridadDe(null);
 
-/** Lee la fila única de config_equipo. Nunca lanza: si falla, queda lo de por defecto. */
+/**
+ * Lee la fila única de config_equipo. Nunca lanza: si falla, queda lo de por defecto.
+ * `sinFila`: la base contestó bien pero sin la fila. La fila siempre existe, así que es que no lo deja leerla
+ * (private.es_miembro: sesión cerrada o más vieja que sesion_dias, S118; o un admin que todavía no pone su código).
+ * Un error de red no cuenta.
+ * @returns {Promise<{exigir: boolean, horas: number, dias: number, sinFila: boolean}>}
+ */
 export const leerSeguridad = async () => {
+  let sinFila = false;
   try {
     const leer = columnas => supabase.from('config_equipo').select(columnas).eq('id', true).maybeSingle();
     let { data, error } = await leer(COLUMNAS);
     if (error) ({ data, error } = await leer(COLUMNAS_S76));
     SEGURIDAD = seguridadDe(error ? null : data);
+    sinFila = !error && !data;
   } catch { SEGURIDAD = seguridadDe(null); }
-  return SEGURIDAD;
+  return { ...SEGURIDAD, sinFila };
 };
 
 /** Lo último leído o guardado. */

@@ -29,18 +29,12 @@ insert into public.miembros (email, rol, nombre) values
   ('prueba81.ajeno@vonraab.com', 'equipo', 'Ajeno Ochentayuno');
 update public.config_equipo set exigir_codigo_admins = false where id;
 
-create schema pruebas;
-grant usage on schema pruebas to authenticated, anon;
+\ir _como.psql
 -- Entrar como alguien: el rol de la API y su JWT, dentro de esta transacción.
-create function pruebas.como(p_quien text, p_aal text default 'aal1') returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', json_build_object('sub',
-    case p_quien when 'A' then 'c8100000-0000-4000-8000-00000000000a' when 'C' then 'c8100000-0000-4000-8000-00000000000c'
-                 when 'R' then 'c8100000-0000-4000-8000-00000000000e' when 'X' then 'c8100000-0000-4000-8000-00000000000f'
-                 else 'c8100000-0000-4000-8000-000000000005' end,
-    'role', 'authenticated', 'aal', p_aal)::text, true);
-end;
-$$;
+create function pruebas.como(p_quien text, p_aal text default 'aal1') returns void language sql as $$
+  select pruebas.como_sub(case p_quien when 'A' then 'c8100000-0000-4000-8000-00000000000a'
+    when 'C' then 'c8100000-0000-4000-8000-00000000000c' when 'R' then 'c8100000-0000-4000-8000-00000000000e'
+    when 'X' then 'c8100000-0000-4000-8000-00000000000f' else 'c8100000-0000-4000-8000-000000000005' end, p_aal) $$;
 grant execute on function pruebas.como(text, text) to authenticated, anon;
 create table pruebas.fichas (clave text primary key, valor text);
 grant select, insert on pruebas.fichas to authenticated, anon;
@@ -315,8 +309,8 @@ select throws_ok(
 select throws_ok(
   $$select public.crear_enlace_publico('lista', p_propuesta_id => (select valor::bigint from pruebas.fichas where clave = 'prop'))$$,
   '42501', null::text, 'ajeno: no crea enlaces de una propuesta ajena');
-select is_empty($$delete from public.respuestas_formulario where campana_id = 'prueba81:camp' returning 1$$,
-  'ajeno: no borra respuestas del formulario de una campaña ajena');
+select throws_ok($$delete from public.respuestas_formulario where campana_id = 'prueba81:camp'$$, '42501', null::text,
+  'ajeno: no borra respuestas del formulario de una campaña ajena (S104: nadie las borra por la API)');
 -- lo de siempre sigue: las importadas y lo propio
 select lives_ok(
   $$insert into public.campana_creadores (campana_id, persona_id) values ('prueba81:imp', 'prueba81:p2')$$,

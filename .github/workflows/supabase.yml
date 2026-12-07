@@ -219,11 +219,18 @@ jobs:
         if: ${{ !cancelled() && steps.b_barreras.outcome == 'success' }}
         run: node importador/prueba-ci.mjs equipo "$FIXTURE" "$FIXTURE_NOVEDADES"
 
+      # S94: el cruce del final de cada carga (cruzar_publicaciones), con una campaña armada en el Radar encima de lo
+      # importado (la borra al terminar).
+      - name: B · Cruce con el export (publicada por su hashtag, vencida sin post, Sin #ad e idempotente)
+        id: b_cruce
+        if: ${{ !cancelled() && steps.b_equipo.outcome == 'success' }}
+        run: node importador/prueba-ci.mjs cruce "$FIXTURE_NOVEDADES"
+
       # S24: el servidor de imágenes y el export de Lefty son sintéticos y viven en el runner. Va al final de la fase
       # porque deja fotos en la base (personas.foto) que las pruebas de arriba no esperan.
       - name: B · Fotos de Lefty (export sintético y servidor de imágenes local)
         id: b_fotos
-        if: ${{ !cancelled() && steps.b_equipo.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.b_cruce.outcome == 'success' }}
         run: node importador/prueba-ci-fotos.mjs
 
       # ── Fase C ─────────────────────────────────────────────────────────────────────────────────────────────────

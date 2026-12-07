@@ -5,6 +5,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -33,7 +34,7 @@ select throws_ok(
 
 -- Un miembro por la API: tampoco puede meter HTML en la red, ni al crear ni al editar.
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"e6400000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"e6400000-0000-4000-8000-000000000001","role":"authenticated"}');
 select throws_ok(
   $$insert into public.cuentas (persona_id, red, usuario, usuario_norm)
     values ('prueba64:red', '"/><img src=x onerror=alert(1)>', 'r64g', 'r64g')$$,

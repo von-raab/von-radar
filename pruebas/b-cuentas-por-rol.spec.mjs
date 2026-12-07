@@ -2,17 +2,14 @@
 // agrega redes, pero el usuario de una red que ya existe lo corrige solo un admin; la base calcula usuario_norm y
 // guarda el handle anterior en extra.alias (lo usa el importador). Fixture sintético: solo ids y usuarios del seed.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36);
-const q = v => encodeURIComponent(v);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const guardado = page => enRadar(page, () => guardadosPendientes());
 
 test('B · equipo: el usuario de una red existente es de solo lectura y la base no lo deja cambiar', async ({ page }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_26');
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, x => abrirEditor(x), id);
   await page.waitForSelector('#cmpw.on');
@@ -36,7 +33,6 @@ test('B · equipo: el usuario de una red existente es de solo lectura y la base 
 test('B · admin: corrige el usuario de una red; la base lo normaliza y guarda el anterior como alias', async ({ page }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_22');
   const [antes] = await leerBase(`cuentas?select=id,red,usuario&persona_id=eq.${q(id)}&order=id&limit=1`);
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await enRadar(page, x => abrirEditor(x), id);
   await page.waitForSelector('#cmpw.on');

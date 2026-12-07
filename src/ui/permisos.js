@@ -1,32 +1,29 @@
-// S79: lo que ve quien entró. La regla está en calculo/permisos.js; acá se le suma quién entró (datos/memoria.js)
-// y que solo vale en B: en el diseño clásico (A), que no cambia, todo sigue a la vista.
+// S79: lo que ve quien entró. La regla está en calculo/permisos.js; acá se le suma quién entró (datos/memoria.js).
 // marcarPermisos() deja `data-sin-permiso` en lo que este rol no tiene (la barra, los atajos de Más, el menú) y el
-// CSS de B lo esconde (b/base.css); así, al cambiar A ↔ B no hay nada que volver a marcar. El nombre del botón del
-// menú sí cambia con la versión: rotularMenu().
-import { esB } from './version.js';
+// CSS lo esconde (pantallas/base.css). El nombre del botón del menú lo pone rotularMenu().
 import { miembroActual } from '../datos/memoria.js';
 import { puedeVer, vistaPermitida, filtrarVistas, modulosPermitidos, enLaBarra, entradaVisible, rotuloMenu,
   preguntaVisible, pasosPermitidos } from '../calculo/permisos.js';
 
 const rol = () => miembroActual()?.rol;
 
-/** ¿Quien entró ve esta vista (o zona del menú)? En A, siempre. @param {string} vista */
-export const ve = vista => !esB() || puedeVer(vista, rol());
+/** ¿Quien entró ve esta vista (o zona del menú)? @param {string} vista */
+export const ve = vista => puedeVer(vista, rol());
 
 /** La vista que de verdad se abre: la pedida, o el Home si no la tiene. @param {string} vista */
-export const vistaQueAbre = vista => (esB() ? vistaPermitida(vista, rol()) : vista);
+export const vistaQueAbre = vista => vistaPermitida(vista, rol());
 
 /** Las vistas y acciones de ⌘K que puede abrir. @template {{id: string}} T @param {T[]} lista @returns {T[]} */
-export const vistasQueVe = lista => (esB() ? filtrarVistas(lista, rol()) : lista);
+export const vistasQueVe = lista => filtrarVistas(lista, rol());
 
 /** Los módulos que vale la pena precargarle. @param {string[]} modulos */
-export const modulosQueVe = modulos => (esB() ? modulosPermitidos(modulos, rol()) : modulos);
+export const modulosQueVe = modulos => modulosPermitidos(modulos, rol());
 
 /** ¿Kal.AI le ofrece esta pregunta? @param {{de?: string}} pregunta */
-export const preguntaQueVe = pregunta => !esB() || preguntaVisible(pregunta, rol());
+export const preguntaQueVe = pregunta => preguntaVisible(pregunta, rol());
 
 /** Los pasos del recorrido que puede seguir. @template {{ir?: string}} T @param {T[]} pasos @returns {T[]} */
-export const pasosQueVe = pasos => (esB() ? pasosPermitidos(pasos, rol()) : pasos);
+export const pasosQueVe = pasos => pasosPermitidos(pasos, rol());
 
 const BARRA = { navAud: 'aud', navEst: 'est', navRep: 'rep' };
 const sinPermiso = (el, sin) => el?.toggleAttribute('data-sin-permiso', sin);
@@ -36,7 +33,7 @@ const sinPermiso = (el, sin) => el?.toggleAttribute('data-sin-permiso', sin);
  * que el equipo abre desde la plantilla de un creador, tampoco va en la suya), los atajos de Más (#bSecciones) y las
  * entradas del menú. Un grupo del menú sin ninguna entrada se marca entero; uno al que le quedan algunas lleva
  * `data-menu-parcial` (su título ya no las describe). `body[data-menu-sesion]`: el menú es solo el de la sesión.
- * No mira la versión: lo esconde el CSS de B.
+ * Lo esconde el CSS (pantallas/base.css).
  */
 export const marcarPermisos = () => {
   const r = rol();
@@ -44,6 +41,9 @@ export const marcarPermisos = () => {
   document.querySelectorAll('[data-ir-b]').forEach(b => sinPermiso(b, !puedeVer(/** @type {HTMLElement} */ (b).dataset.irB || '', r)));
   let algo = false;
   document.querySelectorAll('#menuMas .mgrupo').forEach(g => {
+    // S91: los favoritos (#mFavs, bajo 1100 px) son de cada uno, no una sección: todo rol los ve (revisión v5: antes
+    // quedaban marcados y el equipo no los veía en el celular)
+    if (g.id === 'mFavs') return;
     const entradas = [...g.querySelectorAll('.mit')];
     const fuera = entradas.filter(m => {
       const ir = /** @type {HTMLElement} */ (m).dataset.ir;
@@ -58,10 +58,10 @@ export const marcarPermisos = () => {
   if (algo) document.body.dataset.menuSesion = '1'; else delete document.body.dataset.menuSesion;
 };
 
-/** Cómo se llama el botón del menú de quien entró: "Mi cuenta" para el equipo en B, "Más" para el resto. */
-export const nombreMenu = () => (esB() ? rotuloMenu(rol()) : 'Más');
+/** Cómo se llama el botón del menú de quien entró: "Mi cuenta" para el equipo, "Más" para el resto. */
+export const nombreMenu = () => rotuloMenu(rol());
 
-/** Le pone su nombre al botón del menú (nombreMenu). Se llama al arrancar y al cambiar A ↔ B. */
+/** Le pone su nombre al botón del menú (nombreMenu). Se llama al arrancar. */
 export const rotularMenu = () => {
   const texto = nombreMenu();
   const boton = document.getElementById('navMas');

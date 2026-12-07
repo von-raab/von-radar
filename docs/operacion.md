@@ -218,8 +218,8 @@ Solo para mirar qué trae un respaldo, sin restaurar: `RESPALDO_CLAVE=… bash s
   en `#pub[data-estado="no_valido"]` con el título "Enlace no válido", así que prueba el `rewrites` de Vercel, el JS de
   `publico.html` y la RPC `enlace_publico_estado` como anon) y `/manual.html` (tiene que mostrar un capítulo en
   `#manual`). Sin errores de consola ni de la CSP. La RPC es `stable` (solo lee) y es el único POST a `/rest/v1/rpc/`
-  que `esEscritura` deja pasar. Se revisan también con el CAPTCHA activo. El monitor externo gratuito (portada y la
-  misma URL inventada) está en el runbook §7.
+  que `esEscritura` deja pasar. Se revisan también con el CAPTCHA activo. No hay monitor externo (decisión del
+  usuario, 2026-11-24): si Actions está en pausa, nadie revisa estas páginas.
 - **Errores de la app (S69).** Después del recorrido, `node scripts/vigia.js errores` entra a Supabase con el usuario
   vigía y llama a la RPC `errores_recientes()`, que devuelve **solo un número**: cuántos errores mandó el navegador
   del equipo en las últimas 24 h (`errores_cliente`). Con **más de 20**, comenta el issue `vigia` abierto o, si no
@@ -232,6 +232,10 @@ Solo para mirar qué trae un respaldo, sin restaurar: `RESPALDO_CLAVE=… bash s
 - **Sesiones viejas (S82).** A las 03:40 UTC, `pg_cron` corre `private.limpiar_sesiones_viejas()` (job
   `limpiar-sesiones-viejas`, migración `mantener_sesion`): borra de `auth.sessions` las sesiones sin uso hace más de 30
   días (o de `config_equipo.sesion_dias`, si es mayor). Detalle en el runbook §2, "Sesiones e inactividad".
+- **Historial (S85).** Los domingos a las 04:15 UTC, `pg_cron` corre `private.limpiar_historial()` (job
+  `limpiar-historial`, migración `historial`): borra de `historial` lo del sistema (importador, cron) de más de 180 días
+  y de `notas` las borradas hace más de 30. Lo del equipo, el cliente y el creador se queda. A mano, en el SQL Editor:
+  `select private.limpiar_historial();` (devuelve cuántas filas borró).
 - El test es `pruebas/vigia/vigia.spec.mjs`, con su propio config (`pruebas/vigia/playwright.vigia.config.mjs`); la CI
   normal no lo corre (`playwright.config.mjs` lo ignora). La lógica (qué es una escritura, cómo se limpia un mensaje,
   el texto del issue) está en `scripts/vigia.js`, con sus tests en `scripts/vigia.test.js`.
@@ -364,13 +368,13 @@ tiene los mismos valores.
 | **Email** o **Password security** | Minimum password length | **6** |
 | **Email** o **Password security** | Password requirements | **No required characters** (decisión del equipo: 6 o más, sin reglas) |
 | **Email** o **Password security** | Prevent use of leaked passwords | Activado si el plan es Pro (en Free no está) |
-| **Sessions** o **JWT** | Duración del token (JWT expiry) | **3600 s (1 h)**: una sesión cerrada por un cambio de clave deja de servir a más tardar en una hora en una pestaña que no se recarga |
+| **Sessions** o **JWT** | Duración del token (JWT expiry) | **3600 s (1 h)**. Una sesión cerrada (Salir, cambio de clave, eliminar a alguien) deja de leer **al tiro**, también en una pestaña que no se recarga: la base mira que la sesión del JWT siga en `auth.sessions` (S118) |
 | **URL Configuration** | Site URL | `https://von-radar.vercel.app` (o el dominio propio) |
 | **URL Configuration** | Redirect URLs | Solo `https://von-radar.vercel.app/**` (y el dominio propio). **Sin comodines** y sin `localhost` |
 | **Hooks** | Before User Created | Postgres, esquema `private`, función `antes_de_crear_usuario` |
 | **Attack Protection** | CAPTCHA | Apagado, salvo que se haya activado siguiendo `docs/despliegue.md`, paso 6 (entonces: Turnstile; la vigía revisa sin sesión y lo avisa, S75) |
 | **Multi-Factor** | TOTP (App Authenticator) | **Activado** para inscribir y verificar (S76: el código de 6 números de los admins; viene activado por defecto). Phone MFA, apagado |
-| **Sessions** | Inactivity timeout / Time-box | Sin tocar (son de Pro): el cierre por inactividad lo hace el Radar con **Ajustes → Seguridad** (S76) |
+| **Sessions** | Inactivity timeout / Time-box | Sin tocar (son de Pro): el cierre por inactividad lo hace el Radar con **Ajustes → Seguridad** (S76), y el tope de días también la base: una sesión creada hace más de `sesion_dias` días no lee aunque se siga renovando (S118) |
 | **Sign In / Providers → Email** | Email OTP Expiration | **86400 s (24 h)**: lo que dura el enlace para crear la contraseña (S80) |
 | **Rate Limits** | Todo | Los valores por defecto (con SMTP propio, 30 correos por hora) |
 | **Emails / SMTP Settings** | SMTP propio | **Activado** (S80): `smtp.gmail.com`, el buzón de la agencia y una contraseña de aplicación (`docs/despliegue.md`, paso 7) |

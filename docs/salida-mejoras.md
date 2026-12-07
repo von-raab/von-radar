@@ -323,7 +323,7 @@ gh run watch <id del respaldo> -R von-raab/von-radar --exit-status
 ```
 
 - **Verificar:** los dos en verde. Desde las mejoras, la vigía además abre sin sesión `/p/lista/<token inventado>` y
-  `/manual.html` (`docs/runbook.md` §7); el monitor externo gratuito de esa sección se configura si todavía no está.
+  `/manual.html` (`docs/runbook.md` §7).
 - **PR abiertos con `automerge`:** desde este merge, el merge automático exige `chequeos`. Un PR cuya CI corrió con el
   `ci.yml` de antes no lo tiene y un Re-run no lo agrega: dale un push nuevo (por ejemplo, un merge de `main`).
   Dependabot pasa a abrir sus PR una vez al mes, agrupados.
@@ -338,8 +338,9 @@ secreto `SUPABASE_DB_URL` a un rol que solo lee. No toca la app.
 **Quién:** dev.
 
 1. `npx supabase logout` y `gh auth logout` si el computador no es tuyo.
-2. **Documentos al día** (un PR de docs): `docs/runbook.md` anexo A (la migración ya está en producción), `CLAUDE.md`
-   ("Plan vigente": las mejoras están en producción) y, si se hizo el paso 10, `docs/operacion.md`.
+2. **Documentos al día** (anótalo para el PR de docs del final, después de la v5, como en `docs/salida-v4.md`, paso 18):
+   `docs/runbook.md` anexo A (la migración ya está en producción), `docs/ESTADO.md` (las mejoras están en producción)
+   y, si se hizo el paso 10, `docs/operacion.md`.
 3. Avísale al equipo y al dueño que terminó.
 
 ---

@@ -1,7 +1,7 @@
 // S53 · Enlaces públicos: la ruta /p/<tipo>/<token>, el link que se comparte y el estado que ve quien lo abre.
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import {
-  TIPOS_ENLACE, RUTA_DE_TIPO, leerRutaPublica, urlEnlace, estadoPublico, venceTexto, esTokenValido, filasEnlaces,
+  RUTA_DE_TIPO, leerRutaPublica, urlEnlace, estadoPublico, venceTexto, esTokenValido, filasEnlaces,
   puedeGestionarEnlace, notaEnlaceAjeno,
   confirmarRevocar, DIAS_ENLACE, DIAS_POR_DEFECTO, MAX_USOS_REPORTE, pedidoEnlace, codigoError,
 } from './enlaces.js';
@@ -52,10 +52,15 @@ describe('urlEnlace', () => {
     expect(urlEnlace('https://x.example', 'reporte', TOKEN)).toBe(`https://x.example/p/reporte/${TOKEN}`);
   });
   test('ida y vuelta con leerRutaPublica para cada tipo', () => {
-    for (const tipo of TIPOS_ENLACE) {
+    for (const tipo of Object.keys(RUTA_DE_TIPO)) {
       expect(leerRutaPublica(new URL(urlEnlace('https://x.example', tipo, TOKEN)).pathname)).toEqual({ tipo, token: TOKEN });
     }
-    expect(Object.keys(RUTA_DE_TIPO).sort()).toEqual([...TIPOS_ENLACE].sort());
+  });
+  test('S97: la revisión del cliente es /p/revision/<token>', () => {
+    expect(RUTA_DE_TIPO).toHaveProperty('revision');
+    expect(urlEnlace('https://x.example', 'revision', TOKEN)).toBe(`https://x.example/p/revision/${TOKEN}`);
+    expect(leerRutaPublica(`/p/revision/${TOKEN}`)).toEqual({ tipo: 'revision', token: TOKEN });
+    expect(confirmarRevocar('revision').consecuencia).toBe('El cliente ya no podrá abrirlo; no se puede deshacer.');
   });
   test('un tipo desconocido no arma link', () => {
     expect(() => urlEnlace('https://x.example', 'otro', TOKEN)).toThrow();
@@ -273,6 +278,16 @@ describe('codigoError', () => {
     for (const c of ['demasiadas_respuestas', 'enlace_no_valido', 'lista_no_disponible', 'lista_confirmada', 'persona_ajena']) {
       expect(codigoError({ message: c })).toBe(c);
     }
+  });
+  test('S97: también los de la revisión del cliente', () => {
+    for (const c of ['revision_no_disponible', 'decision_no_valida', 'falta_comentario', 'comentario_largo', 'pieza_ajena',
+      'pieza_no_por_revisar']) {
+      expect(codigoError({ message: c })).toBe(c);
+    }
+  });
+  test('S111: borrador_cambio (el equipo cambió el link con la página del cliente abierta)', () => {
+    // sin él, la página decía "No se guardó · Reintentar" y Reintentar volvía a mandar el link viejo
+    expect(codigoError({ message: 'borrador_cambio' })).toBe('borrador_cambio');
   });
   test('cualquier otro mensaje, o nada, es null', () => {
     expect(codigoError({ message: 'permission denied for table x' })).toBeNull();

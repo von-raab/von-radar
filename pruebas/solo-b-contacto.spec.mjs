@@ -4,16 +4,9 @@
 // (contactos-a-pedido.spec.mjs), también con la copia local abierta. Lo puro está en src/calculo/contacto.test.js y src/ui/contacto.test.js.
 // Seed sintético: solo ids, conteos y usuarios del seed; los valores de contacto no se imprimen ni se comparan.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
-import { leerBase } from './sesiones.mjs';
+import { abrirRadar, abrirFicha } from './radar.mjs';
+import { leerBase, contactoDe } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => {
-  if (localStorage.getItem('radar_diseno_clasico') === null) localStorage.setItem('radar_diseno_clasico', '0');
-});
-const abrirFicha = async (page, id) => {
-  await enRadar(page, x => abrir(x), id);
-  await page.waitForSelector('#ficha.on');
-};
 // del seed: con contacto (RUT, teléfono, dirección, mail, tarifa y nombre para la ficha), como en S35
 const idConContacto = async () => (await leerBase('personas?select=id&usuario=eq.sintetica_20'))[0].id;
 // el valor de una fila de una de las listas de Contacto, por su rótulo
@@ -22,10 +15,10 @@ const valorDe = (page, lista, rotulo) => page.locator(`#ficha .${lista} .cfil`, 
 
 for (const rol of ['equipo', 'admin']) {
   test(`${rol}: en B la ficha trae la ficha de envío con el RUT y la dirección, y nada manda a la versión A`, async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page, { rol });
     const id = await idConContacto();
-    expect((await leerBase(`contactos?select=persona_id&persona_id=eq.${encodeURIComponent(id)}&rut=not.is.null&direccion=not.is.null`)).length).toBe(1);
+    const k = await contactoDe(id, rol);   // S119: la tabla ya no deja filtrar por el RUT
+    expect(Boolean(k?.rut && k?.direccion)).toBe(true);
     await abrirFicha(page, id);
 
     // los cinco de S35 siguen arriba, igual
@@ -47,7 +40,6 @@ for (const rol of ['equipo', 'admin']) {
 // Mejoras (contactos a pedido): la carga ya no trae los datos de contacto; la ficha pide la fila de la persona al
 // abrirse. Con la copia local abierta no espera a la carga de fondo: se completa con su propio pedido.
 test('con la copia local abierta, la ficha no espera la carga de fondo: pide la fila de esa persona y se completa', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const id = await idConContacto();
   // la primera entrada deja la copia (sin contactos) en el aparato
@@ -63,11 +55,11 @@ test('con la copia local abierta, la ficha no espera la carga de fondo: pide la 
     };
   }))).toBe(true);
 
-  // segunda entrada: abre con la copia y la carga real se queda esperando en `contactos` (el pedido de las tarifas)
-  // hasta que el test la suelta; el de la ficha (persona_id=in.…) pasa
+  // segunda entrada: abre con la copia y la carga real se queda esperando en `contactos` (el pedido de las tarifas y
+  // las banderas: `or=(tarifa.not.is.null,…)`) hasta que el test la suelta; el de la ficha (rpc/contacto_de) pasa
   let soltar;
   const suelta = new Promise(r => { soltar = r; });
-  await page.route(/\/rest\/v1\/contactos\?.*tarifa=not\.is\.null/, async route => { await suelta; await route.continue(); });
+  await page.route(/\/rest\/v1\/contactos\?.*tarifa\.not\.is\.null/, async route => { await suelta; await route.continue(); });
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
   await expect(page.locator('#copiaAviso')).toBeVisible();

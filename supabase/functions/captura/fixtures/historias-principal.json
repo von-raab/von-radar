@@ -1,0 +1,95 @@
+[
+  {
+    "pk": "3500000000000000001",
+    "id": "3500000000000000001_9000000001",
+    "taken_at": 1794946000,
+    "expiring_at": 1795032400,
+    "media_type": 1,
+    "user": { "username": "sintetica_01" },
+    "image_versions2": { "candidates": [
+      { "width": 1080, "height": 1920, "url": "https://example.com/historias/sint01-1080.jpg" },
+      { "width": 720, "height": 1280, "url": "https://example.com/historias/sint01-720.jpg" },
+      { "width": 480, "height": 853, "url": "https://example.com/historias/sint01-480.jpg" },
+      { "width": 320, "height": 568, "url": "https://example.com/historias/sint01-320.jpg" }
+    ] },
+    "reel_mentions": [ { "user": { "username": "Marca_Ficticia" } }, { "user": { "username": "otra_cuenta_sintetica" } } ],
+    "story_hashtags": [],
+    "story_link_stickers": [],
+    "is_paid_partnership": false
+  },
+  {
+    "pk": "3500000000000000002",
+    "taken_at": 1794949600,
+    "expiring_at": 1795036000,
+    "media_type": 1,
+    "user": { "username": "sintetica_01" },
+    "image_versions2": { "candidates": [
+      { "width": 640, "height": 1138, "url": "https://example.com/historias/sint02-640.jpg" },
+      { "width": 1080, "height": 1920, "url": "https://example.com/historias/sint02-1080.jpg" }
+    ] },
+    "reel_mentions": [],
+    "story_hashtags": [ { "hashtag": { "name": "VeranoFicticio" } } ],
+    "story_link_stickers": [],
+    "is_paid_partnership": false
+  },
+  {
+    "pk": "3500000000000000003",
+    "taken_at": 1794953200,
+    "expiring_at": 1795039600,
+    "media_type": 1,
+    "user": { "username": "sintetica_02" },
+    "image_versions2": { "candidates": [ { "width": 750, "height": 1334, "url": "https://example.com/historias/sint03-750.jpg" } ] },
+    "reel_mentions": [],
+    "story_hashtags": [],
+    "story_link_stickers": [ { "story_link": { "url": "https://tienda.marcaficticia.example.com/ofertas?utm=sint" } } ],
+    "is_paid_partnership": false
+  },
+  {
+    "pk": "3500000000000000004",
+    "taken_at": 1794956800,
+    "expiring_at": 1795043200,
+    "media_type": 1,
+    "user": { "username": "sintetica_02" },
+    "image_versions2": { "candidates": [ { "width": 1080, "height": 1920, "url": "https://example.com/historias/sint04-1080.jpg" } ] },
+    "reel_mentions": [],
+    "story_hashtags": [],
+    "story_link_stickers": [],
+    "is_paid_partnership": true
+  },
+  {
+    "pk": "3500000000000000005",
+    "taken_at": 1794960400,
+    "expiring_at": 1795046800,
+    "media_type": 1,
+    "user": { "username": "sintetica_01" },
+    "image_versions2": { "candidates": [ { "width": 1080, "height": 1920, "url": "https://example.com/historias/sint05-1080.jpg" } ] },
+    "reel_mentions": [ { "user": { "username": "amiga_sintetica" } } ],
+    "story_hashtags": [ { "hashtag": { "name": "lunes" } } ],
+    "story_link_stickers": [ { "story_link": { "url": "https://example.org/otra-cosa" } } ],
+    "is_paid_partnership": false
+  },
+  {
+    "pk": "3500000000000000006",
+    "taken_at": 1794964000,
+    "expiring_at": 1795050400,
+    "media_type": 2,
+    "user": { "username": "sintetica_02" },
+    "image_versions2": { "candidates": [ { "width": 720, "height": 1280, "url": "https://example.com/historias/sint06-portada.jpg" } ] },
+    "video_versions": [ { "width": 720, "height": 1280, "url": "https://example.com/historias/sint06.mp4" } ],
+    "reel_mentions": [ { "user": { "username": "marca_ficticia" } } ],
+    "story_hashtags": [],
+    "story_link_stickers": [],
+    "is_paid_partnership": false
+  },
+  {
+    "pk": "3500000000000000007",
+    "media_type": 1,
+    "user": { "username": "sintetica_01" },
+    "image_versions2": { "candidates": [ { "width": 1080, "height": 1920, "url": "https://example.com/historias/sint07-1080.jpg" } ] },
+    "reel_mentions": [],
+    "story_hashtags": [ { "hashtag": { "name": "veranoficticio" } } ],
+    "story_link_stickers": [],
+    "is_paid_partnership": false
+  },
+  { "error": "private_account", "username": "sintetica_09" }
+]

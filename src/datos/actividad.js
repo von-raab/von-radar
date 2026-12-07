@@ -9,6 +9,7 @@
 // - Solo un admin lee la actividad (RLS): leerActividad y leerMiembros son para Auditoría.
 import { supabase } from './cliente.js';
 import { antesDeSalir } from './memoria.js';
+import { paginar } from './paginar.js';
 
 /** Las claves que puede llevar el detalle de un evento, y qué valor acepta cada una. */
 const ID = v => typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
@@ -18,6 +19,9 @@ const DETALLE = {
   vista: v => typeof v === 'string' && /^[a-z]{1,20}$/.test(v),
   personas: v => Array.isArray(v) && v.length <= 10 && v.every(x => typeof x === 'string'),
   seg: v => typeof v === 'number' && Number.isFinite(v) && v >= 0,
+  // S83: un lote (`registrar('lote', {accion, n})`): qué acción, como clave en minúscula, y a cuántos creadores
+  accion: v => typeof v === 'string' && /^[a-z-]{1,30}$/.test(v),
+  n: v => Number.isInteger(v) && v >= 0,
 };
 const limpiar = detalle => Object.fromEntries(Object.entries(detalle || {})
   .filter(([k, v]) => DETALLE[k] && DETALLE[k](v)));
@@ -125,8 +129,6 @@ export const iniciarActividad = () => {
 
 /* ---------- Auditoría (solo admin) ---------- */
 
-const POR_PAGINA = 1000;
-
 /**
  * Las personas del equipo (la RLS solo le muestra todas a un admin).
  * @returns {Promise<{user_id: string | null, email: string, nombre: string | null, rol: string}[]>}
@@ -143,14 +145,8 @@ export const leerMiembros = async () => {
  * @param {string | null} desde ISO
  * @returns {Promise<{tipo: string, detalle: any, creado: string}[]>}
  */
-export const leerActividad = async (userId, desde) => {
-  const filas = [];
-  for (let i = 0; ; i += POR_PAGINA) {
-    let q = supabase.from('actividad').select('tipo, detalle, creado').eq('user_id', userId);
-    if (desde) q = q.gte('creado', desde);
-    const { data, error } = await q.order('id', { ascending: true }).range(i, i + POR_PAGINA - 1);
-    if (error) throw new Error('No se pudo leer la actividad');
-    filas.push(...data);
-    if (data.length < POR_PAGINA) return filas;
-  }
-};
+export const leerActividad = (userId, desde) => paginar((a, b) => {
+  let q = supabase.from('actividad').select('tipo, detalle, creado').eq('user_id', userId);
+  if (desde) q = q.gte('creado', desde);
+  return q.order('id', { ascending: true }).range(a, b);
+}, 'No se pudo leer la actividad');

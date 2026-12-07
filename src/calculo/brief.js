@@ -11,9 +11,13 @@ export const FORMATOS = Object.freeze(['Reel', 'Post', 'Carrusel', 'Story', 'Vid
 export const PLATAFORMAS_DEF = Object.freeze(['INSTA', 'TIK_TOK']);
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-/** @param {unknown} v @returns {v is string} una fecha AAAA-MM-DD de verdad (el 31 de febrero no pasa) */
+/**
+ * Una fecha AAAA-MM-DD de verdad (el 31 de febrero no pasa). Se lee en UTC: el mediodía local de un aparato en UTC+12
+ * o más ya es el día anterior en UTC, y toda fecha salía inválida.
+ * @param {unknown} v @returns {v is string}
+ */
 export const fechaISOValida = v => typeof v === 'string' && ISO.test(v)
-  && new Date(v + 'T12:00:00').toISOString().slice(0, 10) === v;
+  && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
 
 /**
  * Las fechas de la campaña: las dos obligatorias y el término no antes del inicio (la base también
@@ -67,21 +71,103 @@ export const keywordsUsadas = campanas => {
 };
 
 /**
- * Lo que va a `campanas.extra` desde el brief de B: solo plataformas y formatos conocidos, sin repetir,
+ * Lo que va a `campanas.extra` desde el brief: solo plataformas y formatos conocidos, sin repetir,
  * en el orden de las listas, y las keywords normalizadas. Las claves siempre están (aunque vacías), para
- * que lo que lea A o S37/S38 encuentre arrays y no `undefined`.
- * @param {{plataformas?: Iterable<string>, formatos?: Iterable<string>, keywords?: Iterable<string>}} brief
- * @returns {{plataformas: string[], formatos: string[], keywords: string[]}}
+ * que lo que lean S37/S38 encuentre arrays y no `undefined`. S95: `aprobacion` (true solo si se marcó
+ * "Requiere aprobación antes de publicar"; S96 también la usa) y `variantes` (limpiarVariantes).
+ * @param {{plataformas?: Iterable<string>, formatos?: Iterable<string>, keywords?: Iterable<string>,
+ *   aprobacion?: unknown, variantes?: unknown}} brief
+ * @returns {{plataformas: string[], formatos: string[], keywords: string[], aprobacion: boolean, variantes: Variante[]}}
  */
-export const extraBrief = ({ plataformas = [], formatos = [], keywords = [] }) => {
+export const extraBrief = ({ plataformas = [], formatos = [], keywords = [], aprobacion = false, variantes = [] }) => {
   const plat = new Set(plataformas), fmt = new Set(formatos);
   return {
     plataformas: PLATAFORMAS.filter(p => plat.has(p)),
     formatos: FORMATOS.filter(f => fmt.has(f)),
     keywords: [...keywords].reduce(/** @type {(lista: string[], texto: string) => string[]} */ (agregarKeyword),
       /** @type {string[]} */ ([])),
+    aprobacion: aprobacion === true,
+    variantes: limpiarVariantes(variantes),
   };
 };
+
+/* ---------- Variantes del producto (S95) ----------
+   Lo que el creador elige en su formulario: una opción de cada variante ("Talla: S, M, L"). Se escriben en el brief
+   de B, una por línea, y van a campanas.extra.variantes como [{nombre, opciones}]. La base (enviar_formulario y
+   formulario_publico, migración formulario_v2) aplica los mismos topes. */
+
+/** @typedef {{nombre: string, opciones: string[]}} Variante */
+
+/** Cuántas variantes puede tener una campaña, cuántas opciones cada una y cuántos caracteres un nombre u opción. */
+export const VARIANTES_MAX = 3;
+export const OPCIONES_MAX = 20;
+export const OPCION_LARGO = 40;
+
+const limpio = (/** @type {unknown} */ t) => String(t ?? '').replace(/\s+/g, ' ').trim();
+const EJEMPLO_VARIANTE = 'Talla: S, M, L';
+
+/** Las opciones sin repetir (sin distinguir mayúsculas), en el orden escrito. @param {string[]} lista */
+const sinRepetir = lista => {
+  const vistas = new Set();
+  return lista.filter(x => { const k = x.toLowerCase(); if (vistas.has(k)) return false; vistas.add(k); return true; });
+};
+
+/**
+ * Las variantes guardadas, solo lo que tiene forma: hasta VARIANTES_MAX con nombre y al menos una opción de texto;
+ * nombres y opciones recortados a OPCION_LARGO, hasta OPCIONES_MAX opciones sin repetir.
+ * @param {unknown} lista
+ * @returns {Variante[]}
+ */
+export const limpiarVariantes = lista => (Array.isArray(lista) ? lista : [])
+  .map(v => {
+    const nombre = limpio(v?.nombre).slice(0, OPCION_LARGO);
+    const opciones = sinRepetir((Array.isArray(v?.opciones) ? v.opciones : [])
+      .filter(o => typeof o === 'string').map(o => limpio(o).slice(0, OPCION_LARGO)).filter(Boolean))
+      .slice(0, OPCIONES_MAX);
+    return typeof v?.nombre === 'string' && nombre && opciones.length ? { nombre, opciones } : null;
+  })
+  .filter(v => v !== null).slice(0, VARIANTES_MAX);
+
+/**
+ * Lo escrito en "Variantes del producto": una por línea, "Nombre: opción, opción".
+ * @param {unknown} texto
+ * @returns {{ok: true, variantes: Variante[]} | {ok: false, error: string}}
+ */
+export const validarVariantes = texto => {
+  const lineas = String(texto ?? '').split(/\r?\n/).map(limpio).filter(Boolean);
+  if (lineas.length > VARIANTES_MAX) {
+    return { ok: false, error: `«Variantes» admite hasta ${VARIANTES_MAX} líneas: tiene ${lineas.length}.` };
+  }
+  /** @type {Variante[]} */ const variantes = [];
+  for (const [i, l] of lineas.entries()) {
+    const dos = l.indexOf(':');
+    const nombre = dos < 0 ? '' : limpio(l.slice(0, dos));
+    const opciones = dos < 0 ? [] : sinRepetir(l.slice(dos + 1).split(',').map(limpio).filter(Boolean));
+    if (!nombre || !opciones.length) {
+      return { ok: false, error: `Revisa la línea ${i + 1} de «Variantes»: escribe el nombre, dos puntos y las opciones (${EJEMPLO_VARIANTE}).` };
+    }
+    if (nombre.length > OPCION_LARGO) {
+      return { ok: false, error: `El nombre de la línea ${i + 1} de «Variantes» pasa de ${OPCION_LARGO} caracteres: acórtalo.` };
+    }
+    if (opciones.length > OPCIONES_MAX) {
+      return { ok: false, error: `«${nombre}» tiene ${opciones.length} opciones: el máximo es ${OPCIONES_MAX}.` };
+    }
+    const larga = opciones.find(o => o.length > OPCION_LARGO);
+    if (larga) return { ok: false, error: `Una opción de «${nombre}» pasa de ${OPCION_LARGO} caracteres: acórtala.` };
+    const repetida = variantes.find(v => v.nombre.toLowerCase() === nombre.toLowerCase());
+    if (repetida) {
+      return { ok: false, error: `«${repetida.nombre}» está dos veces en «Variantes»: deja una sola línea con todas sus opciones.` };
+    }
+    variantes.push({ nombre, opciones });
+  }
+  return { ok: true, variantes };
+};
+
+/** Las variantes guardadas vueltas texto, una por línea (para llenar el campo al editar). @param {unknown} lista */
+export const textoVariantes = lista => limpiarVariantes(lista).map(v => `${v.nombre}: ${v.opciones.join(', ')}`).join('\n');
+
+/** Cómo se leen en la campaña: "Talla (S, M, L)". @param {unknown} lista @returns {string[]} */
+export const variantesTexto = lista => limpiarVariantes(lista).map(v => `${v.nombre} (${v.opciones.join(', ')})`);
 
 /* ---------- Qué sí / Qué no y el porqué de cada creador (S68) ----------
    "Qué sí" y "Qué no" se escriben en el brief de B, una línea por ítem, y van a campanas.extra.dos / donts (los

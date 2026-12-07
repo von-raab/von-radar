@@ -1,7 +1,7 @@
 "$schema" = "https://conductor.build/schemas/settings.repo.schema.json"
 
 [scripts]
-setup = "npm install"
+setup = "npm ci"
 
 [scripts.run.servidor]
 available_in = [ "local" ]

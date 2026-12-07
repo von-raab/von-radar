@@ -5,9 +5,6 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar } from './radar.mjs';
 
-const enB = page => page.addInitScript(() => {
-  if (!localStorage.getItem('radar_diseno_clasico')) localStorage.setItem('radar_diseno_clasico', '0');
-});
 const LINEA = /Los atajos son para el teclado; en el celular usa la lupa de arriba y el menú (Mi cuenta|Más)\./;
 
 // Abre Kal.AI en el recorrido y avanza hasta el paso del buscador (el 2).
@@ -23,7 +20,6 @@ test.describe('en el celular (390 px, táctil)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('el paso del buscador habla de la lupa, sin ⌘, Ctrl, / ni ?', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     expect(await page.evaluate(() => matchMedia('(hover:none) and (pointer:coarse)').matches)).toBe(true);
     await pasoBuscar(page, true);
@@ -39,7 +35,6 @@ test.describe('en el celular (390 px, táctil)', () => {
   });
 
   test('la ayuda trae, arriba de los atajos, la línea para el celular; la lista sigue', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     await page.tap('#navMas');
     await page.tap('#bAyudaM');
@@ -59,7 +54,6 @@ test.describe('en el computador (1280 px)', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('el paso del buscador sigue con el atajo y la ayuda no suma la línea', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     await pasoBuscar(page, false);
     await expect(page.locator('#tutCard h3')).toHaveText(/^Busca lo que sea con (Ctrl|⌘) K$/);

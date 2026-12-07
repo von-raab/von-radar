@@ -1,0 +1,12 @@
+import { createRequire } from 'node:module';
+const require = createRequire('/Users/balu/von-radar-verif-limpieza/package.json');
+const sharp = require('sharp');
+const f = process.argv[2];
+const [ra, rb] = await Promise.all(['out/antes', 'out/despues'].map(d => sharp(`${d}/${f}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
+const w = ra.info.width, h = ra.info.height;
+// grupos por filas contiguas de diferencias
+const filas = new Map();
+for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y*w+x)*4; if (ra.data[i]!==rb.data[i]||ra.data[i+1]!==rb.data[i+1]||ra.data[i+2]!==rb.data[i+2]) { const r = filas.get(y) || [1e9,-1,0]; r[0]=Math.min(r[0],x); r[1]=Math.max(r[1],x); r[2]++; filas.set(y,r);} }
+const ys=[...filas.keys()].sort((a,b)=>a-b); const grupos=[]; let g=null;
+for (const y of ys) { const [x0,x1,n]=filas.get(y); if (g && y-g.y1<=3) { g.y1=y; g.x0=Math.min(g.x0,x0); g.x1=Math.max(g.x1,x1); g.n+=n; } else { g={y0:y,y1:y,x0,x1,n}; grupos.push(g);} }
+console.log(f, grupos.length, 'grupos'); grupos.slice(0,12).forEach(g=>console.log(`  x ${g.x0}-${g.x1} y ${g.y0}-${g.y1} (${g.n}px)`));

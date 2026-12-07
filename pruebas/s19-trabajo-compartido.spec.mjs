@@ -4,15 +4,13 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, abrirComo, SUF } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // Los tests de este archivo corren en orden y en el mismo worker (sin saltarse los siguientes si uno falla): "Importar
 // mis datos" y "Seguir donde quedé" guardan propuestas con el admin, y en paralelo (2 workers desde mejoras) "lo último
 // que guardó esa persona" podía ser la importada del otro test.
 test.describe.configure({ mode: 'default' });
-const q = encodeURIComponent;
 
 // Arma una propuesta con lo que calce y la guarda con el botón, como lo hace una persona.
 const guardarPropuesta = async (page, cli) => {
@@ -29,12 +27,6 @@ const guardarPropuesta = async (page, cli) => {
   await enRadar(page, () => guardadosPendientes());
 };
 
-const abrirComo = async (browser, rol) => {
-  const ctx = await browser.newContext();
-  const page = await ctx.newPage();
-  const errores = await abrirRadar(page, { rol });
-  return { ctx, page, errores };
-};
 
 test('lo que guarda A lo ve B al recargar, firmado por A y con su fecha', async ({ browser }) => {
   const A = await abrirComo(browser, 'equipo');
@@ -53,29 +45,30 @@ test('lo que guarda A lo ve B al recargar, firmado por A y con su fecha', async 
   await expect(B.page.locator('#cmpbox')).toContainText(cli);
   expect(A.errores).toEqual([]);
   expect(B.errores).toEqual([]);
-  await A.ctx.close(); await B.ctx.close();
+  await A.contexto.close(); await B.contexto.close();
 });
 
 test('una edición de la plantilla la ve el resto del equipo, con autor y fecha', async ({ browser }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_47');
-  const nota = `Nota S19 ${SUF}`;
+  // desde S86 las notas van al Historial: se edita un campo de la plantilla, la comuna
+  const comuna = `Comuna S19 ${SUF}`;
   const A = await abrirComo(browser, 'equipo');
   await enRadar(A.page, (id) => abrirEditor(id), id);
-  await A.page.fill('#ed_nota', nota);
+  await A.page.fill('#ed_comuna', comuna);
   await A.page.click('#edGuardar');
   await enRadar(A.page, () => guardadosPendientes());
 
-  const [ed] = await leerBase(`ediciones?select=valor,autor,creado&persona_id=eq.${q(id)}&campo=eq.nota&order=id.desc&limit=1`);
-  expect(ed.valor).toBe(nota);
+  const [ed] = await leerBase(`ediciones?select=valor,autor,creado&persona_id=eq.${q(id)}&campo=eq.comuna&order=id.desc&limit=1`);
+  expect(ed.valor).toBe(comuna);
   expect(ed.autor).toBe(idDe('equipo'));
   expect(Math.abs(Date.now() - Date.parse(ed.creado))).toBeLessThan(10 * 60 * 1000);
 
   const B = await abrirComo(browser, 'admin');
-  expect(await enRadar(B.page, (id) => (EDITS[id] || {}).nota, id)).toBe(nota);
-  expect(await enRadar(B.page, (id) => PID.get(id).contacto.nota_equipo, id)).toBe(nota);
+  expect(await enRadar(B.page, (id) => (EDITS[id] || {}).comuna, id)).toBe(comuna);
+  expect(await enRadar(B.page, (id) => PID.get(id).comuna, id)).toBe(comuna);
   expect(A.errores).toEqual([]);
   expect(B.errores).toEqual([]);
-  await A.ctx.close(); await B.ctx.close();
+  await A.contexto.close(); await B.contexto.close();
 });
 
 test('si A y B editan la misma propuesta, el segundo recibe el aviso y no pisa nada', async ({ browser }) => {
@@ -110,7 +103,7 @@ test('si A y B editan la misma propuesta, el segundo recibe el aviso y no pisa n
   expect(await enRadar(B.page, () => SC_SEL)).toEqual(deA);
   expect(A.errores).toEqual([]);
   expect(B.errores).toEqual([]);
-  await A.ctx.close(); await B.ctx.close();
+  await A.contexto.close(); await B.contexto.close();
 });
 
 test('"Importar mis datos" sube el JSON de S11 completo y una segunda vez no duplica nada', async ({ page }) => {
@@ -170,8 +163,7 @@ test('"Importar mis datos" sube el JSON de S11 completo y una segunda vez no dup
     leerBase(`campanas?select=id&id=eq.${q(camp)}`, { contar: true, rol: 'admin' }),
   ]);
   const antes = await contar();
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   await importar();
   await expect(page.locator('#impResumen')).toContainText('0 ediciones, 0 altas, 0 campañas, 0 propuestas');
   await expect(page.locator('#impResumen')).toContainText('Ya estaban en la base');
@@ -206,8 +198,7 @@ test('al entrar, "Seguir donde quedé" ofrece lo último que guardó esa persona
   const errores = await abrirRadar(page, { rol: 'admin' });
   const cli = `Cliente S19 ${SUF} tres`;
   await guardarPropuesta(page, cli);
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   await expect(page.locator('#hSeguir')).toContainText(cli);
   await page.click('#hSeguir [data-accion="seguir"]');
   await expect(page.locator('#scCli')).toHaveValue(cli);
@@ -224,9 +215,9 @@ test('en src/, localStorage solo aparece en el store de las preferencias del dis
   });
   recorrer(raiz);
   const con = archivos.filter(a => readFileSync(a, 'utf8').includes('localStorage')).map(a => path.relative(raiz, a));
-  // diseno.js (la prueba A/B del diseño), inactividad.js (S76, la marca de la última actividad) y datos/cliente.js
+  // app/tema-y-barra.js (el tema antes del login y la limpieza del diseño clásico retirado), inactividad.js (S76, la marca de la última actividad) y datos/cliente.js
   // (S82: dónde queda la sesión y la casilla "Mantener mi sesión iniciada") son las excepciones: corren en arranque.js
   // antes del login, que no importa ui/, y solo guardan estado del aparato, siempre con try/catch. Lo mismo, y
-  // sessionStorage, lo revisa src/almacenamiento.test.js sin Supabase local.
-  expect(con.sort()).toEqual([path.join('datos', 'cliente.js'), 'diseno.js', 'inactividad.js', path.join('ui', 'store.js')].sort());
+  // sessionStorage, lo revisa src/revisiones/almacenamiento.test.js sin Supabase local.
+  expect(con.sort()).toEqual([path.join('datos', 'cliente.js'), path.join('app', 'tema-y-barra.js'), path.join('sesion', 'inactividad.js'), path.join('ui', 'store.js')].sort());
 });

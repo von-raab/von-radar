@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({
   P: [], PID: new Map(), base: [], acciones: {}, oyentes: {}, dom: new Map(), avisos: [], marcados: [], vueltas: [],
-  campana: null, registrar: null, soltadas: [], hs: new Map(), marcar: null, editar: null, fallas: [],
+  campana: null, registrar: null, soltadas: [], hs: new Map(), marcar: null, editar: null, fallas: [], captura: null,
 }));
 const nodo = id => {
   if (!h.dom.has(id)) h.dom.set(id, { id, value: '', innerHTML: '', textContent: '', setAttribute() {},
@@ -18,7 +18,11 @@ vi.mock('../ui/guardado.js', () => ({ guardando: (p, que) => Promise.resolve(p).
   error => { h.fallas.push({ que, error }); return { ok: false, error }; }) }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../ui/esqueleto.js', () => ({ barra: () => '', esqueleto: () => '', errorBloque: () => '' }));
-vi.mock('../datos/fuentes/fuente.js', () => ({ fuenteActiva: () => ({ nombre: 'manual' }) }));
+// el estado de la captura: el de verdad (no configurada), salvo que el test ponga otro en h.captura
+vi.mock('../datos/captura.js', async original => {
+  const m = await original();
+  return { ...m, estadoCapturaGuardado: () => h.captura ?? m.estadoCapturaGuardado() };
+});
 vi.mock('./formulas.js', () => ({ formCalc: () => 0 }));
 vi.mock('../datos/piezas.js', () => ({
   leerPiezas: async cid => h.base.filter(f => f.campana_id === cid).map(f => ({ ...f })),
@@ -26,7 +30,9 @@ vi.mock('../datos/piezas.js', () => ({
   soltarPiezas: async previas => { h.soltadas.push(...previas); return previas.length; },
   editarPieza: async (id, cambios) => (h.editar ? h.editar(id, cambios) : {}), borrarPiezas: async ids => ids.length,
 }));
-vi.mock('../estado.js', () => ({ CFG: {}, get P() { return h.P; }, get PID() { return h.PID; }, todasCampanas: () => [] }));
+// S102: la línea de captura de la campaña (solo admin) tiene su propio test (captura-campana.test.js)
+vi.mock('./captura-campana.js', () => ({ capturaCampanaHTML: () => '', repintarCapturaCampana: () => {} }));
+vi.mock('../app/estado.js', () => ({ CFG: {}, get P() { return h.P; }, get PID() { return h.PID; }, todasCampanas: () => [] }));
 
 import { fijarFilas, filasActuales } from '../datos/memoria.js';
 import { adaptar } from '../datos/adaptador.js';
@@ -76,8 +82,23 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.base.length = 0; h.avisos.length = 0; h.marcados.length = 0; h.vueltas.length = 0; h.soltadas.length = 0;
-  h.fallas.length = 0; h.dom.clear(); h.hs.clear(); h.marcar = null; h.editar = null;
+  h.fallas.length = 0; h.dom.clear(); h.hs.clear(); h.marcar = null; h.editar = null; h.captura = null;
   cargar();
+});
+
+describe('la nota de "Importar cifras"', () => {
+  const nota = () => { h.campana = { id: 'cNota' }; return V.publicacionesHTML().match(/id="cvCsvNota">([^<]*)</)[1]; };
+  it('sin captura automática dice que las cifras se escriben a mano', () => {
+    expect(nota()).toContain('Las cifras se escriben a mano');
+  });
+  it('con la captura configurada y encendida, pero sin posts, también', () => {
+    h.captura = { configurado: true, encendida: true, tipos: { posts: false } };
+    expect(nota()).toContain('Las cifras se escriben a mano');
+  });
+  it('con la captura configurada, encendida y con posts, no lo dice', () => {
+    h.captura = { configurado: true, encendida: true, tipos: { posts: true } };
+    expect(nota()).toBe('Columnas: link, impresiones, alcance, likes, comentarios, compartidos.');
+  });
 });
 
 describe('una pieza que venía sin campaña (bug #14)', () => {

@@ -1,4 +1,4 @@
-// S54 · La lista para el cliente, desde la propuesta abierta en Scouting (solo en B; docs/PRD-v3-tipo-lefty.md
+// S54 · La lista para el cliente, desde la propuesta abierta en Scouting (docs/historia/PRD-v3-tipo-lefty.md
 // §2 fila 2).
 //
 //   * "Compartir con el cliente" abre el componente de S53 (ui/enlace-publico.js) para la propuesta: crea el enlace
@@ -12,12 +12,11 @@
 // La propuesta abierta toma el estado nuevo; si en la base solo cambió eso (lo hizo el cliente), también la
 // versión, para que el autoguardado de Scouting no lo tome como un choque con otra persona del equipo.
 import { esc, fechaHora } from '../ui/formato.js';
-import { esB } from '../ui/version.js';
 import { montarEnlacePublico } from '../ui/enlace-publico.js';
 import { mismoBrief } from '../calculo/trabajo.js';
 import { DECISION_TXT, resumenLista, respuestasPorCreador, textoResumen, estadoCompartir } from '../calculo/listas.js';
 import { leerRespuestasLista, escucharRespuestasLista } from '../datos/respuestas.js';
-import { PID } from '../estado.js';
+import { PID } from '../app/estado.js';
 
 const ESTADO_TXT = { borrador: 'Borrador', enviada: 'Enviada', aprobada: 'Aprobada por el cliente', descartada: 'Descartada',
   nueva: 'Sin guardar' };
@@ -124,18 +123,16 @@ const armar = el => {
 };
 
 /**
- * Pinta (o esconde) el panel para la propuesta abierta. En A queda escondido. En B se ve siempre: sin propuesta
+ * Pinta el panel para la propuesta abierta. Se ve siempre: sin propuesta
  * guardada, con "Compartir con el cliente" desactivado y la razón, sin escuchar nada (2026-11-17). Volver a llamarlo
  * con la misma propuesta no vuelve a suscribir.
  * @param {HTMLElement | null} el @param {any} x la propuesta abierta (SC_ACTUAL) o null
  */
 export const pintarListaCliente = (el, x) => {
   if (!el) return;
-  const b = esB();
-  el.classList.toggle('oculto', !b);
-  if (!b || x?.id == null) {
+  el.classList.remove('oculto');
+  if (x?.id == null) {
     if (S.x) { S.apagar(); S.apagar = () => {}; S.x = null; S.pedido++; }
-    if (!b) return;
     armar(el);
     S.el = el; S.compartir = false; S.filas = []; S.confirmada_en = null; S.error = '';
     const caja = /** @type {HTMLElement} */ (el.querySelector('[data-lc-enlace]'));

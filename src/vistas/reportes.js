@@ -5,15 +5,15 @@ import { esc, nf, pf, p0, clp } from '../ui/formato.js';
 import { cargar } from '../ui/cargar.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
-import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { botonesGoogle, exportarSheets, exportarSlides, leerDoc } from '../ui/exportar-google.js';
+import { esVersionNueva } from '../ui/version-nueva.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { mediana } from '../calculo/estadistica.js';
 import { segFactor } from '../calculo/proyeccion.js';
 import { creadoresDeCampana, piezasDelReporte } from '../calculo/seguimiento.js';
-import { B, M, P, CFG } from '../estado.js';
-import { homeTot } from './home.js';
+import { B, M, P, CFG } from '../app/estado.js';
+import { homeTot, eficienciaOrdenada, vecesRinde } from './home.js';
 
 export const REPS = [
   ['cli','Reporte de campaña','Totales, activación, top creadores y mejores piezas de una campaña cargada. Es la versión rápida para mandar al cliente.'],
@@ -21,9 +21,9 @@ export const REPS = [
   ['cos','Costos y eficiencia','Dónde rinde mejor cada peso: EMV por seguidor por categoría, activación y lo que se pierde con quien no publica.'],
 ];
 export const docHead = (t, sub) => `<h2>${esc(t)}</h2><div class="sub">${esc(sub)}</div>`;
-// En B van además los dos botones de Google (S39): esB() se decide acá, al pintar, no en montarReportes().
+// Con los dos botones de Google (S39).
 export const docBtns = () => `<div class="docbtns" style="display:flex;gap:8px;margin-top:26px;flex-wrap:wrap">
-  <button class="pbtn sec" data-accion="imprimir">Imprimir / PDF</button>${esB() ? botonesGoogle() : ''}</div>`;
+  <button class="pbtn sec" data-accion="imprimir">Imprimir / PDF</button>${botonesGoogle()}</div>`;
 export const tabla = (cols, filas) => `<div style="overflow-x:auto"><table class="htab">
   <thead><tr>${cols.map(c => `<th${c[1]?' class="r"':''}>${esc(c[0])}</th>`).join('')}</tr></thead>
   <tbody>${filas.map(f => `<tr>${f.map((v,i) => `<td${cols[i][1]?' class="r"':''}>${v}</td>`).join('')}</tr>`).join('')}
@@ -110,8 +110,7 @@ export const repCartera = () => {
 };
 
 export const repCostos = () => {
-  const E = (M.eficiencia||[]).slice().sort((a,b) =>
-    (b.emv/(b.seguidores||1)) - (a.emv/(a.seguidores||1)));
+  const E = eficienciaOrdenada();
   const ER = M.eficiencia_red || [];
   const noPub = M.sin_publicar || 0;
   const perdida = noPub * (CFG.costo_producto || 0);
@@ -119,9 +118,7 @@ export const repCostos = () => {
   const totCosto = E.reduce((a,x)=>a+(x.invitados||0),0) * (CFG.costo_creador||0);
   // Si la categoría de abajo no generó EMV, la razón entre las dos se va al infinito y no hay
   // comparación que mostrar: mismo criterio que el Home.
-  const razon = E.length >= 2
-    ? (E[0].emv/(E[0].seguidores||1)) / (E[E.length-1].emv/(E[E.length-1].seguidores||1))
-    : null;
+  const razon = vecesRinde(E);
   $('repSalida').innerHTML = `<div class="doc">
     ${docHead('Costos y eficiencia', `Medido sobre las campañas cargadas · costos según la configuración actual`)}
     ${!CFG.costo_creador && !CFG.costo_producto ? `<p style="background:var(--warn-bg);
@@ -165,8 +162,8 @@ export const repCostos = () => {
     ${docBtns()}</div>`;
 };
 
-// El último reporte generado, para volver a pintarlo al cambiar A ↔ B (S30: main.js llama a
-// repintarReporte desde irA('rep')); así los botones de Google aparecen o desaparecen sin regenerar.
+// El último reporte generado, para volver a pintarlo al volver a Reportes (main.js llama a repintarReporte desde
+// irA('rep')) sin regenerarlo.
 let ultimo = null;
 export const repintarReporte = () => { if (ultimo) ultimo(); pintarPieRep(); };
 
@@ -175,9 +172,9 @@ const pintarPieRep = () => {
     la base. El de cartera lee el estado actual de los ${nf(M.n_personas)} creadores. El de costos usa
     las constantes de Configuración de valores.
     <br><b>Se imprimen a PDF</b> con el botón de abajo de cada reporte: el navegador guarda solo el
-    documento, sin el menú ni los formularios.${esB() ? `
+    documento, sin el menú ni los formularios.
     <br><b>Google Slides y Google Sheets</b> descargan el reporte como presentación (.pptx) y como planilla
-    (.xlsx): en Google, Archivo → Abrir, o arrastrarlos a Drive.` : ''}`;
+    (.xlsx): en Google, Archivo → Abrir, o arrastrarlos a Drive.`;
 };
 
 // S39: Google Slides / Google Sheets. Lee el reporte pintado (el .doc del botón) y descarga el archivo.
@@ -191,8 +188,9 @@ const exportar = async (btn, trabajo, msgs) => {
     await cargar(msgs, () => trabajo(leerDoc(doc)));
     btn.textContent = texto;
   } catch (err) {
-    console.error('No se pudo armar el archivo', err);
-    btn.textContent = 'No se pudo. Prueba de nuevo';
+    // S106 (R7): si el archivo de la librería ya no está (un deploy nuevo), el aviso fijo ofrece recargar
+    if (!esVersionNueva(err)) console.error('No se pudo armar el archivo', err);
+    btn.textContent = esVersionNueva(err) ? 'Recarga para descargar' : 'No se pudo. Prueba de nuevo';
   } finally { btn.disabled = false; }
 };
 

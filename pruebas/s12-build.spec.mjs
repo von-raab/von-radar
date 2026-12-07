@@ -1,11 +1,10 @@
-// S12 — Vite, ESLint, Vitest y CI. Ver docs/slices/S12-vite-lint-ci.md.
+// S12 — Vite, ESLint, Vitest y CI. Ver docs/historia/slices/S12-vite-lint-ci.md.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar } from './radar.mjs';
+import { abrirRadar, RAIZ, VISTAS } from './radar.mjs';
 import { scriptsDe, conSupabaseJs } from './grafo-build.mjs';
 
-const RAIZ = path.resolve(import.meta.dirname, '..');
 const leer = (...ruta) => readFileSync(path.join(RAIZ, ...ruta), 'utf8');
 
 // S18: el build deja de ser de un solo archivo (sin vite-plugin-singlefile; ya no se publica en el
@@ -55,18 +54,6 @@ test('vercel.json construye con npm run build y publica dist/', () => {
   expect(config.outputDirectory).toBe('dist');
 });
 
-// Las 8 vistas del menú, como en humo.spec.mjs.
-const VISTAS = [
-  { boton: '#navHome', visible: '#vHome:not(.oculto)' },
-  { boton: '#navBusca', visible: '#vBusca:not(.oculto)' },
-  { boton: '#navCamps', visible: '#vCamps:not(.oculto)' },
-  { boton: '#navScout', visible: '#vScout:not(.oculto)' },
-  { boton: '#navAud', visible: '#vAud:not(.oculto)' },
-  { boton: '#navEst', visible: '#vEst:not(.oculto)' },
-  { boton: '#navRep', visible: '#vRep:not(.oculto)' },
-  { boton: '#navMas', visible: '#menuMas.on' },
-];
-
 test('recorriendo las 8 vistas, el Radar no pide ningún dominio externo, y las fuentes salen del propio sitio', async ({ page }) => {
   const externos = new Set();
   const fuentes = [];
@@ -78,7 +65,7 @@ test('recorriendo las 8 vistas, el Radar no pide ningún dominio externo, y las 
     const { pathname } = new URL(res.url());
     if (/^\/assets\/.+\.woff2$/.test(pathname)) fuentes.push([pathname, res.status()]);
   });
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia, Estadística y Reportes son del admin
   for (const { boton, visible } of VISTAS) {
     await page.click(boton);
     await page.waitForSelector(visible);

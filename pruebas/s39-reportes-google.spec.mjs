@@ -1,6 +1,6 @@
 // S39 · Reportes a Google Slides y Google Sheets, solo en B: cada reporte trae dos botones que descargan un
 // .pptx y un .xlsx con el contenido del reporte y el nombre del reporte (el de la campaña, en el de campaña).
-// En A no están. Los archivos se abren acá mismo (el .xlsx con read-excel-file, el .pptx como el zip que es)
+// Los archivos se abren acá mismo (el .xlsx con read-excel-file, el .pptx como el zip que es)
 // para comprobar que son válidos y traen el contenido. Al final, lo mismo bajo la CSP de producción.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
@@ -8,14 +8,12 @@ import path from 'node:path';
 import JSZip from 'jszip';
 import readXlsxFile from 'read-excel-file/node';
 import { preview } from 'vite';
-import { abrirRadar, bloquearRedExterna, ponerSesion, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, ponerSesion, vigilarErrores } from './radar.mjs';
 
 const CAMPANA = 'Campaña Sintética Uno';   // la del fixture sintético (importador/fixtures/sintetico.js)
 // Su id. El selector del reporte de campaña no la trae primera: en la CI el seed carga antes su "Campaña
 // Semilla Uno", así que el test la elige explícitamente en vez de suponer cuál viene por defecto.
 const CAMPANA_ID = 'camp-sintetica-uno';
-
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
 const irAReportes = async page => {
   await page.click('#navRep');
@@ -47,7 +45,6 @@ const leerPptx = async descarga => {
 };
 
 test('39.1 · en B, el reporte de campaña baja un .xlsx y un .pptx válidos con el nombre de la campaña', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Reportes es solo de admin en B
   await irAReportes(page);
   await expect(page.locator('#pieRep')).toContainText('Google Slides y Google Sheets');
@@ -89,7 +86,6 @@ test('39.1 · en B, el reporte de campaña baja un .xlsx y un .pptx válidos con
 });
 
 test('39.2 · en B, los reportes de cartera y de costos se descargan con su título', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Reportes es solo de admin en B
   await irAReportes(page);
 
@@ -114,24 +110,14 @@ test('39.2 · en B, los reportes de cartera y de costos se descargan con su tít
   expect(errores).toEqual([]);
 });
 
-test('39.3 · en A no están; al pasar a B con el reporte generado aparecen, y al volver a A se van', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: al pasar a B sigue en Reportes
+test('39.3 · con el reporte generado están Imprimir y los dos de Google, y el pie dice cómo abrirlos', async ({ page }) => {
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Reportes es de admin
   await irAReportes(page);
   await generar(page, 'cli');
   await expect(page.locator('#repSalida [data-accion="imprimir"]')).toBeVisible();
-  await expect(botones(page)).toHaveCount(0);
-  await expect(page.locator('#pieRep')).not.toContainText('Google Slides');
-
-  await cambiarDiseno(page, 'b');
-  await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
   await expect(botones(page)).toHaveText(['Google Slides', 'Google Sheets']);
   await expect(page.locator('#repSalida .doc h2')).toHaveText(CAMPANA);
   await expect(page.locator('#pieRep')).toContainText('Google Slides y Google Sheets');
-
-  await cambiarDiseno(page, 'a');
-  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-  await expect(botones(page)).toHaveCount(0);
-  await expect(page.locator('#repSalida .doc h2')).toHaveText(CAMPANA);
   expect(errores).toEqual([]);
 });
 
@@ -149,10 +135,7 @@ test.describe('39.4 · bajo la CSP de producción', () => {
   test.afterAll(() => servidor?.close());
 
   test('los dos botones descargan sin violaciones de la CSP', async ({ page }) => {
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-    page.on('pageerror', e => errores.push(String(e)));
+    const errores = await vigilarErrores(page);
     await page.addInitScript(() => {
       window.__violaciones = [];
       document.addEventListener('securitypolicyviolation',
@@ -160,7 +143,6 @@ test.describe('39.4 · bajo la CSP de producción', () => {
     });
     await ponerSesion(page, 'admin');   // S79
     await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
-    await enB(page);
     await page.goto(base + '/');
     await page.waitForSelector('#hKpis .hk');
     await irAReportes(page);

@@ -1,4 +1,4 @@
-// S76 — Segundo factor y sesiones (docs/slices/S76-segundo-factor-y-sesiones.md), lo que corre con la exigencia del
+// S76 — Segundo factor y sesiones (docs/historia/slices/S76-segundo-factor-y-sesiones.md), lo que corre con la exigencia del
 // código para admins APAGADA (como la deja el seed local para las sesiones aal1 de los E2E):
 //   2. Cierre por inactividad: al abrir con una sesión sin uso por más de 12 horas, y con el Radar abierto.
 //      Desde S82 vale solo para quien entra sin "Mantener mi sesión iniciada" (`mantener: false`).
@@ -69,13 +69,13 @@ test('con el Radar abierto: sin clics ni teclas por más de las horas del equipo
 
 /* ---------- 3. Cerrar mis otras sesiones ---------- */
 
-test('Código y sesiones → "Cerrar mis otras sesiones": la del otro aparato muere y esta sigue (en A también)', async ({ page }) => {
+test('Código y sesiones → "Cerrar mis otras sesiones": la del otro aparato muere y esta sigue', async ({ page }) => {
   const c = await cuentas.nueva('otras');
   const otra = await c.entrar();                       // "el otro computador"
   const r = await refrescar(otra.refresh_token);       // sigue viva (y el refresh token rota: se usa el nuevo)
   expect(r.status).toBe(200);
   const otraViva = r.sesion;
-  const errores = await abrirConSesion(page, await c.entrar(), { diseno: 'a' });
+  const errores = await abrirConSesion(page, await c.entrar());
   await page.click('#navMas');
   await expect(page.locator('#bCuenta b')).toHaveText('Código y sesiones');
   await page.click('#bCuenta');
@@ -136,7 +136,6 @@ test('un equipo activa su código en Código y sesiones, se le pide al entrar y 
   // un admin (seed, exigencia apagada) ve "Con código" y se lo quita
   const admin = await browser.newContext();
   const pa = await admin.newPage();
-  await pa.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const erroresA = await abrirRadar(pa, { rol: 'admin' });
   await enRadar(pa, () => irA('cfg'));
   const fila = pa.locator(`#usrTabla tr[data-usuario="${c.usuario}"]`);
@@ -179,7 +178,6 @@ test('cada acción de admin-usuarios deja su fila admin_* (sin la clave) y se ve
   expect(status).toBeGreaterThanOrEqual(400);
 
   // Auditoría (B), la persona por defecto es quien mira: el admin
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'admin' });
   await enRadar(page, () => irA('audit'));
   await expect(page.locator('#audAdmin')).toBeVisible({ timeout: 15_000 });

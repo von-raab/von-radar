@@ -8,7 +8,7 @@ const YO = 'u-yo', OTRO = 'u-otro';
 
 describe('TABLAS_VIVO y CLAVES_VIVO', () => {
   it('escucha las cuatro tablas del trabajo compartido, con su clave', () => {
-    expect(TABLAS_VIVO).toEqual(['campanas', 'campana_creadores', 'campana_pasos', 'propuestas', 'responsables']);
+    expect(TABLAS_VIVO).toEqual(['campanas', 'campana_creadores', 'campana_pasos', 'propuestas', 'responsables', 'piezas_plan']);
     expect(CLAVES_VIVO.campana_creadores).toEqual(['campana_id', 'persona_id']);
     TABLAS_VIVO.forEach(t => expect(CLAVES_VIVO[t].length).toBeGreaterThan(0));
   });
@@ -193,6 +193,21 @@ describe('quienCambio', () => {
   });
 });
 
+describe('S97: lo que decide el cliente en su revisión', () => {
+  const nombres = { campana: id => ({ c1: 'Verano' })[id] || null, propuesta: () => null };
+  const del = estado => ({ tabla: 'piezas_plan', tipo: /** @type {const} */ ('UPDATE'),
+    nueva: { id: 3, campana_id: 'c1', estado, updated_by: null, revisado_por: null }, vieja: null });
+  it('una pieza aprobada o con cambios pedidos sin nadie del equipo la cambió el cliente', () => {
+    expect(quienCambio(del('aprobada'), [])).toBe('El cliente');
+    expect(quienCambio(del('cambios'), [])).toBe('El cliente');
+    expect(quienCambio({ ...del('publicada') }, [])).toBe('Alguien');
+  });
+  it('y el aviso dice qué decidió', () => {
+    expect(textoAviso(del('aprobada'), 'El cliente', nombres)).toBe('El cliente aprobó una pieza de la campaña «Verano»');
+    expect(textoAviso(del('cambios'), 'El cliente', nombres)).toBe('El cliente pidió cambios en una pieza de la campaña «Verano»');
+  });
+});
+
 describe('textoAviso', () => {
   const nombres = { campana: id => ({ c1: 'Verano' })[id] || null, propuesta: id => ({ 4: 'Cliente · Otoño' })[id] || null };
   it('quién y qué campaña, sin datos de creadores', () => {
@@ -297,6 +312,10 @@ describe('vistaAfectada (2026-11-17: solo se repinta lo que muestra lo que cambi
     expect(vistaAfectada('busca', ['campana_creadores', 'campanas'])).toBe(true);
     expect(vistaAfectada('busca', [])).toBe(false);
   });
+  it('S88: Mi día se repinta con lo que cambia lo de cada persona (la línea del Home y el número de la barra se ponen al día solos, con radar:datos)', () => {
+    ['campanas', 'campana_creadores', 'propuestas', 'responsables', 'piezas_plan']
+      .forEach(t => expect(vistaAfectada('midia', [t])).toBe(true));
+  });
   it('cada vista nombra solo tablas que se escuchan', () => {
     Object.values(TABLAS_DE_VISTA).flat().forEach(t => expect(TABLAS_VIVO).toContain(t));
   });
@@ -328,5 +347,30 @@ describe('personasDeCambios (2026-11-17: a quién le cambia el historial)', () =
   it('los ids quedan como texto y sin filas no falla', () => {
     expect([...personasDeCambios([{ tabla: 'campana_creadores', tipo: 'INSERT', nueva: { campana_id: 1, persona_id: 7 }, vieja: null }])])
       .toEqual(['7']);
+  });
+});
+
+describe('S87: las piezas comprometidas en vivo', () => {
+  const cambio = (tipo, nueva, vieja = null) => ({ tabla: 'piezas_plan', tipo, nueva, vieja });
+  it('se escuchan, con su id como clave', () => {
+    expect(TABLAS_VIVO).toContain('piezas_plan');
+    expect(normalizarCambio({ table: 'piezas_plan', eventType: 'UPDATE', new: { id: 3, campana_id: 'c1' }, old: { id: 3 } }))
+      .toMatchObject({ tabla: 'piezas_plan', tipo: 'UPDATE' });
+  });
+  it('son de su campaña: el aviso la nombra', () => {
+    const c = cambio('UPDATE', { id: 3, campana_id: 'c1', updated_by: 'u2' });
+    expect(campanaDe(c)).toBe('c1');
+    expect(textoAviso(c, 'Ana', { campana: () => 'Verano', propuesta: () => null }))
+      .toBe('Ana cambió las piezas comprometidas de la campaña «Verano»');
+    expect(textoAviso(cambio('DELETE', null, { id: 3 }), 'Ana', { campana: () => null, propuesta: () => null }))
+      .toBe('Se quitaron piezas comprometidas de una campaña');
+  });
+  it('las muestran la vista de la campaña y el calendario de Campañas', () => {
+    expect(vistaAfectada('campana', ['piezas_plan'])).toBe(true);
+    expect(vistaAfectada('camps', ['piezas_plan'])).toBe(true);
+    expect(vistaAfectada('scout', ['piezas_plan'])).toBe(false);
+  });
+  it('no tocan el historial de ninguna persona', () => {
+    expect(personasDeCambios([cambio('INSERT', { id: 1, campana_id: 'c1', persona_id: 'p1' })], [])).toEqual(new Set());
   });
 });

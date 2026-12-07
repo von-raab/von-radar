@@ -3,11 +3,10 @@
 // "(ajustado por el equipo; medido: …)" y calzan con el EMV de los KPI. La configuración no se guarda en la base: el
 // guardado se contesta acá (configSinGuardar). Lo puro está en src/vistas/proyeccion-textos.test.js.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, configSinGuardar } from './radar.mjs';
+import { abrirRadar, enRadar, configSinGuardar, abrirNuevaCampana } from './radar.mjs';
 
 test('en B, con el EMV por impresión cambiado en Ajustes, la nota y el pie de Crear campaña citan ese valor', async ({ page }) => {
   await configSinGuardar(page);
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'admin' });
 
   // un valor entero, distinto del medido y dentro del rango de Ajustes (0,5 a 5.000)
@@ -20,9 +19,7 @@ test('en B, con el EMV por impresión cambiado en Ajustes, la nota y el pie de C
   await expect.poll(() => enRadar(page, () => CFG.emv_imp)).toBe(nuevo);
 
   const pesos = n => '$' + Math.round(n).toLocaleString('es-CL');
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  await abrirNuevaCampana(page);
   await expect(page.locator('#pieCamp')).toContainText(pesos(nuevo));
   await expect(page.locator('#pieCamp')).toContainText('ajustado por el equipo');
   await expect(page.locator('#pieCamp')).not.toContainText('undefined');

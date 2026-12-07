@@ -6,22 +6,11 @@
 // Contra el Supabase local de la CI (con Realtime). Lo que se crea lleva un nombre único por corrida y se borra al
 // final; la persona que se edita (sintetica_27) no la toca ningún otro test. El teléfono es un texto inventado.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
-import { escribirBase, leerBase, asignar } from './sesiones.mjs';
+import { abrirRadar, enRadar, q, abrirComo, suscrita, tieneCampana } from './radar.mjs';
+import { escribirBase, leerBase, asignar, rpc, contactoDe } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `S62 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-const q = encodeURIComponent;
 
-const abrirComo = async (browser, rol) => {
-  const contexto = await browser.newContext();
-  const page = await contexto.newPage();
-  await enB(page);
-  const errores = await abrirRadar(page, { rol });
-  return { contexto, page, errores };
-};
-const suscrita = page => expect.poll(() => enRadar(page, () => suscripcionVivo()), { timeout: 15000 }).toBe('suscrito');
-const tieneCampana = (page, nombre) => enRadar(page, n => todasCampanas().some(c => c.nombre === n), nombre);
 // Los ids de las campañas que hay en la copia local (IndexedDB) de esta página; [] si no hay copia.
 const campanasDeLaCopia = page => page.evaluate(() => new Promise(ok => {
   const pedido = indexedDB.open('radar-copia');
@@ -37,6 +26,8 @@ const campanasDeLaCopia = page => page.evaluate(() => new Promise(ok => {
 
 test('en B, un cambio en vivo de otra persona no deshace el teléfono que uno acaba de guardar', async ({ browser }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_27');
+  // S112 (SEG-1): el teléfono va a contactos (guardar_contacto); al final se deja el que tenía (sintético, del seed)
+  const { telefono: antes } = (await contactoDe(id)) || { telefono: null };   // S119: por la RPC
   const nombre = unico();
   const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
   expect(r.status).toBe(201);
@@ -62,15 +53,16 @@ test('en B, un cambio en vivo de otra persona no deshace el teléfono que uno ac
   await expect.poll(() => enRadar(page, () => avisosRecientes()), { timeout: 15000 })
     .toContain(`Alguien del equipo cambió la campaña «${nuevo}»`);
 
-  // El teléfono sigue siendo el nuevo: en memoria y en la ficha.
-  expect(await enRadar(page, i => (EDITS[i] || {}).telefono, id)).toBe(tel);
+  // El teléfono sigue siendo el nuevo: en memoria y en la ficha (y nunca como edición: va a contactos).
+  expect(await enRadar(page, i => (EDITS[i] || {}).telefono, id)).toBeUndefined();
   expect(await enRadar(page, i => PID.get(i).contacto.telefono, id)).toBe(tel);
   await enRadar(page, i => abrir(i), id);
   await expect(page.locator('#ficha')).toContainText(tel);
 
   await escribirBase(`campanas?id=eq.${q(cid)}`, { rol: 'admin', metodo: 'DELETE' });
-  // La edición vuelve a "lo que trae la base" (valor null) para no dejar el texto inventado como vigente.
-  await escribirBase('ediciones', { rol: 'equipo', cuerpo: { persona_id: id, campo: 'telefono', valor: null } });
+  // El teléfono vuelve al de antes para no dejar el texto inventado en contactos.
+  const r2 = await rpc('guardar_contacto', { p_persona_id: id, p_campos: { telefono: antes } }, { rol: 'equipo' });
+  expect(r2.status).toBe(200);
   expect(errores).toEqual([]);
   await contexto.close();
 });
@@ -97,7 +89,6 @@ test('en B, una campaña que otro borró con el Radar cerrado no vuelve con la c
   // tablas en vivo (campanas entre ellas) sin esperar la carga real: esa lectura también se retiene, o la campaña
   // borrada saldría antes de poder ver que la copia la trajo.
   const otra = await contexto.newPage();
-  await enB(otra);
   let soltar;
   const suelta = new Promise(ok => { soltar = ok; });
   await otra.route(/\/rest\/v1\/(contactos|campanas)\b/, async route => { await suelta; await route.continue(); });

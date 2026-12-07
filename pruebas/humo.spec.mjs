@@ -1,27 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, verificarPuente } from './radar.mjs';
+import { abrirRadar, enRadar, verificarPuente, recargarAlDia, RAIZ, VISTAS } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Lo que se publica (npm run build) y lo que sirve el webServer de los tests (npm run build:test).
 const DIST = path.join(RAIZ, 'dist');
 const RUTA_SERVIDO = path.join(RAIZ, 'dist-test', 'index.html');
-
-// Las 8 vistas del menú (ver header en index.html) y cómo se confirma que cada una quedó
-// visible tras hacer clic en su botón de navegación.
-const VISTAS = [
-  { boton: '#navHome', visible: '#vHome:not(.oculto)' },
-  { boton: '#navBusca', visible: '#vBusca:not(.oculto)' },
-  { boton: '#navCamps', visible: '#vCamps:not(.oculto)' },
-  { boton: '#navScout', visible: '#vScout:not(.oculto)' },
-  { boton: '#navAud', visible: '#vAud:not(.oculto)' },
-  { boton: '#navEst', visible: '#vEst:not(.oculto)' },
-  { boton: '#navRep', visible: '#vRep:not(.oculto)' },
-  { boton: '#navMas', visible: '#menuMas.on' },
-];
 
 // S18: antes contaba las 6.513 plantillas del JSON fusionadas en 6.504. Los datos vienen ahora de la base
 // (local, sintética), que ya guarda una persona por creador: la intención es la misma, que el Radar cargue
@@ -39,7 +24,7 @@ test('el Radar carga a todas las personas de la base, ya fusionadas', async ({ p
 });
 
 test('se navega por las 8 vistas del menú sin errores de consola', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia, Estadística y Reportes son del admin
   expect(await page.getAttribute('html', 'lang')).toBe('es');   // 2026-11-17: el lector de pantalla lee en español
   for (const { boton, visible } of VISTAS) {
     await page.click(boton);
@@ -76,8 +61,7 @@ test('lo guardado en localStorage sobrevive a una recarga', async ({ page }) => 
   await abrirRadar(page);
   await page.evaluate(() => localStorage.setItem('radar_prueba', 'sigo acá'));
 
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
 
   expect(await page.evaluate(() => localStorage.getItem('radar_prueba'))).toBe('sigo acá');
   // el puente al IIFE también tiene que seguir en pie después de recargar

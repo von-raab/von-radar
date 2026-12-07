@@ -1,47 +1,34 @@
-// Los campos de monto y de cantidad (revisión de código 2026-11-16, #6; solo en B). En Chile un monto se escribe
+// Los campos de monto y de cantidad (revisión de código 2026-11-16, #6). En Chile un monto se escribe
 // "50.000": un <input type="number"> toma ese punto como decimal y el canje quedaba en 50, el presupuesto de Scouting
 // "3.000.000" en 3, sin ningún aviso. Cada campo dice su tipo en `data-num` (TIPOS_NUM de ui/formato.js: `monto`,
-// `cantidad` o `fraccion`); en B es de texto (con el teclado numérico del celular), se lee con leerNumero según su
-// tipo y, si lo escrito no se entiende, lo dice debajo como los campos de Ajustes (S67). En A todo sigue como antes:
-// `type="number"` y `+el.value`.
-import { esB } from './version.js';
+// `cantidad` o `fraccion`); es de texto (con el teclado numérico del celular), se lee con leerNumero según su
+// tipo y, si lo escrito no se entiende, lo dice debajo como los campos de Ajustes (S67).
 import { leerNumero, avisoNumero } from './formato.js';
 
 const TECLADO = /** @type {Record<string, string>} */ ({ monto: 'numeric', cantidad: 'numeric', fraccion: 'decimal' });
 
 /**
- * Deja cada `input[data-num]` de `raiz` como corresponde a la versión: de texto en B, de número en A. Se llama al
- * arrancar, al cambiar A ↔ B y después de pintar un campo nuevo. No toca el que ya está bien (no mueve el cursor).
+ * Deja cada `input[data-num]` de `raiz` de texto, con el teclado que le toca. Se llama al arrancar y después de pintar
+ * un campo nuevo. No toca el que ya está bien (no mueve el cursor).
  * @param {ParentNode} [raiz]
  */
 export const prepararCamposNum = (raiz = document) => {
-  const b = esB();
   raiz.querySelectorAll('input[data-num]').forEach(el => {
     const i = /** @type {HTMLInputElement} */ (el);
-    if (b && i.type !== 'text') {
-      i.type = 'text';
-      i.inputMode = TECLADO[i.dataset.num || ''] || 'numeric';
-      i.autocomplete = 'off';
-    } else if (!b && i.type !== 'number') {
-      // de vuelta en A, el campo de número no aceptaría "3.000.000": queda el número ya leído
-      const v = leerNumero(i.value, i.dataset.num);
-      marcarAviso(i, null);
-      i.type = 'number';
-      i.value = Number.isFinite(v) ? String(v) : '';
-    }
+    if (i.type === 'text') return;
+    i.type = 'text';
+    i.inputMode = TECLADO[i.dataset.num || ''] || 'numeric';
+    i.autocomplete = 'off';
   });
 };
 
 /**
- * El número de un campo con `data-num`: en B, leído según su tipo; en A, como siempre (`+el.value`). NaN si está vacío
- * o no se entiende (quien lo usa decide qué vale entonces, como antes con `|| 0`).
+ * El número de un campo con `data-num`, leído según su tipo. NaN si está vacío o no se entiende (quien lo usa decide
+ * qué vale entonces, como antes con `|| 0`).
  * @param {HTMLInputElement} el
  * @returns {number}
  */
-export const leerCampoNum = el => {
-  if (esB()) return leerNumero(el.value, el.dataset.num);
-  return el.value.trim() === '' ? NaN : +el.value;
-};
+export const leerCampoNum = el => leerNumero(el.value, el.dataset.num);
 
 /** ¿Tiene debajo el aviso que puso este módulo? @param {HTMLInputElement} el */
 const conAvisoPropio = el => !!el.nextElementSibling?.classList.contains('numaviso');
@@ -67,22 +54,20 @@ const marcarAviso = (el, texto) => {
 };
 
 /**
- * Revisa lo escrito en un campo `data-num` y, en B, dice debajo si no sirve ("No es un número: escríbelo como
- * 50.000."). En A no dice nada (como antes). Devuelve si lo escrito sirve (vacío también sirve).
+ * Revisa lo escrito en un campo `data-num` y dice debajo si no sirve ("No es un número: escríbelo como
+ * 50.000."). Devuelve si lo escrito sirve (vacío también sirve).
  * @param {HTMLInputElement} el
  * @returns {boolean}
  */
 export const revisarCampoNum = el => {
-  if (!esB()) return true;
   const texto = avisoNumero(el.value, el.dataset.num);
   marcarAviso(el, texto);
   return !texto;
 };
 
-/** main.js lo monta una vez: prepara los campos, los vuelve a preparar al cambiar A ↔ B y avisa al salir de uno. */
+/** main.js lo monta una vez: prepara los campos y avisa al salir de uno. */
 export const montarCamposNum = () => {
   prepararCamposNum();
-  document.addEventListener('radar:diseno', () => prepararCamposNum());
   // Si se sale del campo con un clic (el mousedown en "Guardar" le quita el foco), el aviso espera a que el clic termine:
   // insertarlo debajo del campo bajaba el botón ~12 px, el mouseup caía fuera y el clic se perdía (E2E alta-editor-b,
   // "150,000" de tarifa). El click llega en el mismo evento que el pointerup: el setTimeout lo deja pasar primero.

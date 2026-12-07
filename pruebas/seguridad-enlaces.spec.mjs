@@ -1,13 +1,11 @@
-// S8 — Escape de HTML y enlaces seguros. Ver docs/slices/S8-seguridad-enlaces.md.
+// S8 — Escape de HTML y enlaces seguros. Ver docs/historia/slices/S8-seguridad-enlaces.md.
 // Los datos de contacto reales no se tocan acá: el creador de prueba se inventa (por el mismo
 // camino del alta manual) y de la base solo se mira si un link se cambia o no, nunca su contenido.
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, RAIZ } from './radar.mjs';
 
-const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // El código fuente del Radar: el esqueleto index.html y todo el JS de src/.
 const FUENTES = ['index.html', ...readdirSync(path.join(RAIZ, 'src'), { recursive: true })
   .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map((f) => path.join('src', f))];
@@ -37,7 +35,9 @@ const crearConLink = (page, url) => enRadar(page, (url) => {
 // Los lugares de la ficha donde sale un enlace armado con datos, y cómo encontrarlos.
 const LUGARES_FICHA = {
   'la carta': '.fcarta .credes a',
-  'el sitio de la ficha de contacto': '.cont .v a[target="_blank"]',
+  // la sección Contacto (ui/contacto.js) enlaza la cuenta de Instagram; el sitio va en "Más datos" recién cuando
+  // llega la fila de contactos de la persona (contactos a pedido), y de una inventada no llega ninguna
+  'el Instagram de la sección Contacto': '.contb .v a[target="_blank"]',
   'los botones de las cuentas': '.fbtns a.pbtn',
   'la tabla de cuentas': 'table.htab a.pbtn',
   'las publicaciones': 'a.plink',
@@ -139,6 +139,23 @@ test('8.1 · hacer clic en un link no seguro de la propuesta no ejecuta nada', a
   expect(errores).toEqual([]);
 });
 
+// Un href está protegido si su expresión pasa por urlSegura (o, en las páginas públicas, que no cargan ui/formato.js,
+// por linkBorrador de calculo/revision.js: solo deja http y https, con su test). Si es una variable o una constante
+// (`link`, `esc(link)`, `MANUAL`), se mira dónde se le da valor en el mismo archivo: cada declaración con ese nombre
+// tiene que pasar por una de las dos o ser un texto fijo, y nada más le asigna otro valor. Sin declaración, no está
+// protegido.
+const SANEA = /\b(urlSegura|linkBorrador)\(/;
+const protegida = (fuente, expresion) => {
+  if (SANEA.test(expresion)) return true;
+  const nombre = expresion.trim().match(/^(?:esc\(\s*)?([A-Za-z_$][\w$]*)\s*\)?$/)?.[1];
+  if (!nombre) return false;
+  const n = nombre.replace(/\$/g, '\\$');
+  const decls = [...fuente.matchAll(new RegExp(`\\b(?:const|let|var)\\s+${n}\\s*=\\s*([^\\n;]+)`, 'g'))].map(m => m[1].trim());
+  const asignaciones = [...fuente.matchAll(new RegExp(`(?<![\\w$.])${n}\\s*=(?![=>])`, 'g'))].length;
+  return decls.length > 0 && asignaciones === decls.length
+    && decls.every(d => SANEA.test(d) || /^(['"`])[^'"`$]*\1$/.test(d));
+};
+
 // La búsqueda de la slice (grep -n 'href="\${' index.html) hecha test, para que el próximo href
 // que alguien arme con datos no se quede sin protección. Desde S12 el JS vive en src/.
 test('8.1 · ningún href armado con datos queda sin urlSegura en el código del Radar', () => {
@@ -156,7 +173,7 @@ test('8.1 · ningún href armado con datos queda sin urlSegura en el código del
         nivel += c === '{' ? 1 : c === '}' ? -1 : 0;
       }
       const expresion = html.slice(ini, fin - 1);
-      if (!expresion.includes('urlSegura(')) {
+      if (!protegida(html, expresion)) {
         sinProteger.push(`${archivo}, línea ${html.slice(0, m.index).split('\n').length}: ${expresion}`);
       }
     }
@@ -261,13 +278,14 @@ test('8.2 · un apóstrofe en el usuario y en el nombre se ve igual en pantalla'
   await page.click('#fedit');
   await page.waitForSelector('#ed_nom');
   expect(await page.textContent('#ed_nom + em.edorig')).toContain(NOMBRE);
-  await page.fill('#ed_u', "d'angelo");
+  // (el usuario ya no se edita acá desde S35: va en la lista de redes; se edita el nombre)
+  await page.fill('#ed_nom', "Ana D'Angelo");
   await page.click('#edGuardar');          // guardar reabre la ficha sola
   await page.waitForSelector('#ficha.on');
-  expect(await page.textContent('#ficha h2')).toBe("d'angelo");
+  await expect(page.locator('#ficha .sub')).toContainText("Ana D'Angelo");
   await page.click('#fedit');
-  await page.waitForSelector('#ed_u');
-  expect(await page.inputValue('#ed_u')).toBe("d'angelo");
-  expect(await page.textContent('#ed_u + em.edorig')).toContain(USUARIO);
+  await page.waitForSelector('#ed_nom');
+  expect(await page.inputValue('#ed_nom')).toBe("Ana D'Angelo");
+  expect(await page.textContent('#ed_nom + em.edorig')).toContain(NOMBRE);
   expect(errores).toEqual([]);
 });

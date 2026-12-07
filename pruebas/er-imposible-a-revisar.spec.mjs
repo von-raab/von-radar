@@ -10,20 +10,12 @@
 // Datos sintéticos: una persona creada acá, con un sufijo de esta corrida, y una del seed; se borran al final (los
 // enlaces caen en cascada con la propuesta).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
-import { escribirBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores } from './radar.mjs';
+import { escribirBase, rpc } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const q = encodeURIComponent;
 const DEL_SEED = 'ig:sintetica_01';   // un engagement normal, para comparar
 
-const rpc = async (nombre, cuerpo, conSesion = false) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(conSesion ? { Authorization: `Bearer ${sesionDe('equipo').access_token}` } : {}) },
-    body: JSON.stringify(cuerpo) });
-};
 
 // Una persona con el engagement guardado sin dividir por 100 (30,75 = 3.075 %), con su cuenta.
 const crearRaro = async () => {
@@ -47,7 +39,7 @@ test('la lista del cliente no muestra un engagement de 100 % o más: la base man
       nombre: `Prueba ER imposible ${SUF()}`, estado: 'enviada', seleccion: [id, DEL_SEED], brief: { cli: 'Cliente Ficticio' } } });
     expect(status).toBe(201);
     pid = filas[0].id;
-    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: pid }, true);
+    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: pid }, { rol: 'equipo' });
     expect(r.status).toBe(200);
     const { token } = await r.json();
 
@@ -62,10 +54,7 @@ test('la lista del cliente no muestra un engagement de 100 % o más: la base man
     // la tarjeta del cliente, en el celular
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const cli = await ctx.newPage();
-    const errores = [];
-    await bloquearRedExterna(cli, errores);
-    cli.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-    cli.on('pageerror', e => errores.push(String(e)));
+    const errores = await vigilarErrores(cli);
     await cli.goto(`/p/lista/${token}`);
     await expect(cli.locator('#pub')).toHaveAttribute('data-estado', 'valido');
     const eng = cid => cli.locator(`.pl-tarjeta[data-creador="${cid}"] .pl-datos div`, { hasText: 'Engagement' }).locator('dd');
@@ -84,9 +73,7 @@ test('la lista del cliente no muestra un engagement de 100 % o más: la base man
 test('en B, la ficha y su plantilla dicen "a revisar" con el porqué, y no cuenta como engagement confiable', async ({ page }) => {
   const { id } = await crearRaro();
   try {
-    await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
     const errores = await abrirRadar(page);
-    await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
 
     // no se borró: el Radar tiene el dato, pero no lo usa como confiable (rankings, promedios, ajustes)
     expect(await enRadar(page, x => { const p = PID.get(x); return { er: p.er, erOk: p.erOk }; }, id))

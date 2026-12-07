@@ -1,8 +1,9 @@
-// @ts-check
 // Las publicaciones (piezas) de una campaña (S56, versión B): a qué creador de la campaña va cada link pegado,
 // las cifras escritas a mano o importadas de un CSV, el ER y el EMV de cada pieza y los totales que se suman a
 // las cifras de la campaña. Lógica pura: los creadores, la fórmula del EMV y "hoy" llegan por parámetro.
 import { reconocerLink, limpiarLink } from './links.js';
+// S99: el ER y el EMV de una pieza viven en supabase/functions/_compartido/ (los usa también la función `captura`).
+export { derivadas } from '../../supabase/functions/_compartido/derivadas.js';
 
 /** @typedef {import('./links.js').LinkPieza} LinkPieza */
 /** @typedef {{id: string, u?: unknown, cuentas?: {red?: string, u?: unknown, seg?: unknown}[]}} CreadorPieza */
@@ -174,23 +175,6 @@ export const cruzarImportacion = (filas, piezas) => {
     else sinCambios++;
   }
   return { actualizar, sinCambios, sinPieza };
-};
-
-/**
- * El ER (fracción: likes + comentarios + compartidos sobre los seguidores de la cuenta o, sin ellos, sobre el
- * alcance) y el EMV (la fórmula del equipo sobre las impresiones, `emvDe`) de una pieza. null lo que no se puede.
- * @param {Partial<Record<CampoCifra, number | null>>} c
- * @param {number | null | undefined} seguidores
- * @param {(impresiones: number) => number} emvDe
- * @returns {{er: number | null, emv: number | null}}
- */
-export const derivadas = (c, seguidores, emvDe) => {
-  const inter = [c.likes, c.comentarios, c.compartidos].filter(esNum);
-  const base = esNum(seguidores) && seguidores > 0 ? seguidores : esNum(c.alcance) && c.alcance > 0 ? c.alcance : null;
-  const er = inter.length && base ? inter.reduce((a, b) => a + b, 0) / base : null;
-  let emv = null;
-  if (esNum(c.impresiones)) { const e = emvDe(c.impresiones); emv = esNum(e) ? e : null; }
-  return { er, emv };
 };
 
 /** @param {readonly PiezaFila[]} l @param {(p: PiezaFila) => unknown} f */

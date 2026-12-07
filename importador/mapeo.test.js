@@ -4,6 +4,7 @@ import { describe, test, expect } from 'vitest';
 import { agruparPersonas, filaCampana, filaContacto, filaPersona, filasCuentas, filasDespachos, filasHist, filasPiezas,
   idsEstables, limpiar, mapear } from './mapeo.js';
 import { ErrorImportador } from './errores.js';
+import { TABLAS } from './tablas.js';
 import { crearFixture, ESPERADO } from './fixtures/sintetico.js';
 
 /* Las claves de cada nivel del JSON real (src/datos/datos.json), sin ningún valor. Si el JSON cambia de forma,
@@ -103,8 +104,10 @@ describe('mapear el fixture entero', () => {
   });
 
   test('cada tabla lleva siempre las mismas columnas en todas sus filas (un upsert en lote pone en null las que falten)', () => {
+    // BUG-3: las de `siLasTrae` (contactos) van solo si la fuente las trae; cargar.js escribe un lote por forma.
     for (const [nombre, filas] of Object.entries(tablas)) {
-      const formas = new Set(filas.map(f => Object.keys(f).join()));
+      const opcionales = TABLAS[nombre].siLasTrae || [];
+      const formas = new Set(filas.map(f => Object.keys(f).filter(k => !opcionales.includes(k)).join()));
       expect(formas.size, nombre).toBe(1);
     }
   });
@@ -214,6 +217,14 @@ describe('filaContacto', () => {
     expect(filaContacto(plantilla({ contacto: undefined }))).toBeNull();
     expect(filaContacto(plantilla({ contacto: {} }))).toBeNull();
   });
+  test('BUG-3: lo que la fuente trae vacío no va en la fila (reimportar no deja en null lo que ya está en la base)', () => {
+    const fila = filaContacto(plantilla({ contacto: { origen: 'LISTA DE PRUEBA', rut: 'FICTICIO-1', telefono: '  ',
+      direccion: null, email: '' } }));
+    expect(fila).toEqual({ persona_id: 'p1', rut: 'FICTICIO-1', extra: { origen: 'LISTA DE PRUEBA' } });
+    expect(fila).not.toHaveProperty('telefono');
+    expect(fila).not.toHaveProperty('direccion');
+    expect(fila).not.toHaveProperty('tarifa');
+  });
 });
 
 describe('campañas y hist', () => {
@@ -254,8 +265,31 @@ describe('filasPiezas', () => {
     const [pieza] = filasPiezas(plantilla({ top_posts: [post('https://example.com/p/1')] }), avisos);
     expect(pieza).toEqual({ persona_id: 'p1', red: 'TIK_TOK', tipo: 'TK_VIDEO', fecha: '2026-08-10', link: 'https://example.com/p/1',
       impresiones: 1000, alcance: 700, likes: 50, comentarios: 2, compartidos: null, er: 0.05, emv: 4200,
-      extra: { hashtags: '#a', menciones: null, likes_ocultos: 0, caption: 'texto' } });
+      extra: { hashtags: '#a', menciones: null, likes_ocultos: 0, caption: 'texto',
+        texto: { hashtags: ['a'], menciones: [], divulga: false } } });
     expect(pieza).not.toHaveProperty('campana_id');
+  });
+  test('BUG-8: una pieza con una fecha imposible se carga sin fecha, y la revisión la cuenta (sin el dato)', () => {
+    const avisos = { piezas_sin_link: 0, piezas_repetidas: 0 };
+    const [pieza] = filasPiezas(plantilla({ top_posts: [post('https://example.com/p/1', { fecha: '2026-02-30' })] }), avisos);
+    expect(pieza.fecha).toBeNull();
+    const { avisos: delMapeo } = mapear({ meta: {}, personas: [plantilla({ top_posts: [post('https://example.com/p/1',
+      { fecha: '2026-02-30' })] })] });
+    expect(delMapeo.fechas_raras).toBe(1);
+  });
+
+  test('S94: extra.texto lleva los hashtags, las menciones y si el caption declara la publicidad, sin el caption', () => {
+    const avisos = { piezas_sin_link: 0, piezas_repetidas: 0 };
+    const [pieza] = filasPiezas(plantilla({ top_posts: [post('https://example.com/p/1', {
+      hashtags: 'Marca, skincare', menciones: '@Cuenta_Ficticia', caption: 'Colaboración pagada inventada' })] }), avisos);
+    expect(pieza.extra.texto).toEqual({ hashtags: ['marca', 'skincare'], menciones: ['cuenta_ficticia'], divulga: true });
+    expect(JSON.stringify(pieza.extra.texto)).not.toContain('inventada');
+  });
+
+  test('S94: un post sin hashtags, menciones ni caption no lleva texto (no se sabe nada)', () => {
+    const avisos = { piezas_sin_link: 0, piezas_repetidas: 0 };
+    const [pieza] = filasPiezas(plantilla({ top_posts: [post('https://example.com/p/1', { hashtags: null, caption: null })] }), avisos);
+    expect(pieza.extra).not.toHaveProperty('texto');
   });
 
   test('una pieza repetida se carga una vez y una sin link no se carga: las dos quedan contadas', () => {
@@ -328,6 +362,12 @@ describe('filaCampana: tipos', () => {
   test('un tipo vacío es "campana" y las fechas que no son AAAA-MM-DD quedan en null', () => {
     const f = filaCampana({ id: 'c', nombre: 'C', tipo: undefined, desde: 'ayer', hasta: '2026-09-30T00:00:00Z', carga: 20260101 });
     expect(f).toMatchObject({ tipo: 'campana', desde: null, hasta: '2026-09-30', carga: null });
+  });
+  test('BUG-8: una fecha que no existe en el calendario queda en null (Postgres la rechazaría a mitad de la carga)', () => {
+    const f = filaCampana({ id: 'c', nombre: 'C', desde: '2026-02-30', hasta: '2026-13-01', carga: '2025-02-29T10:00:00Z' });
+    expect(f).toMatchObject({ desde: null, hasta: null, carga: null });
+    expect(filaCampana({ id: 'c', nombre: 'C', desde: '2024-02-29', hasta: '2026-12-31' })).toMatchObject({
+      desde: '2024-02-29', hasta: '2026-12-31' });
   });
 });
 

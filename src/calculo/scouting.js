@@ -1,4 +1,3 @@
-// @ts-check
 // Scouting: a quién proponer para un brief. Recibe los candidatos que ya calzan con el brief
 // (eso lo filtra la vista) y elige, en orden, quiénes entran a la propuesta.
 import { alcanceEsperado } from './proyeccion.js';
@@ -64,4 +63,26 @@ export const seleccionar = (candidatos, brief, cfg) => {
     }
   }
   return sel;
+};
+
+/** S83: cuántas sugerencias muestra Scouting bajo la propuesta. */
+export const SC_SUGERIDOS = 30;
+
+/**
+ * S83: las sugerencias de Scouting: los que calzan con el brief y no están en la propuesta (una persona fundida está
+ * si cualquiera de sus ids está), del más alcance esperado al menos, hasta `max`.
+ * @param {Persona[]} candidatos los que calzan con el brief
+ * @param {readonly string[]} enPropuesta los ids de la propuesta
+ * @param {(p: Persona) => number | null} alcance el alcance esperado de cada uno (la vista usa el de estado.js, con caché)
+ * @param {number} [max]
+ * @returns {Persona[]}
+ */
+export const sugeridos = (candidatos, enPropuesta, alcance, max = SC_SUGERIDOS) => {
+  const estan = new Set(enPropuesta);
+  return candidatos
+    .filter(p => !(/** @type {any} */ (p).ids?.length ? /** @type {any} */ (p).ids : [p.id]).some((/** @type {string} */ x) => estan.has(x)))
+    .map(p => ({ p, a: alcance(p) || 0 }))
+    .sort((x, y) => y.a - x.a)
+    .slice(0, max)
+    .map(x => x.p);
 };

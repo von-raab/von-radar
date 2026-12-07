@@ -1,0 +1,95 @@
+/* ============================================================================================
+   S86 · Historial: la línea de tiempo de cada ficha, con las notas del equipo y los
+   cambios. Va en la ficha del creador (#fhist, debajo de Contacto), al final de la vista de la
+   campaña (#cvHist) y en la propuesta abierta de Scouting (#scHist). Lo pinta vistas/historial.js.
+     .histl         el bloque (no .hist: es el histograma de radar.css): la nota nueva, los filtros y la lista (una <ol>)
+     .hist-sug      la lista de @menciones (la misma forma que .cbx-lista de ui/combobox.js)
+     .ednotas       el enlace "Escribe notas en el Historial" del editor del creador
+   Sin sombras en lo quieto, sin líneas finas de adorno: las notas se separan por un tono (--b-raised).
+   ============================================================================================ */
+:root[data-diseno="b"] .histl{display:grid;gap:14px;min-width:0}
+:root[data-diseno="b"] #scHist.oculto,:root[data-diseno="b"] #cvHist.oculto{display:none}
+:root[data-diseno="b"] #scHist{margin:20px 0 0}
+:root[data-diseno="b"] .histl .hist-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0}
+:root[data-diseno="b"] .hist-cab{display:flex;align-items:baseline;gap:10px}
+:root[data-diseno="b"] .hist-tit{margin:0;font-family:var(--b-letra);font-weight:600;font-size:var(--b-fs-seccion);
+  letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #scHist .hist-tit{font-size:15px}
+:root[data-diseno="b"] .hist-n{font-size:13px;font-weight:400;color:var(--b-muted);font-variant-numeric:tabular-nums}
+
+/* la nota nueva */
+:root[data-diseno="b"] .hist-nueva{display:grid;gap:8px;min-width:0}
+:root[data-diseno="b"] .hist-campo{position:relative;min-width:0}
+:root[data-diseno="b"] .histl .hist-area{display:block;width:100%;min-height:64px;padding:10px 12px;resize:vertical;
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  font-size:14.5px;line-height:1.5}
+:root[data-diseno="b"] .histl .hist-area[aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] .hist-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+:root[data-diseno="b"] .hist-ayuda{margin:0;font-size:13px;line-height:1.45;color:var(--b-muted);min-width:0}
+:root[data-diseno="b"] .hist-atajo{white-space:nowrap}
+:root[data-diseno="b"] .hist-error{margin:0;font-size:13px;color:var(--b-neg-ink)}
+:root[data-diseno="b"] .hist-error:empty{display:none}
+:root[data-diseno="b"] .histl .pbtn[aria-busy="true"]{opacity:.7;cursor:progress}
+:root[data-diseno="b"] .hist-sug{position:absolute;top:calc(100% + 4px);left:0;z-index:20;width:min(320px,100%);max-height:240px;
+  overflow:auto;margin:0;padding:4px;list-style:none;background:var(--b-surface);border:1px solid var(--b-border);
+  border-radius:var(--b-r-card);box-shadow:var(--b-flota)}   /* taste-skill-ignore: la lista flota sobre la página */
+:root[data-diseno="b"] .hist-sug[hidden]{display:none}
+
+/* los filtros: Todo / Notas / Cambios (segmentado, como el período de Clientes) y el interruptor del sistema */
+:root[data-diseno="b"] .hist-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+:root[data-diseno="b"] .hist-ver{display:inline-flex;gap:2px;padding:2px;border-radius:var(--b-r-control);background:var(--b-raised)}
+:root[data-diseno="b"] .hist-ver button{min-height:30px;padding:0 12px;border:0;border-radius:4px;background:transparent;
+  font:500 13px/1 var(--b-letra);color:var(--b-muted);cursor:pointer;white-space:nowrap}
+:root[data-diseno="b"] .hist-ver button:hover{color:var(--b-text)}
+:root[data-diseno="b"] .hist-ver button[aria-pressed="true"]{background:var(--b-surface);color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] .hist-ver button:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] .hist-sis{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--b-text);cursor:pointer}
+:root[data-diseno="b"] .hist-sis input{width:16px;height:16px;margin:0;accent-color:var(--b-text)}
+:root[data-diseno="b"] .hist-llego{margin:0;padding:8px 12px;border-radius:var(--b-r-control);background:var(--b-am-50);
+  color:var(--b-am-tinta);font-size:13.5px}
+:root[data-diseno="b"] .hist-llego:empty{display:none}
+
+/* la lista */
+:root[data-diseno="b"] .hist-lista{display:grid;gap:2px;margin:0;padding:0;list-style:none;min-width:0}
+:root[data-diseno="b"] .hist-ev{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0}
+:root[data-diseno="b"] .hist-nota{padding:10px 12px;margin:4px 0;border-radius:var(--b-r-card);background:var(--b-raised)}
+:root[data-diseno="b"] .hist-nota.nueva{background:var(--b-am-50)}
+:root[data-diseno="b"] .hist-ini{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--b-text);
+  color:var(--b-surface);font-size:11px;font-weight:600;letter-spacing:0}
+:root[data-diseno="b"] .hist-ini.sis{background:var(--b-raised);color:var(--b-muted)}
+:root[data-diseno="b"] .hist-cuerpo{min-width:0}
+:root[data-diseno="b"] .hist-meta,:root[data-diseno="b"] .hist-linea{margin:0;font-size:13.5px;line-height:1.5;color:var(--b-text);
+  overflow-wrap:anywhere}
+:root[data-diseno="b"] .hist-linea{padding-top:4px}
+:root[data-diseno="b"] .hist-meta b,:root[data-diseno="b"] .hist-linea b{font-weight:600}
+:root[data-diseno="b"] .hist-cuando{margin-left:4px;font-size:12.5px;color:var(--b-muted);white-space:nowrap}
+:root[data-diseno="b"] .hist-editada,:root[data-diseno="b"] .hist-recup{font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] .hist-texto{margin:4px 0 0;font-size:14.5px;line-height:1.55;color:var(--b-text);white-space:pre-wrap;
+  overflow-wrap:anywhere}
+:root[data-diseno="b"] .hist-mencion{padding:0 2px;border-radius:3px;background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+:root[data-diseno="b"] .hist-nacc{display:flex;gap:14px;margin-top:6px}
+:root[data-diseno="b"] .hist-nacc .lnk,:root[data-diseno="b"] .hist-abrir{padding:0;font-size:13px}
+:root[data-diseno="b"] .hist-abrir{margin-left:6px}
+:root[data-diseno="b"] .hist-editar{display:grid;gap:8px;margin-top:6px}
+:root[data-diseno="b"] .hist-acc{display:flex;flex-wrap:wrap;gap:8px}
+:root[data-diseno="b"] .hist-sub{display:grid;gap:4px;margin:6px 0 2px;padding:0 0 0 12px;list-style:none;font-size:13.5px;
+  line-height:1.45;color:var(--b-text);border-left:2px solid var(--b-raised)}
+:root[data-diseno="b"] .hist-sub[hidden]{display:none}
+:root[data-diseno="b"] .hist-vacio{margin:0;padding:12px 16px;border-radius:var(--b-r-card);background:var(--b-raised);
+  font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] .hist-mas{justify-self:start;margin-top:6px}
+
+/* el editor del creador: dónde quedaron las notas */
+:root[data-diseno="b"] .ednotas{margin:16px 0 0;font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] .ednotas .lnk{padding:0;font-size:13.5px}
+
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .hist-nota.nueva{animation:hist-llega .9s ease-out}
+}
+@keyframes hist-llega{from{opacity:.4;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (pointer:coarse){
+  :root[data-diseno="b"] .hist-ver button{min-height:44px}
+  :root[data-diseno="b"] :is(.hist-nacc .lnk,.hist-abrir,.ednotas .lnk){min-height:44px;display:inline-flex;align-items:center}
+  :root[data-diseno="b"] .hist-sis{min-height:44px}
+}

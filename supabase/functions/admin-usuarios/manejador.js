@@ -96,8 +96,13 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
     if (!usuario?.id) falla(401, 'La sesión venció. Vuelve a entrar.');
     const yo = await repo.miembroPorUserId(usuario.id);
     if (yo?.rol !== 'admin') falla(403, 'Solo un admin puede administrar usuarios.');
-    // S76: sin el código confirmado en esta sesión, nada (salvo que un admin haya apagado la exigencia).
-    if (usuario.aal !== 'aal2' && (await repo.exigirCodigo())) falla(403, SIN_CODIGO);
+    // S76: sin el código confirmado en esta sesión, nada si se exige el código. S104 (SB-04): y aunque la exigencia
+    // esté apagada, quien ya activó su código tampoco entra solo con la contraseña (como private.es_miembro).
+    if (usuario.aal !== 'aal2' && ((await repo.exigirCodigo()) || (await repo.tieneCodigo(usuario.id)))) {
+      falla(403, SIN_CODIGO);
+    }
+    // Revisión 2026-12-02 (S118): la base cierra las sesiones viejas (sesion_dias) y las borradas; acá también.
+    if (!(await repo.sesionViva(token))) falla(401, 'La sesión venció. Vuelve a entrar.');
 
     let cuerpo;
     try { cuerpo = await req.json(); } catch { falla(400, 'El pedido no es JSON.'); }
@@ -243,10 +248,16 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
         const m = await objetivo();
         if (m.user_id === usuario.id) falla(400, 'No puedes eliminar tu propia cuenta. Pídeselo a otro admin.');
         await quedaOtroAdmin(m);
+        const eraAdmin = m.rol === 'admin';
         // A un admin primero se le quita el rol: si la base lo frena (era el último), no se borró nada.
-        if (m.rol === 'admin') sinError(await repo.cambiarRol(m.email, 'equipo'), 'No se pudo eliminar. Vuelve a intentar.');
-        // Primero la cuenta (si falla, no cambió nada más); después la fila de miembros.
-        if (m.user_id) sinError(await repo.borrarCuenta(m.user_id), 'No se pudo eliminar la cuenta. Vuelve a intentar.');
+        if (eraAdmin) sinError(await repo.cambiarRol(m.email, 'equipo'), 'No se pudo eliminar. Vuelve a intentar.');
+        // Primero la cuenta; después la fila de miembros. BUG-10: si Auth no la borra (caído), un admin recupera su
+        // rol, para que no quede una cuenta a medio borrar con otro rol.
+        if (m.user_id) {
+          const r = await Promise.resolve(repo.borrarCuenta(m.user_id)).catch(() => ({ error: {} }));
+          if (r?.error && eraAdmin) await Promise.resolve(repo.cambiarRol(m.email, 'admin')).catch(() => null);
+          sinError(r, 'No se pudo eliminar la cuenta. Vuelve a intentar.');
+        }
         sinError(await repo.borrarMiembro(m.email), 'Se borró la cuenta, pero no su fila de miembros. Vuelve a intentar.');
         await registrar({ usuario: usuarioDeEmail(m.email) });
         return responder(200, { ok: true });

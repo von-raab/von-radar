@@ -3,8 +3,6 @@
 // del campo (el mousedown del clic) el aviso se insertaba debajo, el botón bajaba ~12 px y el mouseup caía fuera.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('./version.js', () => ({ esB: () => true }));
-
 const oyentes = {};
 const nodo = () => {
   const attrs = {};

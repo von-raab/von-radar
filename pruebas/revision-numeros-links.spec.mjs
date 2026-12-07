@@ -2,29 +2,18 @@
 // (calculo/, ui/formato.js, datos/); acá, lo que pasa en la pantalla. Todo es sintético (el fixture del importador) y lo
 // que se escribe lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q, abrirNuevaCampana, armarPropuesta, SUF } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
 const VENUS = 'camp-sintetica-uno';   // la campaña base del fixture (ver reportes-campanas.spec.mjs)
 const enDias = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
-const aCrearCampana = async page => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-};
 
 /* ---------- #6: los montos con punto de miles ---------- */
 
 test('#6 · en B, el canje "50.000" se guarda como 50000 y lo que no es un número se dice en el campo', async ({ page }) => {
-  const errores = await abrirEnB(page);
-  await aCrearCampana(page);
+  const errores = await abrirRadar(page);
+  await abrirNuevaCampana(page);
   await page.fill('#cHasta', enDias(20));
   const primero = page.locator('#sug [data-add]:not([aria-disabled="true"])').first();
   const id = await primero.getAttribute('data-add');
@@ -59,18 +48,9 @@ test('#6 · en B, el canje "50.000" se guarda como 50000 y lo que no es un núme
 });
 
 test('#6 · en B, el presupuesto "3.000.000" y los seguidores mínimos "5.000" de Scouting se guardan enteros', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const cli = `Cliente revisión ${SUF}`;
-  await enRadar(page, (cli) => {
-    irA('scout');
-    $('scLimpiar').click();
-    $('scCli').value = cli; $('scCamp').value = '';
-    $('scMin').value = '0'; $('scPres').value = '0'; $('scPz').value = '1';
-    $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
-    $('scSoloDesp').checked = false;
-    SC_TRAMOS.clear();
-    scProponer();
-  }, cli);
+  await armarPropuesta(page, cli);
   await enRadar(page, () => $('scSalvar').onclick());
   await enRadar(page, () => guardadosPendientes());
   const id = await enRadar(page, () => scActual().id);
@@ -87,18 +67,11 @@ test('#6 · en B, el presupuesto "3.000.000" y los seguidores mínimos "5.000" d
   expect(errores).toEqual([]);
 });
 
-test('#6 · en A los campos siguen siendo de número, como siempre', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  for (const id of ['#scPres', '#scMin', '#cCosto', '#fCanjeMin']) await expect(page.locator(id)).toHaveAttribute('type', 'number');
-  expect(await enRadar(page, () => { $('scPres').value = '3000000'; return scBrief().pres; })).toBe(3000000);
-  expect(errores).toEqual([]);
-});
-
 /* ---------- #5: usuarios que empiezan con "_" y links que no son un perfil ---------- */
 
 test('#5 · en B, "A quién invitamos" entiende el perfil de "_usuario" y no ofrece crear un creador con una URL', async ({ page }) => {
-  const errores = await abrirEnB(page);
-  await aCrearCampana(page);
+  const errores = await abrirRadar(page);
+  await abrirNuevaCampana(page);
   const handle = `_nadie_${SUF}`;
   await page.fill('#pegaIn', `https://www.instagram.com/${handle}/ https://www.instagram.com/p/ABC123xyz/`);
   await page.click('#pegaBtn');
@@ -159,7 +132,7 @@ test('#3 · en un creador fundido, la audiencia de la red que no es de la base s
 test('#3 · en B, el admin que corrige el usuario de la red que no es de la base la busca en su fila', async ({ page }) => {
   const f = await crearFundido(`b${SUF}`);
   try {
-    const errores = await abrirEnB(page, { rol: 'admin' });
+    const errores = await abrirRadar(page, { rol: 'admin' });
     // sin guardar: lo que el editor mandaría a guardarCuentas
     const cambio = await enRadar(page, (u) => {
       const p = P.find(x => x.u === u);

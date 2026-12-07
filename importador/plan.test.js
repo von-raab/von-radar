@@ -1,6 +1,6 @@
 // El plan: crear, actualizar o dejar igual. Filas inventadas.
 import { describe, test, expect } from 'vitest';
-import { planear } from './plan.js';
+import { planear, mezclarExtra } from './plan.js';
 import { TABLAS } from './tablas.js';
 
 const persona = (extra = {}) => ({ id: 'p1', usuario: 'ana', usuario_norm: 'ana', nombre: 'Ana de Prueba', tramo: 'Micro', seg: 12000,
@@ -39,6 +39,16 @@ describe('planear', () => {
     const quiere = persona({ extra: { a: 1, b: { x: [1, 2], y: null } } });
     expect(planear(TABLAS.personas, [quiere], [persona({ extra: { b: { y: null, x: [1, 2] }, a: 1 } })]).igual).toBe(1);
     expect(planear(TABLAS.personas, [quiere], [persona({ extra: { a: 1, b: { x: [2, 1], y: null } } })]).actualizar).toHaveLength(1);
+  });
+
+  test('BUG-3: una columna de contacto que la fila del JSON no trae no se compara: lo de la base se queda', () => {
+    const enBase = { persona_id: 'p1', rut: null, telefono: '+00 0 0000 0001', direccion: 'Calle Ficticia 1', email: null,
+      tarifa: null, extra: {} };
+    const plan = planear(TABLAS.contactos, [{ persona_id: 'p1', extra: {} }], [enBase]);
+    expect(plan).toMatchObject({ crear: [], actualizar: [], igual: 1 });
+    // lo que sí trae se sigue comparando
+    const cambia = planear(TABLAS.contactos, [{ persona_id: 'p1', rut: 'FICTICIO-1', extra: {} }], [enBase]);
+    expect(cambia.actualizar).toEqual([{ fila: { persona_id: 'p1', rut: 'FICTICIO-1', extra: {} }, existente: enBase }]);
   });
 
   test('una persona dada de alta a mano con el mismo id es un choque: no se pisa', () => {
@@ -95,12 +105,43 @@ describe('las especificaciones de tabla', () => {
       campana_creadores: 'campana_id,persona_id', piezas: 'persona_id,link', despachos: null, config_equipo: 'id' });
   });
 
-  test('las llaves de extra que son del equipo (S61): lista explícita en campana_creadores y piezas, y solo ahí', () => {
+  test('las llaves de extra que son del equipo (S61): lista explícita en campanas (S102), campana_creadores y piezas, y solo ahí', () => {
     expect(Object.fromEntries(Object.entries(TABLAS).filter(([, s]) => s.extraDelEquipo).map(([n, s]) => [n, s.extraDelEquipo])))
       .toEqual({
+        // S102: el tope de captura propio que un admin le da a una campaña (también a una importada)
+        campanas: ['tope_captura_usd'],
         campana_creadores: ['estado', 'piezas_por_formato', 'redes_seguir', 'canje', 'formulario'],
-        piezas: ['origen', 'id_red'],
+        piezas: ['origen', 'id_red', 'captura', 'chequeo'],
+        // S112 (SEG-1): qué campos de contacto corrigió el equipo (guardar_contacto)
+        contactos: ['corregido'],
       });
+  });
+});
+
+describe('S112 (SEG-1): reimportar no pisa un contacto que el equipo corrigió', () => {
+  const k = (mas = {}) => ({ persona_id: 'p1', rut: 'FICTICIO-1', telefono: '+00 1', direccion: 'Calle Ficticia 1',
+    email: 'ficticio1@example.com', tarifa: 100, extra: {}, ...mas });
+
+  test('los campos de extra.corregido quedan como en la base; lo demás se actualiza', () => {
+    const enBase = k({ telefono: '+00 9', extra: { corregido: ['telefono'] } });
+    const { actualizar } = planear(TABLAS.contactos, [k({ tarifa: 200 })], [enBase]);
+    expect(actualizar).toHaveLength(1);
+    expect(actualizar[0].fila).toMatchObject({ telefono: '+00 9', tarifa: 200, extra: { corregido: ['telefono'] } });
+  });
+
+  test('si lo único distinto es lo corregido, la fila queda igual', () => {
+    const enBase = k({ telefono: '+00 9', extra: { corregido: ['telefono'] } });
+    expect(planear(TABLAS.contactos, [k()], [enBase])).toMatchObject({ actualizar: [], igual: 1 });
+  });
+
+  test('sin corregido, el importador manda como siempre', () => {
+    const { actualizar } = planear(TABLAS.contactos, [k()], [k({ telefono: '+00 9' })]);
+    expect(actualizar[0].fila.telefono).toBe('+00 1');
+  });
+
+  test('corregido solo protege columnas de contacto (no la tarifa ni el id)', () => {
+    const enBase = k({ tarifa: 50, extra: { corregido: ['tarifa', 'persona_id'] } });
+    expect(planear(TABLAS.contactos, [k()], [enBase]).actualizar[0].fila).toMatchObject({ tarifa: 100, persona_id: 'p1' });
   });
 });
 
@@ -129,5 +170,13 @@ describe('planear con llaves del equipo en extra (S61)', () => {
     const p = (extra) => ({ id: 'p1', usuario: 'ana', usuario_norm: 'ana', nombre: 'A', tramo: 'Micro', seg: 1, er: null,
       comuna: null, nicho: null, origen: 'import', extra });
     expect(planear(TABLAS.personas, [p({})], [p({ estado: 'acepto' })]).actualizar).toHaveLength(1);
+  });
+});
+
+describe('S102: reimportar una campaña no borra su tope de captura propio', () => {
+  test('el extra del JSON encima del de la base, con tope_captura_usd como estaba', () => {
+    const delJson = { objetivo: 'nuevo' };
+    const enBase = { objetivo: 'viejo', tope_captura_usd: 3 };
+    expect(mezclarExtra(TABLAS.campanas, delJson, enBase)).toEqual({ objetivo: 'nuevo', tope_captura_usd: 3 });
   });
 });

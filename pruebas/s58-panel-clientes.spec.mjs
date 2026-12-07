@@ -1,19 +1,14 @@
 // S58 · El panel por cliente o marca (solo en B): "Clientes" en la barra lateral abre la lista de clientes con sus
 // cifras; un cliente abre su detalle (cifras con el cambio frente al período anterior, EMV por mes, mejores
 // creadores y la tabla de campañas), el período se cambia, se exporta a Excel y una campaña de la tabla abre su
-// vista. Las cifras son las de la lista de Campañas (cifrasDeCampana). En A la entrada no aparece.
+// vista. Las cifras son las de la lista de Campañas (cifrasDeCampana).
 // Solo lee: las campañas son las del seed sintético y del fixture del importador.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
-
 test('en B, Clientes lista los clientes con sus cifras; el detalle cambia de período, exporta y abre una campaña',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const nav = page.locator('#navClientes');
   await expect(nav).toBeVisible();
   await nav.click();
@@ -77,7 +72,7 @@ test('en B, Clientes lista los clientes con sus cifras; el detalle cambia de per
 });
 
 test('en B, un mejor creador abre su ficha y Clientes también está en la paleta (Ctrl+K)', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await page.keyboard.press('Control+k');
   await expect(page.locator('#paleta')).toHaveAttribute('open', '');
   await page.locator('#palQ').fill('clientes');
@@ -97,14 +92,3 @@ test('en B, un mejor creador abre su ficha y Clientes también está en la palet
   expect(errores).toEqual([]);
 });
 
-test('en A no aparece la entrada Clientes (ni con el atajo de la paleta)', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await expect(page.locator('#navClientes')).toBeHidden();
-  await page.keyboard.press('Control+k');
-  await expect(page.locator('#paleta')).not.toHaveAttribute('open', '');
-  // y si algo pidiera la vista en A, vuelve al Home
-  await enRadar(page, () => irA('clientes'));
-  await expect(page.locator('#vHome')).toBeVisible();
-  await expect(page.locator('#vClientes')).toBeHidden();
-  expect(errores).toEqual([]);
-});

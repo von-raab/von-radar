@@ -1,7 +1,7 @@
 // Los E2E en la CI corren con 2 workers (pruebas/proyectos-e2e.mjs). Acá se revisa, sin navegador ni Supabase, que
 // el reparto en proyectos de playwright.config.mjs siga siendo el que permite eso sin volver los tests intermitentes:
-// los de umbral de tiempo y los que cambian la configuración del equipo corren al final, de a uno, cada proyecto
-// detrás del anterior; cada spec cae en un solo proyecto; y no hay reintentos que tapen un choque.
+// los que se repintan en vivo con lo que escribe el otro worker (solos), los de umbral de tiempo y los que cambian la
+// configuración del equipo corren al final, de a uno, cada proyecto detrás del anterior; cada spec cae en un solo proyecto; y no hay reintentos que tapen un choque.
 import { describe, expect, test } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -45,10 +45,11 @@ describe('workers de los E2E', () => {
 });
 
 describe('proyectos de los E2E', () => {
-  test('van en cadena: chromium, después tiempos, después config-compartida y al final segundo-factor', () => {
+  test('van en cadena: chromium, después solos, tiempos, config-compartida y al final segundo-factor', () => {
     expect(PROYECTOS.map((p) => [p.name, p.dependencies ?? []])).toEqual([
       ['chromium', []],
-      ['tiempos', ['chromium']],
+      ['solos', ['chromium']],
+      ['tiempos', ['solos']],
       ['config-compartida', ['tiempos']],
       ['segundo-factor', ['config-compartida']],
     ]);
@@ -56,6 +57,16 @@ describe('proyectos de los E2E', () => {
 
   test('los que van detrás de chromium corren de a un test por vez', () => {
     for (const p of PROYECTOS.slice(1)) expect(p.workers, p.name).toBe(1);
+  });
+
+  test('los specs que se repintan en vivo con lo que escribe el otro worker corren solos, no junto a chromium', () => {
+    expect(enProyecto('solos').sort()).toEqual([
+      'deshacer-siempre-a-la-vista.spec.mjs', 'no-acepto-y-quitar.spec.mjs', 'pulido-v5.spec.mjs', 's102-captura-ajustes.spec.mjs', 's11-exportar-datos.spec.mjs',
+      's32-alertas-calendario.spec.mjs', 's44-cargas-sin-espera.spec.mjs', 's56-captura-publicaciones.spec.mjs',
+      's57-reporte-final.spec.mjs', 's58-panel-clientes.spec.mjs', 's79-vistas-por-rol.spec.mjs',
+      's83-lote-creadores-y-scouting.spec.mjs', 's88-mi-dia.spec.mjs', 's93-tablero-de-la-campana.spec.mjs',
+      's96-aprobacion-equipo.spec.mjs', 's97-revision-cliente.spec.mjs',
+    ]);
   });
 
   test('los umbrales de tiempo (S9: 500 y 1500 ms; S41: 50 ms por tecla) corren en tiempos, no junto a chromium', () => {

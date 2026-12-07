@@ -2,12 +2,11 @@ import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { bloquearRedExterna, ponerSesion } from './radar.mjs';
+import { ponerSesion, RAIZ, vigilarErrores } from './radar.mjs';
 
 // Servidor local que reproduce las cabeceras de vercel.json (solo la regla "/(.*)" que vale para todos los hosts)
 // y sirve lo mismo que Vercel: su outputDirectory (dist/, el build de producción de npm run build).
 // La CSP (S22) va en reglas aparte, según el host: la prueban scripts/cabeceras-vercel.test.js y s22-csp.spec.mjs.
-const RAIZ = path.resolve(import.meta.dirname, '..');
 const CONFIG = JSON.parse(fs.readFileSync(path.join(RAIZ, 'vercel.json'), 'utf8'));
 const PUBLICO = path.join(RAIZ, CONFIG.outputDirectory);
 const CABECERAS = Object.fromEntries(
@@ -75,10 +74,7 @@ test('la app carga con las cabeceras sin errores de consola', async ({ page }) =
   // S18: con sesión (la del rol equipo), porque sin ella la app se queda en la pantalla de entrar.
   await ponerSesion(page);
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
-  page.on('pageerror', (e) => errores.push(String(e)));
+  const errores = await vigilarErrores(page);
   await page.goto(base + '/');
   await page.waitForSelector('#hKpis .hk');
   expect(errores).toEqual([]);

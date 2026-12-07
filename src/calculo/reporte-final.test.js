@@ -49,6 +49,17 @@ describe('reporteFinal', () => {
     expect(r.kpis.invitados).toBe(k.invitados);
     expect(r.kpis).toMatchObject({ emv: 715000, impresiones: 30000, piezas: 5, comprometidas: 3, activos: 2, invitados: 3, aceptaron: 3 });
   });
+  it('S87: con piezas comprometidas, las comprometidas son las del plan (como la vista); sin plan, igual que antes', () => {
+    const P = personas();
+    const plan = [1, 2, 3].map(i => ({ campana_id: 'c1', persona_id: 'p3', formato: 'Reel', orden: i }));
+    const r = reporteFinal({ campana: CAMP, creadores: creadoresDeCampana(P, CAMP), piezas: piezasDeCampanaEnMemoria(P, CAMP.id), plan });
+    expect(r.kpis.comprometidas).toBe(cifrasDeCampana(P, CAMP, plan).comprometidas);
+    expect(r.kpis.comprometidas).toBe(5);
+    expect(r.creadores.find(c => c.id === 'p3')?.comprometidas).toBe(3);
+    const sinPlan = reporteFinal({ campana: CAMP, creadores: creadoresDeCampana(P, CAMP), piezas: piezasDeCampanaEnMemoria(P, CAMP.id),
+      plan: [{ campana_id: 'otra', persona_id: 'p3', formato: 'Reel' }] });
+    expect(sinPlan).toEqual(armar(P));
+  });
 
   it('S61 (H-bug 10): la pieza registrada de un creador que el export ya midió no se suma a las cifras', () => {
     const P = personas();

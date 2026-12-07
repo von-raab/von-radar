@@ -1,0 +1,870 @@
+/* ============================================================================================
+   base: tokens, letra, la barra lateral, el menú Más y los componentes comunes.
+   Lo de cada vista va en su propio archivo (ver indice.css). Todo va bajo :root[data-diseno="b"].
+   ============================================================================================ */
+
+/* ---------- tokens ----------
+   La escalera del amarillo Von Raab: lleno (--b-am) solo en marcas chicas (el botón principal, la serie
+   de datos, el ícono activo); sus tintes (50, 100, 200) hacen el trabajo de las áreas (la fila activa,
+   las etiquetas, las pistas de las barras), siempre con la tinta oscura del mismo tono encima.
+   Los tokens de radar.css (--bg, --ink, --line…) apuntan a estos: así todo lo que no se reescribe ya
+   toma esta paleta.
+   Bordes (2026-11-18, WCAG 1.4.11): --b-control-borde es el de los campos, selects, chips y casillas (3:1 o más
+   contra superficie, fondo y elevado); --b-am-borde, el del chip elegido; --b-control queda para el trazo suave
+   (botones secundarios, vacíos punteados, subrayados). Lo revisa src/estilos/contraste-radar.test.js. */
+:root[data-diseno="b"]{
+  --b-am:#F3DA28; --b-am-hover:#E6CC12;
+  --b-am-50:#FDFAEA; --b-am-100:#FBF3C6; --b-am-200:#F4E48A; --b-am-tinta:#5A4E02;
+  --b-ground:#F8F8F5; --b-surface:#FFFFFF; --b-raised:#F3F3EF; --b-active:#ECECE7;
+  --b-border:#E5E5DF; --b-rule:#EFEFEA; --b-control:#D0D0C8; --b-control-borde:#8A8A83; --b-am-borde:#A08A00;
+  --b-text:#141413; --b-muted:#5A5D59; --b-faint:#686B66;
+  --b-pos:#247B50; --b-pos-bg:#DCFAE5; --b-pos-ink:#04250E;
+  --b-neg:#C4242A; --b-neg-bg:#FFEDEA; --b-neg-ink:#831C1E; --b-neg-sobre:#FFFFFF;
+  --b-warn-bg:#FFFBEB; --b-warn-borde:#FDE68A; --b-warn-ink:#92400E;
+  --b-flota:0 12px 32px rgba(20,20,19,.14),0 2px 6px rgba(20,20,19,.06);   /* solo lo que flota */
+  --b-r-card:8px; --b-r-control:6px; --b-r-chip:4px;
+  --b-gap:24px; --b-pad:20px; --b-control-h:34px; --b-fila:45px; --b-lateral:232px; --b-margen:32px;
+  --b-letra:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --b-titular:"Barlow Condensed","Archivo",sans-serif;
+  --b-fs-titulo:32px; --b-fs-seccion:18px; --b-fs-kpi:28px; --b-fs-cuerpo:14px; --b-fs-chico:12.5px;
+
+  --bg:var(--b-ground); --surface:var(--b-surface); --surface2:var(--b-raised); --surface3:var(--b-active);
+  --ink:var(--b-text); --ink2:var(--b-muted); --ink3:var(--b-faint);
+  --line:var(--b-border); --line2:var(--b-control);
+  --good:var(--b-pos); --good-bg:var(--b-pos-bg); --warn:var(--b-warn-ink); --warn-bg:var(--b-warn-bg);
+  --bad:var(--b-neg); --bad-bg:var(--b-neg-bg);
+  --shadow:none; --shadow-card:none;
+  --vr-txt:var(--b-am-tinta); --vr-bg:var(--b-am-100); --vr-linea:var(--b-am-200);
+  --tip-shadow:var(--b-flota);
+  color-scheme:light;
+}
+/* Oscuro: negros neutros (nada de azul marino), capas por luminosidad, el amarillo solo en datos. */
+:root[data-diseno="b"][data-theme="dark"]{
+  --b-am-hover:#FFE84A;
+  --b-am-50:#1C1A0B; --b-am-100:#29250B; --b-am-200:#4A420E; --b-am-tinta:#F3DA28;
+  --b-ground:#0E0E0D; --b-surface:#171716; --b-raised:#1F1F1D; --b-active:#272725;
+  --b-border:#272725; --b-rule:#1F1F1D; --b-control:#40403C; --b-control-borde:#6C6C66; --b-am-borde:#A18F18;
+  --b-text:#F4F4F1; --b-muted:#B5B5AF; --b-faint:#96968F;
+  --b-pos:#3FC07A; --b-pos-bg:#172A1D; --b-pos-ink:#3FC07A;
+  --b-neg:#E5566F; --b-neg-bg:#2C1A20; --b-neg-ink:#E5566F; --b-neg-sobre:#141413;
+  --b-warn-bg:#2A2310; --b-warn-borde:#5A4A14; --b-warn-ink:#E8C35A;
+  --b-flota:0 14px 36px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){:root[data-diseno="b"]:not([data-theme="light"]){
+  --b-am-hover:#FFE84A;
+  --b-am-50:#1C1A0B; --b-am-100:#29250B; --b-am-200:#4A420E; --b-am-tinta:#F3DA28;
+  --b-ground:#0E0E0D; --b-surface:#171716; --b-raised:#1F1F1D; --b-active:#272725;
+  --b-border:#272725; --b-rule:#1F1F1D; --b-control:#40403C; --b-control-borde:#6C6C66; --b-am-borde:#A18F18;
+  --b-text:#F4F4F1; --b-muted:#B5B5AF; --b-faint:#96968F;
+  --b-pos:#3FC07A; --b-pos-bg:#172A1D; --b-pos-ink:#3FC07A;
+  --b-neg:#E5566F; --b-neg-bg:#2C1A20; --b-neg-ink:#E5566F; --b-neg-sobre:#141413;
+  --b-warn-bg:#2A2310; --b-warn-borde:#5A4A14; --b-warn-ink:#E8C35A;
+  --b-flota:0 14px 36px rgba(0,0,0,.55);
+  color-scheme:dark;
+}}
+
+/* ---------- letra ----------
+   Archivo para todo lo que se lee y se trabaja; Barlow Condensed (la de la marca) solo en el logo, los
+   títulos de vista y las cifras grandes. Sin mayúsculas espaciadas y sin monoespaciada fuera del código. */
+:root[data-diseno="b"] body{font-family:var(--b-letra);font-size:var(--b-fs-cuerpo);line-height:1.45;
+  background:var(--b-ground);color:var(--b-text);-webkit-font-smoothing:antialiased}
+:root[data-diseno="b"] :is(button,input,select,textarea){font-family:inherit}
+:root[data-diseno="b"] :is(code,pre,kbd){font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em}
+:root[data-diseno="b"] .eyebrow{font-family:var(--b-letra);font-size:var(--b-fs-chico);font-weight:500;
+  letter-spacing:0;text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] .num,
+:root[data-diseno="b"] :is(td,th).num{font-variant-numeric:tabular-nums}
+
+/* ---------- títulos de vista ---------- */
+:root[data-diseno="b"] .titfila{padding:32px 0 20px;gap:16px;align-items:flex-end}
+:root[data-diseno="b"] .tit1{font-family:var(--b-titular);font-weight:600;font-size:var(--b-fs-titulo);
+  line-height:1.05;letter-spacing:-.005em;text-transform:none;text-wrap:balance}
+:root[data-diseno="b"] .tit2{margin-top:6px;color:var(--b-muted);font-size:14px;line-height:1.5}
+
+/* ---------- el lienzo ---------- */
+:root[data-diseno="b"] main{max-width:1240px;padding:0 var(--b-margen) 96px;animation:none}
+
+/* ---------- la barra lateral (escritorio, desde 1100 px) ----------
+   La cabecera es una barra lateral de 232 px sobre el mismo fondo de la página, separada por una línea
+   de 1 px: arriba la marca, después las secciones, y al pie la sesión y Kal.AI. Sin barra superior. */
+@media (min-width:1100px){
+  :root[data-diseno="b"] body:not(.bloqueado){padding-left:var(--b-lateral)}
+  :root[data-diseno="b"] header{position:fixed;top:0;bottom:0;left:0;width:var(--b-lateral);
+    box-sizing:border-box;display:grid;grid-template-columns:28px minmax(0,1fr);
+    grid-template-rows:auto auto auto auto minmax(16px,1fr) auto;align-content:stretch;column-gap:10px;row-gap:0;
+    padding:18px 12px 14px;background:var(--b-ground);border-bottom:0;border-right:1px solid var(--b-border);
+    overflow-y:auto;flex-wrap:nowrap}
+  :root[data-diseno="b"] header .vr{grid-column:1;grid-row:1;margin-left:4px}
+  :root[data-diseno="b"] header .marca{grid-column:2;grid-row:1;align-self:center;margin-left:4px}
+  :root[data-diseno="b"] header nav{grid-column:1 / -1;grid-row:3;flex-direction:column;flex-wrap:nowrap;
+    background:transparent;border-radius:0;padding:0;gap:2px;margin-top:12px;max-width:none}
+  :root[data-diseno="b"] header nav button{width:100%;justify-content:flex-start;gap:10px;height:36px;
+    padding:0 10px;border-radius:var(--b-r-control);color:var(--b-muted);font-weight:500;font-size:14px}
+  :root[data-diseno="b"] header nav button .lbl{display:inline}
+  /* Audiencia, Estadística y Reportes son el análisis: un respiro las separa del trabajo diario. */
+  :root[data-diseno="b"] #navAud{margin-top:14px}
+  :root[data-diseno="b"] #navMas{margin-top:14px}
+  /* Despacho, Auditoría y Ajustes, a la vista */
+  :root[data-diseno="b"] .bsecciones[hidden]{display:flex!important}
+  :root[data-diseno="b"] .bsecciones{grid-column:1 / -1;grid-row:4;flex-direction:column;gap:2px;margin-top:2px}
+  :root[data-diseno="b"] .bsecciones button{display:flex;align-items:center;width:100%;height:34px;padding:0 10px 0 36px;
+    border:0;border-radius:var(--b-r-control);background:transparent;color:var(--b-muted);font-size:13.5px;
+    font-weight:500;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :root[data-diseno="b"] .bsecciones button:hover{background:var(--b-raised);color:var(--b-text)}
+  :root[data-diseno="b"]:has(#vDesp:not(.oculto)) .bsecciones [data-ir-b="desp"],
+  :root[data-diseno="b"]:has(#vAudit:not(.oculto)) .bsecciones [data-ir-b="audit"],
+  :root[data-diseno="b"]:has(#vCfg:not(.oculto)) .bsecciones [data-ir-b="cfg"]{
+    background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+  /* el "Más" solo abre preferencias y datos: no se marca como sección activa */
+  :root[data-diseno="b"] #navMas[data-actual]{background:transparent;color:var(--b-muted);font-weight:500}
+  :root[data-diseno="b"] .menuw .mgrupo:first-child{display:none}
+  :root[data-diseno="b"] .menuw .mgrupo:first-child + .mgrupo{border-top:0;margin-top:0}
+  /* el pie de la barra: Kal.AI, la vista de lista (solo en Creadores), el guardado y la sesión */
+  :root[data-diseno="b"] header .hcta{grid-column:1 / -1;grid-row:6;margin-left:0;flex-direction:column;
+    align-items:stretch;gap:8px;padding-top:12px;border-top:1px solid var(--b-border)}
+  :root[data-diseno="b"] .hcta .tut{order:1;justify-content:center}
+  :root[data-diseno="b"] .hcta #bLista{order:2}
+  :root[data-diseno="b"] .hcta .guardado{order:3;max-width:none;text-align:left;padding:2px 4px}
+  :root[data-diseno="b"] .hcta .guardado-acc{order:3;align-self:flex-start}
+  :root[data-diseno="b"] .hcta .quien{order:5;width:100%;max-width:none}
+  :root[data-diseno="b"] .menuw{top:auto;bottom:14px;right:auto;left:calc(var(--b-lateral) + 10px)}
+}
+
+/* ---------- la barra (tablet y celular, bajo 1100 px) ----------
+   La barra lateral se pliega: una fila con la marca y la sesión, y debajo las secciones en una fila que se
+   desliza de lado (nunca la página). */
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+    gap:0 10px;padding:10px 16px 0;background:var(--b-ground);border-bottom:1px solid var(--b-border);flex-wrap:nowrap}
+  :root[data-diseno="b"] header .vr{grid-column:1;grid-row:1}
+  :root[data-diseno="b"] header .marca{grid-column:2;grid-row:1}
+  :root[data-diseno="b"] header .hcta{grid-column:3;grid-row:1;gap:6px}
+  :root[data-diseno="b"] header nav{grid-column:1 / -1;grid-row:2;flex-wrap:nowrap;overflow-x:auto;
+    scrollbar-width:none;background:transparent;border-radius:0;gap:2px;margin:8px -16px 0;
+    padding:0 16px 8px;max-width:none}
+  :root[data-diseno="b"] header nav::-webkit-scrollbar{display:none}
+  :root[data-diseno="b"] header nav button{flex:none;height:34px;padding:0 11px;gap:7px;border-radius:var(--b-r-control);
+    color:var(--b-muted);font-weight:500;font-size:13.5px}
+  :root[data-diseno="b"] header nav button .lbl{display:inline!important}
+  :root[data-diseno="b"] .bsecciones{display:none!important}
+  :root[data-diseno="b"] main{padding:0 20px 88px}
+  /* Con un error de guardado (o sin conexión) a la vista, el aviso y su botón no caben en la fila de arriba junto a la
+     sesión: la ensanchaban (Creadores: 485 px a 390, 822 a 768). Van en su propia franja, abajo de la barra y a todo
+     el ancho, y la barra le guarda su lugar (padding-bottom): la franja no tapa nada. Ahí el texto tiene hasta dos
+     líneas y el botón dice su palabra ("Reintentar", como dice el aviso; con el dedo, 44 px). El aire de arriba y de
+     abajo del texto es un borde transparente, que pinta el fondo y no deja asomar la 3.ª línea como el padding. Sin
+     error, la envoltura no se dibuja: "Guardando…" y "Guardado" siguen en la fila */
+  :root[data-diseno="b"] header:has(.guardado:is([data-estado="error"],[data-estado="sin-conexion"])){
+    padding-bottom:calc(44px + 10px)}
+  :root[data-diseno="b"] .guardado-fila:has(> .guardado:is([data-estado="error"],[data-estado="sin-conexion"])){
+    display:flex;position:absolute;left:16px;right:16px;bottom:10px;height:44px;align-items:center;gap:8px}
+  :root[data-diseno="b"] .guardado-fila:has(> .guardado:is([data-estado="error"],[data-estado="sin-conexion"])) .guardado{
+    flex:1 1 auto;min-width:0;max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    overflow:hidden;white-space:normal;line-height:1.35;padding-block:0;border-block:4px solid transparent}
+}
+@media (max-width:700px){
+  :root[data-diseno="b"] main{padding:0 16px 80px}
+  :root[data-diseno="b"] .tit1{font-size:26px}
+}
+
+/* ---------- la marca y las secciones (todas las anchuras) ---------- */
+:root[data-diseno="b"] .vr{width:28px;height:28px;border-radius:6px;font-size:15px;letter-spacing:-.02em}
+:root[data-diseno="b"] .marca{font-family:var(--b-titular);font-weight:600;font-size:19px;letter-spacing:0;
+  text-transform:none;line-height:1}
+:root[data-diseno="b"] .marca small{font-family:var(--b-letra);font-size:11.5px;font-weight:500;letter-spacing:0;
+  text-transform:none;color:var(--b-muted);margin-top:2px}
+:root[data-diseno="b"] header nav button svg{width:16px;height:16px;stroke-width:1.8;flex:none}
+:root[data-diseno="b"] header nav button:hover{background:var(--b-raised);color:var(--b-text)}
+:root[data-diseno="b"] header nav button:is([aria-current="page"],[data-actual]){background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+:root[data-diseno="b"] header nav button:focus-visible,
+:root[data-diseno="b"] .bsecciones button:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+
+/* ---------- la sesión, Kal.AI y el guardado ---------- */
+:root[data-diseno="b"] .quien{background:transparent;border:1px solid transparent;border-radius:var(--b-r-control);
+  padding:5px 8px 5px 5px;gap:9px}
+:root[data-diseno="b"] .quien:hover{background:var(--b-raised);border-color:transparent}
+:root[data-diseno="b"] .quien .qini{width:28px;height:28px;background:var(--b-am-100);color:var(--b-am-tinta);
+  font-family:var(--b-letra);font-weight:600;font-size:12.5px}
+:root[data-diseno="b"] .quien b{font-size:13.5px;font-weight:600}
+:root[data-diseno="b"] .quien small{font-size:12px;letter-spacing:0;text-transform:none;color:var(--b-muted);margin-top:1px}
+:root[data-diseno="b"] .pbtn.tut{background:var(--b-surface);border-color:var(--b-control);color:var(--b-text);
+  font-size:13.5px;font-weight:600}
+:root[data-diseno="b"] .pbtn.tut:hover{background:var(--b-surface);border-color:var(--b-text)}
+:root[data-diseno="b"] .guardado{font-size:12.5px;color:var(--b-muted)}
+/* el estado y su botón van juntos (index.html): la envoltura no se dibuja, salvo la franja del error bajo 1100 px */
+:root[data-diseno="b"] .guardado-fila{display:contents}
+/* S107 (P13): al lado del estado, un botón de verdad que aparece solo con un error a la vista: "Reintentar" si se puede
+   reintentar desde ahí, "Cerrar" (con su aria-label) si solo se puede descartar. Con la barra plegada queda en su
+   dibujo, ↻ o ✕, con el nombre para el lector de pantalla; bajo 1100 px va en la franja del error, con su palabra */
+:root[data-diseno="b"] .guardado-acc{flex:none;align-self:center;min-height:28px;padding:2px 10px;font:inherit;
+  font-size:12.5px;font-weight:600;color:var(--b-text);background:var(--b-surface);border:1px solid var(--b-control-borde);
+  border-radius:var(--b-r-control);cursor:pointer;white-space:nowrap}
+:root[data-diseno="b"] .guardado-acc:hover{border-color:var(--b-text)}
+/* S113 (UX-1): la franja del error de guardado (index.html, ui/guardado.js). Desde 1100 px el aviso de arriba queda al
+   fondo de la barra lateral, fuera de la pantalla a 1280×860; en el celular, detrás de la ficha abierta. Con un
+   guardado que falló, la franja lo repite arriba del contenido: desde 1100 px en el flujo, pegada arriba al desplazarse
+   (empuja el contenido, no lo tapa); bajo 1100 px la barra de arriba (sticky) ya dice el error en su franja, así que
+   esta sale solo con una capa abierta (la ficha, #cmpw, la propuesta, el «?»), fija arriba. Encima de la ficha, su
+   fondo, #cmpw y el «?» (61, 60 y 70): la ficha abierta empieza abajo de ella y los otros dos se centran abajo; debajo
+   de los globos, Kal.AI, los avisos y la propuesta (#propw, a pantalla completa). Alto fijo (--b-franja): el texto,
+   hasta dos líneas */
+:root[data-diseno="b"]{--b-franja:48px}
+:root[data-diseno="b"] .guardado-franja{display:flex;align-items:center;gap:8px;box-sizing:border-box;
+  height:var(--b-franja);margin:0;padding:0 6px 0 16px;z-index:71;
+  background:var(--b-neg-bg);color:var(--b-text);border-bottom:1px solid var(--b-neg);font-size:13.5px;line-height:1.3}
+:root[data-diseno="b"] .guardado-franja[hidden]{display:none}
+:root[data-diseno="b"] .guardado-franja::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;
+  background:var(--b-neg)}
+:root[data-diseno="b"] .guardado-franja[data-estado="sin-conexion"]{background:var(--b-warn-bg);border-bottom-color:var(--b-warn-ink)}
+:root[data-diseno="b"] .guardado-franja[data-estado="sin-conexion"]::before{background:var(--b-warn-ink)}
+:root[data-diseno="b"] .gfr-txt{flex:1 1 auto;min-width:0;margin:0;display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+:root[data-diseno="b"] .gfr-acc{min-height:32px}
+:root[data-diseno="b"] .gfr-x{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;
+  border-radius:var(--b-r-control);background:transparent;color:var(--b-text);font:inherit;font-size:15px;cursor:pointer}
+:root[data-diseno="b"] .gfr-x:hover{background:var(--b-surface)}
+:root[data-diseno="b"] .guardado-franja :is(.gfr-acc,.gfr-x):focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"]:has(#guardadoFranja:not([hidden])) .ficha{top:var(--b-franja);height:auto}
+:root[data-diseno="b"]:has(#guardadoFranja:not([hidden])) .nfow{padding-top:calc(var(--b-franja) + 20px)}
+@media (min-width:1100px){
+  :root[data-diseno="b"] .guardado-franja{position:sticky;top:0}
+  /* lo que se enfoca con Tab no queda debajo de la franja (WCAG 2.4.11) */
+  :root[data-diseno="b"]:has(#guardadoFranja:not([hidden])){scroll-padding-top:calc(var(--b-franja) + 8px)}
+}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] .guardado-franja{position:fixed;top:0;left:0;right:0}
+  :root[data-diseno="b"]:not(:has(:is(#ficha,#cmpw,#propw,#nfow).on)) .guardado-franja{display:none}
+}
+@media (max-width:699.98px){
+  :root[data-diseno="b"]{--b-franja:56px}
+  :root[data-diseno="b"] .guardado-franja{padding-left:12px;font-size:13px}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] .gfr-x{width:44px;height:44px}
+}
+@media print{
+  :root[data-diseno="b"] .guardado-franja{display:none!important}
+}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] .quien .qtxt{display:none}
+  :root[data-diseno="b"] .quien{padding:3px}
+}
+
+/* ---------- el menú Más (flota: lleva sombra) ---------- */
+/* Eficiencia (S40) va hidden en el HTML: la ve solo quien administra, con la barra plegada y bajo
+   1100 px, que es cuando el menú muestra sus secciones */
+:root[data-diseno="b"] body[data-rol="admin"] .menuw .mit[data-ir="efic"][hidden]{display:block!important}
+:root[data-diseno="b"] .menuw{background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  box-shadow:var(--b-flota);padding:6px}
+/* 2026-11-17: cerrado, además de inert (ui/menu.js), se oculta cuando termina de salir: así no queda en el orden de Tab
+   ni lo lee un lector de pantalla. Al abrir se ve al tiro (como #propw y la ficha). */
+:root[data-diseno="b"] .menuw:not(.on){visibility:hidden;transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1),
+  visibility 0s linear .22s}
+:root[data-diseno="b"] .mgrupo .eyebrow{margin:6px 8px 4px;font-size:12px}
+:root[data-diseno="b"] .mit{border-radius:var(--b-r-control);padding:8px 10px}
+:root[data-diseno="b"] .mit:hover{background:var(--b-raised);transform:none}
+:root[data-diseno="b"] .mit b{font-size:13.5px;font-weight:600}
+:root[data-diseno="b"] .mit span{font-size:12.5px;color:var(--b-muted)}
+/* ---------- S79: vistas por rol ----------
+   Lo que quien entró no tiene (ui/permisos.js lo marca con data-sin-permiso según calculo/permisos.js) no se ve:
+   Audiencia, Estadística y Reportes en la barra, los atajos de Más y, del menú, todo menos la sesión, la ayuda, el
+   manual y el tutorial. Para el equipo ese menú es el de su sesión (body[data-menu-sesion]): el botón se llama
+   "Mi cuenta" y lleva el ícono de persona. En A nada de esto aplica. */
+:root[data-diseno="b"] :is(#navPrincipal,#bSecciones,#menuMas) [data-sin-permiso]{display:none!important}
+:root[data-diseno="b"] #menuMas .mgrupo[data-menu-parcial] > .eyebrow{display:none}
+:root[data-diseno="b"] body[data-menu-sesion] #menuMas .mgrupo[data-menu-parcial]{border-top:0;margin-top:0}
+:root[data-diseno="b"] body[data-menu-sesion] #navMas .ico-mas{display:none}
+:root[data-diseno="b"] body[data-menu-sesion] #navMas .ico-sesion[hidden]{display:block!important}
+/* el manual, también desde el menú: es un enlace con la forma de las demás entradas */
+:root[data-diseno="b"] .menuw :is(#bManualM,#bAyudaM){display:flex}
+:root[data-diseno="b"] .menuw a.mit{text-decoration:none;color:var(--b-text)}
+:root[data-diseno="b"] .menuw a.mit:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+
+/* ---------- "Saltar al contenido" (2026-11-17) ----------
+   El primer Tab de la página: arriba a la izquierda, sobre todo, y solo mientras tiene el foco (fuera de la pantalla
+   hacia arriba, sin ensanchar la página). Lleva al título de la vista que se ve (main.js, saltarAlContenido). */
+:root[data-diseno="b"] .saltar{display:block;position:fixed;top:8px;left:8px;z-index:130;padding:10px 14px;border:1px solid var(--b-text);
+  border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);font-size:14px;font-weight:600;
+  text-decoration:none;transform:translateY(calc(-100% - 16px))}
+:root[data-diseno="b"] .saltar:focus{transform:none;outline:2px solid var(--b-text);outline-offset:2px}
+
+/* ---------- botones ----------
+   Uno solo lleno por pantalla: el amarillo. Los demás, blancos con borde o de texto. Esquinas de 6 px. */
+:root[data-diseno="b"] .pbtn{background:var(--b-am);border:1px solid var(--b-am);color:#141413;
+  border-radius:var(--b-r-control);min-height:var(--b-control-h);padding:0 14px;font-family:var(--b-letra);
+  font-weight:600;font-size:13.5px;letter-spacing:0;text-transform:none;box-shadow:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px}
+:root[data-diseno="b"] .pbtn:hover{background:var(--b-am-hover);border-color:var(--b-am-hover)}
+:root[data-diseno="b"] .pbtn.sec{background:var(--b-surface);border-color:var(--b-control);color:var(--b-text)}
+:root[data-diseno="b"] .pbtn.sec:hover{background:var(--b-surface);border-color:var(--b-text);color:var(--b-text)}
+:root[data-diseno="b"] .pbtn.chico{min-height:28px;padding:0 10px;font-size:12.5px;border-radius:var(--b-r-control)}
+:root[data-diseno="b"] .pbtn.grande{min-height:38px;padding:0 18px;font-size:14px;font-family:var(--b-letra);
+  font-weight:600;letter-spacing:0;text-transform:none}
+:root[data-diseno="b"] .pbtn:disabled{opacity:1;background:var(--b-raised);border-color:var(--b-border);color:var(--b-faint);cursor:not-allowed}
+:root[data-diseno="b"] .tbtn{border-color:var(--b-control);border-radius:var(--b-r-control);min-height:30px;
+  padding:0 11px;color:var(--b-text);font-size:13px;font-weight:500;background:var(--b-surface)}
+:root[data-diseno="b"] .tbtn:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] .tbtn[aria-pressed="true"]{background:var(--b-am-100);border-color:var(--b-am-200);color:var(--b-am-tinta)}
+:root[data-diseno="b"] :is(.pbtn,.tbtn,.tag,button):focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] :is(.pbtn,.tbtn,.tag):active{transform:translateY(1px)}
+
+/* ---------- etiquetas para filtrar (chips) ---------- */
+:root[data-diseno="b"] .tag{background:var(--b-surface);border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);
+  min-height:30px;padding:0 11px;font-size:13px;font-weight:500;color:var(--b-text)}
+:root[data-diseno="b"] .tag:hover{border-color:var(--b-text);color:var(--b-text)}
+:root[data-diseno="b"] .tag[aria-pressed="true"]{background:var(--b-am-100);border-color:var(--b-am-borde);
+  color:var(--b-am-tinta);font-weight:600}
+:root[data-diseno="b"] .tsep{background:var(--b-border)}
+
+/* ---------- campos ----------
+   La etiqueta arriba, en minúscula normal y gris; el campo blanco con borde de 1 px, de 36 px. */
+:root[data-diseno="b"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  font-size:14px;box-shadow:none}
+:root[data-diseno="b"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select){min-height:36px}
+:root[data-diseno="b"] :is(input,select,textarea):focus{outline:2px solid var(--b-am-200);outline-offset:0;border-color:var(--b-text)}
+:root[data-diseno="b"] :is(input,textarea)::placeholder{color:var(--b-faint)}
+:root[data-diseno="b"] .campo{gap:6px}
+:root[data-diseno="b"] .campo label{font-family:var(--b-letra);font-size:13px;font-weight:500;letter-spacing:0;
+  text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] .campos{gap:16px}
+:root[data-diseno="b"] input[type=checkbox]{accent-color:var(--b-text)}
+/* Revisión 2026-11-16 #6: un campo de monto o cantidad (ui/campos-num.js) que no se entiende lo dice debajo, como
+   los de Ajustes (S67); las cifras van con números tabulares. */
+:root[data-diseno="b"] input[data-num]{font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] input[data-num][aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] .numaviso{display:block;flex-basis:100%;margin-top:4px;font-size:12.5px;font-weight:600;
+  line-height:1.35;color:var(--b-neg-ink);text-align:left;white-space:normal}
+
+/* ---------- los pasos (Crear campaña, Scouting, Audiencia) ----------
+   El orden lo dan la posición y el título: sin el número en el cuadrado negro. */
+:root[data-diseno="b"] .paso{border-top:1px solid var(--b-border);padding:28px 0 8px}
+:root[data-diseno="b"] .paso:first-of-type{border-top:0}
+:root[data-diseno="b"] .ptit{gap:12px;margin-bottom:16px;align-items:baseline}
+:root[data-diseno="b"] .ptit h3{font-family:var(--b-letra);font-weight:600;font-size:var(--b-fs-seccion);
+  letter-spacing:0;text-transform:none;line-height:1.3}
+:root[data-diseno="b"] .ptit .h{color:var(--b-muted);font-size:13px}
+
+/* ---------- insignias (en filas y junto a un valor; tinte pálido con tinta del mismo tono) ---------- */
+:root[data-diseno="b"] .bdg{background:var(--b-raised);color:var(--b-text);border-radius:var(--b-r-chip);
+  padding:2px 7px;font-family:var(--b-letra);font-size:11.5px;font-weight:500;letter-spacing:0;text-transform:none;
+  white-space:nowrap;flex:none}
+:root[data-diseno="b"] .bdg.g{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+:root[data-diseno="b"] .bdg.w{background:var(--b-raised);color:var(--b-muted)}
+
+/* ---------- flechas de variación: el signo en el texto, el color dice bueno o malo ---------- */
+:root[data-diseno="b"] .tr{font-family:var(--b-letra);font-weight:500;font-size:12px;letter-spacing:0}
+
+/* ---------- avisos y franjas ---------- */
+:root[data-diseno="b"] .hseguir{background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] .scconflicto{background:var(--b-warn-bg);border:1px solid var(--b-warn-borde);
+  border-radius:var(--b-r-card);color:var(--b-warn-ink)}
+
+/* ---------- el pie de cada vista (la explicación) ---------- */
+:root[data-diseno="b"] .pie{color:var(--b-muted);font-size:13px;line-height:1.6;max-width:760px;margin:48px 0 0}
+:root[data-diseno="b"] .pie b{color:var(--b-text);font-weight:600}
+
+/* ---------- movimiento: respuesta a lo que se toca, sin entradas teatrales ---------- */
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] :is(.pbtn,.tbtn,.tag,nav button,.bsecciones button,.mit,.quien){
+    transition:background-color .12s ease,border-color .12s ease,color .12s ease,transform .08s ease}
+}
+
+
+/* ---------- tablas (lst, htab, tabcomp): reglas y alineación ----------
+   Encabezado gris de 12,5 px en minúscula normal, sin banda de color; filas de 1 px un paso más claras que
+   el borde; cifras a la derecha con números tabulares. */
+:root[data-diseno="b"] :is(table.lst,.htab,.tabcomp) th{font-family:var(--b-letra);font-size:12.5px;font-weight:500;
+  letter-spacing:0;text-transform:none;color:var(--b-muted);background:transparent;padding:9px 10px;
+  border-bottom:1px solid var(--b-border);text-align:left;white-space:nowrap}
+:root[data-diseno="b"] :is(table.lst,.htab,.tabcomp) td{font-size:13.5px;padding:10px;border-bottom:1px solid var(--b-rule);
+  color:var(--b-text)}
+:root[data-diseno="b"] :is(table.lst,.htab,.tabcomp) :is(td,th):is(.r,.num){text-align:right;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] :is(table.lst,.tabcomp) tbody tr:hover{background:var(--b-raised)}
+:root[data-diseno="b"] :is(table.lst,.htab,.tabcomp) th:hover{color:var(--b-text)}
+
+/* ---------- avisos ---------- */
+:root[data-diseno="b"] .aviso{background:var(--b-warn-bg);border:1px solid var(--b-warn-borde);color:var(--b-warn-ink);
+  border-radius:var(--b-r-card);font-size:13.5px;line-height:1.5}
+/* mejoras (er-imposible-a-revisar): un engagement de 100 % o más no es una cifra: "a revisar" (ui/formato.js, erHtml),
+   en el tono de aviso y con el subrayado punteado de lo que tiene un porqué al pasar el mouse (el title) */
+:root[data-diseno="b"] .er-revisar{font-family:var(--b-letra);font-size:.8em;font-weight:600;color:var(--b-warn-ink);
+  text-decoration:underline dotted;text-underline-offset:2px;cursor:help;white-space:nowrap}
+/* pulido v5: en una línea de datos ("12K seg · ER a revisar"), del tamaño del texto y en la misma línea (la regla de radar.css
+   para .sugrow .nm span lo pasaba a bloque) */
+:root[data-diseno="b"] :is(.dato, #vCamp .sugrow .nm > span) .er-revisar{display:inline;font-size:1em}
+/* Dentro del valor (el b) de la plantilla, las cifras de la ficha y Audiencia, las reglas de sus etiquetas (span) le
+   ponían el gris, el tamaño y la mayúscula de una etiqueta (y en la plantilla la subían de línea): acá sigue siendo la
+   marca de arriba. El :is() lleva un id para ganarle a #vAud .tapa .cifras span. */
+:root[data-diseno="b"] :is(.carta .cstats li, .ficha .st, #vAud .st, #vAud .tapa .cifras) b .er-revisar{display:inline;
+  order:0;min-width:0;margin:0;overflow:visible;opacity:1;font-family:var(--b-letra);font-size:.8em;font-weight:600;
+  line-height:inherit;letter-spacing:normal;text-transform:none;color:var(--b-warn-ink)}
+
+/* ============================================================================================
+   Versión 2 · la barra lateral plegable (escritorio, desde 1100 px)
+   El botón de arriba (o Ctrl/⌘ + \) deja la barra en una franja de 64 px con solo los íconos, para darle
+   el ancho a las tablas y las grillas. El nombre de cada sección sigue ahí para los lectores de pantalla
+   y como título al pasar el mouse. Se recuerda en el aparato (src/app/tema-y-barra.js).
+   ============================================================================================ */
+@media (min-width:1100px){
+  :root[data-diseno="b"] .bplegar[hidden]{display:grid!important}
+  :root[data-diseno="b"] .bplegar{grid-column:3;grid-row:1;align-self:center;place-items:center;width:30px;height:30px;
+    padding:0;border:0;border-radius:var(--b-r-control);background:transparent;color:var(--b-muted);cursor:pointer}
+  :root[data-diseno="b"] .bplegar:hover{background:var(--b-raised);color:var(--b-text)}
+  :root[data-diseno="b"] .bplegar:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+  :root[data-diseno="b"] .bplegar .lbl,
+  :root[data-diseno="b"][data-menu="plegado"] header nav button .lbl{position:absolute;width:1px;height:1px;
+    overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+  :root[data-diseno="b"][data-menu="plegado"]{--b-lateral:64px}
+  :root[data-diseno="b"][data-menu="plegado"] header{display:flex;flex-direction:column;align-items:center;
+    padding:16px 10px 14px;overflow-x:hidden}
+  :root[data-diseno="b"][data-menu="plegado"] header .vr{margin:0}
+  :root[data-diseno="b"][data-menu="plegado"] header .marca,
+  :root[data-diseno="b"][data-menu="plegado"] .bsecciones{display:none!important}
+  :root[data-diseno="b"][data-menu="plegado"] .bplegar{margin-top:10px;transform:scaleX(-1)}
+  :root[data-diseno="b"][data-menu="plegado"] header nav{margin-top:14px;width:100%;align-items:center}
+  :root[data-diseno="b"][data-menu="plegado"] header nav button{width:40px;height:40px;padding:0;justify-content:center}
+  :root[data-diseno="b"][data-menu="plegado"] header nav button svg{width:18px;height:18px}
+  /* sin los atajos de la barra, Despacho, Auditoría y Ajustes vuelven al menú Más */
+  :root[data-diseno="b"][data-menu="plegado"] .menuw .mgrupo:first-child{display:block}
+  :root[data-diseno="b"][data-menu="plegado"] .menuw .mgrupo:first-child + .mgrupo{border-top:1px solid var(--b-border);margin-top:4px}
+  /* el pie: Kal.AI y la sesión quedan en su ícono, el guardado como un punto */
+  :root[data-diseno="b"][data-menu="plegado"] header .hcta{margin-top:auto;width:100%;align-items:center;padding-top:10px}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .tut{width:40px;height:40px;min-height:40px;padding:0;font-size:0;gap:0}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .tut .pt{width:24px;height:24px}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta #bLista{width:44px;padding:4px 2px;font-size:11px;line-height:1.15;
+    white-space:normal;min-height:0}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .quien{width:auto;padding:4px}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .quien .qtxt{display:none}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado:not(:empty){font-size:0;width:10px;height:10px;padding:0;
+    border-radius:50%;background:var(--b-pos)}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="sin-conexion"]{background:var(--b-warn-ink)}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="error"]{background:var(--b-neg)}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="guardando"]{background:var(--b-faint)}
+  /* revisión v5.1: el botón de al lado del guardado, en su dibujo (↻ o ✕, con su title): con la palabra (82 px) se
+     salía de la barra de 64 px */
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc{width:34px;height:34px;padding:0;font-size:0;align-self:center}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc::before{content:"↻";font-size:16px;line-height:1}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc[aria-label]::before{content:"✕";font-size:13px}
+  /* el lienzo gana el ancho: las tablas y grillas pueden llegar a 1400 px */
+  :root[data-diseno="b"][data-menu="plegado"] main{max-width:1400px}
+}
+@media (min-width:1100px) and (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] header,
+  :root[data-diseno="b"] body:not(.bloqueado){transition:width .16s ease,padding-left .16s ease}
+}
+
+/* ---------- el menú Más en escritorio: el mismo ancho cómodo que en el celular, sin filas partidas ---------- */
+@media (min-width:1100px){
+  :root[data-diseno="b"] .menuw{width:360px}
+  :root[data-diseno="b"] .mit.fila{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  :root[data-diseno="b"] .mit.fila b{white-space:nowrap}
+  :root[data-diseno="b"] .mit.fila .val{margin:0;text-align:right}
+}
+/* con la barra plegada el buscador de Creadores sigue el mismo ancho que la grilla de abajo */
+@media (min-width:1100px){
+  :root[data-diseno="b"][data-menu="plegado"] #vBusca .hero{max-width:1400px}
+}
+
+/* ---------- el buscador global (S41): el botón "Buscar…" y la paleta de Ctrl/⌘ + K ----------
+   El botón es el primero de la barra lateral, con forma de campo y el atajo a la vista. La paleta es lo
+   único que flota sobre la vista (un <dialog> modal): por eso lleva sombra y un velo; la fila resaltada
+   usa el mismo tinte amarillo que la sección activa de la barra. */
+:root[data-diseno="b"] .bbuscar{display:flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 10px;box-sizing:border-box;
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-muted);
+  font:500 13.5px/1 var(--b-letra);cursor:pointer;text-align:left}
+:root[data-diseno="b"] .bbuscar svg{flex:none}
+:root[data-diseno="b"] .bbuscar .lbl{flex:1;white-space:nowrap}
+:root[data-diseno="b"] .bbuscar:hover{border-color:var(--b-text);color:var(--b-text)}
+:root[data-diseno="b"] .bbuscar:active{background:var(--b-raised)}
+:root[data-diseno="b"] .bbuscar:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] :is(.bbuscar,.paleta) kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;
+  padding:0 5px;box-sizing:border-box;border-radius:4px;background:var(--b-raised);color:var(--b-muted);
+  font:500 11.5px/1 var(--b-letra);white-space:nowrap}
+@media (min-width:1100px){
+  :root[data-diseno="b"] .bbuscar{grid-column:1 / -1;grid-row:2;margin-top:22px}
+  /* plegada: solo la lupa, del tamaño de los íconos de las secciones */
+  :root[data-diseno="b"][data-menu="plegado"] .bbuscar{width:40px;height:40px;margin-top:14px;padding:0;justify-content:center}
+  :root[data-diseno="b"][data-menu="plegado"] .bbuscar svg{width:18px;height:18px}
+  :root[data-diseno="b"][data-menu="plegado"] .bbuscar :is(.lbl,kbd){display:none}
+}
+/* tablet y celular: la lupa sola, en la fila de la marca, antes de la sesión */
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] .bbuscar{grid-column:3;grid-row:1;width:34px;padding:0;justify-content:center}
+  :root[data-diseno="b"] .bbuscar :is(.lbl,kbd){display:none}
+}
+
+/* ---------- "Deshacer" siempre a la vista (2026-11-17) ----------
+   Un cuadrado del mismo alto y borde que "Buscar…", pegado a su derecha: arriba de la barra lateral en escritorio y,
+   bajo 1100 px, en la fila de la marca junto a la lupa (también en el celular, donde no hay teclado y es la única
+   forma de deshacer cuando el aviso ya se fue). Sin nada que deshacer se apaga (aria-disabled: sigue enfocable y su
+   nombre dice por qué); con algo, la flecha toma el color del texto. Qué va a deshacer lo dicen el tooltip y el nombre. */
+:root[data-diseno="b"] .bdeshacer{display:grid;place-items:center;width:34px;height:34px;padding:0;box-sizing:border-box;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  cursor:pointer}
+:root[data-diseno="b"] .bdeshacer:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] .bdeshacer:active{background:var(--b-raised)}
+:root[data-diseno="b"] .bdeshacer:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] .bdeshacer[aria-disabled="true"]{border-color:var(--b-border);background:transparent;color:var(--b-control);
+  cursor:default}
+:root[data-diseno="b"] .bdeshacer[aria-busy="true"]{color:var(--b-muted);cursor:progress}
+@media (min-width:1100px){
+  /* la fila de "Buscar…": el buscador hasta la segunda columna y "Deshacer" en la tercera, alineado con "Ocultar el menú" */
+  :root[data-diseno="b"] header{grid-template-columns:28px minmax(0,1fr) 34px}
+  :root[data-diseno="b"] .bplegar{justify-self:end}
+  :root[data-diseno="b"] .bbuscar{grid-column:1 / 3}
+  :root[data-diseno="b"] .bdeshacer{grid-column:3;grid-row:2;margin-top:22px}
+  :root[data-diseno="b"][data-menu="plegado"] .bdeshacer{width:40px;height:40px;margin-top:6px;flex:none}
+  :root[data-diseno="b"][data-menu="plegado"] .bdeshacer svg{width:18px;height:18px}
+}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] header{grid-template-columns:auto minmax(0,1fr) auto auto auto}
+  :root[data-diseno="b"] .bdeshacer{grid-column:4;grid-row:1}
+  :root[data-diseno="b"] header .hcta{grid-column:5}
+}
+/* en el celular la fila de arriba no alcanza para el nombre, la lupa, "Deshacer", el guardado, la sesión y Kal.AI: la
+   marca queda en el sello "VR", como con la barra plegada (el nombre ya está en la pestaña y en la entrada) */
+@media (max-width:699.98px){
+  :root[data-diseno="b"] header .marca{display:none}
+  /* y Kal.AI queda en su carita (su nombre sigue para los lectores de pantalla y en el título) */
+  :root[data-diseno="b"] .hcta .tut{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;font-size:0;gap:0;
+    justify-content:center}
+  :root[data-diseno="b"] .hcta .tut .pt{width:24px;height:24px}
+  /* "Guardando…" y "Guardado" quedan en un punto, como con la barra plegada (el texto sigue para el lector de
+     pantalla); "Sin conexión" y los errores siguen con su frase, que hay que leer */
+  :root[data-diseno="b"] .hcta .guardado:is([data-estado="guardado"],[data-estado="guardando"]){font-size:0;width:10px;
+    height:10px;padding:0;border-radius:50%;background:var(--b-pos)}
+  :root[data-diseno="b"] .hcta .guardado[data-estado="guardando"]{background:var(--b-faint)}
+  :root[data-diseno="b"] header{column-gap:8px}
+  /* "Vista lista" (solo en Creadores) queda en un cuadrado con su dibujo, como la lupa, "Deshacer" y los avisos: con su
+     texto (80 px; apretado, "Vista plantillas", 109) la fila no cabía y ensanchaba la página (358 px a 320; con el dedo,
+     388 a 320 y 360; apretado, también a 390). El texto sigue para los lectores de pantalla; el dibujo dice adónde se
+     pasa, como el texto: la lista o, apretado, las plantillas */
+  :root[data-diseno="b"] .hcta #bLista{display:grid;place-items:center;width:34px;min-width:34px;height:34px;min-height:34px;
+    padding:0;font-size:0}
+  :root[data-diseno="b"] .hcta #bLista::before{content:"";width:16px;height:16px;background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath stroke-width='1.8' d='M9 6h11M9 12h11M9 18h11'/%3E%3Cpath stroke-width='2.8' d='M4.5 6h.01M4.5 12h.01M4.5 18h.01'/%3E%3C/svg%3E") center/16px no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath stroke-width='1.8' d='M9 6h11M9 12h11M9 18h11'/%3E%3Cpath stroke-width='2.8' d='M4.5 6h.01M4.5 12h.01M4.5 18h.01'/%3E%3C/svg%3E") center/16px no-repeat}
+  :root[data-diseno="b"] .hcta #bLista[aria-pressed="true"]::before{
+    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='4' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3C/svg%3E");
+    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='4' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3C/svg%3E")}
+}
+@media (pointer:coarse) and (max-width:699.98px){
+  :root[data-diseno="b"] .hcta #bLista{width:44px;min-width:44px;height:44px;min-height:44px}
+}
+@media (forced-colors:active) and (max-width:699.98px){
+  :root[data-diseno="b"] .hcta #bLista::before{forced-color-adjust:none;background:ButtonText}
+}
+/* bajo 360 px, menos aire entre los botones de la fila: si no, en Creadores llega hasta el borde de la pantalla */
+@media (max-width:359.98px){
+  :root[data-diseno="b"] header{column-gap:6px}
+  :root[data-diseno="b"] header .hcta{gap:4px}
+}
+/* con el dedo, en Creadores, ni así: el sello, la lupa, "Deshacer", los avisos, "Vista lista" y Kal.AI (44 px cada uno)
+   y la sesión (36) suman 284 px, en 288 (338 px de página a 320). La sesión abre el mismo menú que "Más" (o "Mi
+   cuenta"), que en el celular está en la barra de abajo: ahí deja la fila */
+@media (pointer:coarse) and (max-width:359.98px){
+  :root[data-diseno="b"] header:has(#bLista:not(.oculto)) .quien{display:none}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] .bdeshacer{min-height:44px}
+  :root[data-diseno="b"] .guardado-acc{min-width:44px;min-height:44px}
+}
+@media (pointer:coarse) and (max-width:1099.98px){
+  :root[data-diseno="b"] .bdeshacer{min-width:44px}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .bdeshacer{transition:border-color .12s ease,color .12s ease,background-color .12s ease}
+}
+
+/* la paleta */
+:root[data-diseno="b"] .paleta{position:fixed;inset:12vh 0 auto;margin:0 auto;width:min(640px,calc(100% - 32px));
+  max-width:none;max-height:none;padding:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  background:var(--b-surface);color:var(--b-text);box-shadow:var(--b-flota);overflow:visible} /* taste-skill-ignore: flota */
+:root[data-diseno="b"] .paleta::backdrop{background:rgba(20,20,19,.32)}
+:root[data-diseno="b"] .pal-caja{display:flex;flex-direction:column;max-height:min(560px,76vh)}
+:root[data-diseno="b"] :is(.pal-tit,.pal-estado,.esq-sr){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-diseno="b"] .pal-campo{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--b-border);
+  color:var(--b-muted)}
+/* con el id: le gana a la regla de los campos de B (el borde y el contorno amarillo al enfocar); acá el campo
+   es la caja entera y el foco se ve en el cursor */
+:root[data-diseno="b"] #palQ{flex:1;min-width:0;height:52px;min-height:0;padding:0;border:0;border-radius:0;outline:0;
+  background:transparent;box-shadow:none;color:var(--b-text);font:400 16px/1.2 var(--b-letra)}
+:root[data-diseno="b"] #palQ::placeholder{color:var(--b-faint)}
+:root[data-diseno="b"] .pal-lista{overflow-y:auto;overscroll-behavior:contain;padding:6px}
+:root[data-diseno="b"] .pal-grupo + .pal-grupo{margin-top:6px}
+:root[data-diseno="b"] .pal-gtit{display:flex;justify-content:space-between;gap:12px;padding:8px 10px 4px;
+  font-size:var(--b-fs-chico);font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] .pal-gtit span{font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] .pal-op{display:flex;align-items:center;gap:12px;min-height:44px;padding:5px 10px;box-sizing:border-box;
+  border-radius:var(--b-r-control);cursor:pointer}
+:root[data-diseno="b"] .pal-txt{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+:root[data-diseno="b"] .pal-txt :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-diseno="b"] .pal-txt b{font-weight:500;font-size:14px}
+:root[data-diseno="b"] .pal-txt small{font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .pal-op mark{background:transparent;color:inherit;font-weight:700}
+:root[data-diseno="b"] .pal-kbd{flex:none;margin-left:auto;padding:2px 6px;border-radius:4px;background:var(--b-raised);
+  color:var(--b-muted);font:500 12px/1.2 var(--b-letra);white-space:nowrap}
+:root[data-diseno="b"] .pal-op[aria-selected="true"] .pal-kbd{color:var(--b-am-tinta);background:transparent;
+  box-shadow:inset 0 0 0 1px currentColor}
+:root[data-diseno="b"] .pal-va{flex:none;font-size:var(--b-fs-chico);font-weight:500;color:var(--b-am-tinta);visibility:hidden}
+:root[data-diseno="b"] .pal-op[aria-selected="true"]{background:var(--b-am-100);color:var(--b-am-tinta)}
+:root[data-diseno="b"] .pal-op[aria-selected="true"] small{color:var(--b-am-tinta)}
+:root[data-diseno="b"] .pal-op[aria-selected="true"] .pal-va{visibility:visible}
+:root[data-diseno="b"] .pal-nada{margin:0;padding:22px 12px;color:var(--b-muted);font-size:14px;line-height:1.5}
+:root[data-diseno="b"] .pal-pie{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:10px 14px;
+  border-top:1px solid var(--b-border);font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .pal-pie span{display:inline-flex;align-items:center;gap:4px}
+@media (max-width:700px){
+  :root[data-diseno="b"] .paleta{inset:12px 0 auto}
+  :root[data-diseno="b"] .pal-caja{max-height:calc(100dvh - 24px)}
+  :root[data-diseno="b"] .pal-pie{display:none}
+  :root[data-diseno="b"] .pal-campo .atajo{display:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .paleta[open]{animation:bPalEntra .14s cubic-bezier(.2,.8,.2,1)}
+  :root[data-diseno="b"] .paleta[open]::backdrop{animation:bPalVelo .14s ease-out}
+  :root[data-diseno="b"] .bbuscar{transition:border-color .12s ease,color .12s ease,background-color .12s ease}
+}
+@keyframes bPalEntra{from{opacity:0;transform:translateY(-6px) scale(.985)}}
+@keyframes bPalVelo{from{opacity:0}}
+
+/* ---------- "Atajos y ayuda" (S66): el botón "?" del pie de la barra y su <dialog> ----------
+   El botón sigue al de Kal.AI (mismo alto, borde de control); en tablet, celular y con la barra plegada queda en
+   el "?" solo. El dialog es el mismo marco de la paleta: lo único que flota, con sombra y velo. */
+:root[data-diseno="b"] .bayuda{display:flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 10px;
+  box-sizing:border-box;border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);
+  color:var(--b-muted);font:500 13.5px/1 var(--b-letra);cursor:pointer}
+:root[data-diseno="b"] .bayuda .ayq{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;
+  border:1.5px solid currentColor;font-size:11.5px;font-weight:700;line-height:1}
+:root[data-diseno="b"] .bayuda:hover{border-color:var(--b-text);color:var(--b-text)}
+:root[data-diseno="b"] .bayuda:active{background:var(--b-raised)}
+:root[data-diseno="b"] .bayuda:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] .bayuda{width:34px;padding:0}
+  :root[data-diseno="b"] .bayuda .lbl{display:none}
+}
+/* S75: "Atajos y ayuda" también en el menú Más (en el celular es la única entrada) */
+/* en el celular no hay teclado: sin atajos que mostrar, el botón no ocupa la barra */
+@media (max-width:700px){
+  :root[data-diseno="b"] .bayuda{display:none}
+}
+@media (min-width:1100px){
+  :root[data-diseno="b"] .hcta .bayuda{order:2}
+  :root[data-diseno="b"][data-menu="plegado"] .bayuda{width:40px;height:40px;padding:0}
+  :root[data-diseno="b"][data-menu="plegado"] .bayuda .lbl{display:none}
+}
+/* El diálogo de "Atajos y ayuda" (dialog#ayuda). Solo el dialog: el brief de Crear campaña (#briefB) y la barra de
+   "Crear campaña" en Creadores (.armarbar) tienen textos con la clase .ayuda que con esta regla quedaban fijos,
+   flotando sobre la pantalla (2026-11-18). Su alto máximo descuenta lo que baja (12vh): desde S90 la hoja de atajos
+   es más alta que la pantalla y, con 100dvh - 24px, el final (el manual y el tutorial) quedaba bajo el borde. */
+:root[data-diseno="b"] dialog.ayuda{position:fixed;inset:12vh 0 auto;margin:0 auto;width:min(520px,calc(100% - 32px));
+  max-width:none;max-height:calc(100dvh - 12vh - 12px);padding:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  background:var(--b-surface);color:var(--b-text);box-shadow:var(--b-flota);overflow:auto} /* taste-skill-ignore: flota */
+:root[data-diseno="b"] dialog.ayuda::backdrop{background:rgba(20,20,19,.32)}
+:root[data-diseno="b"] .ay-caja{padding:18px 20px 20px}
+:root[data-diseno="b"] .ay-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+:root[data-diseno="b"] .ay-cab h2{margin:0;font:600 var(--b-fs-seccion)/1.25 var(--b-letra)}
+:root[data-diseno="b"] .ay-x{width:44px;height:44px;margin:-10px -12px -10px 0;border:0;border-radius:var(--b-r-control);
+  background:transparent;color:var(--b-muted);font-size:16px;cursor:pointer}
+:root[data-diseno="b"] .ay-x:hover{background:var(--b-raised);color:var(--b-text)}
+:root[data-diseno="b"] .ay-x:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] .ay-atajos{margin:0;display:grid;gap:14px}
+/* S90: la hoja sale del registro, en tres grupos; el interruptor "Atajos de una sola tecla" va debajo */
+:root[data-diseno="b"] .ay-grupo h3{margin:0 0 2px;font:600 var(--b-fs-chico)/1.3 var(--b-letra);letter-spacing:.04em;
+  text-transform:uppercase;color:var(--b-muted)}
+:root[data-diseno="b"] .ay-donde{margin:0 0 4px;font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .ay-grupo dl{margin:0;display:grid}
+:root[data-diseno="b"] .ay-atajos .ay-off dt,:root[data-diseno="b"] .ay-atajos .ay-off dd{color:var(--b-muted)}
+:root[data-diseno="b"] .ay-apagado{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;
+  border:1px solid var(--b-control-borde);font-size:var(--b-fs-chico);line-height:1.4;color:var(--b-muted)}
+:root[data-diseno="b"] .ay-una{margin-top:14px;padding-top:12px;border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] .ay-sw{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+:root[data-diseno="b"] .ay-sw input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:40px;height:24px;
+  margin:0;border-radius:12px;border:1px solid var(--b-control-borde);background:var(--b-raised);cursor:pointer;
+  transition:background .15s}
+:root[data-diseno="b"] .ay-sw input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;
+  border-radius:50%;background:var(--b-muted);transition:transform .15s,background .15s}
+:root[data-diseno="b"] .ay-sw input:checked{background:var(--b-text);border-color:var(--b-text)}
+:root[data-diseno="b"] .ay-sw input:checked::after{transform:translateX(16px);background:var(--b-surface)}
+:root[data-diseno="b"] .ay-sw input:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] .ay-una .ay-nota{margin-top:2px}
+:root[data-diseno="b"] .ay-atajos dl div{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:baseline;
+  padding:9px 0;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] .ay-atajos dt{margin:0}
+:root[data-diseno="b"] .ay-atajos dd{margin:0;font-size:var(--b-fs-cuerpo);line-height:1.45}
+:root[data-diseno="b"] .ay-atajos kbd{display:inline-grid;place-items:center;min-width:20px;height:22px;padding:0 6px;
+  box-sizing:border-box;border-radius:4px;background:var(--b-raised);color:var(--b-text);font:500 12px/1 var(--b-letra);
+  white-space:nowrap}
+:root[data-diseno="b"] .ay-nota{margin:10px 0 0;font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .ay-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;
+  margin-top:16px;padding-top:14px;border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] .ay-manual{color:var(--b-text);font-weight:600;text-underline-offset:3px}
+:root[data-diseno="b"] .ay-manual:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] dialog.ayuda[open]{animation:bPalEntra .14s cubic-bezier(.2,.8,.2,1)}
+  :root[data-diseno="b"] dialog.ayuda[open]::backdrop{animation:bPalVelo .14s ease-out}
+  :root[data-diseno="b"] .bayuda{transition:border-color .12s ease,color .12s ease,background-color .12s ease}
+}
+
+/* ---------- S44: esqueletos de carga, errores dentro del bloque y avisos breves ----------
+   Mientras un panel lee aparte (tareas a mano, Eficiencia, Auditoría, filtros guardados), su diseño final con
+   barras grises planas del tamaño de cada valor: sin brillo, sin degradado, y nada se corre al llegar el dato.
+   Si la lectura falla, la frase y "Reintentar" quedan dentro del mismo bloque. Los avisos ("Guardado", "Estado
+   cambiado"…) aparecen abajo a la izquierda, a la derecha de la barra lateral y sobre la barra de lote de S43. */
+:root[data-diseno="b"] .esq{display:inline-block;max-width:100%;vertical-align:middle;border-radius:3px;
+  background:var(--b-active)}
+:root[data-diseno="b"] .esqueleto{position:relative}
+:root[data-diseno="b"] .esq-linea{display:flex;align-items:center;min-height:24px}
+:root[data-diseno="b"] .esq-tabla{width:100%}
+:root[data-diseno="b"] .esqueleto .cifras3{margin-bottom:14px}
+:root[data-diseno="b"] #vBusca .fgesq{padding:0}
+:root[data-diseno="b"] #vBusca .fgesq .fgaplicar{display:flex;flex-direction:column;gap:6px;padding:9px 10px}
+:root[data-diseno="b"] #vHome .hal-esq{min-height:18px;display:flex;align-items:center}
+:root[data-diseno="b"] #vHome .hal-esq .esqueleto{flex:1;min-width:0;display:flex;align-items:center}
+/* S46: mientras llega el código de una vista que carga aparte (Estadística, Reportes, Ajustes…) */
+:root[data-diseno="b"] .vista-cargando{padding:8px 0 16px;max-width:640px}
+:root[data-diseno="b"] .bloque-error{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;padding:12px 0;
+  color:var(--b-text);font-size:14px;line-height:1.5}
+:root[data-diseno="b"] .bloque-error::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--b-neg)}
+:root[data-diseno="b"] .bloque-error.fgvacio{padding:8px 10px 12px}
+
+:root[data-diseno="b"] .avisos{position:fixed;left:16px;bottom:16px;z-index:115;display:flex;flex-direction:column;
+  align-items:flex-start;gap:8px;max-width:min(440px,calc(100vw - 32px));pointer-events:none}
+:root[data-diseno="b"] .avisos:empty{display:none}
+@media (min-width:1100px){
+  :root[data-diseno="b"] .avisos{left:calc(var(--b-lateral) + 24px)}
+}
+/* en Creadores y Scouting (S83), con elegidos, la barra de lote está abajo: el aviso sube sobre ella. Su alto
+   (--b-lote-alto) lo pone vistas/lote.js en el elemento raíz cada vez que la pinta; acá, el de una fila */
+:root[data-diseno="b"]{--b-lote-alto:80px}
+:root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos,
+:root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])) .avisos,
+:root[data-diseno="b"]:has(#vCampana:not(.oculto) #cvLoteBarra.on:not([hidden])) .avisos{
+  bottom:calc(var(--b-lote-alto) + 28px)}  /* S83: el alto de la barra lo mide vistas/lote.js */
+/* S45: con "Datos de hace X min · actualizando…" abajo al centro, el aviso sube sobre él */
+:root[data-diseno="b"]:has(.copia-aviso:not([hidden])) .avisos{bottom:64px}
+:root[data-diseno="b"] .aviso-b{display:flex;align-items:center;gap:4px;min-height:44px;box-sizing:border-box;
+  padding:4px 4px 4px 16px;border-radius:var(--b-r-card);background:var(--b-text);color:var(--b-ground);
+  box-shadow:var(--b-flota);font:500 14px/1.35 var(--b-letra);pointer-events:auto}  /* taste-skill-ignore: flota */
+:root[data-diseno="b"] .aviso-txt{flex:1;min-width:0;margin-right:8px;overflow-wrap:anywhere}
+:root[data-diseno="b"] .aviso-b button{min-height:36px;padding:0 10px;border:0;border-radius:var(--b-r-control);
+  background:transparent;color:inherit;font:inherit;cursor:pointer}
+:root[data-diseno="b"] :is(.aviso-deshacer,.aviso-accion){color:var(--b-am)!important;font-weight:600!important}
+:root[data-diseno="b"] .aviso-x{min-width:36px;opacity:.7;font-size:18px!important}
+:root[data-diseno="b"] .aviso-b button:hover{background:rgba(255,255,255,.12)}
+:root[data-diseno="b"] .aviso-b button:focus-visible{outline:2px solid var(--b-am);outline-offset:1px}
+@media (prefers-color-scheme:dark){
+  :root[data-diseno="b"]:not([data-theme="light"]) :is(.aviso-deshacer,.aviso-accion){color:#5A4E02!important}
+  :root[data-diseno="b"]:not([data-theme="light"]) .aviso-b button:hover{background:rgba(0,0,0,.08)}
+}
+:root[data-diseno="b"][data-theme="dark"] :is(.aviso-deshacer,.aviso-accion){color:#5A4E02!important}
+:root[data-diseno="b"][data-theme="dark"] .aviso-b button:hover{background:rgba(0,0,0,.08)}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .aviso-b{animation:bAvisoEntra .16s cubic-bezier(.2,.8,.2,1)}
+  :root[data-diseno="b"] .aviso-b.sale{opacity:0;transform:translateY(4px);transition:opacity .12s ease-out,transform .12s ease-out}
+}
+@keyframes bAvisoEntra{from{opacity:0;transform:translateY(8px)}}
+/* ---------- S45: "Datos de hace X min · actualizando…" (abrió con la copia local) ---------- */
+:root[data-diseno="b"] .copia-aviso:not([hidden]){display:flex;align-items:center;gap:10px;position:fixed;z-index:60;
+  left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:8px 14px;
+  border:1px solid var(--b-border);border-radius:var(--b-r-chip);background:var(--b-surface);color:var(--b-muted);
+  font-size:var(--b-fs-chico);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+:root[data-diseno="b"] .copia-aviso button{border:0;background:none;padding:0;color:var(--b-text);font:inherit;
+  font-weight:600;text-decoration:underline;cursor:pointer}
+
+
+/* S65: "Cambiar mi contraseña" (el <dialog> de radar.css) con la forma de B */
+:root[data-diseno="b"] .miclave{border-color:var(--b-border);border-radius:var(--b-r-card);background:var(--b-surface);
+  color:var(--b-text);box-shadow:var(--b-flota);font-family:var(--b-letra)} /* taste-skill-ignore: flota */
+:root[data-diseno="b"] .miclave::backdrop{background:rgba(20,20,19,.32)}
+:root[data-diseno="b"] .miclave h2{font-family:var(--b-titular);font-size:var(--b-fs-seccion);text-transform:none;letter-spacing:0}
+:root[data-diseno="b"] .miclave input{border-color:var(--b-control-borde);border-radius:var(--b-r-control);font-size:14px;
+  background:var(--b-surface);color:var(--b-text)}
+:root[data-diseno="b"] .miclave input[aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] .miclave .mc-ver{border-radius:var(--b-r-chip);color:var(--b-text);text-decoration-color:var(--b-control)}
+:root[data-diseno="b"] .miclave .mc-msg{border-radius:var(--b-r-control)}
+/* ---------- S72: la navegación en el celular y la tablet ----------
+   Bajo 700 px las secciones bajan a una barra fija al pie, al alcance del pulgar: Home, Creadores, Campañas,
+   Scouting y "Más". "Más" despliega encima una fila con el resto de las secciones (Clientes, Audiencia,
+   Estadística, Reportes) y el menú de siempre (Despacho, Ajustes, preferencias, Salir): toda vista queda a dos
+   toques. Entre 700 y 1100 px sigue la fila que se desliza de lado, con un degradado en el borde derecho que avisa
+   que hay más y scroll-snap. En pantallas táctiles nada de la navegación mide menos de 44 px. Sobre 1100 px y con
+   ratón, nada cambia. */
+@media (min-width:700px) and (max-width:1099.98px){
+  /* el relleno de la derecha es tan ancho como el degradado: al final de la fila "Más" queda entero */
+  :root[data-diseno="b"] header nav{scroll-snap-type:x proximity;scroll-padding-inline:16px;padding-right:56px;
+    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);  /* taste-skill-ignore: degradado del borde (S72) */
+    mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}  /* taste-skill-ignore: degradado del borde (S72) */
+  :root[data-diseno="b"] header nav button{scroll-snap-align:start}
+}
+@media (max-width:699.98px){
+  :root[data-diseno="b"]{--b-tab:52px;--b-barra:calc(var(--b-tab) + 9px + env(safe-area-inset-bottom))}
+  /* 2026-11-17 (WCAG 2.4.11): lo que recibe el foco con Tab no queda detrás de la barra de abajo (tampoco con el
+     zoom al 200 %, que en una laptop deja menos de 700 px); con las barras que flotan encima, tampoco detrás de ellas */
+  :root[data-diseno="b"]{scroll-padding-bottom:calc(var(--b-barra) + 8px)}
+  :root[data-diseno="b"]:has(.cmpdock.on){scroll-padding-bottom:calc(var(--b-barra) + 88px)}
+  :root[data-diseno="b"]:has(#vBusca:not(.oculto) #armarBarra.on:not([hidden])){
+    scroll-padding-bottom:calc(var(--b-barra) + 96px)}
+  /* S83: con la barra de los elegidos, lo que se enfoca o se busca queda sobre ella (su alto lo mide vistas/lote.js) */
+  :root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])),
+  :root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])){
+    scroll-padding-bottom:calc(var(--b-barra) + var(--b-lote-alto) + 24px)}
+  :root[data-diseno="b"] header{padding-bottom:10px}
+  /* la franja del error de guardado, justo abajo de la fila (la barra de las secciones está abajo de la pantalla) */
+  :root[data-diseno="b"] header:has(.guardado:is([data-estado="error"],[data-estado="sin-conexion"])){
+    padding-bottom:calc(44px + 18px)}
+  /* 20 columnas: las 5 de la barra ocupan 4 cada una; las 4 que despliega "Más", 5 cada una */
+  :root[data-diseno="b"] header nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;
+    grid-template-columns:repeat(20,minmax(0,1fr));gap:4px 0;margin:0;overflow:visible;
+    padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:var(--b-surface);
+    border-top:1px solid var(--b-border)}
+  :root[data-diseno="b"] header nav button{grid-row:2;grid-column:span 4;flex-direction:column;justify-content:center;
+    align-items:center;gap:4px;height:var(--b-tab);min-width:44px;padding:0 2px;font-size:11.5px;line-height:1.1;
+    border-radius:var(--b-r-control)}
+  :root[data-diseno="b"] header nav button .lbl{display:block!important;max-width:100%;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  :root[data-diseno="b"] header nav button svg{width:20px;height:20px}
+  :root[data-diseno="b"] header nav :is(#navClientes,#navAud,#navEst,#navRep){grid-row:1;grid-column:span 5}
+  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:not(:has(#navMas[aria-expanded="true"])) :is(#navClientes,#navAud,#navEst,#navRep){
+    display:none!important}
+  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:has(#navMas[aria-expanded="true"]){padding-top:8px}
+  /* una sección de las que guarda "Más" está abierta: "Más" se marca, para saber dónde se está */
+  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:has(:is(#navClientes,#navAud,#navEst,#navRep)[aria-current="page"]) #navMas{
+    background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+  /* S79: el equipo no tiene esa fila (Audiencia, Estadística y Reportes son de admin). Clientes baja a la barra,
+     que queda de seis: Home, Creadores, Campañas, Clientes, Scouting y "Mi cuenta"; todo a un toque. El menú de
+     sesión sube desde la barra, sin dejar el hueco de la fila. */
+  :root[data-diseno="b"] body[data-menu-sesion] header nav{grid-template-columns:repeat(24,minmax(0,1fr))}
+  :root[data-diseno="b"] body[data-menu-sesion] header nav #navClientes{grid-row:2;grid-column:span 4}
+  :root[data-diseno="b"] body[data-menu-sesion] header nav button{font-size:11px;padding:0 1px}
+  :root[data-diseno="b"] body[data-menu-sesion] .menuw{bottom:calc(var(--b-barra) + 12px);
+    max-height:calc(100dvh - var(--b-barra) - 24px)}
+  /* el menú sube desde la barra abierta y, si no cabe, se desliza por dentro */
+  :root[data-diseno="b"] .menuw{top:auto;left:8px;right:8px;width:auto;
+    bottom:calc(var(--b-barra) + var(--b-tab) + 12px);max-height:calc(100dvh - var(--b-barra) - var(--b-tab) - 24px);
+    overflow-y:auto;overscroll-behavior:contain}
+  :root[data-diseno="b"] .mit{min-height:44px}
+  :root[data-diseno="b"] .mit.fila{align-items:center}
+  /* nada queda debajo de la barra: el final de cada vista, los avisos, el dock de comparar */
+  :root[data-diseno="b"] main{padding-bottom:calc(var(--b-barra) + 32px)}
+  :root[data-diseno="b"] .avisos{bottom:calc(var(--b-barra) + 12px)}
+  :root[data-diseno="b"]:has(.copia-aviso:not([hidden])) .avisos{bottom:calc(var(--b-barra) + 60px)}
+  :root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos,
+  :root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])) .avisos,
+:root[data-diseno="b"]:has(#vCampana:not(.oculto) #cvLoteBarra.on:not([hidden])) .avisos{
+    bottom:calc(var(--b-barra) + var(--b-lote-alto) + 24px)}
+  :root[data-diseno="b"] .copia-aviso:not([hidden]){bottom:calc(var(--b-barra) + 12px)}
+  :root[data-diseno="b"] .cmpdock{bottom:calc(var(--b-barra) + 12px)}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] :is(header nav button,.bsecciones button,.mit,.bbuscar){min-height:44px}
+  :root[data-diseno="b"] :is(header nav button,.bbuscar){min-width:44px}
+  :root[data-diseno="b"] .mit.fila{align-items:center}
+  /* los botones de todas las pantallas, también los chicos (28 px) y "abrir ↗" de la ficha: 44 px al tacto. Una regla
+     más específica de una pantalla (la barra de armar campaña, los botones de la ficha en el celular) manda sobre esta */
+  :root[data-diseno="b"] :is(.pbtn,.pbtn.chico,.pbtn.grande){min-height:44px}
+}

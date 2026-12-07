@@ -1,16 +1,16 @@
 // Las capas modales que no son <dialog> nativo (2026-11-17, teclado y accesibilidad): la ficha (#ficha, con su fondo
 // #ovl), el modal general #cmpw (duelo, Agregar creador, Editar plantilla, noticias, exportar, propuestas guardadas),
 // el «?» de los gráficos (#nfow) y la propuesta de Scouting (#propw). Se comportan como un <dialog> con showModal():
-// - En B, al abrir, todo lo demás del body queda `inert` (salvo los <dialog>, los avisos y lo que se anuncia, Kal.AI y
-//   el fondo de la ficha), el diálogo lleva aria-modal y el foco entra: al campo que diga quien abre o al título.
+// - En B, al abrir, todo lo demás del body queda `inert` (salvo los <dialog>, los avisos y lo que se anuncia, Kal.AI,
+//   el fondo de la ficha y la franja del error de guardado, S113), el diálogo lleva aria-modal y el foco entra: al campo que diga quien abre o al título.
 //   Tab y Shift+Tab dan la vuelta adentro.
-// - En A y en B, Escape cierra solo la de más arriba (no si un <dialog> nativo está encima: él maneja su Escape) y al
-//   cerrar el foco vuelve a lo que lo tenía al abrir (si el foco estaba adentro). Cerrada, la capa queda `inert`.
+// - Escape cierra solo la de más arriba y al cerrar el foco vuelve a lo que lo tenía al abrir (si el foco estaba
+//   adentro). Cerrada, la capa queda `inert`.
+// - Con un <dialog> nativo abierto encima, sus teclas son de él: Escape, Tab y Enter (S113).
 // Quien abre sigue poniendo y sacando su clase `.on`: acá solo se maneja el foco y el resto de la página.
-import { esB } from './version.js';
 
 /** Lo que nunca queda inert detrás de una capa. */
-export const LIBRES = 'dialog, script, #tutw, #ovl, [role="status"], [role="alert"], [role="tooltip"]';
+export const LIBRES = 'dialog, script, #tutw, #ovl, #guardadoFranja, [role="status"], [role="alert"], [role="tooltip"]';
 /** El título al que va el foco si quien abre no dice otra cosa. */
 export const TITULO = 'h1, h2, h3';
 /** Lo que se puede enfocar dentro de una capa (más lo que tenga tabindex, también -1: así se ubica el foco actual). */
@@ -107,8 +107,11 @@ export const crearCapas = ({
   /** @param {KeyboardEvent} e el keydown del documento */
   const tecla = e => {
     const c = pila[pila.length - 1]; if (!c) return;
+    // Un <dialog> nativo abierto encima (Recordarme sobre la ficha, Posponer…) maneja sus teclas: Escape, Tab y Enter.
+    // S113 (UX-2): antes Tab se iba a la capa de abajo, inert detrás del diálogo, y no avanzaba.
+    if (doc.querySelector('dialog[open]')) return;
     if (e.key === 'Escape') {
-      if (e.defaultPrevented || doc.querySelector('dialog[open]')) return;
+      if (e.defaultPrevented) return;
       c.cerrar?.();
       return;
     }
@@ -118,14 +121,9 @@ export const crearCapas = ({
     const tabs = todos.filter(tabulable);
     if (!tabs.length) { e.preventDefault(); return; }
     const i = a ? todos.indexOf(a) : -1;
-    if (i < 0) {
-      if (a && !perdido(a) && c.capa.contains(a)) return;   // en algo de adentro que no es un control: sigue solo
-      e.preventDefault();
-      tabs[e.shiftKey ? tabs.length - 1 : 0].focus();
-      return;
-    }
-    const hay = e.shiftKey ? todos.slice(0, i).some(tabulable) : todos.slice(i + 1).some(tabulable);
-    if (hay) return;
+    if (i < 0 && a && !perdido(a) && c.capa.contains(a)) return;   // en algo de adentro que no es un control: sigue solo
+    // en un control con otro más allá, Tab sigue solo; si no (el último, o el foco afuera o perdido), da la vuelta
+    if (i >= 0 && (e.shiftKey ? todos.slice(0, i) : todos.slice(i + 1)).some(tabulable)) return;
     e.preventDefault();
     tabs[e.shiftKey ? tabs.length - 1 : 0].focus();
   };
@@ -133,10 +131,10 @@ export const crearCapas = ({
   return { abrir, cerrar, tecla, abierta: capa => pila.some(c => c.capa === capa) };
 };
 
-// La instancia del Radar: en B aísla; en A solo cierra con Escape y devuelve el foco.
+// La instancia del Radar: aísla la página.
 /** @type {ReturnType<typeof crearCapas> | null} */
 let capas = null;
-const radar = () => (capas ||= crearCapas({ doc: document, modal: esB }));
+const radar = () => (capas ||= crearCapas({ doc: document }));
 
 /** Abre una capa (ya con su `.on`). @param {HTMLElement} capa @param {Parameters<ReturnType<typeof crearCapas>['abrir']>[1]} [o] */
 export const abrirCapa = (capa, o) => radar().abrir(capa, o);

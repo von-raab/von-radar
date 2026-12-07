@@ -1,7 +1,6 @@
-// La sección Contacto de la ficha en B. S35: arriba, los cinco datos para escribirle (nombre, celular, mail, Instagram y
-// TikTok; lo que falta es una raya). 2026-11-17: con solo B, también lo que antes mostraba solo A —la ficha de envío
-// (RUT, dirección, comuna, ciudad…) y los demás datos de `contactos`—, para todos los que ven la ficha, como en A (sin
-// otro clic ni otro registro que abrir la ficha). Qué va en cada grupo lo decide calculo/contacto.js. Desde las mejoras
+// La sección Contacto de la ficha. S35: arriba, los cinco datos para escribirle (nombre, celular, mail, Instagram y
+// TikTok; lo que falta es una raya). 2026-11-17: también la ficha de envío (RUT, dirección, comuna, ciudad…) y los
+// demás datos de `contactos`, para todos los que ven la ficha (sin otro clic ni otro registro que abrir la ficha). Qué va en cada grupo lo decide calculo/contacto.js. Desde las mejoras
 // después de la v4, la carga no trae esos datos de nadie: la ficha pide la fila de la persona al abrirse (`estado`
 // 'cargando' mientras llega, 'error' si no se pudo, con "Reintentar"), y lo dice en vez de mostrar rayas.
 import { esc, urlSegura, clp } from './formato.js';
@@ -21,7 +20,7 @@ const contactoBValores = p => {
 const ficha = p => fichaContacto(p.contacto, { nombre: p.nom ?? null, comuna: p.comuna ?? null });
 
 const RAYA = '<span class="svacio">—</span>';
-// Un valor de `contactos`, según su tipo (los mismos de A)
+// Un valor de `contactos`, según su tipo
 const valor = (f, c) => {
   const v = f.valor;
   if (v == null) return RAYA;
@@ -44,10 +43,11 @@ const ESPERA = '<span class="svacio" title="Cargando">…</span>';
 const LOS_CUATRO = 'el celular, el mail, el RUT y la dirección';
 
 /**
- * La sección Contacto de B. `estado`: 'listo' (la fila de la persona ya llegó), 'cargando' (se está pidiendo) o
- * 'error' (no se pudo leer: "Reintentar").
+ * La sección Contacto. `estado`: 'listo' (la fila de la persona ya llegó), 'cargando' (se está pidiendo),
+ * 'error' (no se pudo leer: "Reintentar") o 'tope' (S119: la base frenó, pasadas 2000 en la hora
+ * fuera de sus campañas).
  * @param {any} p la persona
- * @param {{estado?: 'listo' | 'cargando' | 'error'}} [o]
+ * @param {{estado?: 'listo' | 'cargando' | 'error' | 'tope'}} [o]
  */
 export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
   const c = p.contacto || {};
@@ -67,9 +67,12 @@ export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
   const editables = faltan.filter(k => EDITABLES.includes(k));
   const resto = estado === 'cargando'
     ? `<p class="nota contpend" role="status" style="margin:12px 0 0">Cargando ${LOS_CUATRO}…</p>`
-    : estado === 'error'
-    ? `<div class="contpend" style="margin:12px 0 0"><p class="nota" role="status" style="margin:0">No se pudieron cargar
-        ${LOS_CUATRO}. Revisa tu conexión y vuelve a intentarlo.</p>
+    : estado === 'error' || estado === 'tope'
+    ? `<div class="contpend" style="margin:12px 0 0"><p class="nota" role="status" style="margin:0">${estado === 'tope'
+        ? 'Por seguridad, los contactos de creadores fuera de tus campañas quedaron en pausa: en la última hora se '
+          + 'abrieron más de 2.000 con esta cuenta. Se reanudan solos antes de una hora y los de tus campañas siguen a '
+          + 'la vista. Si no fuiste tú, avisa a un admin.'
+        : `No se pudieron cargar ${LOS_CUATRO}. Revisa tu conexión y vuelve a intentarlo.`}</p>
       <div class="fbtns" style="margin:10px 0 0"><button class="pbtn sec" data-accion="contacto-reintentar"
         data-id="${esc(p.id)}">Reintentar</button></div></div>`
     : `<span class="eyebrow conttit">Ficha de envío</span>
@@ -92,7 +95,7 @@ export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
 };
 
 /**
- * El texto de "Copiar los datos de contacto" en B: los cinco y, como copiaba A, la ficha de envío y los demás datos.
+ * El texto de "Copiar los datos de contacto": los cinco, la ficha de envío y los demás datos.
  * Solo lo que hay.
  * @param {any} p
  */

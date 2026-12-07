@@ -1,35 +1,19 @@
 // S62 (H-bug 2): cada guardado del trabajo del equipo deja al día también las filas crudas en memoria
 // (filasActuales). Los cambios en vivo de otra persona rearman el estado desde ellas: sin esto, una edición, un alta,
 // la personalidad o la audiencia recién guardadas volvían al valor viejo en pantalla. Sin red: supabase-js es de
-// mentira y contesta lo que el test le pone en la cola. Todo sintético.
+// mentira y contesta lo que el test le pone en la cola (datos/consulta-falsa.js). Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const red = vi.hoisted(() => {
-  const r = { respuestas: [], llamadas: [] };
-  // Una consulta de supabase-js: cada método se anota y devuelve la misma consulta; al esperarla, contesta la
-  // siguiente respuesta de la cola.
-  r.consulta = destino => {
-    const q = { destino, pasos: [] };
-    r.llamadas.push(q);
-    const proxy = new Proxy(q, {
-      get: (t, k) => (k === 'then'
-        ? (ok, mal) => Promise.resolve(r.respuestas.shift() ?? { data: [], error: null }).then(ok, mal)
-        : (...a) => { t.pasos.push([k, a]); return proxy; }),
-    });
-    return proxy;
-  };
-  return r;
-});
-vi.mock('./cliente.js', () => ({
-  supabase: { from: t => red.consulta(t), rpc: n => red.consulta('rpc:' + n) },
-}));
-
+vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso));
+import { red, reiniciar } from './consulta-falsa.js';
 import { fijarFilas, filasActuales, avisoFilas, contactoLeido } from './memoria.js';
 import { adaptar } from './adaptador.js';
-import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
+import { MSJ_SESION_SIN_RENOVAR } from '../calculo/red.js';
+import { COLUMNAS_CARGA } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
-  restaurarCreadores, leerEdiciones, desmarcarPaso } from './trabajo.js';
+  restaurarCreadores, leerEdiciones, desmarcarPaso, guardarEstadoCreadores, asignarCreadores, borrarPaso, leerEsperando,
+  quitarAgregados, restaurarPiezasPlan, solo, guardarContacto, importarTrabajo } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -45,7 +29,7 @@ const select = q => q.pasos.find(([k]) => k === 'select')?.[1]?.[0];
 
 let avisos;
 beforeEach(() => {
-  red.respuestas = []; red.llamadas = [];
+  reiniciar();
   fijarFilas(filasBase());
   avisos = 0;
   avisoFilas(() => { avisos++; });
@@ -53,12 +37,13 @@ beforeEach(() => {
 
 describe('cada guardado deja al día filasActuales()', () => {
   it('ediciones: la fila nueva entra al historial y el rearmado ve el valor nuevo', async () => {
-    contesta([{ id: 7, persona_id: 'p1', campo: 'telefono', valor: 'S62-tel', autor: 'u-yo', creado: '2026-11-09T10:00:00Z' }]);
-    const filas = await guardarEdiciones([{ persona_id: 'p1', campo: 'telefono', valor: 'S62-tel' }]);
+    // SEG-1: un campo que no es de contacto (los de contacto van a contactos con guardarContacto)
+    contesta([{ id: 7, persona_id: 'p1', campo: 'nicho', valor: 'S62-nicho', autor: 'u-yo', creado: '2026-11-09T10:00:00Z' }]);
+    const filas = await guardarEdiciones([{ persona_id: 'p1', campo: 'nicho', valor: 'S62-nicho' }]);
     expect(filas[0].autor).toBe('u-yo');
     expect(select(red.llamadas[0])).toBe(COLUMNAS_CARGA.ediciones);
     expect(filasActuales().ediciones).toHaveLength(1);
-    expect(adaptar(filasActuales()).trabajo.ediciones.p1.telefono).toBe('S62-tel');
+    expect(adaptar(filasActuales()).trabajo.ediciones.p1.nicho).toBe('S62-nicho');
     expect(avisos).toBe(1);
   });
 
@@ -100,11 +85,13 @@ describe('cada guardado deja al día filasActuales()', () => {
   });
 
   it('un alta: la persona, sus cuentas y su contacto entran a las filas (y el rearmado la tiene)', async () => {
-    contesta([persona('m1', { origen: 'manual' })], [cuenta(9, 'm1')], [{ persona_id: 'm1', telefono: 'S62-tel', extra: {} }]);
-    const n = await guardarAltas([{ persona: { id: 'm1' }, cuentas: [{ persona_id: 'm1' }], contacto: { persona_id: 'm1' } }]);
+    contesta([persona('m1', { origen: 'manual' })], [cuenta(9, 'm1')], null);
+    const n = await guardarAltas([{ persona: { id: 'm1' }, cuentas: [{ persona_id: 'm1' }],
+      contacto: { persona_id: 'm1', telefono: 'S62-tel', extra: {} } }]);
     expect(n).toBe(1);
+    // S119: el contacto no se pide de vuelta (sin grant de esas columnas): lo escrito es la fila
     expect(red.llamadas.map(q => [q.destino, select(q)])).toEqual([
-      ['personas', COLUMNAS_CARGA.personas], ['cuentas', COLUMNAS_CARGA.cuentas], ['contactos', COLUMNAS_CONTACTO]]);
+      ['personas', COLUMNAS_CARGA.personas], ['cuentas', COLUMNAS_CARGA.cuentas], ['contactos', undefined]]);
     const datos = adaptar(filasActuales());
     expect(datos.personas.map(p => p.id)).toEqual(['p1', 'm1']);
     expect(datos.personas[1].manual).toBe(1);
@@ -212,6 +199,43 @@ describe('editarCampana', () => {
   });
 });
 
+// S106 (R2 y R8): qué guardados son falta de red. Safari rechaza fetch con "Load failed" (postgrest-js lo entrega como
+// 'TypeError: Load failed', código vacío y status 0) y antes salía como el genérico 'base': la barra no pasaba a "Sin
+// conexión". R8: el pedido que datos/cliente.js no deja salir como anónimo (sesión sin renovar) es 'red' con su texto.
+describe('S106: guardados que no llegaron a la base', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+    return () => vi.unstubAllGlobals();
+  });
+  const falla = (error, status = 0) => { red.respuestas.push({ data: null, error, status }); };
+  it('R2: "TypeError: Load failed" de Safari es falta de red', async () => {
+    falla({ message: 'TypeError: Load failed', details: '', hint: '', code: '' });
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nom', valor: 'x' }]).catch(x => x);
+    expect(e).toMatchObject({ name: 'ErrorGuardado', tipo: 'red' });
+  });
+  it('R2: status 0 sin código de Postgres es falta de red, aunque el texto no se reconozca', async () => {
+    falla({ message: 'Error: algo raro', details: '', hint: '', code: '' }, 0);
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nom', valor: 'x' }]).catch(x => x);
+    expect(e.tipo).toBe('red');
+  });
+  it('R8: el pedido que no salió por la sesión sin renovar es falta de red y lo dice', async () => {
+    falla({ message: `SesionSinRenovar: ${MSJ_SESION_SIN_RENOVAR}`, details: '', hint: '', code: '' });
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nom', valor: 'x' }]).catch(x => x);
+    expect(e).toMatchObject({ tipo: 'red', message: MSJ_SESION_SIN_RENOVAR });
+  });
+  it('S111 (BUG-4): Deshacer de una pieza cuyo creador salió de la campaña lo dice (VR015 sin_creador)', async () => {
+    falla({ message: 'sin_creador', code: 'VR015' }, 400);
+    const e = await restaurarPiezasPlan([901]).catch(x => x);
+    expect(e).toMatchObject({ tipo: 'conflicto', motivo: 'sin_creador',
+      message: 'Esa pieza no volvió: el creador ya no está en la campaña.' });
+  });
+  it('un permiso de la base sigue siendo permiso', async () => {
+    falla({ message: 'new row violates row-level security policy', code: '42501' }, 403);
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nom', valor: 'x' }]).catch(x => x);
+    expect(e.tipo).toBe('permiso');
+  });
+});
+
 // 2026-11-17: "Quitar de la campaña" (RPC quitar_creador, que borra y devuelve las filas enteras) y su Deshacer
 // (restaurarCreadores, que las vuelve a crear tal como estaban).
 describe('quitarCreador y restaurarCreadores', () => {
@@ -227,14 +251,26 @@ describe('quitarCreador y restaurarCreadores', () => {
     return () => vi.unstubAllGlobals();
   });
   it('quitar pide la RPC con todos los ids de la persona, saca sus filas de memoria y devuelve las filas enteras', async () => {
-    contesta([entera]);
-    const filas = await quitarCreador('c9', ['p1', 'p1b']);
-    expect(red.llamadas[0].destino).toBe('rpc:quitar_creador');
-    expect(filas).toEqual([entera]);
+    contesta({ filas: [entera], plan: [] });
+    const q = await quitarCreador('c9', ['p1', 'p1b']);
+    expect(red.llamadas[0].destino).toBe('rpc:quitar_de_campana');
+    expect(red.llamadas[0].args).toEqual({ p_campana_id: 'c9', p_persona_ids: ['p1', 'p1b'] });
+    expect(q.filas).toEqual([entera]);
     expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p2']);
   });
+  it('pulido v5: quitar se lleva sus piezas comprometidas (también de la memoria) y las devuelve', async () => {
+    fijarFilas({ ...filasActuales(), piezas_plan: [
+      { id: 71, campana_id: 'c9', persona_id: 'p1', formato: 'Reel', estado: 'pendiente' },
+      { id: 72, campana_id: 'c9', persona_id: 'p2', formato: 'Story', estado: 'pendiente' }] });
+    const plan = [{ id: 71, campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01', orden: 0 }];
+    contesta({ filas: [entera], plan, papelera: [901] });
+    const q = await quitarCreador('c9', ['p1']);
+    expect(q.plan).toEqual(plan);
+    expect(q.papelera).toEqual([901]);   // S103: Deshacer las devuelve por la papelera
+    expect(filasActuales().piezas_plan.map(f => f.id)).toEqual([72]);
+  });
   it('si la base no borró nada (sin permiso o ya no estaba), es una falla de permiso y memoria no cambia', async () => {
-    contesta([]);
+    contesta({ filas: [], plan: [] });
     const e = await quitarCreador('c9', ['p1']).catch(x => x);
     expect(e.tipo).toBe('permiso');
     expect(filasActuales().campana_creadores).toHaveLength(2);
@@ -253,7 +289,7 @@ describe('quitarCreador y restaurarCreadores', () => {
     fijarFilas({ ...filasBase(), campana_creadores: [] });
     contesta([{ campana_id: 'c9', persona_id: 'p1', piezas: 2, activado: false, publico: false, impresiones: null, emv: null,
       extra: entera.extra }]);
-    await restaurarCreadores([entera]);
+    await restaurarCreadores({ filas: [entera], plan: [] });
     const insert = red.llamadas[0].pasos.find(([k]) => k === 'insert')[1][0];
     const { updated_by, ...sinFirma } = entera;
     void updated_by;
@@ -261,10 +297,72 @@ describe('quitarCreador y restaurarCreadores', () => {
     expect(select(red.llamadas[0])).toBe(COLUMNAS_CARGA.campana_creadores);
     expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p1']);
   });
+  it('S84: Deshacer vuelve a poner también el responsable del creador', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [] });
+    contesta([{ ...entera, responsable: 'u-ana' }]);
+    await restaurarCreadores({ filas: [{ ...entera, responsable: 'u-ana' }], plan: [] });
+    const insert = red.llamadas[0].pasos.find(([k]) => k === 'insert')[1][0];
+    expect(insert[0].responsable).toBe('u-ana');
+  });
   it('si alguien ya lo volvió a agregar, Deshacer falla como repetido (y quien deshace devuelve false)', async () => {
     falla({ code: '23505', message: 'duplicate key' });
-    const e = await restaurarCreadores([entera]).catch(x => x);
+    const e = await restaurarCreadores({ filas: [entera], plan: [{ campana_id: 'c9', persona_id: 'p1', formato: 'Reel' }] }).catch(x => x);
     expect(e.tipo).toBe('repetido');
+    expect(red.llamadas).toHaveLength(1);   // y sus piezas comprometidas no se vuelven a crear
+  });
+  it('S103 (C1): Deshacer devuelve sus piezas por la papelera (restaurar_piezas_plan), con su mismo id y estado', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [], piezas_plan: [] });
+    const plan = [{ id: 71, campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01', orden: 0 }];
+    contesta([{ ...entera }], [{ id: 71, campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01',
+      estado: 'aprobada', borrador_link: 'https://example.com/b', pieza_id: null, orden: 0 }]);
+    const r = await restaurarCreadores({ filas: [entera], plan, papelera: [901] });
+    expect(red.llamadas[1].destino).toBe('rpc:restaurar_piezas_plan');
+    expect(red.llamadas[1].args).toEqual({ p_papelera: [901] });
+    expect(r.planFalto).toBe(false);
+    expect(filasActuales().piezas_plan.map(f => [f.id, f.estado])).toEqual([[71, 'aprobada']]);
+  });
+  it('pulido v5: si el plan no se pudo devolver, el creador vuelve igual y lo dice (planFalto)', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [], piezas_plan: [] });
+    contesta([{ ...entera }]);
+    falla({ code: 'VR015', message: 'vencida' });
+    const r = await restaurarCreadores({ filas: [entera], plan: [{ id: 71, campana_id: 'c9', persona_id: 'p1', formato: 'Reel' }],
+      papelera: [901] });
+    expect(r.planFalto).toBe(true);
+    expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p1']);
+  });
+  it('S103: sin ids de papelera (lo quitó un Radar de antes), no inventa piezas vacías: lo dice (planFalto)', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [], piezas_plan: [] });
+    contesta([{ ...entera }]);
+    const r = await restaurarCreadores({ filas: [entera], plan: [{ id: 71, campana_id: 'c9', persona_id: 'p1', formato: 'Reel' }] });
+    expect(red.llamadas).toHaveLength(1);
+    expect(r.planFalto).toBe(true);
+  });
+  it('acepta todavía la lista de filas sola (lo que devolvía quitarCreador antes)', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [] });
+    contesta([{ ...entera }]);
+    const r = await restaurarCreadores([entera]);
+    expect(red.llamadas).toHaveLength(1);
+    expect(r.filas.map(f => f.persona_id)).toEqual(['p1']);
+  });
+});
+
+// Pulido v5: Deshacer "Agregar a campaña…" (RPC quitar_agregados) quita solo a los que siguen sin tocar.
+describe('quitarAgregados', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+    fijarFilas({ ...filasBase(), campana_creadores: [
+      { campana_id: 'c9', persona_id: 'p1', piezas: 1, activado: false, publico: false, extra: {} },
+      { campana_id: 'c9', persona_id: 'p2', piezas: 1, activado: false, publico: false, extra: { estado: 'acepto' } },
+      { campana_id: 'c8', persona_id: 'p1', piezas: 1, activado: false, publico: false, extra: {} }] });
+    return () => vi.unstubAllGlobals();
+  });
+  it('pide la RPC, saca de memoria las filas quitadas (o que ya no estaban) y devuelve cada motivo', async () => {
+    contesta([{ persona_id: 'p1', motivo: null }, { persona_id: 'p2', motivo: 'estado' }, { persona_id: 'p3', motivo: 'no_esta' }]);
+    const r = await quitarAgregados('c9', ['p1', 'p2', 'p3']);
+    expect(red.llamadas[0].destino).toBe('rpc:quitar_agregados');
+    expect(red.llamadas[0].args).toEqual({ p_campana: 'c9', p_persona_ids: ['p1', 'p2', 'p3'] });
+    expect(r).toEqual([{ persona_id: 'p1', motivo: null }, { persona_id: 'p2', motivo: 'estado' }, { persona_id: 'p3', motivo: 'no_esta' }]);
+    expect(filasActuales().campana_creadores.map(f => `${f.campana_id}|${f.persona_id}`)).toEqual(['c9|p2', 'c8|p1']);
   });
 });
 
@@ -329,5 +427,153 @@ describe('desmarcarPaso (2026-11-17: Deshacer "Marcar como hecho")', () => {
   it('si otro lo desmarcó o lo volvió a marcar después (0 filas), devuelve null y no lanza', async () => {
     contesta([]);
     expect(await desmarcarPaso(9, '2026-11-17T10:00:00Z')).toBeNull();
+  });
+});
+
+// S88: Deshacer "¿Qué sigue?" de Mi día borra el paso recién creado; y Mi día lee las propuestas que esperan al cliente.
+describe('S88: borrarPaso y leerEsperando', () => {
+  it('borrarPaso borra ese paso y, si la base no borra nada (sin permiso), lanza', async () => {
+    contesta([{ id: 12 }]);
+    await borrarPaso(12);
+    const q = red.llamadas[0];
+    expect(q.destino).toBe('campana_pasos');
+    expect(q.pasos).toContainEqual(['delete', []]);
+    expect(q.pasos).toContainEqual(['eq', ['id', 12]]);
+    contesta([]);
+    await expect(borrarPaso(12)).rejects.toMatchObject({ name: 'ErrorGuardado', tipo: 'permiso' });
+  });
+  it('leerEsperando llama a esperando_cliente y devuelve sus filas (vacío si no trae nada)', async () => {
+    contesta([{ propuesta_id: 3, enviada_en: '2026-11-10T12:00:00Z', ultima_respuesta: null, confirmada: false }]);
+    expect(await leerEsperando()).toEqual([{ propuesta_id: 3, enviada_en: '2026-11-10T12:00:00Z', ultima_respuesta: null, confirmada: false }]);
+    expect(red.llamadas[0].destino).toBe('rpc:esperando_cliente');
+    contesta(null);
+    expect(await leerEsperando()).toEqual([]);
+  });
+});
+
+// S84: el lote de la vista de la campaña. Las RPC devuelven lo justo para Deshacer; después se releen las filas de la
+// campaña que cambiaron (de a 100) y quedan en memoria, así un cambio en vivo no las vuelve atrás.
+describe('S84: guardarEstadoCreadores y asignarCreadores', () => {
+  const falla = error => { red.respuestas.push({ data: null, error }); };
+  const fila = (pid, o = {}) => ({ campana_id: 'c9', persona_id: pid, piezas: 1, activado: false, publico: false,
+    impresiones: null, emv: null, extra: { estado: 'invitado' }, responsable: null, ...o });
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+    fijarFilas({ ...filasBase(), campana_creadores: [fila('p1'), fila('p1b'), fila('p2')] });
+    return () => vi.unstubAllGlobals();
+  });
+  it('el estado: una RPC con los grupos, la relectura de esas filas y la memoria al día', async () => {
+    contesta([{ ids: ['p1', 'p1b'], antes: 'invitado' }],
+      [fila('p1', { extra: { estado: 'acepto' } }), fila('p1b', { extra: { estado: 'acepto' } })]);
+    const r = await guardarEstadoCreadores('c9', [['p1', 'p1b'], ['p2']], 'acepto');
+    expect(red.llamadas[0].destino).toBe('rpc:guardar_estado_creadores');
+    expect(red.llamadas[0].pasos).toEqual([]);
+    expect(r.cambios).toEqual([{ ids: ['p1', 'p1b'], antes: 'invitado' }]);
+    const relee = red.llamadas[1];
+    expect(relee.destino).toBe('campana_creadores');
+    expect(select(relee)).toBe(COLUMNAS_CARGA.campana_creadores);
+    expect(relee.pasos).toContainEqual(['eq', ['campana_id', 'c9']]);
+    expect(relee.pasos).toContainEqual(['in', ['persona_id', ['p1', 'p1b']]]);
+    expect(filasActuales().campana_creadores.map(f => [f.persona_id, f.extra.estado]))
+      .toEqual([['p1', 'acepto'], ['p1b', 'acepto'], ['p2', 'invitado']]);
+  });
+  it('los parámetros que recibe la base', async () => {
+    contesta([]);
+    const grupos = [{ ids: ['p1'], estado: 'invitado', si: 'acepto' }];
+    await guardarEstadoCreadores('c9', grupos, 'invitado');
+    expect(red.llamadas[0].args).toEqual({ p_campana: 'c9', p_grupos: grupos, p_estado: 'invitado' });
+  });
+  it('sin cambios no relee', async () => {
+    contesta([]);
+    const r = await guardarEstadoCreadores('c9', [['p2']], 'invitado');
+    expect(r).toEqual({ cambios: [], filas: [] });
+    expect(red.llamadas).toHaveLength(1);
+  });
+  it('si un grupo ya no está en la campaña, la base no cambia ninguno y se dice', async () => {
+    falla({ code: 'VR011', message: 'no está en la campaña' });
+    const e = await guardarEstadoCreadores('c9', [['p1'], ['zz']], 'acepto').catch(x => x);
+    expect(e).toMatchObject({ name: 'ErrorGuardado', tipo: 'conflicto', motivo: 'no-esta' });
+    expect(e.message).toBe('Alguno ya no está en la campaña: actualiza la página y vuelve a intentarlo.');
+  });
+  it('si la relectura falla, el cambio ya está hecho: vuelve sin filas', async () => {
+    contesta([{ ids: ['p1'], antes: 'invitado' }]);
+    falla({ message: 'Failed to fetch' });
+    const r = await guardarEstadoCreadores('c9', [['p1']], 'acepto');
+    expect(r).toEqual({ cambios: [{ ids: ['p1'], antes: 'invitado' }], filas: [] });
+  });
+  it('asignar: la RPC con todos los ids y quién; Deshacer manda p_revisar y p_era', async () => {
+    contesta([{ persona_id: 'p1', antes: null }], [fila('p1', { responsable: 'u-ana' })]);
+    const r = await asignarCreadores('c9', ['p1', 'p1b', 'p2'], 'u-ana');
+    expect(red.llamadas[0].destino).toBe('rpc:asignar_creadores');
+    expect(r.cambios).toEqual([{ persona_id: 'p1', antes: null }]);
+    expect(filasActuales().campana_creadores.find(f => f.persona_id === 'p1').responsable).toBe('u-ana');
+    expect(red.llamadas[0].args).toEqual({ p_campana: 'c9', p_personas: ['p1', 'p1b', 'p2'], p_user: 'u-ana' });
+    contesta([]);
+    await asignarCreadores('c9', ['p1'], null, { era: 'u-ana' });
+    expect(red.llamadas[2].args).toEqual({ p_campana: 'c9', p_personas: ['p1'], p_user: null, p_revisar: true, p_era: 'u-ana' });
+    expect(red.llamadas).toHaveLength(3);   // nada cambió: no relee
+  });
+  it('asignar a alguien que no es del equipo: la base dice por qué', async () => {
+    falla({ code: 'VR004', message: 'esa persona no es del equipo' });
+    const e = await asignarCreadores('c9', ['p1'], 'u-x').catch(x => x);
+    expect(e).toMatchObject({ tipo: 'conflicto', motivo: 'no-equipo' });
+    expect(e.message).toBe('Esa persona ya no es del equipo: elige a otra.');
+  });
+});
+
+describe('solo', () => {
+  it('deja solo las columnas que el cliente escribe y que vienen (undefined pasa a null)', () => {
+    expect(solo({ fecha: '2026-11-20', red: undefined, id: 9, estado: 'hecha' }, ['red', 'fecha', 'orden']))
+      .toEqual({ red: null, fecha: '2026-11-20' });
+  });
+});
+
+describe('SEG-1: guardarContacto, el editor corrige el contacto en contactos (nunca en ediciones)', () => {
+  const fila = (o = {}) => ({ persona_id: 'p112', rut: null, telefono: 'S112-tel', direccion: null, email: null, tarifa: null,
+    extra: { corregido: ['telefono'] }, ...o });
+
+  it('llama a guardar_contacto y deja la fila completa en memoria, ya leída', async () => {
+    contesta({ fila: fila(), antes: { telefono: null } });
+    const r = await guardarContacto('p112', { telefono: 'S112-tel' });
+    expect(red.llamadas.map(q => q.destino)).toEqual(['rpc:guardar_contacto']);
+    expect(red.llamadas[0].args).toEqual({ p_persona_id: 'p112', p_campos: { telefono: 'S112-tel' }, p_esperado: null });
+    expect(r).toEqual({ fila: fila(), antes: { telefono: null } });
+    expect(contactoLeido('p112')).toBe(true);
+    expect(filasActuales().contactos.filter(k => k.persona_id === 'p112')).toEqual([fila()]);
+  });
+
+  it('Deshacer manda lo esperado; si hay conflicto, no toca la memoria', async () => {
+    contesta({ conflicto: ['telefono'] });
+    const r = await guardarContacto('p113', { telefono: null }, { telefono: 'S112-tel' });
+    expect(red.llamadas[0].args).toEqual({ p_persona_id: 'p113', p_campos: { telefono: null },
+      p_esperado: { telefono: 'S112-tel' } });
+    expect(r).toEqual({ conflicto: ['telefono'] });
+    expect(contactoLeido('p113')).toBe(false);
+    expect(filasActuales().contactos.some(k => k.persona_id === 'p113')).toBe(false);
+  });
+
+  it('solo RUT, teléfono, correo y dirección: otra cosa no se manda', async () => {
+    await expect(guardarContacto('p1', { tarifa: 1 })).rejects.toThrow();
+    await expect(guardarContacto('p1', {})).rejects.toThrow();
+    expect(red.llamadas).toEqual([]);
+  });
+});
+
+describe('SEG-1: "Importar mis datos" no manda datos de contacto a ediciones', () => {
+  it('el teléfono y el RUT van a guardar_contacto; otro campo sensible se descarta; lo demás, a ediciones', async () => {
+    contesta([{ id: 9, persona_id: 'p1', campo: 'nicho', valor: 'moda', autor: 'u-yo', creado: '2026-11-09T10:00:00Z' }]);
+    contesta({ fila: { persona_id: 'p1', rut: 'r', telefono: 't', direccion: null, email: null, tarifa: null, extra: {} },
+      antes: { rut: null, telefono: null } });
+    const plan = { altas: [], campanas: [], propuestas: [], pers: [], aud: [], ediciones: [
+      { persona_id: 'p1', campo: 'telefono', valor: 't' }, { persona_id: 'p1', campo: 'nicho', valor: 'moda' },
+      { persona_id: 'p1', campo: 'rut', valor: 'r' }, { persona_id: 'p1', campo: 'agente', valor: 'x' }] };
+    const r = await importarTrabajo(plan);
+    expect(r.falla).toBeUndefined();
+    expect(r.hecho).toContain('ediciones');
+    const ed = red.llamadas.filter(q => q.destino === 'ediciones');
+    expect(ed).toHaveLength(1);
+    expect(ed[0].pasos.find(([k]) => k === 'insert')[1][0]).toEqual([{ persona_id: 'p1', campo: 'nicho', valor: 'moda' }]);
+    const rpc = red.llamadas.filter(q => q.destino === 'rpc:guardar_contacto');
+    expect(rpc.map(q => q.args)).toEqual([{ p_persona_id: 'p1', p_campos: { telefono: 't', rut: 'r' }, p_esperado: null }]);
   });
 });

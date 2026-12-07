@@ -6,12 +6,9 @@
 // Con el supabase-js de verdad (el de package.json) y una red de mentira. La sesión es sintética; desde S82 vive en
 // localStorage ("Mantener mi sesión iniciada") o en sessionStorage (sin mantener): salir la borra de los dos.
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { crearSalida } from '../salida.js';
+import { crearSalida } from '../sesion/salida.js';
+import { memoria, entornoCliente, soltarEntorno } from '../sesion/almacen-falso.mjs';
 
-const memoria = () => {
-  const m = new Map();
-  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } };
-};
 const ahora = () => Math.floor(Date.now() / 1000);
 const sesion = (expiraEn) => ({
   access_token: 'token.de.mentira', refresh_token: 'renovar-de-mentira', token_type: 'bearer', expires_in: 3600,
@@ -26,13 +23,7 @@ const cargar = async ({ mantener = true, enLinea, red }) => {
   pestana = memoria();
   if (!mantener) local.setItem('radar_mantener_sesion', '0');
   (mantener ? local : pestana).setItem('radar-sesion', JSON.stringify(sesion(ahora() + 3600)));
-  vi.stubGlobal('localStorage', local);
-  vi.stubGlobal('sessionStorage', pestana);
-  vi.stubGlobal('navigator', { onLine: enLinea });
-  vi.stubGlobal('fetch', red);
-  vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321');
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'clave-publica-de-mentira');
-  vi.resetModules();
+  entornoCliente({ local, pestana, enLinea, fetch: red });
   const m = await import('./sesion.js');
   await m.sesionActual().catch(() => null);   // el cliente terminó de arrancar (con la sesión vigente)
   return m;
@@ -40,8 +31,31 @@ const cargar = async ({ mantener = true, enLinea, red }) => {
 /** Pasó más de una hora (el token venció) mientras el computador dormía. */
 const vencer = (almacen) => almacen.setItem('radar-sesion', JSON.stringify(sesion(ahora() - 3600)));
 const medir = async (f) => { const t = Date.now(); await f(); return Date.now() - t; };
+// Cuánto tarda cuando hay que esperar el tope, en tiempo simulado (2026-11-19): con la máquina cargada por otras
+// pruebas, medir esos segundos con el reloj de verdad a ratos pasaba el límite sin que nada estuviera mal. Con relojes de mentira, los reintentos de supabase-js (unos 25 s)
+// y el tope de salir (unos segundos) corren igual, solo que sin esperar: si salir esperara la renovación, el tiempo
+// simulado lo muestra igual. Avanza de a 50 ms hasta que termina (o hasta 60 s simulados).
+const medirSimulado = async (f) => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+  try {
+    const t = Date.now();
+    let listo = false, error = null;
+    Promise.resolve().then(f).then(() => { listo = true; }, e => { error = e; listo = true; });
+    await new Promise(r => setImmediate(r));   // lo que termina sin esperar ningún reloj, termina en 0 ms simulados
+    for (let i = 0; i < 1200 && !listo; i++) await vi.advanceTimersByTimeAsync(50);
+    if (error) throw error;
+    expect(listo, 'no terminó en 60 s simulados').toBe(true);
+    return Date.now() - t;
+  } finally {
+    // Lo que siguió esperando (los reintentos de renovación de un cliente que ya salió) termina acá, en tiempo
+    // simulado, y no se cuela en la red de mentira de la prueba siguiente.
+    await vi.advanceTimersByTimeAsync(60_000);
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  }
+};
 
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(() => { vi.useRealTimers(); soltarEntorno(); });
 
 describe('salir sin poder hablar con Auth', () => {
   test('sin red y con el token vencido: borra la sesión de este navegador y no espera la renovación', async () => {
@@ -65,7 +79,7 @@ describe('salir sin poder hablar con Auth', () => {
   test('el navegador cree que hay red pero no llega nada: espera unos segundos y la borra igual', async () => {
     const { salir } = await cargar({ enLinea: true, red: sinRed() });
     vencer(local);
-    const ms = await medir(salir);
+    const ms = await medirSimulado(salir);
     expect(local.getItem('radar-sesion')).toBeNull();
     expect(ms).toBeLessThan(5000);
   }, 40_000);
@@ -102,7 +116,7 @@ describe('lo pendiente antes de salir', () => {
   test('si el navegador cree que hay red pero no llega nada: unos segundos como mucho', async () => {
     const { mandarPendiente } = await cargar({ enLinea: true, red: sinRed() });
     vencer(local);
-    const ms = await medir(() => mandarPendiente([insertarActividad]));
+    const ms = await medirSimulado(() => mandarPendiente([insertarActividad]));
     expect(ms).toBeLessThan(5000);
   }, 40_000);
 
@@ -118,7 +132,7 @@ describe('lo pendiente antes de salir', () => {
   });
 });
 
-// "Salir" con el Radar abierto (src/salida.js, como lo arma arranque.js): el aviso SIGNED_OUT recarga la página para
+// "Salir" con el Radar abierto (src/sesion/salida.js, como lo arma arranque.js): el aviso SIGNED_OUT recarga la página para
 // cuando la sesión se cierra en otra pestaña. Desde supabase-js 2.119 ese aviso llega ANTES de `/logout`: si recargara,
 // cortaría el pedido y el refresh token quedaría vivo en Auth. Con el supabase-js de package.json, sea cual sea.
 describe('salir con el Radar abierto', () => {

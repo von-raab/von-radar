@@ -5,7 +5,7 @@ import { describe, test, expect } from 'vitest';
 import { crearFixture } from '../../importador/fixtures/sintetico.js';
 import { mapear } from '../../importador/mapeo.js';
 import { agruparPersonas, personaDeCuenta } from '../calculo/personas.js';
-import { campanaDeFila, adaptar, adaptarVivo } from './adaptador.js';
+import { campanaDeFila, adaptar, adaptarVivo, contactoDe, banderasDe } from './adaptador.js';
 
 // Lo que la base no distingue: null y "no está" son lo mismo, y hist/top_posts vacíos también.
 const normal = v => {
@@ -16,6 +16,7 @@ const normal = v => {
       if (x === null || x === undefined) continue;
       if (k === 'cid') continue;   // el id de la campaña en `hist`: el JSON no lo traía
       if (k === 'persona_id') continue;   // la fila de cada cuenta (revisión 2026-11-16, #3): el JSON no lo traía
+      if (k === 'texto') continue;   // S94: lo que el importador saca del texto de cada post (extra.texto): el JSON no lo traía
       if ((k === 'hist' || k === 'top_posts') && Array.isArray(x) && !x.length) continue;
       o[k] = normal(x);
     }
@@ -57,7 +58,6 @@ describe('adaptar: las personas', () => {
     expect(minimas.contacto).toEqual({});
     expect(minimas.ini).toBe('PR');
     expect(minimas.redes).toEqual(['INSTA']);
-    expect(minimas.tramo_lbl).toBe('MICRO-INFLUENCER');
     expect('er' in minimas).toBe(false);
     expect(minimas.cuentas[0].er).toBe(0.031);   // numeric que llega como texto → número
   });
@@ -68,11 +68,13 @@ describe('adaptar: las personas', () => {
     expect(conHist.every(p => p.hist.every(h => h.c === 'Campaña Sintética Uno' && (h.act === 0 || h.act === 1)))).toBe(true);
   });
 
+  /** Una sola persona sintética, sin cuentas ni contacto; cada test pone sus campañas y piezas. */
+  const conUna = tablas => adaptar({ personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1,
+    er: null, comuna: null, nicho: null, origen: 'manual', extra: {} }], cuentas: [], contactos: [], piezas: [], despachos: [],
+    config_equipo: [], campana_creadores: [], ...tablas });
+
   test('cada participación guarda el id de su campaña (`cid`): dos campañas con el mismo nombre no se confunden', () => {
-    const { personas: ps } = adaptar({
-      personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,
-        nicho: null, origen: 'manual', extra: {} }],
-      cuentas: [], contactos: [], piezas: [], despachos: [], config_equipo: [],
+    const { personas: ps } = conUna({
       campanas: [{ id: 'c-nav-1', nombre: 'Navidad', tipo: 'campana', cliente: 'Cliente X', origen: 'radar', extra: {} },
         { id: 'c-nav-2', nombre: 'Navidad', tipo: 'campana', cliente: 'Cliente X', origen: 'radar', extra: {} }],
       campana_creadores: [{ campana_id: 'c-nav-1', persona_id: 'x:1', piezas: 1, activado: false, extra: { estado: 'publico' } },
@@ -81,11 +83,19 @@ describe('adaptar: las personas', () => {
     expect(ps[0].hist.map(h => [h.cid, h.c, h.estado ?? null])).toEqual([['c-nav-1', 'Navidad', 'publico'], ['c-nav-2', 'Navidad', null]]);
   });
 
+  test('S84: el responsable del creador en la campaña va en su participación (`resp`), solo si tiene', () => {
+    const { personas: ps } = conUna({
+      campanas: [{ id: 'c-1', nombre: 'Uno', tipo: 'campana', origen: 'radar', extra: {} },
+        { id: 'c-2', nombre: 'Dos', tipo: 'campana', origen: 'radar', extra: {} }],
+      campana_creadores: [{ campana_id: 'c-1', persona_id: 'x:1', piezas: 1, activado: false, extra: {}, responsable: 'u-ana' },
+        { campana_id: 'c-2', persona_id: 'x:1', piezas: 1, activado: false, extra: {}, responsable: null }],
+    });
+    expect(ps[0].hist.map(h => h.resp ?? null)).toEqual(['u-ana', null]);
+    expect('resp' in ps[0].hist[1]).toBe(false);
+  });
+
   test('S58: cada pieza guarda el id de su campaña (`cid`), para sumarla al cliente de esa campaña', () => {
-    const { personas: ps } = adaptar({
-      personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,
-        nicho: null, origen: 'manual', extra: {} }],
-      cuentas: [], contactos: [], despachos: [], config_equipo: [], campana_creadores: [],
+    const { personas: ps } = conUna({
       campanas: [{ id: 'c-1', nombre: 'Uno', tipo: 'campana', cliente: 'Cliente X', origen: 'import', extra: {} }],
       piezas: [{ id: 1, persona_id: 'x:1', campana_id: 'c-1', red: 'INSTA', er: '0.05', extra: {} },
         { id: 2, persona_id: 'x:1', campana_id: null, red: 'INSTA', er: null, extra: {} }],
@@ -95,6 +105,14 @@ describe('adaptar: las personas', () => {
 });
 
 describe('adaptar: meta', () => {
+  test('S88: un despacho con fecha la conserva (Mi día); sin fecha, no agrega la llave', () => {
+    const d = adaptar({ ...comoBase(tablas), despachos: [
+      { id: 1, persona_id: 'x1', archivo: 'a.xlsx', hoja: 'H', fecha: '2026-11-03', extra: {} },
+      { id: 2, persona_id: 'x2', archivo: 'a.xlsx', hoja: 'H', fecha: null, extra: {} }] }).meta.despachos.filas;
+    expect(d[0].fecha).toBe('2026-11-03');
+    expect('fecha' in d[1]).toBe(false);
+  });
+
   test('las campañas y el benchmark vuelven tal cual', () => {
     expect(normal(meta.campanas)).toEqual(normal(fixture.meta.campanas));
     expect(meta.bench).toEqual(fixture.meta.bench);
@@ -107,7 +125,6 @@ describe('adaptar: meta', () => {
     expect(meta.despachos.cruzados).toBe(d.cruzados);
     expect(meta.despachos.rut_malos).toBe(d.rut_malos);
     expect(meta.despachos.por_comuna).toEqual(d.por_comuna);
-    expect(meta.despachos.por_planilla).toEqual(d.por_planilla);
     expect(meta.despachos.por_producto).toEqual(d.por_producto);
     expect(meta.despachos.archivos).toEqual(d.archivos);
     // 2026-11-18: el teléfono de quien recibe no se carga ni se muestra (datos/cargar.js): no queda en memoria.
@@ -196,13 +213,46 @@ describe('adaptar: el trabajo del equipo (S19)', () => {
   });
   test('sin las tablas de trabajo el adaptador no falla', () => {
     expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [],
-      responsables: [] });
+      responsables: [], plan: [], recordatorios: [], favoritos: [], avisos: [] });
   });
   test('S81: los responsables llegan como filas (copias), para saber quién está a cargo de qué', () => {
     const fila = { id: 5, campana_id: 'radar-camp', propuesta_id: null, user_id: B, agregado_por: A, created_at: '2026-11-16T10:00:00+00:00' };
     const t = adaptar({ ...filas, responsables: [fila] }).trabajo;
     expect(t.responsables).toEqual([fila]);
     expect(t.responsables[0]).not.toBe(fila);
+  });
+  test('S87: las piezas comprometidas llegan como filas (copias) en trabajo.plan', () => {
+    const fila = { id: 9, campana_id: 'radar-camp', persona_id: id, red: 'INSTA', formato: 'Reel', fecha: '2027-03-10',
+      estado: 'pendiente', pieza_id: null, orden: 0, created_by: A, updated_by: A, updated_at: '2026-11-18T10:00:00+00:00' };
+    const t = adaptar({ ...filas, piezas_plan: [fila] }).trabajo;
+    expect(t.plan).toEqual([fila]);
+    expect(t.plan[0]).not.toBe(fila);
+  });
+  test('S89: los recordatorios llegan como filas (copias) en trabajo.recordatorios', () => {
+    const fila = { id: 3, owner: A, persona_id: id, campana_id: null, propuesta_id: null, texto: 'Escribirle',
+      para: '2026-11-19T12:00:00+00:00', pospuesto: 1, hecho_en: null, updated_at: '2026-11-18T10:00:00+00:00' };
+    const t = adaptar({ ...filas, recordatorios: [fila] }).trabajo;
+    expect(t.recordatorios).toEqual([fila]);
+    expect(t.recordatorios[0]).not.toBe(fila);
+  });
+});
+
+describe('adaptar: los favoritos (S91)', () => {
+  test('llegan como filas (copias) en trabajo.favoritos', () => {
+    const fila = { owner: 'u-a', tipo: 'campana', ref: 'c1', orden: 2 };
+    const t = adaptar({ ...comoBase(tablas), favoritos: [fila] }).trabajo;
+    expect(t.favoritos).toEqual([fila]);
+    expect(t.favoritos[0]).not.toBe(fila);
+  });
+});
+
+describe('adaptar: los avisos (S92)', () => {
+  test('llegan como filas (copias) en trabajo.avisos', () => {
+    const fila = { id: 4, para: 'u-a', tipo: 'mencion', de: 'u-b', persona_id: 'p1', nota_id: 2, detalle: { n: 1 },
+      leido_en: null, archivado_en: null, creado: '2026-11-19T10:00:00+00:00' };
+    const t = adaptar({ ...comoBase(tablas), avisos: [fila] }).trabajo;
+    expect(t.avisos).toEqual([fila]);
+    expect(t.avisos[0]).not.toBe(fila);
   });
 });
 
@@ -269,20 +319,20 @@ describe('creador fundido: cada cuenta sabe de qué fila de personas es', () => 
     seg, er: null, tramo: null, audiencia: {}, audiencia_manual, extra: {} });
   const filas = {
     personas: [persona('m1', 'ana_fundida', 150000), persona('m2', 'Ana_Fundida', 900000)],
-    cuentas: [cuenta('m1', 'INSTA', 150000, { mujeres: '60' }), cuenta('m2', 'TIK_TOK', 900000)],
+    cuentas: [cuenta('m1', 'INSTA', 150000), cuenta('m2', 'TIK_TOK', 900000, { mujeres: '60' })],
     contactos: [], campanas: [], campana_creadores: [], piezas: [], despachos: [], config_equipo: [],
   };
   test('cuentaDe conserva la persona_id de la fila', () => {
     const { personas } = adaptar(filas);
     expect(personas.map(p => p.cuentas.map(c => c.persona_id))).toEqual([['m1'], ['m2']]);
   });
-  test('ya fundido, el análisis de la cuenta de Instagram se busca y se guarda en la fila m1, donde está', () => {
+  test('ya fundido, el análisis de la cuenta de TikTok se busca y se guarda en la fila m2, donde está', () => {
     const { personas, trabajo } = adaptar(filas);
     const [p] = agruparPersonas(personas);
-    expect(p.id).toBe('m2');
-    const ig = p.cuentas.find(c => c.red === 'INSTA');
-    const clave = personaDeCuenta(p, ig) + '|' + ig.red;
-    expect(clave).toBe('m1|INSTA');
+    expect(p.id).toBe('m1');   // la base es la de menor id (C3, S108), no la de más seguidores
+    const tt = p.cuentas.find(c => c.red === 'TIK_TOK');
+    const clave = personaDeCuenta(p, tt) + '|' + tt.red;
+    expect(clave).toBe('m2|TIK_TOK');
     expect(trabajo.aud[clave]).toEqual({ mujeres: '60' });
   });
 });
@@ -331,5 +381,54 @@ describe('adaptarVivo: lo que cambia con un cambio en vivo, igual que adaptar', 
     const v = adaptarVivo(filas, { tablas: ['campanas', 'campana_creadores'], ids: new Set(['x']) });
     expect(v.vivo).toBe(true);
     expect(v.tablas).toEqual(['campanas', 'campana_creadores']);
+  });
+});
+
+describe('S112 (SEG-1): contactoDe no pone extra.corregido en el contacto', () => {
+  test('la marca del importador queda en la base; el contacto trae lo de la planilla y los datos', async () => {
+    const { contactoDe } = await import('./adaptador.js');
+    expect(contactoDe({ persona_id: 'p1', telefono: 'tel', extra: { nota_equipo: 'n', corregido: ['telefono'] } }, null))
+      .toEqual({ nota_equipo: 'n', telefono: 'tel' });
+  });
+});
+
+describe('banderasDe y contactoDe (revisión 2026-12-03): lo corregido en contactos manda sobre la planilla', () => {
+  const completa = o => ({ persona_id: 'p', rut: null, telefono: null, direccion: null, email: null, tarifa: null, extra: {}, ...o });
+  const fila = (id, extra) => ({ id, usuario: 'prueba_' + id, nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,
+    nicho: null, origen: 'import', extra });
+
+  test('la fila de la carga: las columnas calculadas de la base (null sin corrección: sin opinión)', () => {
+    expect(banderasDe(undefined)).toBe(null);
+    expect(banderasDe({ persona_id: 'p', tarifa: 1, ficha_envio: null, tiene_email: null })).toBe(null);
+    expect(banderasDe({ persona_id: 'p', tarifa: null, ficha_envio: true, tiene_email: false })).toEqual({ ficha_envio: 1, tiene_email: 0 });
+  });
+
+  test('la fila completa (contacto_de, guardar_contacto): la misma regla que la base, solo con algo corregido', () => {
+    const llena = { rut: 'FICTICIO-1', direccion: 'Calle Ficticia 1', telefono: '+00 0 0000 0001' };
+    expect(banderasDe(completa({ ...llena, email: 'ficticio1@example.com' }))).toBe(null);
+    expect(banderasDe(completa({ ...llena, extra: { corregido: ['telefono'] } }))).toEqual({ ficha_envio: 1, tiene_email: 0 });
+    expect(banderasDe(completa({ ...llena, direccion: '', email: 'ficticio1@example.com', extra: { corregido: ['email'] } })))
+      .toEqual({ ficha_envio: 0, tiene_email: 1 });
+  });
+
+  test('fundida con la de la carga (anotarContactos): mandan los campos, no las columnas viejas', () => {
+    expect(banderasDe(completa({ ficha_envio: true, tiene_email: true, email: 'ficticio1@example.com', extra: { corregido: ['rut'] } })))
+      .toEqual({ ficha_envio: 0, tiene_email: 1 });
+  });
+
+  test('adaptar pone las de la carga en la persona; sin opinión quedan las de la planilla', () => {
+    const { personas: ps } = adaptar({
+      personas: [fila('x:1', { ficha_envio: 1, tiene_email: 0 }), fila('x:2', { ficha_envio: 1 })],
+      contactos: [{ persona_id: 'x:1', tarifa: null, ficha_envio: false, tiene_email: true },
+        { persona_id: 'x:2', tarifa: 5, ficha_envio: null, tiene_email: null }],
+      cuentas: [], piezas: [], despachos: [], config_equipo: [], campanas: [], campana_creadores: [],
+    });
+    expect(ps.map(p => [p.ficha_envio, p.tiene_email])).toEqual([[0, 1], [1, undefined]]);
+  });
+
+  test('contactoDe: con el RUT corregido, el rut_ok de la planilla (del RUT viejo) no va; con otro campo corregido sí', () => {
+    expect(contactoDe(completa({ rut: 'FICTICIO-1', extra: { rut_ok: false, corregido: ['rut'] } }), undefined)).toEqual({ rut: 'FICTICIO-1' });
+    expect(contactoDe(completa({ rut: 'FICTICIO-1', extra: { rut_ok: false, corregido: ['email'] } }), undefined))
+      .toEqual({ rut: 'FICTICIO-1', rut_ok: false });
   });
 });

@@ -1,28 +1,35 @@
 // S6 — Detalles de UI, auditoría de uso y fechas.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, isoEnDias as enDias, unico } from './radar.mjs';
 
 // Desde S19 las campañas creadas quedan en el Supabase local que comparten todos los tests: cada una
 // lleva un nombre único, o la de otro test haría saltar el aviso de código repetido.
-const unico = (base) => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+// Crear campaña con lo que pide el brief (S36: la fecha de término) y dos creadores elegidos.
+const armarCampana = async (page, nombre) => {
+  await enRadar(page, () => irA('camp'));
+  await page.fill('#cNom', nombre);
+  await page.fill('#cCli', 'Cliente de prueba');
+  await page.fill('#cHasta', enDias(30));
+  await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
+};
 
-test('6.1 el Home no compara contra un EMV por seguidor de 0', async ({ page }) => {
+// "Dónde rinde mejor cada seguidor" vive en Estadística → Rendimiento (S31): se mira lo que pinta rendimientoHTML.
+test('6.1 Rendimiento no compara contra un EMV por seguidor de 0', async ({ page }) => {
   const errores = await abrirRadar(page);
   // Una categoría con EMV 0 deja el denominador de la comparación en 0: antes salía "∞×".
-  await enRadar(page, () => {
+  const dist = await enRadar(page, () => {
     M.eficiencia = [
       {tramo: 'Micro', emv: 1000000, seguidores: 10000},
       {tramo: 'Macro', emv: 0, seguidores: 500000},
     ];
-    pintarHome();
+    return rendimientoHTML();
   });
-  const dist = await page.locator('#hDist').innerHTML();
   expect(dist).not.toContain('∞');
   expect(dist).not.toContain('Infinity');
   expect(errores).toEqual([]);
 });
 
-test('6.1 el Home tampoco compara contra un EMV por seguidor negativo', async ({ page }) => {
+test('6.1 Rendimiento tampoco compara contra un EMV por seguidor negativo', async ({ page }) => {
   const errores = await abrirRadar(page);
   // Con EMV negativo el cociente es negativo y la nota decía que rendía "-50×" más: eso no es
   // una comparación que se pueda leer.
@@ -31,8 +38,9 @@ test('6.1 el Home tampoco compara contra un EMV por seguidor negativo', async ({
       {tramo: 'Micro', emv: 1000000, seguidores: 10000},
       {tramo: 'Macro', emv: -1000000, seguidores: 500000},
     ];
-    pintarHome();
-    const p = [...$('hDist').querySelectorAll('p.nota')]
+    const caja = document.createElement('div');
+    caja.innerHTML = rendimientoHTML();
+    const p = [...caja.querySelectorAll('p.nota')]
       .find(n => n.textContent.includes('más EMV por seguidor'));
     return p ? p.textContent.replace(/\s+/g, ' ').trim() : null;
   });
@@ -40,16 +48,16 @@ test('6.1 el Home tampoco compara contra un EMV por seguidor negativo', async ({
   expect(errores).toEqual([]);
 });
 
-test('6.1 con datos sanos el Home sí compara las categorías', async ({ page }) => {
+test('6.1 con datos sanos Rendimiento sí compara las categorías', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await enRadar(page, () => {
+  const dist = await enRadar(page, () => {
     M.eficiencia = [
       {tramo: 'Micro', emv: 1000000, seguidores: 10000},
       {tramo: 'Macro', emv: 1000000, seguidores: 500000},
     ];
-    pintarHome();
+    return rendimientoHTML();
   });
-  expect(await page.locator('#hDist').innerHTML()).toContain('más EMV por seguidor que');
+  expect(dist).toContain('más EMV por seguidor que');
   expect(errores).toEqual([]);
 });
 
@@ -66,7 +74,7 @@ test('6.2 la nota de Audiencia explica de dónde salen los campos a mano', async
 });
 
 test('6.3 el pie de Configuración incluye la nota del sonido', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Ajustes es de admin
   const pie = await enRadar(page, () => { irA('cfg'); return $('pieCfg').textContent; });
   expect(pie).toContain('El sonido');
   expect(pie).toContain('valor de referencia');
@@ -92,7 +100,7 @@ test('6.4 la base del eje del gráfico queda con el grosor que le corresponde', 
 });
 
 test('6.5 al limpiar el filtro de despachos vuelve el encabezado original', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Despacho (y sus filas) es de admin
   await enRadar(page, () => irA('desp'));
   const original = (await page.locator('#despDe').textContent()).trim();
   // El encabezado trae negritas, y si se guardara solo el texto se perderían sin que el
@@ -204,11 +212,8 @@ test('6.6 una búsqueda vacía no cuenta', async ({ page }) => {
 
 test('6.6 crear una campaña la registra en la actividad', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await enRadar(page, () => irA('camp'));
-  await page.fill('#cNom', unico('Campaña de prueba'));
-  await page.fill('#cCli', 'Cliente de prueba');
+  await armarCampana(page, unico('Campaña de prueba'));
   const antes = await enRadar(page, () => actividadDeSesion().campana || 0);
-  await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
   await page.click('#bCrear');
   await expect.poll(() => enRadar(page, () => actividadDeSesion().campana || 0)).toBe(antes + 1);
   expect(errores).toEqual([]);
@@ -216,16 +221,16 @@ test('6.6 crear una campaña la registra en la actividad', async ({ page }) => {
 
 test('6.6 una campaña con código repetido no registra otra', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await enRadar(page, () => irA('camp'));
-  await page.fill('#cNom', unico('Campaña de prueba'));
-  await page.fill('#cCli', 'Cliente de prueba');
-  await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
+  const nombre = unico('Campaña de prueba');
+  await armarCampana(page, nombre);
   const antes = await enRadar(page, () => actividadDeSesion().campana || 0);
   await page.click('#bCrear');
-  await page.waitForSelector('#flujo .fcab');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: se abre la vista de la campaña
   expect(await enRadar(page, () => actividadDeSesion().campana)).toBe(antes + 1);
+  await enRadar(page, () => guardadosPendientes());
 
   // Mismo nombre y cliente: el handler avisa y corta antes de guardar, así que no se cuenta.
+  await armarCampana(page, nombre);
   await page.click('#bCrear');
   await expect(page.locator('#flujo')).toContainText('Ya existe una campaña');
   expect(await enRadar(page, () => actividadDeSesion().campana)).toBe(antes + 1);

@@ -8,6 +8,7 @@
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
+\ir _como.psql
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
@@ -30,7 +31,7 @@ insert into public.campana_creadores (campana_id, persona_id, piezas, extra) val
 
 -- el enlace, para el id "base" de hoy (el de más seguidores), creado por el miembro
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"f0700000-0000-4000-8000-000000000001","role":"authenticated"}';
+select pruebas.claims('{"sub":"f0700000-0000-4000-8000-000000000001","role":"authenticated"}');
 do $$
 begin
   perform set_config('prueba.h7', public.crear_enlace_publico('formulario', p_campana_id => 'h7:camp', p_persona_id => 'h7:fundida-ig', p_max_usos => 3)->>'token', true);
@@ -60,7 +61,7 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(
   public.enviar_formulario(current_setting('prueba.h7'), true,
-    '{"nombre":"Persona Fundida","direccion":"Calle Ficticia 7","comuna":"Comuna","telefono":"+56 9 7777 0007","consiente":true}'),
+    '{"nombre":"Persona Fundida","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"7","telefono":"+56 9 7777 0007","consiente":true}'),
   '{"ok": true}'::jsonb, 'anon: el envío que acepta entra'
 );
 reset role;
