@@ -1,0 +1,8 @@
+import { createRequire } from 'node:module';
+const require = createRequire('/Users/balu/von-radar-verif-limpieza/package.json');
+const sharp = require('sharp');
+const [, , f, x, y, w, h, k, out] = process.argv;
+const r = { left: +x, top: +y, width: +w, height: +h };
+const [a, b] = await Promise.all(['out/antes', 'out/despues'].map(d => sharp(`${d}/${f}`).extract(r).resize(+w * +k, +h * +k, { kernel: 'nearest' }).png().toBuffer()));
+await sharp({ create: { width: +w * +k, height: +h * k * 2 + 8, channels: 4, background: '#ff00ff' } })
+  .composite([{ input: a, left: 0, top: 0 }, { input: b, left: 0, top: +h * +k + 8 }]).png().toFile(out);

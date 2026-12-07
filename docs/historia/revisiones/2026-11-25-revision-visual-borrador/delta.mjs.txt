@@ -1,0 +1,8 @@
+import { createRequire } from 'node:module';
+const require = createRequire('/Users/balu/von-radar-verif-limpieza/package.json');
+const sharp = require('sharp');
+const f = process.argv[2];
+const [ra, rb] = await Promise.all(['out/antes', 'out/despues'].map(d => sharp(`${d}/${f}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
+const w = ra.info.width; let max = 0; const hist = {}; const ej = [];
+for (let i = 0; i < ra.data.length; i += 4) { const d = Math.max(...[0,1,2].map(k => Math.abs(ra.data[i+k]-rb.data[i+k]))); if (d) { max = Math.max(max, d); const b = d < 5 ? '<5' : d < 20 ? '<20' : d < 60 ? '<60' : '>=60'; hist[b] = (hist[b]||0)+1; if (d>=20 && ej.length<4) ej.push(`(${(i/4)%w},${Math.floor(i/4/w)}) ${[...ra.data.slice(i,i+3)]} -> ${[...rb.data.slice(i,i+3)]}`); } }
+console.log(f, 'max', max, JSON.stringify(hist), ej.join(' | '));
