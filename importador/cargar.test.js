@@ -11,8 +11,18 @@ const suma = (plan, campo) => Object.values(plan).reduce((a, f) => a + f[campo],
 const conteos = (plan, campo) => Object.fromEntries(TABLAS_EN_ORDEN.map(n => [n, plan[n][campo]]));
 const cuantas = base => Object.fromEntries(Object.entries(base.tablas).map(([n, f]) => [n, f.length]));
 const escrituras = base => base.escrituras.upsert + base.escrituras.insertar + base.escrituras.actualizar;
-/** Una base en memoria con el fixture ya importado una vez. */
-const baseCargada = async () => { const base = crearBaseMemoria(); await importar({ datos: crearFixture(), base }); return base; };
+// COD-2 (S116): el fixture se importa una sola vez por archivo y cada test parte de una copia (antes, 48 veces).
+/** @type {any} */
+let fotoCargada = null;
+/** Una base en memoria con el fixture ya importado una vez (una copia nueva en cada llamada). */
+const baseCargada = async () => {
+  if (!fotoCargada) {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    fotoCargada = base.foto();
+  }
+  return crearBaseMemoria({ desde: fotoCargada });
+};
 
 describe('la primera corrida', () => {
   test('crea todo el fixture y la verificación cuadra en las 8 tablas', async () => {

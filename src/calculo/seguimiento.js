@@ -7,6 +7,7 @@
 // impresiones, EMV) se suma igual: si se midió, pasó. Lo pone el equipo en el selector o el formulario público cuando
 // el creador responde que no (migración `no_acepto_y_quitar`).
 import { cifrasConPiezas } from './piezas.js';
+import { sumarDias } from './fechas.js';
 //
 // Cada creador de la campaña es una fila de campana_creadores; el adaptador la deja en p.hist con `act` (publicó,
 // según el export), `pub` (piezas), `imp`, `emv` y lo de `extra` (S37: redes_seguir, piezas_por_formato, canje;
@@ -141,7 +142,7 @@ export const creadoresDeCampana = (personas, camp) => personas.flatMap(p => {
 }).sort((a, b) => String(a.p.u).localeCompare(String(b.p.u), 'es'));
 
 /**
- * Las cifras de una campaña tal como las muestra su vista (S38) y, desde S40, también la lista de Campañas en B:
+ * Las cifras de una campaña tal como las muestra su vista (S38) y, desde S40, también la lista de Campañas:
  * una sola fuente, los creadores de la campaña (campana_creadores en p.hist) con el estado que les puso el equipo.
  * No usa el resumen del export (campanas.influencers / activos), que cuenta perfiles que no están en la base y no
  * se entera de los estados que se cambian a mano. Desde S56 suma las piezas registradas en el Radar (piezasRegistradas),
@@ -227,12 +228,6 @@ export const piezasTxt = h => {
   return p ? `${p} ${p === 1 ? 'pieza' : 'piezas'}` : '—';
 };
 
-/** @param {string} iso @param {number} dias */
-const masDias = (iso, dias) => {
-  const [a, m, d] = iso.split('-').map(Number);
-  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
-};
-
 /** Cuántos días después del inicio vence el despacho de los productos. */
 export const DIAS_DESPACHO = 3;
 
@@ -250,7 +245,7 @@ export const pasosIniciales = (c, hoy) => {
   const tope = v => (c.hasta && v > c.hasta ? (c.hasta > hoy ? c.hasta : hoy) : v);
   return [
     { paso: 'Dejar la campaña bajo seguimiento en Lefty', vence: tope(inicio) },
-    { paso: 'Despachar los productos', vence: tope(masDias(inicio, DIAS_DESPACHO)) },
+    { paso: 'Despachar los productos', vence: tope(sumarDias(inicio, DIAS_DESPACHO)) },
   ];
 };
 
@@ -295,6 +290,19 @@ export const textoLoteQuitar = ({ quitados, conPublicaciones = 0, otros = 0 }) =
   if (otros) partes.push(`${milesCL(otros)} ${otros === 1 ? 'no se pudo quitar' : 'no se pudieron quitar'}: vuelve a intentarlo`);
   return partes.join('. ');
 };
+
+/**
+ * BUG-5 (S117): Deshacer "Quitar" en lote cuando la red falló con algunos: la nota del Deshacer, el aviso de la entrada
+ * nueva que los trae y cómo se nombra esa entrada en el botón Deshacer.
+ * @param {number} n los que no volvieron
+ * @returns {{nota: string, aviso: string, que: string}}
+ */
+export const textosNoVolvieron = n => ({
+  nota: n === 1 ? '1 no volvió: falló la conexión. Deshacer lo vuelve a intentar.'
+    : `${milesCL(n)} no volvieron: falló la conexión. Deshacer los vuelve a intentar.`,
+  aviso: `${milesCL(n)} ${n === 1 ? 'sigue' : 'siguen'} fuera de la campaña: falló la conexión`,
+  que: `${milesCL(n)} ${n === 1 ? 'quitado' : 'quitados'} de la campaña`,
+});
 
 /**
  * Lo que dice Deshacer cuando no volvió a algunos porque otra persona los cambió después ('' si no hubo).

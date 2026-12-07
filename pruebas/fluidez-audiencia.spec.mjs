@@ -1,7 +1,7 @@
 // 2026-11-17: el selector de creador de Audiencia ya no normaliza, filtra y ordena las 6.504 personas en cada tecla:
 // usa un índice armado una vez (calculo/buscador.js) y pinta cuando se para de escribir. Tiene que dar los mismos
 // resultados que antes, y Enter elige la primera de lo escrito aunque la lista todavía no se haya pintado.
-// Contra el Supabase local de la CI, en B. Sin datos de creadores en el test: se busca con lo que hay en la base.
+// Contra el Supabase local de la CI. Sin datos de creadores en el test: se busca con lo que hay en la base.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 

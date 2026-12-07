@@ -40,7 +40,7 @@ export const hojaAtajos = ({ esMac: mac, unaTecla }) => agruparAtajos(ATAJOS).ma
 
 /**
  * @param {{abrirTutorial: () => unknown}} o qué hace "Ver el tutorial guiado" (main.js abre Kal.AI en recorrido)
- * @returns {() => void} abre la ayuda (en B); la usan "Atajos y ayuda" del menú Más (S75) y ⌘K (S90)
+ * @returns {() => void} abre la ayuda; la usan "Atajos y ayuda" del menú Más (S75) y ⌘K (S90)
  */
 export const montarAyuda = ({ abrirTutorial }) => {
   const dlg = /** @type {HTMLDialogElement | null} */ (document.getElementById('ayuda'));

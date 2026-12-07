@@ -33,3 +33,16 @@ describe('image-size parchado', () => {
     expect(() => require.resolve('pptxgenjs')).not.toThrow();
   });
 });
+
+// S115 (COD-15): sharp solo lo usan scripts de Node (el importador de fotos y la revisión visual) y sus tests; el
+// build de la app no lo necesita. npm ci (local, CI y Vercel) instala las devDependencies igual.
+describe('sharp es de desarrollo', () => {
+  test('está en devDependencies y no en dependencies', () => {
+    const pkg = leer('../package.json');
+    expect(pkg.dependencies?.sharp).toBeUndefined();
+    expect(pkg.devDependencies?.sharp).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+  test('el package-lock.json lo marca como de desarrollo', () => {
+    expect(leer('../package-lock.json').packages['node_modules/sharp']?.dev).toBe(true);
+  });
+});

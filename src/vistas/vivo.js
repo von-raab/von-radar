@@ -14,7 +14,7 @@
 // - La copia local de S45 queda al día (sin contactos ni despachos: la arma calculo/cache.js).
 import { avisar, quitarAvisos } from '../ui/avisos.js';
 import { YO, todasCampanas, quitarDelTrabajo } from '../app/estado.js';
-import { filasActuales, avisoFilas, anotarFilas, anotarCambio, releerComoCarga } from '../datos/memoria.js';
+import { filasActuales, avisoFilas, anotarFilas, anotarCambio, releerComoCarga, msDesdeLaCarga } from '../datos/memoria.js';
 import { guardadosPendientes } from '../ui/guardado.js';
 import { adaptar, adaptarVivo } from '../datos/adaptador.js';
 import { COLUMNAS_CARGA } from '../datos/cargar.js';
@@ -295,14 +295,19 @@ const encolar = (cambio, texto = textoAviso(cambio, quien(cambio), nombres)) => 
 };
 
 // Al quedar suscrito (la primera vez o después de un corte): lo que cambió mientras tanto se relee entero (sin
-// aviso) y, si trajo algo, se rearma (bug #17).
-const alVolver = async () => {
+// aviso) y, si trajo algo, se rearma (bug #17). S115 (CAR-6): la primera vez, si la carga completa terminó hace menos
+// de RECIEN_MS, no: traería lo mismo que acaba de llegar (siete pedidos de más al abrir).
+const RECIEN_MS = 2000;
+/** @param {{primera?: boolean}} [o] */
+const alVolver = async ({ primera = false } = {}) => {
   if (!filasActuales() || !escuchando) return;
-  try {
-    const distinto = await releerVivo();
-    if (!escuchando) return;
-    if (distinto) { await rearmar(true); guardarCopiaPronto(); }
-  } catch { /* sin red todavía: lo trae la próxima reconexión o la próxima carga */ }
+  if (!(primera && msDesdeLaCarga() < RECIEN_MS)) {
+    try {
+      const distinto = await releerVivo();
+      if (!escuchando) return;
+      if (distinto) { await rearmar(true); guardarCopiaPronto(); }
+    } catch { /* sin red todavía: lo trae la próxima reconexión o la próxima carga */ }
+  }
   cargarPasos();
 };
 

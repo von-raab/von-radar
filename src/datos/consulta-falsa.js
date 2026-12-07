@@ -9,7 +9,7 @@
 export const red = {
   respuestas: [], llamadas: [], canales: [], quitados: [],
   consulta: destino => {
-    const q = { destino, pasos: [] };
+    const q = { destino, pasos: /** @type {any[]} */ ([]) };
     red.llamadas.push(q);
     const proxy = new Proxy(q, {
       get: (t, k) => (k === 'then'
@@ -22,7 +22,7 @@ export const red = {
 
 /** Un canal de Realtime que anota sus `on` y si se suscribió. @param {string} nombre */
 const canal = nombre => {
-  const c = { nombre, on: [], suscrito: false, api: {} };
+  const c = { nombre, on: /** @type {any[]} */ ([]), suscrito: false, api: /** @type {any} */ ({}) };
   c.api = {
     on: (tipo, filtro, fn) => { c.on.push({ tipo, filtro, fn }); return c.api; },
     subscribe: () => { c.suscrito = true; return c.api; },

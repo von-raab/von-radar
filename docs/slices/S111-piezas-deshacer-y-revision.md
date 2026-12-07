@@ -157,3 +157,8 @@ commit por bug (BUG-1, BUG-2, BUG-4), cada uno con su test primero en rojo.
 - `src/calculo/revision.js`: `ERRORES.borrador_cambio`.
 - `src/datos/trabajo.js` (`NO_SE_DEVUELVE.sin_creador`): allá vive en `pedir.js`, donde está `traducir`.
 - `scripts/revision-visual/base-falsa.mjs`: `quitar_piezas_creadas: escribe` en las RPC.
+
+**Cumplido en `orden-archivos`** (merge de `v5`, 2026-12-01): `NO_SE_DEVUELVE.sin_creador` en `src/datos/pedir.js`;
+`quitarCreadas` (`src/datos/plan.js`) pasa el typecheck; `src/datos/tipos-de-la-base.js` regenerado (`revisar_pieza`
+con `p_borrador`, `quitar_piezas_creadas` nueva). Lo demás entró en su misma ruta. El E2E
+`pruebas/s111-piezas-deshacer-y-revision.spec.mjs` no usa nombres de la prueba A/B.

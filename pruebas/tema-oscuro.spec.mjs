@@ -41,10 +41,10 @@ const SONDAS = [
     sel: '.invfila .via i.tot', props: ['opacity'] },
 ];
 
-// Fija el tema por el camino real del Radar (TEMA + pintarTema, los mismos que usa el botón)
+// Fija el tema por el camino real del Radar (fijarTema, el mismo que usa el botón)
 // y devuelve, para cada sonda, el estilo calculado de las propiedades que le importan.
 const medirTema = async (page, tema) => {
-  await enRadar(page, (t) => { TEMA = t; pintarTema(); return TEMA; }, tema);
+  await enRadar(page, (t) => fijarTema(t), tema);
   return page.evaluate((sondas) => {
     const caja = document.createElement('div');
     document.body.appendChild(caja);
@@ -91,15 +91,15 @@ test('el tema oscuro declara color-scheme dark para los controles nativos', asyn
   const esquema = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
 
   await page.emulateMedia({ colorScheme: 'dark' });
-  await enRadar(page, () => { TEMA = 'dark'; pintarTema(); });
+  await enRadar(page, () => fijarTema('dark'));
   expect(await esquema()).toContain('dark');
 
   // automático con el sistema en oscuro: mismo resultado
-  await enRadar(page, () => { TEMA = 'auto'; pintarTema(); });
+  await enRadar(page, () => fijarTema('auto'));
   expect(await esquema()).toContain('dark');
 
   // claro explícito manda sobre el sistema en oscuro
-  await enRadar(page, () => { TEMA = 'light'; pintarTema(); });
+  await enRadar(page, () => fijarTema('light'));
   expect(await esquema()).toContain('light');
   expect(await esquema()).not.toContain('dark');
 
@@ -111,7 +111,7 @@ test('en claro los controles nativos siguen en color-scheme light', async ({ pag
   await page.emulateMedia({ colorScheme: 'light' });
 
   for (const tema of ['auto', 'light']) {
-    await enRadar(page, (t) => { TEMA = t; pintarTema(); }, tema);
+    await enRadar(page, (t) => fijarTema(t), tema);
     const esquema = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
     expect(esquema, 'tema ' + tema).toContain('light');
     expect(esquema, 'tema ' + tema).not.toContain('dark');

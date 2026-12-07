@@ -9,7 +9,9 @@ espera una decisión del dueño. **Al 2026-12-03.** Quien cambie algo de esto, a
 - **Base** (Supabase `fxnohhtyhchxvjhpedzd`, consultada de solo lectura el 2026-11-23): **27 migraciones**, la última
   `20261110140035`; un job de pg_cron (`limpiar-errores-cliente`); sin `pg_net`; cinco tablas en Realtime.
 - **Edge Functions:** solo `admin-usuarios` (versión 2).
-- **La base está pausada hoy, a propósito** (dueño, 2026-12-03; el plan gratis deja 2 proyectos activos). La CI corre.
+- **GitHub Actions funciona de nuevo desde el 2026-12-01.** CI por PR: #107 (`integracion-v4` → `main`) y los
+  borradores #111 (`mejoras`), #112 (`v5`) y #113 (`orden-archivos`), que solo corren la CI: no se mergean así.
+- **La base está pausada hoy, a propósito** (dueño, 2026-12-03; el plan gratis deja 2 proyectos activos).
 
 ## Qué falta subir, en este orden
 
@@ -23,23 +25,21 @@ mergea. Las ramas están apiladas: `main` → `integracion-v4` → `mejoras` →
 | 3 | v5: S83–S102, pulidos, revisión, v5.1, v5.2 (S110–S113), S118 y S119 | `v5` | 32 | [salida-v5.md](salida-v5.md) | 73, última `20261203133248` |
 
 La v4 además despliega `admin-usuarios` y el correo de Auth; la v5, `captura` (apagada) y otra vez `admin-usuarios`.
-La v5.1 (S103–S109, [PRD](PRD-v5-1-arreglos.md) §12) va entera en `v5`. La cuenta al día: "Datos fijos" de cada salida.
-La v5.2 ([PRD](PRD-v5-2.md), auditoría del 2026-12-01): S110–S113, S118 y S119 en `v5`; S114–S117 en `orden-archivos`.
+S114–S117 ([PRD v5.2](PRD-v5-2.md) §7) van en `orden-archivos`. La cuenta al día: "Datos fijos" de cada salida.
 
-## Mañana (el día de la salida): paso a paso
+## Paso a paso para subir todo
 
 Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **[Dueño]** = no se sigue sin el dueño.
 
-1. **[Dueño] Supabase despierto ([runbook](runbook.md) §4) y un respaldo (SB-02):** desde el Mac (runbook §6, "Respaldo
-   sin GitHub Actions") o en el paso 6 de la v4, con Actions de vuelta. Sin respaldo no se toca la base.
-2. **La CI del PR #107.** `gh pr checks 107 -R von-raab/von-radar`; correr de nuevo, completas, las corridas de `ci` y
-   `supabase` del último commit ([salida-v4.md](salida-v4.md), paso 5). Lo que falle se arregla en una rama desde
-   `integracion-v4`, con PR hacia ella, hasta que todo esté en verde. Hecho el 2026-12-01: #107 en verde (446 E2E).
+1. **[Dueño] Supabase despierto ([runbook](runbook.md) §4) y un respaldo (SB-02).** Al 2026-12-02 está pausado y el
+   plan gratis ya tiene sus 2 proyectos activos: pausar otro o pasar el Radar a Pro. Respaldo: runbook §6 o v4 paso 6.
+2. **La CI de cada PR, en verde** (`gh pr checks <n>`; al 2026-12-02, los cuatro). Si algo falla: rama desde la suya.
 3. **Los tres despliegues**, cada uno con su doc entero (CI, respaldo, migraciones con `--dry-run`, funciones, merge a
    mano con merge commit, prueba de humo): [v4](salida-v4.md) (27 → 38 migraciones), [mejoras](salida-mejoras.md)
    (→ 41) y [v5](salida-v5.md) (→ 73). El paso 1 de mejoras y de v5 trae lo que haya entrado a `main` desde la rama
    anterior. Los "Documentos al día" de los tres cierres se anotan y van juntos en un PR de docs al final (paso 7).
-   **Antes de la v5:** S110–S113 ([v5.2](PRD-v5-2.md)) en `v5`. **[Dueño]** Paneles de Auth: [salida-v5](salida-v5.md) 9b.
+   Los tres arreglos de la revisión del 2026-12-02 ya van en `v5` (dos migraciones más y las dos funciones). **[Dueño]**
+   Paneles de Auth: [salida-v5](salida-v5.md) 9b.
 4. **`orden-archivos` → `main`** (archivos partidos, typecheck y S114–S117; sin base ni funciones), desde el repo:
    `gh pr create --base main --head orden-archivos`, `gh pr checks <n> --watch` en verde y `gh pr merge <n> --merge`.
    Vercel publica solo: entrar, Home, Creadores, una ficha y una campaña, sin errores en la consola.

@@ -1,4 +1,4 @@
-// 2026-11-17 · "No aceptó" y "Quitar de la campaña" en una campaña ya creada (solo en B; migración no_acepto_y_quitar).
+// 2026-11-17 · "No aceptó" y "Quitar de la campaña" en una campaña ya creada (migración no_acepto_y_quitar).
 //
 //   * "No aceptó" en el selector de estado: quien no aceptó queda en la tabla (en gris) pero sale de Invitados y de las
 //     piezas comprometidas; las cifras dicen "1 no aceptó". Se guarda en campana_creadores.extra.estado = 'rechazo' y
@@ -16,7 +16,7 @@ import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 // la cifra de la franja por su etiqueta ("Invitados", "Piezas"…)
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
-/** Crea en B una campaña con tres creadores (1 Reel cada uno) y abre su vista: su código y los ids de los creadores. */
+/** Crea una campaña con tres creadores (1 Reel cada uno) y abre su vista: su código y los ids de los creadores. */
 const crearCampana = async (page, nombre) => {
   await abrirNuevaCampana(page);
   await page.click('#cFmt [data-chip="Reel"]');
@@ -61,9 +61,9 @@ test('"No aceptó": sale de Invitados y de las comprometidas, se dice aparte y D
     await expect.poll(async () => (await filasEnBase(cod)).find(f => f.persona_id === pids[0]).extra.estado).toBe('rechazo');
 
     // Deshacer: vuelve a "Invitado" y las cifras a como estaban
-    const aviso = page.locator('#avisos .aviso-b', { hasText: 'Estado cambiado' });
+    const aviso = page.locator('#avisos .aviso-flotante', { hasText: 'Estado cambiado' });
     await aviso.locator('.aviso-deshacer').click();
-    await expect(page.locator('#avisos .aviso-b', { hasText: /Deshecho: estado de @.+ a No aceptó/ })).toBeVisible();
+    await expect(page.locator('#avisos .aviso-flotante', { hasText: /Deshecho: estado de @.+ a No aceptó/ })).toBeVisible();
     await expect(sel).toHaveValue('invitado');
     await expect(cifra(page, 'Invitados')).toHaveText('3');
     await expect(page.locator('#cvCifras .cv-rech')).toHaveCount(0);
@@ -120,9 +120,9 @@ test('"Quitar" a un creador sin publicaciones: confirmación, sale de la tabla, 
     await expect.poll(async () => (await filasEnBase(cod)).map(f => f.persona_id)).toEqual(antes.map(f => f.persona_id).filter(id => id !== quien));
 
     // Deshacer: la fila vuelve, a la tabla, a las cifras y a la base, tal como estaba
-    const aviso = page.locator('#avisos .aviso-b', { hasText: 'Quitado de la campaña' });
+    const aviso = page.locator('#avisos .aviso-flotante', { hasText: 'Quitado de la campaña' });
     await aviso.locator('.aviso-deshacer').click();
-    await expect(page.locator('#avisos .aviso-b', { hasText: 'Deshecho' })).toBeVisible();
+    await expect(page.locator('#avisos .aviso-flotante', { hasText: 'Deshecho' })).toBeVisible();
     await expect(page.locator(`#vCampana tr[data-pid="${quien}"]`)).toHaveCount(1);
     await expect(cifra(page, 'Invitados')).toHaveText('3');
     await enRadar(page, () => guardadosPendientes());
@@ -195,7 +195,7 @@ test('marcar una tarea como hecha en la vista de la campaña se deshace con el b
     const boton = page.locator('#bDeshacer');
     await expect(boton).toHaveAttribute('aria-label', /^Deshacer: tarea «.+» marcada como hecha · /);
     await boton.click();
-    await expect(page.locator('#avisos .aviso-b', { hasText: /Deshecho: tarea «.+» marcada como hecha/ })).toBeVisible();
+    await expect(page.locator('#avisos .aviso-flotante', { hasText: /Deshecho: tarea «.+» marcada como hecha/ })).toBeVisible();
     await expect.poll(hecho).toBeNull();
     await expect(page.locator('#vCampana [data-paso-cv]').first()).not.toBeChecked();
 

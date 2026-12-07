@@ -2,9 +2,9 @@
 //   1. La casilla de la pantalla de acceso, marcada por defecto, con su ayuda.
 //   2. Marcada: la sesión queda en localStorage, sobrevive a cerrar la pestaña, no se cierra por inactividad y dura
 //      como máximo los días del equipo (30) desde que se entró: después, "Pasaron 30 días: vuelve a entrar.".
-//   3. Sin marcar: la sesión queda en sessionStorage (otra pestaña pide entrar), el aparato recuerda la casilla y en B
+//   3. Sin marcar: la sesión queda en sessionStorage (otra pestaña pide entrar), el aparato recuerda la casilla y
 //      no queda copia local de los datos (IndexedDB, S45).
-//   4. Ajustes → Seguridad (admin, en B): los días, entre 1 y 90.
+//   4. Ajustes → Seguridad (admin): los días, entre 1 y 90.
 // El cierre por inactividad de quien entra sin mantener está en s76-sesiones.spec.mjs; que los días se guardan de
 // verdad en config_equipo, en s76-segundo-factor-compartida.spec.mjs (la configuración es una sola fila).
 //
@@ -59,7 +59,7 @@ test('con la casilla marcada: la sesión queda en localStorage, otra pestaña en
   expect(desde).toBeLessThanOrEqual(Date.now() + 1000);
   // manteniendo la sesión no corre el vigía de inactividad: no deja su marca
   expect(await guardado(page, 'radar_ultima_actividad')).toBeNull();
-  // en B queda la copia local para abrir al instante (S45)
+  // Queda la copia local para abrir al instante (S45)
   await expect.poll(() => hayCopia(page)).toBe(true);
 
   // 13 horas "sin uso" no la cierran: al recargar sigue adentro, y la marca de cuándo se entró no se mueve
@@ -125,7 +125,7 @@ test('sin la casilla: la sesión vive en la pestaña, otra pestaña pide entrar,
   expect(await guardado(page, 'radar_sesion_desde')).toBeNull();
   // sin mantener sí corre el cierre por inactividad (S76): deja su marca
   expect(Number(await guardado(page, 'radar_ultima_actividad'))).toBeGreaterThan(Date.now() - 60_000);
-  // en B no queda copia de los datos en el aparato
+  // No queda copia de los datos en el aparato
   await page.waitForTimeout(1500);
   expect(await hayCopia(page)).toBe(false);
 
@@ -204,8 +204,8 @@ test('un admin abre Ajustes y ve los días de la sesión', async ({ page }) => {
   expect(errores).toEqual([]);
 });
 
-test('en B, a un equipo Ajustes no se le abre y la sección Seguridad no le pinta los días', async ({ page }) => {
-  const errores = await abrirRadar(page);   // equipo, en B
+test('a un equipo Ajustes no se le abre y la sección Seguridad no le pinta los días', async ({ page }) => {
+  const errores = await abrirRadar(page);   // equipo,
   // S79: Ajustes es de admin; irA lo deja en el Home
   await enRadar(page, () => irA('cfg'));
   await expect(page.locator('#vHome')).toBeVisible();

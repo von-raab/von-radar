@@ -1,18 +1,18 @@
-// Cerrar campaña (2026-11-18, solo en B). Una campaña armada en el Radar se cierra a mano (`campanas.extra.cerrada`):
+// Cerrar campaña (2026-11-18). Una campaña armada en el Radar se cierra a mano (`campanas.extra.cerrada`):
 // las del export de Lefty se cierran solas con sus resultados. Cerrada deja de alertar ("sigue sin cerrar" sale del
 // banner del Home), en el calendario se ve "Cerrada" y no en rojo, y sigue en el Home (Tus campañas), a diferencia de
 // archivar. Se cierra desde la alerta del Home y desde la vista de la campaña, con "Deshacer"; "Reabrir" la vuelve a
 // abrir. El permiso es el de editarla (S81): quien no la creó ni está a cargo no la ve ni la cierra. Todo sintético,
 // con un nombre único por corrida, y se borra al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaPorPantalla, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase, asignar, borrarCampana } from './sesiones.mjs';
 
 // fechas de Chile (el Radar compara AAAA-MM-DD en el día de America/Santiago, hoyISO; isoEnDias, igual)
 const cerradaEnBase = async cod => (await leerBase(`campanas?select=extra&id=eq.${q(cod)}`))[0]?.extra?.cerrada ?? null;
 
-// Crea en B una campaña con las fechas dadas (como s32) y devuelve su código, con su vista abierta.
-const crearCampana = async (page, nom, desde, hasta) => (await crearCampanaEnB(page, { nombre: nom, cliente: `Cliente cerrar ${SUF}`, desde, hasta })).cod;
+// Crea una campaña con las fechas dadas (como s32) y devuelve su código, con su vista abierta.
+const crearCampana = async (page, nom, desde, hasta) => (await crearCampanaPorPantalla(page, { nombre: nom, cliente: `Cliente cerrar ${SUF}`, desde, hasta })).cod;
 
 test('cerrar desde la alerta "sigue sin cerrar" del Home: la alerta se va, el calendario la muestra cerrada y Deshacer la reabre',
   async ({ page }) => {
@@ -48,13 +48,14 @@ test('cerrar desde la alerta "sigue sin cerrar" del Home: la alerta se va, el ca
       await expect(barra).not.toHaveClass(/\balerta\b/);
       await expect(barra).toHaveAttribute('title', `${nom} · Cerrada`);
     }
-    // y en la lista cuenta como finalizada
+    // y en la lista cuenta en "Terminadas" y dice "Cerrada" (S117, UX-13: la palabra de su vista)
     await page.click('#cpsPestanas [data-modo="lista"]');
     await page.click('#cpsFiltros [data-f="fin"]');
     await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toHaveCount(1);
+    await expect(page.locator(`#cpsLista [data-camp="${cod}"] .cpest`).first()).toHaveText('Cerrada');
 
     // Deshacer (el del aviso): reabierta, la alerta vuelve
-    await page.locator('#avisos .aviso-b', { hasText: 'Campaña cerrada' }).locator('.aviso-deshacer').click();
+    await page.locator('#avisos .aviso-flotante', { hasText: 'Campaña cerrada' }).locator('.aviso-deshacer').click();
     await expect(page.locator('#avisos')).toContainText(`Deshecho: cerrar «${nom}»`);
     await enRadar(page, () => guardadosPendientes());
     await expect.poll(() => cerradaEnBase(cod)).toBe(false);

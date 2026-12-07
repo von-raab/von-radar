@@ -17,7 +17,8 @@
 //
 // S105: la calle que el creador escribió a mano no se parte nunca ("Pasaje 7" es un nombre): solo lo que dejó el
 // autocompletar se separa en Calle y Número (origenEscritura), en el mismo `input`: el de Chrome llena Calle desde
-// otro campo, sin enfocarla. Si lo escrito termina en número, bajo Calle se ofrece
+// otro campo, sin enfocarla. El corrector del navegador sobre lo ya escrito no cuenta como autocompletar (BUG-7, S116).
+// Si lo escrito termina en número, bajo Calle se ofrece
 // "¿El 1520 es el número? Pasarlo a Número" y nada cambia hasta que lo toque. "No, gracias" no agradece antes de
 // enviar: eso lo dice Recibido. Los errores de campo no son regiones vivas (van en aria-describedby) y el resumen de
 // arriba se escribe solo al enviar.
@@ -241,6 +242,7 @@ const enganchar = (el, token, f) => {
   // P1: de dónde salió lo último que entró a la calle, y si hubo una tecla desde el input anterior
   let origenCalle = /** @type {'autocompletar'|'mano'} */ ('mano');
   let teclaCalle = false;
+  let escritaCalle = false;   // BUG-7: algo ya entró a mano en Calle; un reemplazo después es el corrector
   const sug = /** @type {HTMLElement} */ (el.querySelector('#fc_calle_sug'));
   const sugTxt = /** @type {HTMLElement} */ (el.querySelector('#fc_calle_sug_txt'));
   const ocultarSugerencia = () => { sug.hidden = true; sugTxt.textContent = ''; };
@@ -372,7 +374,8 @@ const enganchar = (el, token, f) => {
     if (e.target === comuna.input) { tocados.add('comuna'); return; }   // escribió algo: al salir, se revisa
     const c = /** @type {HTMLInputElement} */ (e.target).name;
     if (c === 'calle') {
-      origenCalle = origenEscritura(/** @type {InputEvent} */ (e).inputType, teclaCalle);
+      origenCalle = origenEscritura(/** @type {InputEvent} */ (e).inputType, teclaCalle, escritaCalle);
+      if (origenCalle === 'mano') escritaCalle = true;
       teclaCalle = false;
       ocultarSugerencia();
       // el autocompletar de Chrome llena Calle desde otro campo sin enfocarla: se separa aquí, sin esperar su focusout

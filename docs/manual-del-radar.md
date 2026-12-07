@@ -261,7 +261,8 @@ la hoja se sigue abriendo con el botón **?**, desde **Ctrl K** o desde tu menú
 - En el celular o con el navegador agrandado (zoom), lo que eliges con **Tab** nunca queda escondido detrás de la barra
   de abajo.
 
-**Kal.AI:** el botón **Kal.AI** (arriba a la derecha; en el celular, solo su carita) abre al asistente. Tiene dos pestañas: **Tutorial** (un
+**Kal.AI:** el botón **Kal.AI** (en el computador, en el pie de la barra lateral, que queda siempre a la vista abajo
+junto a **Atajos y ayuda** y tu menú; en el celular, arriba a la derecha, solo su carita) abre al asistente. Tiene dos pestañas: **Tutorial** (un
 recorrido de 8 pasos por el Home, el buscador, Scouting, crear campaña, el formulario para creadores, las
 publicaciones, el reporte final y Clientes; en el celular, el paso del buscador habla de la lupa en vez de los atajos)
 y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con **Tutorial guiado**, en tu menú.
@@ -275,7 +276,7 @@ guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que 
 ahí (una propuesta de Scouting, un favorito…), el aviso dice **Aprieta Reintentar** (en el celular, **Toca
 Reintentar**) y al lado aparece el botón **Reintentar**, que lo vuelve a guardar. Cuando lo que falló se guarda bien,
 vuelve a decir **Guardado**. **Lo que no se guardó también aparece en una franja arriba de la pantalla**, con el mismo
-texto y el mismo botón: así lo ves aunque el pie de la barra lateral quede fuera de la pantalla o tengas una ficha
+texto y el mismo botón: así lo ves aunque tengas una ficha
 abierta (en la tablet y el celular, la franja de arriba sale cuando hay una ficha o una ventana abierta encima; si no,
 el aviso ya está en la barra de arriba). La **✕** de la franja solo la esconde: el aviso sigue en la barra hasta que se
 guarde o lo cierres ahí; si otro guardado falla, la franja vuelve. Si cierras o recargas la pestaña mientras algo se está
@@ -301,6 +302,7 @@ la página y te deja en la misma pantalla.
 
 1. Entra a **Creadores** (o aprieta **/**).
 2. Escribe en el campo "Nombre, @usuario o ciudad…" y aprieta **Buscar**, o usa las etiquetas de las redes de debajo.
+   En el celular, **Buscar** (o la tecla de ir del teclado) te lleva a los resultados y cierra el teclado.
 3. Afina con **Seguidores desde / hasta**. La categoría son los atajos de esa misma fila: **Nano** (hasta 9.999),
    **Micro** (10 mil a 99.999), **Macro** (100 mil a 999.999) y **Celebrity** (un millón o más); **Cualquiera** quita
    el rango. Después, **Comuna**, **Contenido** y **Ordenar** (más seguidores, mejor engagement, más EMV con nosotros,
@@ -308,7 +310,9 @@ la página y te deja en la misma pantalla.
 4. Aprieta un creador para abrir su **plantilla** (ficha): sus cuentas, sus números medidos, su historial con la
    agencia, la sección **Contacto** y, debajo, el **Historial**: las notas del equipo y los cambios de su ficha.
    Bajo su nombre dice **de qué fecha son** sus seguidores y su ER ("Seguidores y ER al 2 nov (export)"); con más de 30
-   días, en ámbar y con "hace N días". Arriba de los resultados, la misma fecha para toda la lista.
+   días, en ámbar y con "hace N días". Arriba de los resultados, la misma fecha para toda la lista. En el celular la
+   plantilla empieza por el nombre (sin repetir la tarjeta) y, debajo, **Contacto** e **Historial** te llevan a esas
+   secciones. Con el teclado, **Tab** llega al nombre de cada creador y **Enter** abre su plantilla.
 
 **El Historial de una ficha** (en la plantilla de un creador, al final de una campaña y en la propuesta abierta de
 Scouting) es una sola línea de tiempo, lo más nuevo arriba:
@@ -331,8 +335,8 @@ Scouting) es una sola línea de tiempo, lo más nuevo arriba:
 **Guardar una búsqueda:** **Filtros guardados → Guardar estos filtros…**, ponle un nombre (por ejemplo "Micro de
 Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** o **Borran**.
 
-**Trabajar con varios a la vez** (en las plantillas y en **Vista lista**, el botón de arriba; en el celular, un cuadrado
-con tres rayas):
+**Trabajar con varios a la vez** (en las plantillas y en **Vista lista**, el botón al lado de **Comparar** y **Crear
+campaña**, sobre los resultados):
 
 1. Elige creadores con su casilla. En las plantillas la casilla aparece arriba a la derecha al pasar el mouse (o con
    el teclado) y queda a la vista en todas apenas eliges a alguien; en la lista, la de la cabecera marca toda la
@@ -421,7 +425,7 @@ Solo un admin puede corregir el **usuario** de una red (para que la próxima car
 **Celular**, **Mail**, **Instagram** y **TikTok**; debajo, la **Ficha de envío** (**RUT**, que dice si el dígito
 verificador calza, **Dirección**, **Comuna**, **Ciudad** y, si están, depto, región, código postal y país) con lo que
 falta para enviar producto, y **Más datos** (tarifa declarada, agente, **Nota de la planilla**, que viene de la carga de
-datos, y lo demás que haya). Lo que
+datos, lo demás que haya y, al final, el **Id de Lefty** del creador). Lo que
 falta es una raya: el RUT, la dirección, la comuna y el celular se completan con **Editar plantilla**. El celular, el
 mail, el RUT y la dirección no se bajan de todos al entrar: se piden a la base al abrir la plantilla de ese creador.
 Mientras llegan dice "Cargando el celular, el mail, el RUT y la dirección…" (un instante); si no se pudieron traer
@@ -503,7 +507,7 @@ disponible" y ya no puede responder ni confirmar.
 1. Entra a **Campañas** y aprieta **+ Crear campaña** (o **Home → Nuevo → Nueva campaña**). También puedes partir
    desde **Creadores → Crear campaña**: marcas creadores en la grilla y la campaña nace con ellos.
 2. **Paso 1, El brief:**
-   - **Nombre de la campaña** y **Cliente**.
+   - **Nombre de la campaña** (obligatorio, también al editarla) y **Cliente** (sin cliente queda "Sin cliente").
    - **Plataformas** y **Formato de publicaciones** (botones para marcar).
    - **Fecha de inicio** y **Fecha de término** (obligatorias).
    - **Keywords:** escribe y aprieta Enter para cada una; las de otras campañas se sugieren solas. Sirven también como
@@ -540,7 +544,9 @@ disponible" y ya no puede responder ni confirmar.
    en el pie, en el brief copiable, en la nota de **Comparar** y en la propuesta de scouting (ahí, para el cliente,
    dice "ajustada por la agencia").
 5. **Paso 4, Poner en marcha:** aprieta **Crear campaña**. Sale "Armando tu campaña…" mientras se guarda y luego se
-   abre la vista de la campaña (capítulo 8), con dos tareas a mano ya creadas.
+   abre la vista de la campaña (capítulo 8), con dos tareas a mano ya creadas. Si al brief le falta algo, lo dice
+   bajo sus campos y te deja en el que falta; si todavía no agregaste a nadie, lo dice arriba del paso 2 y te lleva
+   ahí, a **Pega una lista de cuentas**.
 
 **La campaña que creas es tuya:** quedas como su **responsable** y, hasta que sumes a alguien, solo tú y los admins
 la ven. Para compartirla con otra persona del equipo, agrégala en **Responsables** (capítulo 8). Las campañas que
@@ -823,7 +829,7 @@ abre la búsqueda para sumar invitados a la campaña; ahí **Ocultar los que ya 
 **Cerrar una campaña:** cuando una campaña armada en el Radar terminó (o se cortó antes), aprieta **Cerrar campaña**
 en su vista, o en la alerta "… terminó hace N días y sigue sin cerrar" del Home (despliega las alertas). Sale
 "Campaña cerrada" con **Deshacer**. Una campaña cerrada deja de dar alertas (tampoco las de sus tareas a mano), en el
-calendario se ve **Cerrada** en gris y no en rojo, y en la lista cuenta en **Finalizadas**. Sigue en el Home, en
+calendario se ve **Cerrada** en gris y no en rojo, y en la lista dice **Cerrada** y cuenta en **Terminadas**. Sigue en el Home, en
 Clientes y en los reportes: cerrar no es archivar. **Reabrir** la devuelve a su estado por fechas. Las campañas que
 vienen del export de Lefty no traen el botón: se cierran solas cuando llegan sus resultados. Puede cerrar quien puede
 editarla (un admin, quien la creó o un responsable).
@@ -832,9 +838,13 @@ editarla (un admin, quien la creó o un responsable).
 calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con el filtro **Archivadas**, y
 **Desarchivar** la trae de vuelta. Las campañas no se pueden borrar desde el Radar.
 
-**La lista de Campañas:** filtros **Todas**, **Activas**, **Finalizadas**, **Pools** y **Archivadas**, y la pestaña
-**Calendario** con el mes y una barra por campaña (y, si las tiene, sus piezas comprometidas de cada día). Una campaña está **activa** si su periodo todavía no termina; los
-**pools** son listas de candidatos, no campañas ejecutadas.
+**La lista de Campañas:** filtros **Todas**, **Sin terminar**, **Terminadas**, **Pools** y **Archivadas**, y la pestaña
+**Calendario** con el mes y una barra por campaña (y, si las tiene, sus piezas comprometidas de cada día). Cada campaña
+dice su estado con la misma palabra que en el Home, en su vista y en el calendario: **Borrador** (todavía no empieza),
+**En curso** (dentro de su periodo), **Terminada** (ya pasó) o **Cerrada** (el equipo la cerró a mano). Las dos primeras
+están en **Sin terminar** y las otras dos en **Terminadas**; el Home las cuenta igual (**Campañas sin terminar** y
+**Campañas terminadas**). Las fechas van como "1 de noviembre al 30 de noviembre". Los **pools** son listas de
+candidatos, no campañas ejecutadas.
 
 ## 9. Reporte final y panel de Clientes
 

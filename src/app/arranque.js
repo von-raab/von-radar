@@ -1,6 +1,7 @@
 // La entrada del Radar desde S18: el login (desde S65 sin recuperación por correo), la revisión de la membresía y la
 // carga de datos. El Radar (main.js, con sus vistas) se importa recién cuando los datos están en memoria; hasta entonces la
-// página solo muestra la pantalla de acceso (#acceso) y el resto queda oculto (body.bloqueado).
+// página solo muestra la pantalla de acceso (#acceso) y el resto queda oculto (body.bloqueado). Desde S115 sus archivos
+// se bajan antes, sin ejecutarse, apenas hay sesión (precarga-radar.js).
 //
 // - Sin sesión no se pide ningún dato: solo la pantalla de entrar.
 // - Con sesión pero sin fila en `miembros`: "No tienes acceso" y nada más (la RLS tampoco le daría filas).
@@ -32,12 +33,13 @@ import {
 import { sesionActual, entrar, alSalir, salir, mandarPendiente, miMembresia } from '../datos/sesion.js';
 import { cargarFilas, conSonda } from '../datos/cargar.js';
 import { adaptar } from '../datos/adaptador.js';
-import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga }
-  from '../datos/memoria.js';
+import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga,
+  marcarCargaCompleta } from '../datos/memoria.js';
 import { dejarDeEscuchar } from '../datos/vivo.js';
 import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from '../datos/cache.js';
 import { armarCopia, copiaValida, edadCopia, textoEdad } from '../calculo/cache.js';
 import { limpiarDisenoViejo, aplicarTema, temaGuardado } from './tema-y-barra.js';
+import { precargarRadar } from './precarga-radar.js';
 import { capturarErrores, activarErrores, vaciarErrores } from '../datos/errores.js';
 import { crearVerificacion } from '../sesion/captcha-perezoso.js';
 import { estadoCodigo, empezarActivacion, confirmarCodigo } from '../datos/codigo.js';
@@ -178,6 +180,7 @@ const refrescar = async (userId, edad, despachos) => {
   try {
     const filas = terminarCarga(diario, await cargarFilas({ despachos }));
     fijarFilas(filas);
+    marcarCargaCompleta();   // S115 (CAR-6)
     await actualizarDatos(() => adaptar(filasActuales()));
     dejarCopia(filasActuales(), userId);
     avisoCopia('');
@@ -260,6 +263,9 @@ const vigilarVencimiento = (sesion, dias, recienEntrado) => {
 };
 
 const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
+  // S115 (CAR-2): el Radar (main.js y sus trozos) se baja desde ya, sin ejecutarse, mientras se revisa el acceso y
+  // llegan los datos; abrirRadar lo importa igual que antes, con los datos en memoria.
+  precargarRadar();
   mostrar('accCarga');
   el('accCarga').dataset.estado = 'cargando';
   el('accReintentar').hidden = true;
@@ -338,6 +344,7 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
     return fallaCarga(e?.name === 'ErrorCarga' ? e.message : 'Algo falló al preparar los datos.');
   }
   fijarFilas(filas);
+  marcarCargaCompleta();   // S115 (CAR-6): la primera suscripción en vivo no relee lo que acaba de llegar
   if ((await abrirRadar(datos, miembro, sesion)) && conCopia) dejarCopia(filas, userId);
 };
 

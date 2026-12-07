@@ -8,16 +8,18 @@ import { supabase } from './cliente.js';
 import { pedir, alMenosUna, solo } from './trabajo.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 import { anotarFilas, quitarFilas } from './memoria.js';
+/** @import { CambiosDe } from './tipos-de-la-base.js' */
 
 /** @typedef {import('../calculo/recordatorios.js').Recordatorio} Recordatorio */
 
-const FICHA = ['persona_id', 'campana_id', 'propuesta_id'];
+const FICHA = /** @type {const} */ (['persona_id', 'campana_id', 'propuesta_id']);
 /** El texto sin espacios de más; vacío, null. @param {unknown} t */
 const textoLimpio = t => String(t ?? '').trim() || null;
 
-/** @param {Record<string, any>} cambios @returns {Promise<Recordatorio>} */
+/** @param {number | string} id @param {CambiosDe<'recordatorios'>} cambios @returns {Promise<Recordatorio>} */
 const editar = async (id, cambios) => {
-  return anotarFilas('recordatorios', alMenosUna(await pedir(supabase.from('recordatorios').update(cambios).eq('id', id)
+  // el id puede llegar como texto (de la página): PostgREST lo compara igual
+  return anotarFilas('recordatorios', alMenosUna(await pedir(supabase.from('recordatorios').update(cambios).eq('id', /** @type {number} */ (id))
     .select(COLUMNAS_CARGA.recordatorios))))[0];
 };
 
@@ -49,7 +51,7 @@ export const marcarRecordatorio = (id, hecho) => editar(id, { hecho_en: hecho ? 
  * @param {number | string} id
  */
 export const borrarRecordatorio = async id => {
-  const fuera = alMenosUna(await pedir(supabase.from('recordatorios').delete().eq('id', id).select('id')));
+  const fuera = alMenosUna(await pedir(supabase.from('recordatorios').delete().eq('id', /** @type {number} */ (id)).select('id')));
   quitarFilas('recordatorios', fuera.map(f => f.id));
   return fuera.length;
 };

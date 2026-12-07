@@ -1,4 +1,4 @@
-// S37 · Crear campaña v2, a quién invitamos (solo en B): pegar una lista de cuentas (los que existen entran,
+// S37 · Crear campaña v2, a quién invitamos: pegar una lista de cuentas (los que existen entran,
 // los ambiguos se preguntan, los que no están quedan para el alta manual), "+" no repite a nadie (el botón
 // queda en "Agregado"), los filtros nuevos y el buscador, y por invitado las redes a seguir, las piezas por
 // formato y el canje, que se guardan en campana_creadores.extra. Todo lo que se escribe es
@@ -13,11 +13,11 @@ const invitados = page => page.$$eval('#selBody .invb tbody tr [data-accion="fic
 
 /* ---------- pegar una lista ---------- */
 
-test('en B, pegar 5 cuentas (3 existen, 1 ambigua, 1 no) deja 3 invitados, pregunta 1 y lista 1 para el alta manual',
+test('pegar 5 cuentas (3 existen, 1 ambigua, 1 no) deja 3 invitados, pregunta 1 y lista 1 para el alta manual',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
-  await expect(page.locator('#pegarB')).toBeVisible();
+  await expect(page.locator('#pegarLista')).toBeVisible();
 
   // medida_0001 y medida_0002 existen (dos redes), par_003 también (dos plantillas fundidas en una persona);
   // par_01 es el comienzo de par_010…par_014 (cinco personas distintas: ambigua); zzz_nadie_9 no está
@@ -59,7 +59,7 @@ test('en B, pegar 5 cuentas (3 existen, 1 ambigua, 1 no) deja 3 invitados, pregu
 
 /* ---------- "+" no repite, y lo de cada invitado se guarda ---------- */
 
-test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agregado"), y redes, piezas por formato y canje van a campana_creadores',
+test('"+" dos veces en la misma persona deja 1 (el botón queda en "Agregado"), y redes, piezas por formato y canje van a campana_creadores',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
@@ -104,7 +104,7 @@ test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agrega
   await page.fill('#cNom', `Invitados ${SUF}`);
   await page.fill('#cCli', 'Cliente S37');
   await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: en B se abre la vista de la campaña
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: se abre la vista de la campaña
   const cod = await page.locator('#cvCod').textContent();
   await page.evaluate(() => { window.__copiado = ''; navigator.clipboard.writeText = async t => { window.__copiado = t; }; });
   await page.click('#cvBrief');
@@ -129,7 +129,7 @@ test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agrega
 
 /* ---------- los filtros nuevos y el buscador ---------- */
 
-test('en B el buscador encuentra por usuario o nombre, las ciudades son varias y los filtros de audiencia y canje cuentan contra la base en memoria',
+test('el buscador encuentra por usuario o nombre, las ciudades son varias y los filtros de audiencia y canje cuentan contra la base en memoria',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);

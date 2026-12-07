@@ -124,6 +124,29 @@ describe('origenEscritura (P1)', () => {
     expect(origenEscritura('deleteContentBackward', true)).toBe('mano');
     expect(origenEscritura(undefined, true)).toBe('mano');
   });
+  // BUG-7 (S116): el corrector del navegador cambia una palabra con el mismo insertReplacementText que el
+  // autocompletar ("Psaje 7" → "Pasaje 7") y la calle se partía en "Pasaje" y "7". Si alguien ya tecleó en el campo,
+  // un reemplazo es el corrector: se queda como escrito a mano.
+  it('BUG-7: escribir y después aceptar la corrección no lo vuelve autocompletar', () => {
+    let escribio = false;
+    const entra = (/** @type {string | undefined} */ tipo, /** @type {boolean} */ tecla) => {
+      const o = origenEscritura(tipo, tecla, escribio);
+      if (o === 'mano') escribio = true;
+      return o;
+    };
+    expect(entra('insertText', true)).toBe('mano');                  // "Psaje 7", tecla por tecla
+    expect(entra('insertReplacementText', false)).toBe('mano');      // el corrector: "Pasaje 7"
+    expect(origenEscritura('insertReplacementText', false, true)).toBe('mano');
+  });
+  it('BUG-7: un input sin tipo y sin tecla no es el corrector: sobre lo escrito sigue siendo el autocompletar', () => {
+    expect(origenEscritura(undefined, false, true)).toBe('autocompletar');
+    expect(origenEscritura('', false, true)).toBe('autocompletar');
+    expect(origenEscritura(undefined, true, true)).toBe('mano');
+  });
+  it('BUG-7: sin nada escrito antes en el campo, el reemplazo sigue siendo el autocompletar', () => {
+    expect(origenEscritura('insertReplacementText', false, false)).toBe('autocompletar');
+    expect(origenEscritura(undefined, false, false)).toBe('autocompletar');
+  });
 });
 
 describe('validarEnvio', () => {
@@ -221,6 +244,19 @@ describe('venceFormulario', () => {
   it('nunca más allá de lo que acepta la base (S64: 90 días)', () => {
     const v = venceFormulario('2029-01-01', ahora);
     expect(Date.parse(v) - ahora.getTime()).toBe(90 * 86400000);
+  });
+  // BUG-11 (S116): el sábado en que termina el horario de verano, a las 24:00 (UTC−3) Chile vuelve a las 23:00
+  // (UTC−4). El enlace vencía al primer "23:00", una hora antes: un creador que lo abría a las 23:30 lo encontraba
+  // vencido. Vence a la medianoche de Chile de ese día: 00:00 del domingo, UTC−4.
+  it('BUG-11: el último día del horario de verano vence a la medianoche de Chile, no una hora antes', () => {
+    const marzo = new Date('2026-03-20T15:00:00Z');
+    expect(venceFormulario('2026-04-04', marzo)).toBe('2026-04-05T04:00:00.000Z');
+    expect(venceFormulario('2027-04-03', new Date('2027-03-20T15:00:00Z'))).toBe('2027-04-04T04:00:00.000Z');
+    // a las 23:30 (UTC−4), la segunda vez, el enlace sigue abierto
+    expect(Date.parse(venceFormulario('2026-04-04', marzo))).toBeGreaterThan(Date.parse('2026-04-05T03:30:00Z'));
+  });
+  it('BUG-11: el sábado en que empieza el horario de verano vence a las 24:00 (UTC−4), como antes', () => {
+    expect(venceFormulario('2026-09-05', new Date('2026-08-20T15:00:00Z'))).toBe('2026-09-06T04:00:00.000Z');
   });
 });
 

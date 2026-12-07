@@ -1,15 +1,13 @@
 // S100 · Las historias de Instagram capturadas automáticamente (supabase/functions/captura), en la vista de una campaña
 // (solo B, vistas/historias-capturadas.js). Lo puro: cuándo se muestra la sección, qué coincidió dicho en palabras, la
-// fecha y hora de Chile (Intl) y cómo dice el plan que una pieza Story la cumplió una historia capturada. Es una ayuda,
+// fecha y hora de Chile (calculo/fechas.js) y cómo dice el plan que una pieza Story la cumplió una historia capturada. Es una ayuda,
 // no la prueba oficial: la nota de arriba dice que pueden faltar.
+import { partesChile } from './fechas.js';
 
 /** La nota de la sección (docs/captura-automatica.md §3: frágil, sin cuentas privadas). */
 export const NOTA_HISTORIAS = 'Capturadas automáticamente: pueden faltar historias (cuentas privadas, días en que el servicio falló).';
 
-const ZONA = 'America/Santiago';
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-const PARTES = new Intl.DateTimeFormat('en-GB', { timeZone: ZONA, year: 'numeric', month: 'numeric', day: 'numeric',
-  hour: '2-digit', minute: '2-digit', hour12: false });
 
 /**
  * ¿Se muestra "Historias capturadas"? Solo con la captura configurada (APIFY_TOKEN) y encendida, y con alguna. Sin
@@ -50,8 +48,9 @@ export const fechaHoraHistoria = iso => {
   if (typeof iso !== 'string' || !iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  const p = Object.fromEntries(PARTES.formatToParts(d).map(x => [x.type, x.value]));
-  return `${Number(p.day)} ${MESES[Number(p.month) - 1]}, ${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
+  const { fecha, h, mi } = partesChile(d);
+  const [, m, dia] = fecha.split('-').map(Number);
+  return `${dia} ${MESES[m - 1]}, ${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`;
 };
 
 /**

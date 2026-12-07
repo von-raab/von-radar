@@ -1,0 +1,168 @@
+/* radar/: la base de la app (index.html), la que viene del Radar de antes, en cinco archivos que se cargan en este orden
+   (la lista, en app.css): base-home-y-barra, creadores-y-ficha, campanas-y-estadistica, audiencia-menu-y-tutorial y
+   scouting-acceso-y-contrasena. Encima van los estilos por pantalla (pantallas/), que redefinen sus tokens y le ganan
+   a sus reglas.
+
+   Acá no están las propiedades que pantallas/ vuelve a poner para el mismo selector (:root[data-diseno="b"] X, con más
+   peso): se quitaron el 2026-11-30 porque nunca llegaban a la pantalla. Una regla de acá puede verse incompleta (.pbtn
+   sin color ni padding): el resto está en pantallas/, buscando el mismo selector. Se dejaron las de los estados que la
+   revisión visual no captura (hover, el menú Más, los diálogos, la carga, la impresión…).
+
+   ---------- base ----------
+   Los valores de partida de la página: márgenes, letra, el área segura del celular y [hidden]. */
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}
+img{max-width:100%}
+[hidden]:not([hidden=until-found i]){display:none!important}
+
+/* Los tokens que solo usa esta base. Los de color, línea y sombra (--bg, --ink, --line, --shadow, --vr-txt, --bad…) y
+   color-scheme los pone pantallas/base-tokens-y-barra.css (:root[data-diseno="b"]), en claro y en oscuro. */
+:root{
+  --vr:#F3DA28; --vr-dim:#D9C11C; --negro:#0A0C0E;
+  --q1:#F9EFB4; --q2:#F3DA28; --q3:#C2A70F; --q4:#6E5F09; --q5:#161A0B;
+  --stage:#0D0F11;
+  /* Estos valores vivían en reglas sueltas `:root[data-theme="dark"] .algo{…}`, que no alcanzan
+     al modo automático. Como tokens, los dos bloques oscuros los cubren por igual. */
+  --sello-bg:var(--negro); --sello-ink:var(--vr); --cab-bg:var(--negro);
+  --via-oscuro:var(--negro); --metro-via:var(--vr-dim); --metro-via-top:var(--negro);
+  --tr-dn:var(--bad); --tot-op:.45; --pt-anillo:rgba(0,0,0,.15);
+  --tip-bg:var(--negro); --tip-ink:#FFFFFF; --tip-ink2:rgba(255,255,255,.62);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  /* La rampa también se invierte en oscuro; antes solo lo hacía con el tema explícito y por eso
+     quien tenía el sistema en oscuro veía los colores del tema claro. */
+  --q1:#4A431A; --q2:#8B7A15; --q3:#C2A70F; --q4:#F3DA28; --q5:#FBF0A8;
+  --stage:#0D0F11;
+  --sello-bg:var(--vr); --sello-ink:var(--negro); --cab-bg:var(--surface2);
+  --via-oscuro:var(--vr-dim); --metro-via:var(--vr); --metro-via-top:var(--vr);
+  --tr-dn:#E88C7D; --tot-op:.35; --pt-anillo:rgba(255,255,255,.2);
+  --tip-bg:var(--surface3); --tip-ink:var(--ink); --tip-ink2:var(--ink3);
+}}
+:root[data-theme="dark"]{
+  --q1:#4A431A; --q2:#8B7A15; --q3:#C2A70F; --q4:#F3DA28; --q5:#FBF0A8;
+  --stage:#0D0F11;
+  --sello-bg:var(--vr); --sello-ink:var(--negro); --cab-bg:var(--surface2);
+  --via-oscuro:var(--vr-dim); --metro-via:var(--vr); --metro-via-top:var(--vr);
+  --tr-dn:#E88C7D; --tot-op:.35; --pt-anillo:rgba(255,255,255,.2);
+  --tip-bg:var(--surface3); --tip-ink:var(--ink); --tip-ink2:var(--ink3);
+}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--vr);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ---------- movimiento ---------- */
+@keyframes surge{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes aparecer{from{opacity:0}to{opacity:1}}
+@keyframes dibujar{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fantasma{from{opacity:.42}to{opacity:0}}
+@keyframes subir{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.hbar .via i,.metro .via i{transition:width .72s cubic-bezier(.2,.85,.25,1)}
+/* la carta cobra vida al pasar el mouse */
+.carta:hover .ranura .ini{transform:scale(1.05)}
+.ranura .ini{transition:transform .3s cubic-bezier(.2,.8,.3,1)}
+.carta:hover .credes a{transform:translateY(-1px)}
+/* el gráfico se dibuja */
+.gcurva{stroke-dasharray:1 1;animation:dibujar .85s cubic-bezier(.35,.85,.35,1) both}
+.gbanda{animation:aparecer .55s .3s ease both}
+.gbarra{animation:aparecer .5s .12s ease both;transform-origin:bottom}
+.gfantasma{animation:fantasma .75s ease both;pointer-events:none}
+.gmarca{animation:aparecer .4s .5s ease both}
+.getiq{animation:subir .45s .35s ease both}
+.tbtn,.tag,.pbtn{transition:transform .1s ease}
+.oculto{display:none!important}
+/* flechas de tendencia */
+.tr{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.tr.up{color:var(--good)} .tr.dn{color:var(--tr-dn)} .tr.fl{color:var(--ink3)}
+.tr svg{width:9px;height:9px}
+/* home */
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:13px;overflow:hidden;
+  box-shadow:var(--shadow);margin-bottom:26px}
+.hk{background:var(--surface);padding:15px 16px;animation:subir .34s ease both;animation-delay:calc(var(--i,0)*40ms)}
+.hk b{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:27px;
+  line-height:1.05;font-variant-numeric:tabular-nums}
+.hk .lb{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);
+  margin-top:2px}
+.hk .tr{margin-top:5px}
+.hcols{display:grid;grid-template-columns:1fr;gap:18px;margin-bottom:26px}
+@media (min-width:760px){.hcols{grid-template-columns:1fr 1fr}}
+@media (min-width:1120px){.hcols.tres{grid-template-columns:1fr 1fr 1fr}}
+.hcard{background:var(--surface);border:1px solid var(--line);border-radius:13px;
+  box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.hcard > h4{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:15.5px;
+  margin:0;padding:14px 16px 3px;text-transform:uppercase;letter-spacing:.08em}
+.hcard > .de{font-size:11px;color:var(--ink3);padding:0 16px 10px}
+.hfila{display:flex;align-items:center;gap:11px;padding:9px 16px;border-top:1px solid var(--line);
+  cursor:pointer;animation:subir .32s ease both;animation-delay:calc(var(--i,0)*32ms);
+  transition:background-color .16s, transform .18s cubic-bezier(.2,.9,.3,1)}
+.hfila:hover{background:var(--surface2);transform:translateX(3px)}
+.hfila .pos{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:13px;
+  color:var(--ink3);width:14px;flex:none}
+.hfila .av{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;
+  font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:11.5px;color:var(--negro)}
+.hfila .nm{min-width:0;flex:1}
+.hfila .nm b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-weight:600}
+.hfila .nm span{font-size:11px;color:var(--ink3);display:block;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.hfila .val{text-align:right;flex:none}
+.hfila .val b{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;
+  font-size:15px;line-height:1.1;font-variant-numeric:tabular-nums}
+.hfila .val .tr{justify-content:flex-end;font-size:10.5px}
+.hbars{padding:4px 16px 16px}
+.hbar{display:grid;grid-template-columns:110px 1fr 62px;gap:10px;align-items:center;
+  padding:5px 0}
+.hbar .lb{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.hbar .via{height:9px;background:var(--surface3);border-radius:5px;overflow:hidden}
+.hbar .via i{display:block;height:100%;background:var(--vr);border-radius:5px}
+.hbar .via i.oscuro{background:var(--via-oscuro)}
+.hbar .n{font-size:12px;text-align:right;color:var(--ink2);font-variant-numeric:tabular-nums}
+
+/* ---------------- barra + menu ---------------- */
+header{position:sticky;top:0;z-index:40;background:var(--surface);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;
+  padding:9px 20px;flex-wrap:wrap}
+.vr{background:var(--vr);color:var(--negro);display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;
+  font-weight:700;flex:none}
+.marca small{display:block}
+nav{display:flex;gap:3px;background:var(--surface2);border-radius:9px;padding:3px;
+  flex-wrap:wrap;max-width:100%}
+nav button{position:relative;background:transparent;border:0;border-radius:7px;padding:7px 14px;cursor:pointer;
+  color:var(--ink2);font-weight:600;font-size:13px;display:flex;align-items:center;gap:7px}
+nav button:hover{color:var(--ink)}
+/* 2026-11-17: la vista actual es aria-current="page" (antes la barra se hacía pasar por pestañas); "Más", data-actual */
+nav button:is([aria-current="page"],[data-actual]){background:var(--vr);color:var(--negro)}
+@media (max-width:700px){
+  nav button{padding:8px 11px}
+  nav button .lbl{display:none}
+  nav button:is([aria-current="page"],[data-actual]) .lbl{display:inline}
+}
+@media (max-width:430px){
+  header{gap:10px;padding:8px 14px}
+  nav button:is([aria-current="page"],[data-actual]) .lbl{display:none}
+}
+.hcta{margin-left:auto;display:flex;gap:7px;align-items:center}
+/* quién tiene la sesión: siempre a la vista en la barra; al clic abre el menú Más (donde está Salir) */
+.quien{display:inline-flex;align-items:center;cursor:pointer;color:var(--ink);max-width:220px}
+.quien .qini{border-radius:50%;display:grid;place-items:center;flex:none}
+.quien .qtxt{display:flex;flex-direction:column;line-height:1.05;min-width:0;text-align:left}
+.quien b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbtn{border:1px solid var(--line2);cursor:pointer;white-space:nowrap}
+.tbtn:hover{color:var(--ink)}
+/* S19: el estado del guardado en la base. Vacío hasta el primer guardado; un error queda a la vista
+   hasta que se reintenta o se cierra con el botón de al lado (S107) o vuelve la conexión. */
+.guardado{background:transparent;border:0;padding:4px 6px;font:inherit;white-space:nowrap;max-width:min(46vw,420px);
+  overflow:hidden;text-overflow:ellipsis;cursor:default}
+.guardado:empty{display:none}
+.guardado[data-estado="guardado"]{color:var(--good)}
+.guardado[data-estado="sin-conexion"]{color:var(--warn);background:var(--warn-bg);border-radius:6px}
+.guardado[data-estado="error"]{color:var(--bad);background:var(--bad-bg);border-radius:6px}
+.scconflicto{margin:12px 0 0;padding:11px 14px;
+  font-size:13px;line-height:1.5}
+.scconflicto .pbtn{margin-left:8px}
+.hseguir{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 14px;margin-bottom:16px}
+.hseguir b{color:var(--ink)}
+.hseguir .pbtn{margin-left:auto}
+.impcaja{width:100%;min-height:140px;font:12px/1.4 ui-monospace,Menlo,monospace;margin-top:8px}

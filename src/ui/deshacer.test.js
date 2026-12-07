@@ -1,4 +1,4 @@
-// El botón "Deshacer" de la barra (2026-11-17, solo en B): cómo queda pintado según el historial (desactivado sin
+// El botón "Deshacer" de la barra (2026-11-17): cómo queda pintado según el historial (desactivado sin
 // nada, el nombre con qué deshace y el atajo, ocupado mientras deshace). Vitest corre sin DOM: el botón es de mentira.
 import { describe, test, expect, vi } from 'vitest';
 

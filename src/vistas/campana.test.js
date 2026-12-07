@@ -1,4 +1,4 @@
-// La vista de una campaña (S38, solo en B) sin navegador: el DOM es de mentira (solo lo que tocan las acciones) y
+// La vista de una campaña (S38) sin navegador: el DOM es de mentira (solo lo que tocan las acciones) y
 // la base, un editarCampana de mentira que contesta en el próximo tick. Todo sintético.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
@@ -39,7 +39,7 @@ vi.mock('../datos/trabajo.js', () => ({
 vi.mock('./alertas.js', () => ({ pasosLeidos: () => [], repintarAlertas: () => {}, estadoPasos: () => 'ok' }));
 vi.mock('./publicaciones.js', () => ({ publicacionesHTML: () => '', montarPublicaciones: o => { h.pub = o; }, releerPiezas: () => {} }));
 vi.mock('./formulario-creador.js', () => ({ abrirFormularioCreador: async () => {}, montarFormularioCreador: () => {} }));
-vi.mock('./campanas.js', () => ({ briefDeCampana: () => '', editarCampanaB: async () => {} }));
+vi.mock('./campanas.js', () => ({ briefDeCampana: () => '', editarBriefDeCampana: async () => {} }));
 // S95: "Descargar envíos" tiene su propio módulo (vistas/envios.test.js); acá, que el botón lo llame y avise
 vi.mock('./envios.js', () => ({ descargarEnvios: async c => { h.envios = (h.envios || 0) + 1; return h.envios > 1
   ? { ok: false, texto: 'Nadie ha aceptado con sus datos todavía: no hay envíos que descargar.' }

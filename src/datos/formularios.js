@@ -14,8 +14,8 @@ import { pedir } from './trabajo.js';
  */
 
 /** Las columnas que se leen (S95: la dirección por partes, las variantes y la casilla de aprobación). */
-export const COLUMNAS_RESPUESTA = 'id, campana_id, persona_id, acepta, nombre, direccion, comuna, telefono, nota, '
-  + 'consentimiento_en, created_at, region, comuna_cut, numero, depto, referencia, variantes, acepta_aprobacion';
+// En un solo texto fijo: así tsc revisa cada columna contra la tabla (datos/tipos-de-la-base.js).
+export const COLUMNAS_RESPUESTA = 'id, campana_id, persona_id, acepta, nombre, direccion, comuna, telefono, nota, consentimiento_en, created_at, region, comuna_cut, numero, depto, referencia, variantes, acepta_aprobacion';
 
 /**
  * Las respuestas de un creador en una campaña, la más nueva primero (máximo 3 por enlace).

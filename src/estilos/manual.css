@@ -1,8 +1,8 @@
 /* ============================================================================================
    S75 · El manual del Radar (manual.html): docs/manual-del-radar.md convertido en el build.
-   La estética de B (src/estilos/pantallas/base.css), como las páginas públicas: fondo hueso, tinta casi negra, el amarillo
-   Von Raab solo en la marca, Barlow Condensed en los títulos y Archivo en el texto. Una columna de lectura de
-   ~70 caracteres; en el celular, 16 px de margen. Las tablas son tablas de verdad (con sus líneas).
+   La estética de B (src/estilos/pantallas/base-tokens-y-barra.css), como las páginas públicas: fondo hueso, tinta casi
+   negra, el amarillo Von Raab solo en la marca, Barlow Condensed en los títulos y Archivo en el texto. Una columna de
+   lectura de ~70 caracteres; en el celular, 16 px de margen. Las tablas son tablas de verdad (con sus líneas).
    ============================================================================================ */
 :root{
   --m-am:#F3DA28; --m-am-tinta:#5A4E02; --m-am-100:#FBF3C6;

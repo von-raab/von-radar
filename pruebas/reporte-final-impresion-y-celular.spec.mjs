@@ -1,5 +1,5 @@
 // Mejoras · el reporte final que recibe el cliente, impreso y en el celular (estilos/reporte-final.css, el mismo CSS
-// de /p/reporte y de la vista del Radar en B).
+// de /p/reporte y de la vista del Radar).
 //
 //   * Las cifras de "Los mejores contenidos" no se parten en dos líneas ni se salen de la tarjeta a ningún ancho ni al
 //     imprimir (antes: '$12.445.6' / '25' a 600 y 900 px y en el PDF, por overflow-wrap:anywhere en 3 columnas).

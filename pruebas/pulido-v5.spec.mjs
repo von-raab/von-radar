@@ -1,4 +1,4 @@
-// Pulido de la v5 (revisión de S83–S91 y de mejoras, 2026-11-19), en B, lo que hay que medir en un navegador:
+// Pulido de la v5 (revisión de S83–S91 y de mejoras, 2026-11-19), lo que hay que medir en un navegador:
 //   * Scouting a 390 px: "¿Por qué…?" de cada creador no queda encima de "EMV · costo · envío".
 //   * La barra del celular de un usuario equipo (7 entradas): a 390 px ningún nombre sale cortado con «…».
 //   * "Elegir todos" con algunos elegidos (estado intermedio) no se ve como una casilla vacía.

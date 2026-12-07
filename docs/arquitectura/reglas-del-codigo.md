@@ -22,13 +22,32 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
     `ui/escape.js`);
   - `urlSegura`: todo `href` armado con datos va como `esc(urlSegura(link))`; solo deja pasar http, https y mailto;
   - `nf` / `kf` / `pf` / `clp` (formato número / miles / % / pesos), `sinAc` (quitar acentos),
-    `hoyISO` (la fecha de Chile);
+    `hoyISO` (la fecha de Chile, de `ui/fechas.js`; en `calculo/`, `hoyChile` y lo demás de `calculo/fechas.js`: ver
+    "Fechas de Chile");
   - `fechaTxt` / `fechaHora` / `listaY` (`ui/formato.js`; no las copies en la vista);
   - `sfx` (sonido, en `ui/sonido.js`), `tramoDe`, `TIER`, `TRAMO_LBL`, `recalcER`;
   - `copiarBtn` (botones de "Copiar") y `cabeceraModal` (la cabecera `.nfotop` con su ✕).
 - **Un ER de persona o cuenta nuevo en pantalla va con `erHtml`, y en lo que se copia o imprime con `erCopia`**
   ([estilos-y-ui.md](estilos-y-ui.md)).
 - **Un campo nuevo de monto o cantidad lleva `data-num` y se lee con `leerCampoNum`.**
+
+## Fechas de Chile (S116, PT-1)
+
+- **La fecha y la hora de Chile se calculan solo en `src/calculo/fechas.js`:** `hoyChile(ahora?)`, `diaDeChile(iso)`
+  (la fecha de Chile de un instante), `sumarDias(iso, n)`, `partesChile(t)` (`{fecha, h, mi, dia}`),
+  `instanteChile(fecha, h, mi)` y `ZONA_CHILE`. En la UI, `ui/fechas.js` es su fachada con "ahora" puesto (`hoyISO`,
+  `isoMas`, `diaMas`). Había 7 copias de "sumar días" con 4 nombres y cada arreglo de fechas dejaba otras mal.
+  `fechaComoISO(v)` (S117, UX-14) pasa a AAAA-MM-DD una fecha escrita de otra forma (un instante, "30-11-2026"), para
+  mostrarla con `fechaTxt` ("30 de noviembre", `ui/formato.js`), el formato de las fechas de las pantallas.
+- Los cambios de hora: en abril una hora que pasa dos veces es la primera (UTC−3); en septiembre una que no existe
+  (00:00–00:59 del domingo) se corre hacia adelante, así `instanteChile(fecha, 0)` es siempre el comienzo de ese día.
+- `src/revisiones/una-sola-hora-de-chile.test.js` falla si aparece `'America/Santiago'`, un `sumarDias`/`desfase`/…
+  propio o una suma de días a mano fuera de `fechas.js`. Un formateador de texto con la zona de Chile va en su lista
+  `FORMATEADORES_DE_TEXTO`, con su porqué (hoy ninguno: la hora "14:30" sale de `partesChile`).
+- Las Edge Functions (Deno) no importan `src/`: la captura tiene su propio `sumarDias` y su formateador en
+  `supabase/functions/captura/` (`perfiles.js`, `topes.js`, `mapeo.js`).
+- `calculo/enlaces.js` (`venceTexto`, "Vence hoy / mañana") cuenta los días en la hora del aparato a propósito: es el
+  texto para quien mira el enlace.
 
 ## `localStorage` y `sessionStorage`
 
@@ -78,7 +97,31 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
   `checkJs`, `strictNullChecks` y las libs `ES2022` + `WebWorker`, sin `DOM`: usar `document` o `window` en calculo/ da
   error), que corre en la CI después de lint y tiene que salir en 0.
 - Un `@` suelto en un comentario JSDoc se lee como etiqueta: va entre comillas invertidas (`` `@` ``).
-- Ampliar el typecheck a `datos/` y `ui/` queda pendiente.
+
+## El typecheck de la capa de datos
+
+- `npm run typecheck` corre también `tsc -p src/jsconfig.json` (con `DOM`, `checkJs`, `strictNullChecks`):
+  `src/datos/`, `src/sesion/`, `src/app/estado.js` y `src/app/tema-y-barra.js`, y lo que importan (`ui/formato.js`,
+  `ui/dom.js`, `importador/mapeo.js`…). `arranque.js` y `main.js` quedan fuera: importan todas las vistas (medido el
+  2026-11-30: sumarlos trae ~400 y ~330 errores, casi todos de `vistas/` y `ui/`; `app/entrada.js` sola, 8 de `ui/`).
+- **La forma de la base** está en `src/datos/tipos-de-la-base.js`, **generado** por `node scripts/tipos-de-la-base.mjs`:
+  aplica `supabase/migrations/` en una base local propia (la de `scripts/base-local.sh`, nunca producción) y escribe
+  cada tabla (`Row`, `Insert`, `Update`, claves foráneas) y cada función que puede llamar `authenticated`. No se edita
+  a mano: después de una migración que toca tablas o RPC, se corre el script y el archivo va en el mismo commit
+  (`--revisar` solo dice si está al día y qué líneas cambian; `scripts/tipos-de-la-base.test.js` lo compara con
+  `BASE_LOCAL=1`). **La CI lo revisa** (S116, PT-2): el job `ci` de `ci.yml` corre `--revisar --url <DB_URL>` contra el
+  Postgres de `supabase start` (con `--url` el script lee el catálogo de una base ya levantada, con psql, en vez de
+  levantar la de Homebrew). Igual hay que correrlo con cada migración y subir el archivo en el mismo commit.
+- `datos/cliente.js` tipa `supabase` como `ClienteBase` (`SupabaseClient<Base>`, sin null: sin configuración la app no
+  se monta). Con eso tsc avisa si una tabla, una columna de un filtro (`eq`, `in`, `order`…), un insert o un update, o
+  el nombre o un argumento de una RPC no existen.
+- **Los select:** `pedir` (`datos/pedir.js`) no acepta una consulta cuyo select pide una columna que la tabla no tiene
+  (`SinColumnasMalas`); la carga hace lo mismo con `tabla()` de `datos/cargar.js`. Para que tsc lo lea, las columnas
+  van en **un solo texto fijo** (sin `+` ni armado en una función); `COLUMNAS_CARGA.<tabla>` también sirve.
+- Para nombrar filas: `Fila<'personas'>`, `FilaNueva<'personas'>` y `CambiosDe<'personas'>`
+  (`/** @import { Fila } from './tipos-de-la-base.js' */`). jsonb es `any`: su forma la decide quien la lee.
+- Un cast (`/** @type {X} */ (valor)`) solo donde la base lo asegura y tsc no lo ve (un check, un trigger, un
+  filtro), con un comentario que diga por qué.
 
 ## Estado compartido
 
@@ -111,12 +154,13 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 - El diseño clásico (A) se retiró el 2026-11-19, también del build de pruebas: no hay `esB()` ni ramas de A
   (`src/revisiones/un-solo-diseno.test.js` lo vigila).
 - `index.html` trae `<html data-diseno="b">` fijo y el CSS nuevo va bajo `:root[data-diseno="b"]` en su archivo de
-  `src/estilos/pantallas/`: el prefijo le da la especificidad para ganarle a `radar.css` (por qué no se quita:
-  [estilos-y-ui.md](estilos-y-ui.md), "CSS"). `radar.css` pone `[hidden]` en `display:none!important`: `hidden` queda
+  `src/estilos/pantallas/` (y en su lugar de `src/estilos/app.css`, si es un archivo nuevo): el prefijo le da la
+  especificidad para ganarle a la base, `radar/` (por qué no se quita: [estilos-y-ui.md](estilos-y-ui.md), "CSS").
+  `radar/` pone `[hidden]` en `display:none!important`: `hidden` queda
   para lo que el JS muestra y esconde, no para lo que siempre se ve. `limpiarDisenoViejo` (`app/tema-y-barra.js`)
   borra la elección vieja.
 - Una capa nueva es un `<dialog>` con `showModal()` o usa `abrirCapa`/`cerrarCapa` (`ui/capa.js`).
-- Un campo, select o chip nuevo pinta su borde con `--b-control-borde` (3:1, `src/estilos/contraste-radar.test.js`).
+- Un campo, select o chip nuevo pinta su borde con `--app-control-borde` (3:1, `src/estilos/contraste-radar.test.js`).
 - Un error de campo va con `avisarCampo`. Detalle: [estilos-y-ui.md](estilos-y-ui.md).
 
 ## Vistas por rol y manual
@@ -149,8 +193,8 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 - Lo que los E2E usan por `enRadar` y vive fuera de `main.js` (`estado.js`, `vistas/`, `calculo/` o `ui/`) se importa en
   `main.js` **con su mismo nombre** (sin `as`). Si `main.js` no lo usa, va además en la línea `void [...]` del final,
   para que ESLint no lo cuente como sin usar.
-- **Ojo:** el `void` no trae nada del archivo de entrada (lo que importa `arranque.js`, como `diseno.js`): el bundler
-  descarta el `void` y no importa de otro archivo lo que nadie usa.
+- **Ojo:** el `void` no trae nada del archivo de entrada (lo que importa `arranque.js`, como `tema-y-barra.js`): el
+  bundler descarta el `void` y no importa de otro archivo lo que nadie usa.
 - Cuando hay otra versión con el mismo nombre (por ejemplo `fitER()` con caché o `proyectar()` que lee la pantalla), la
   de `calculo/` se importa con `as` donde se use, y la que ven los E2E es la que importa o declara `main.js`.
 - **Puente chequeado:** `node scripts/puente-libres.mjs` (en la CI, antes de Chromium y Supabase; en local, después de
@@ -164,8 +208,8 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 - Lo que se aprieta lleva `data-accion="nombre"` (con sus datos en otros `data-*`) y la vista registra qué hacer con
   `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`.
 - Un solo listener en `document.body` despacha al `data-accion` más cercano al clic.
-- Todavía conviven muchos `.onclick =` (re-enganchados tras cada `innerHTML`, en `main.js`, `campanas.js`,
-  `alta-editor.js`, `mas.js` y `scouting.js`) y `addEventListener('click')`. Se pasan a `data-accion` solo cuando se
+- Todavía conviven muchos `.onclick =` (re-enganchados tras cada `innerHTML`, en `main.js`, `campanas/`,
+  `alta-editor/`, `mas/` y `scouting/`) y `addEventListener('click')`. Se pasan a `data-accion` solo cuando se
   toca esa función, sin migración masiva ni regla de ESLint.
 - **Ojo:** un `.onclick =` reemplaza en silencio al anterior, y `acciones()` pisa un nombre ya registrado
   (`Object.assign`).

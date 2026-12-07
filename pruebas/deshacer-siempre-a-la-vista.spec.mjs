@@ -1,4 +1,4 @@
-// "Deshacer" siempre a la vista (2026-11-17, solo en B). Todo lo que avisa con "Deshacer" entra al historial de la
+// "Deshacer" siempre a la vista (2026-11-17). Todo lo que avisa con "Deshacer" entra al historial de la
 // sesión: el botón #bDeshacer de la barra y Ctrl/⌘ Z (fuera de un campo de texto) deshacen lo último aunque su aviso
 // ya se haya ido. El botón está apagado sin nada que deshacer y su nombre dice qué va a deshacer y el atajo. Si no se
 // puede deshacer, el aviso lo dice con el motivo y esa entrada sale del historial. Filtros con nombre único por corrida.

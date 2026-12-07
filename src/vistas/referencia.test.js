@@ -1,8 +1,6 @@
 // La línea "Referencia de alcance" con el estado del Radar (hallazgo datos-y-calculos-4, 2026-11-18): los tamaños medidos
 // salen de M.eficiencia (la campaña medida), los valores de CFG y lo medido de CFG_DEF. Datos sintéticos.
 import { describe, test, expect, beforeAll } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { fijarDatos } from '../datos/memoria.js';
 
 let R, E;
@@ -32,20 +30,4 @@ describe('referenciaDe', () => {
   });
 });
 
-// Donde se muestra una proyección (en B) va la línea: la nota bajo los KPI y el pie de Crear campaña, el brief copiable,
-// la nota de la comparación y la propuesta de scouting (para el cliente, sin mandar a Ajustes).
-describe('las vistas que proyectan citan la referencia', () => {
-  const leer = f => readFileSync(join(import.meta.dirname, f), 'utf8');
-  test('Crear campaña: la nota, el pie y el brief', () => {
-    const js = leer('campanas.js');
-    expect(js).toMatch(/proyNota'\)\.innerHTML = notaComoSeCalcula\([^;]*\+ notaReferencia\(gente\)/);
-    expect(js).toMatch(/pieCamp[\s\S]{0,400}referenciaDe\(\[\]\)/);
-    expect(js).toMatch(/'PROYECCIÓN', ' {2}' \+ referenciaDe\(gente\)/);
-  });
-  test('la comparación', () => {
-    expect(leer('duelo.js')).toMatch(/\$\{esc\(referenciaDe\(ps\)\)\}/);
-  });
-  test('la propuesta de scouting, para el cliente', () => {
-    expect((leer('scouting.js').match(/referenciaDe\(ps, \{ paraCliente: true \}\)/g) || []).length).toBe(2);
-  });
-});
+// Que las vistas que proyectan citen la referencia: src/revisiones/proyeccion-y-referencia.test.js.

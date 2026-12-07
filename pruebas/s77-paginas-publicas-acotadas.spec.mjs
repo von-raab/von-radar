@@ -1,6 +1,6 @@
 // S77 · Páginas públicas más acotadas (docs/historia/slices/S77-paginas-publicas-acotadas.md, PRD v4 §6, H-seg 7).
 //
-//   * "Copiar enlace" (B): la lista y el reporte eligen 7, 14, 30 o 90 días (14 marcado); el reporte nace con 200
+//   * "Copiar enlace": la lista y el reporte eligen 7, 14, 30 o 90 días (14 marcado); el reporte nace con 200
 //     usos; el formulario no tiene selector (vence con la campaña).
 //   * "Vence pronto": un enlace activo de lista o reporte con menos de 3 días lo dice, con "Renovar", que corre la
 //     fecha del mismo enlace (renovar_enlace): el link sigue sirviendo y el cliente conserva sus respuestas. El

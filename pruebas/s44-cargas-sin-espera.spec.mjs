@@ -1,4 +1,4 @@
-// S44 · Cargas sin espera (solo en B): mientras un bloque lee aparte, su diseño final con barras grises planas (sin
+// S44 · Cargas sin espera: mientras un bloque lee aparte, su diseño final con barras grises planas (sin
 // brillo ni degradado) que no corren nada al llegar el dato; los avisos breves abajo a la izquierda, con "Deshacer"
 // donde la acción se revierte limpio, que se van solos y se quedan con el mouse encima; y si una lectura falla, la
 // frase y "Reintentar" dentro del mismo bloque. Filtros con nombre único por corrida.
@@ -82,13 +82,13 @@ test('44.2 · borrar un filtro guardado avisa con "Deshacer", que lo vuelve a gu
     await expect(fila(page, nombre)).toHaveCount(0);
     const caja = page.locator('#avisos');
     await expect(caja).toHaveAttribute('role', 'status');
-    const aviso = caja.locator('.aviso-b', { hasText: 'Filtro borrado' });
+    const aviso = caja.locator('.aviso-flotante', { hasText: 'Filtro borrado' });
     await expect(aviso).toBeVisible();
     await expect.poll(() => leerBase(`filtros_guardados?select=id&nombre=eq.${q(nombre)}`)).toEqual([]);
 
     // "Deshacer": el filtro vuelve, a la lista y a la base, con sus filtros
     await aviso.locator('.aviso-deshacer').click();
-    await expect(caja.locator('.aviso-b', { hasText: 'Deshecho' })).toBeVisible();
+    await expect(caja.locator('.aviso-flotante', { hasText: 'Deshecho' })).toBeVisible();
     await page.click('#fGuardBtn');
     if (!(await page.locator('#fGuardMenu').isVisible())) await page.click('#fGuardBtn');
     await expect(fila(page, nombre)).toBeVisible();
@@ -98,14 +98,14 @@ test('44.2 · borrar un filtro guardado avisa con "Deshacer", que lo vuelve a gu
     // se va solo; con el mouse encima, se queda
     await enRadar(page, () => duracionAvisos(1200));
     await enRadar(page, () => avisar('Guardado'));
-    await expect(caja.locator('.aviso-b', { hasText: 'Guardado' })).toBeHidden({ timeout: 5000 });
+    await expect(caja.locator('.aviso-flotante', { hasText: 'Guardado' })).toBeHidden({ timeout: 5000 });
     await enRadar(page, () => avisar('Guardado'));
     // el de "Guardado": con la suite en paralelo puede haber otros avisos a la vista (cambios en vivo de otros tests)
-    await caja.locator('.aviso-b', { hasText: /^\s*Guardado/ }).hover();
+    await caja.locator('.aviso-flotante', { hasText: /^\s*Guardado/ }).hover();
     await page.waitForTimeout(2000);
-    await expect(caja.locator('.aviso-b', { hasText: 'Guardado' })).toBeVisible();
+    await expect(caja.locator('.aviso-flotante', { hasText: 'Guardado' })).toBeVisible();
     await page.mouse.move(900, 100);
-    await expect(caja.locator('.aviso-b', { hasText: /^\s*Guardado/ })).toHaveCount(0, { timeout: 5000 });
+    await expect(caja.locator('.aviso-flotante', { hasText: /^\s*Guardado/ })).toHaveCount(0, { timeout: 5000 });
     expect(errores).toEqual([]);
   } finally {
     await escribirBase(`filtros_guardados?nombre=eq.${q(nombre)}`, { metodo: 'DELETE' });
@@ -122,7 +122,7 @@ test('44.3 · si la lectura falla, el bloque dice qué y "Reintentar" la vuelve 
   const error = page.locator('#fGuardMenu .bloque-error');
   await expect(error).toContainText('No se pudieron cargar tus filtros.');
   await expect(error).toHaveAttribute('role', 'alert');
-  await expect(page.locator('#avisos .aviso-b')).toHaveCount(0);       // el error no es un aviso global
+  await expect(page.locator('#avisos .aviso-flotante')).toHaveCount(0);       // el error no es un aviso global
   await page.unroute(FILTROS);
   await error.getByRole('button', { name: 'Reintentar' }).click();
   await expect(page.locator('#fGuardMenu .bloque-error')).toHaveCount(0, { timeout: 15000 });

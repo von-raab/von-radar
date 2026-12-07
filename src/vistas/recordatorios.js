@@ -157,12 +157,12 @@ const ubicar = () => {
 };
 
 /** @param {import('../calculo/recordatorios.js').Opcion[]} ops */
-const opcionesHTML = ops => `<div class="rec-ops" role="group" aria-labelledby="recCuando">
+export const opcionesHTML = ops => `<div class="rec-ops" role="group" aria-labelledby="recCuando">
     <p class="rec-cuando" id="recCuando">¿Cuándo?</p>
     ${ops.map(o => o.clave === 'elegir'
       ? `<button type="button" class="rec-op rec-op-elegir" data-rec-op="elegir" aria-expanded="false" aria-controls="recElegir">${esc(o.texto)}</button>`
       : `<button type="button" class="rec-op" data-rec-op="${o.clave}">${esc(o.texto)}${o.para && o.clave !== 'tarde'
-        ? `<span class="rec-op-cuando">${esc(o.clave === 'hora' ? cuandoRecordatorio(o.para, ahora()) : diaCorto(o.para))}</span>` : ''}</button>`).join('')}
+        ? `<span class="rec-sr"> · </span><span class="rec-op-cuando">${esc(o.clave === 'hora' ? cuandoRecordatorio(o.para, ahora()) : diaCorto(o.para))}</span>` : ''}</button>`).join('')}
   </div>`;
 
 const elegirHTML = (fecha, hora, boton) => `<div class="rec-elegir" id="recElegir" hidden>

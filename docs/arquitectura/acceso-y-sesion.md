@@ -138,5 +138,5 @@ y sesiones (S65)", "Usuarios del admin en B (S59)", "Correo de bienvenida (S80)"
   contraseña), `vistas/mi-cuenta.js` y `vistas/seguridad.js` (código y "Exigir código").
 - Lo puro: `calculo/codigo.js`, `calculo/usuario.js` (el login; solo reexporta `emailDeUsuario` y `DOMINIO`) y
   `calculo/usuarios.js` (Ajustes). Las dos sacan la regla de `supabase/functions/admin-usuarios/reglas.js`, la que
-  usa también la Edge Function (`src/calculo/una-sola-fuente.test.js`). La base: `datos/codigo.js`,
+  usa también la Edge Function (`src/revisiones/una-sola-fuente.test.js`). La base: `datos/codigo.js`,
   `datos/seguridad.js`, `datos/usuarios.js` y la Edge Function `supabase/functions/admin-usuarios/`.

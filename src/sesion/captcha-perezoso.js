@@ -17,7 +17,7 @@ const pedirCaptcha = import.meta.env.VITE_TURNSTILE_SITE_KEY ? () => import('./c
  * @param {(texto: string) => void} alError cómo se muestra "No se pudo cargar la verificación…"
  */
 export const crearVerificacion = (contenedor, alError) => {
-  /** @type {{token: () => string, estado: () => string, reiniciar: () => void} | null} */
+  /** @type {ReturnType<typeof import('./captcha.js').crearCaptcha> | null} */
   let captcha = null;
   let pedido = false;
   const enError = () => alError(faltaCaptcha('error', ''));

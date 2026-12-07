@@ -24,22 +24,24 @@ export const urlSegura = u => {
  * @returns {string}
  */
 export const sinAc = s => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+// Nada o algo que no es número (NaN) es una raya: nunca se pinta "NaN" (S67). Para tsc, si no es nada es un número.
+/** @param {number|null|undefined} n @returns {n is null | undefined} */
+const nada = n => n == null || Number.isNaN(Number(n));
 /**
  * Número redondeado, con punto de miles: 1.234.568.
  * @param {number|null|undefined} n
  * @returns {string}
  */
-// Nada o algo que no es número (NaN) es una raya: nunca se pinta "NaN" (S67).
-const nada = n => n == null || Number.isNaN(Number(n));
 export const nf = n => nada(n) ? '—' : Math.round(n).toLocaleString('es-CL');
+// Desde mil millones (S40): "2,1 mil M" en vez de "2.085,5M", con un decimal como los millones.
+// S67: se redondea antes de elegir la unidad. 999.950 redondeado a miles da 1.000K: eso ya es "1M" (y 999,6 es "1K").
+/** @param {number} x */
+const un1 = x => x.toLocaleString('es-CL', {maximumFractionDigits:1});
 /**
  * Número compacto: 1,6M · 13K · 1,5K · 716. Desde mil millones: 1,2 mil M.
  * @param {number|null|undefined} n
  * @returns {string}
  */
-// Desde mil millones (S40): "2,1 mil M" en vez de "2.085,5M", con un decimal como los millones.
-// S67: se redondea antes de elegir la unidad. 999.950 redondeado a miles da 1.000K: eso ya es "1M" (y 999,6 es "1K").
-const un1 = x => x.toLocaleString('es-CL', {maximumFractionDigits:1});
 export const kf = n => {
   if (nada(n)) return '—';
   if (n < 1e3 && Math.round(n) < 1e3) return Math.round(n).toLocaleString('es-CL');
@@ -109,23 +111,20 @@ export const clpk = n => !n || nada(n) ? '—' : '$'+kf(n);
  * @returns {number} NaN si no hay nada que leer
  */
 export const numCL = (s, { decimal = false } = {}) => {
-  s = String(s ?? '').trim().replace(/\s/g, '');
-  if (!s) return NaN;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if (decimal && /^-?\d*\.\d+$/.test(s)) return parseFloat(s);
-  else if ((s.match(/\./g) || []).length > 1 || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-  return parseFloat(s);
+  let t = String(s ?? '').trim().replace(/\s/g, '');
+  if (!t) return NaN;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (decimal && /^-?\d*\.\d+$/.test(t)) return parseFloat(t);
+  else if ((t.match(/\./g) || []).length > 1 || /^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return parseFloat(t);
 };
 
-/**
- * Los tipos de campo numérico (revisión 2026-11-16, #6). Cada campo dice el suyo en `data-num`:
- * `monto` (pesos) y `cantidad` (seguidores) llevan punto de miles, "50.000" es cincuenta mil; `fraccion` (un
- * porcentaje o una fracción, S67) lleva punto decimal, "0.230" es 0,23.
- */
-export const TIPOS_NUM = /** @type {const} */ (['monto', 'cantidad', 'fraccion']);
+// Los tipos de campo numérico (revisión 2026-11-16, #6). Cada campo dice el suyo en `data-num`:
+// `monto` (pesos) y `cantidad` (seguidores) llevan punto de miles, "50.000" es cincuenta mil; `fraccion` (un
+// porcentaje o una fracción, S67) lleva punto decimal, "0.230" es 0,23.
 const MILES_COMA = /^-?\d{1,3}(,\d{3}){2,}$/, MILES_COMA_DUDA = /^-?\d{1,3},\d{3}$/;
 /**
- * Lo escrito en un campo numérico, leído según su tipo (TIPOS_NUM). Un monto puede traer "$" adelante y una fracción
+ * Lo escrito en un campo numérico, leído según su tipo (`monto`, `cantidad` o `fraccion`). Un monto puede traer "$" adelante y una fracción
  * "%" al final; fuera de eso, solo dígitos, puntos, comas, espacios y el signo. NaN si está vacío o no se entiende
  * ("50.000abc" no es 50: el campo avisa en vez de adivinar).
  * @param {unknown} texto

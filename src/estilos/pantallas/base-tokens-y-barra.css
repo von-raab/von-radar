@@ -1,0 +1,261 @@
+/* ============================================================================================
+   base: tokens, letra, la barra lateral, el menú Más y los componentes comunes, en cuatro archivos seguidos:
+     base-tokens-y-barra             (este) los tokens --app-*, la letra, la barra lateral y la de arriba, la sesión
+     base-componentes                el menú Más, las vistas por rol, botones, chips, campos, insignias, avisos, tablas
+     base-barra-plegable-y-buscador  la barra plegable, el buscador global y su paleta, "Deshacer" a la vista
+     base-ayuda-avisos-y-celular     "Atajos y ayuda", esqueletos y avisos breves, la navegación del celular
+   Lo de cada vista va en su propio archivo (la lista, en app.css). Todo va bajo :root[data-diseno="b"].
+   ============================================================================================ */
+
+/* ---------- tokens ----------
+   La escalera del amarillo Von Raab: lleno (--app-am) solo en marcas chicas (el botón principal, la serie
+   de datos, el ícono activo); sus tintes (50, 100, 200) hacen el trabajo de las áreas (la fila activa,
+   las etiquetas, las pistas de las barras), siempre con la tinta oscura del mismo tono encima.
+   Los tokens de la base (radar/: --bg, --ink, --line…) apuntan a estos: así todo lo que no se reescribe ya
+   toma esta paleta.
+   Bordes (2026-11-18, WCAG 1.4.11): --app-control-borde es el de los campos, selects, chips y casillas (3:1 o más
+   contra superficie, fondo y elevado); --app-am-borde, el del chip elegido; --app-control queda para el trazo suave
+   (botones secundarios, vacíos punteados, subrayados). Lo revisa src/estilos/contraste-radar.test.js. */
+:root[data-diseno="b"]{
+  --app-am:#F3DA28; --app-am-hover:#E6CC12;
+  --app-am-50:#FDFAEA; --app-am-100:#FBF3C6; --app-am-200:#F4E48A; --app-am-tinta:#5A4E02;
+  --app-ground:#F8F8F5; --app-surface:#FFFFFF; --app-raised:#F3F3EF; --app-active:#ECECE7;
+  --app-border:#E5E5DF; --app-rule:#EFEFEA; --app-control:#D0D0C8; --app-control-borde:#8A8A83; --app-am-borde:#A08A00;
+  --app-text:#141413; --app-muted:#5A5D59; --app-faint:#686B66;
+  --app-pos:#247B50; --app-pos-bg:#DCFAE5; --app-pos-ink:#04250E;
+  --app-neg:#C4242A; --app-neg-bg:#FFEDEA; --app-neg-ink:#831C1E; --app-neg-sobre:#FFFFFF;
+  --app-warn-bg:#FFFBEB; --app-warn-borde:#FDE68A; --app-warn-ink:#92400E;
+  --app-flota:0 12px 32px rgba(20,20,19,.14),0 2px 6px rgba(20,20,19,.06);   /* solo lo que flota */
+  --app-r-card:8px; --app-r-control:6px; --app-r-chip:4px;
+  --app-gap:24px; --app-pad:20px; --app-control-h:34px; --app-fila:45px; --app-lateral:232px; --app-margen:32px;
+  --app-letra:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --app-titular:"Barlow Condensed","Archivo",sans-serif;
+  --app-fs-titulo:32px; --app-fs-seccion:18px; --app-fs-kpi:28px; --app-fs-cuerpo:14px; --app-fs-chico:12.5px;
+
+  --bg:var(--app-ground); --surface:var(--app-surface); --surface2:var(--app-raised); --surface3:var(--app-active);
+  --ink:var(--app-text); --ink2:var(--app-muted); --ink3:var(--app-faint);
+  --line:var(--app-border); --line2:var(--app-control);
+  --good:var(--app-pos); --good-bg:var(--app-pos-bg); --warn:var(--app-warn-ink); --warn-bg:var(--app-warn-bg);
+  --bad:var(--app-neg); --bad-bg:var(--app-neg-bg);
+  --shadow:none; --shadow-card:none;
+  --vr-txt:var(--app-am-tinta); --vr-bg:var(--app-am-100); --vr-linea:var(--app-am-200);
+  --tip-shadow:var(--app-flota);
+  color-scheme:light;
+}
+/* Oscuro: negros neutros (nada de azul marino), capas por luminosidad, el amarillo solo en datos. */
+:root[data-diseno="b"][data-theme="dark"]{
+  --app-am-hover:#FFE84A;
+  --app-am-50:#1C1A0B; --app-am-100:#29250B; --app-am-200:#4A420E; --app-am-tinta:#F3DA28;
+  --app-ground:#0E0E0D; --app-surface:#171716; --app-raised:#1F1F1D; --app-active:#272725;
+  --app-border:#272725; --app-rule:#1F1F1D; --app-control:#40403C; --app-control-borde:#6C6C66; --app-am-borde:#A18F18;
+  --app-text:#F4F4F1; --app-muted:#B5B5AF; --app-faint:#96968F;
+  --app-pos:#3FC07A; --app-pos-bg:#172A1D; --app-pos-ink:#3FC07A;
+  --app-neg:#E5566F; --app-neg-bg:#2C1A20; --app-neg-ink:#E5566F; --app-neg-sobre:#141413;
+  --app-warn-bg:#2A2310; --app-warn-borde:#5A4A14; --app-warn-ink:#E8C35A;
+  --app-flota:0 14px 36px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){:root[data-diseno="b"]:not([data-theme="light"]){
+  --app-am-hover:#FFE84A;
+  --app-am-50:#1C1A0B; --app-am-100:#29250B; --app-am-200:#4A420E; --app-am-tinta:#F3DA28;
+  --app-ground:#0E0E0D; --app-surface:#171716; --app-raised:#1F1F1D; --app-active:#272725;
+  --app-border:#272725; --app-rule:#1F1F1D; --app-control:#40403C; --app-control-borde:#6C6C66; --app-am-borde:#A18F18;
+  --app-text:#F4F4F1; --app-muted:#B5B5AF; --app-faint:#96968F;
+  --app-pos:#3FC07A; --app-pos-bg:#172A1D; --app-pos-ink:#3FC07A;
+  --app-neg:#E5566F; --app-neg-bg:#2C1A20; --app-neg-ink:#E5566F; --app-neg-sobre:#141413;
+  --app-warn-bg:#2A2310; --app-warn-borde:#5A4A14; --app-warn-ink:#E8C35A;
+  --app-flota:0 14px 36px rgba(0,0,0,.55);
+  color-scheme:dark;
+}}
+
+/* ---------- letra ----------
+   Archivo para todo lo que se lee y se trabaja; Barlow Condensed (la de la marca) solo en el logo, los
+   títulos de vista y las cifras grandes. Sin mayúsculas espaciadas y sin monoespaciada fuera del código. */
+:root[data-diseno="b"] body{font-family:var(--app-letra);font-size:var(--app-fs-cuerpo);line-height:1.45;
+  background:var(--app-ground);color:var(--app-text);-webkit-font-smoothing:antialiased}
+:root[data-diseno="b"] :is(button,input,select,textarea){font-family:inherit}
+:root[data-diseno="b"] :is(code,pre,kbd){font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em}
+:root[data-diseno="b"] .eyebrow{font-family:var(--app-letra);font-size:var(--app-fs-chico);font-weight:500;
+  letter-spacing:0;text-transform:none;color:var(--app-muted)}
+:root[data-diseno="b"] .num,
+:root[data-diseno="b"] :is(td,th).num{font-variant-numeric:tabular-nums}
+
+/* ---------- títulos de vista ---------- */
+:root[data-diseno="b"] .titfila{padding:32px 0 20px;gap:16px;align-items:flex-end}
+:root[data-diseno="b"] .tit1{font-family:var(--app-titular);font-weight:600;font-size:var(--app-fs-titulo);
+  line-height:1.05;letter-spacing:-.005em;text-transform:none;text-wrap:balance}
+:root[data-diseno="b"] .tit2{margin-top:6px;color:var(--app-muted);font-size:14px;line-height:1.5}
+
+/* ---------- el lienzo ---------- */
+:root[data-diseno="b"] main{max-width:1240px;padding:0 var(--app-margen) 96px;animation:none}
+
+/* ---------- la barra lateral (escritorio, desde 1100 px) ----------
+   La cabecera es una barra lateral de 232 px sobre el mismo fondo de la página, separada por una línea
+   de 1 px: arriba la marca, después las secciones, y al pie la sesión y Kal.AI. Sin barra superior. */
+@media (min-width:1100px){
+  :root[data-diseno="b"] body:not(.bloqueado){padding-left:var(--app-lateral)}
+  :root[data-diseno="b"] header{position:fixed;top:0;bottom:0;left:0;width:var(--app-lateral);
+    box-sizing:border-box;display:grid;grid-template-columns:28px minmax(0,1fr);
+    grid-template-rows:auto auto auto auto minmax(16px,1fr) auto;align-content:stretch;column-gap:10px;row-gap:0;
+    padding:18px 12px 0;background:var(--app-ground);border-bottom:0;border-right:1px solid var(--app-border);
+    overflow-y:auto;flex-wrap:nowrap}
+  :root[data-diseno="b"] header .vr{grid-column:1;grid-row:1;margin-left:4px}
+  :root[data-diseno="b"] header .marca{grid-column:2;grid-row:1;align-self:center;margin-left:4px}
+  :root[data-diseno="b"] header nav{grid-column:1 / -1;grid-row:3;flex-direction:column;flex-wrap:nowrap;
+    background:transparent;border-radius:0;padding:0;gap:2px;margin-top:12px;max-width:none}
+  :root[data-diseno="b"] header nav button{width:100%;justify-content:flex-start;gap:10px;height:36px;
+    padding:0 10px;border-radius:var(--app-r-control);color:var(--app-muted);font-weight:500;font-size:14px}
+  :root[data-diseno="b"] header nav button .lbl{display:inline}
+  /* Audiencia, Estadística y Reportes son el análisis: un respiro las separa del trabajo diario. */
+  :root[data-diseno="b"] #navAud{margin-top:14px}
+  :root[data-diseno="b"] #navMas{margin-top:14px}
+  /* Despacho, Auditoría y Ajustes, a la vista */
+  :root[data-diseno="b"] .atajos-barra[hidden]{display:flex!important}
+  :root[data-diseno="b"] .atajos-barra{grid-column:1 / -1;grid-row:4;flex-direction:column;gap:2px;margin-top:2px}
+  :root[data-diseno="b"] .atajos-barra button{display:flex;align-items:center;width:100%;height:34px;padding:0 10px 0 36px;
+    border:0;border-radius:var(--app-r-control);background:transparent;color:var(--app-muted);font-size:13.5px;
+    font-weight:500;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :root[data-diseno="b"] .atajos-barra button:hover{background:var(--app-raised);color:var(--app-text)}
+  :root[data-diseno="b"]:has(#vDesp:not(.oculto)) .atajos-barra [data-ir-atajo="desp"],
+  :root[data-diseno="b"]:has(#vAudit:not(.oculto)) .atajos-barra [data-ir-atajo="audit"],
+  :root[data-diseno="b"]:has(#vCfg:not(.oculto)) .atajos-barra [data-ir-atajo="cfg"]{
+    background:var(--app-am-100);color:var(--app-am-tinta);font-weight:600}
+  /* el "Más" solo abre preferencias y datos: no se marca como sección activa */
+  :root[data-diseno="b"] #navMas[data-actual]{background:transparent;color:var(--app-muted);font-weight:500}
+  :root[data-diseno="b"] .menuw .mgrupo:first-child{display:none}
+  :root[data-diseno="b"] .menuw .mgrupo:first-child + .mgrupo{border-top:0;margin-top:0}
+  /* el pie de la barra: Kal.AI, el guardado, la ayuda y la sesión. UX-3 (S117): pegado abajo (sticky) aunque la barra
+     no quepa (a 1280×860, con los atajos y los favoritos): lo de arriba se desliza por detrás. "Vista lista" se fue a
+     la fila de Comparar y Crear campaña */
+  :root[data-diseno="b"] header .hcta{grid-column:1 / -1;grid-row:6;margin-left:0;flex-direction:column;
+    align-items:stretch;gap:8px;padding:12px 0 14px;border-top:1px solid var(--app-border);
+    position:sticky;bottom:0;z-index:2;background:var(--app-ground)}
+  :root[data-diseno="b"] .hcta .tut{order:1;justify-content:center}
+  :root[data-diseno="b"] .hcta .guardado{order:3;max-width:none;text-align:left;padding:2px 4px}
+  :root[data-diseno="b"] .hcta .guardado-acc{order:3;align-self:flex-start}
+  :root[data-diseno="b"] .hcta .quien{order:5;width:100%;max-width:none}
+  :root[data-diseno="b"] .menuw{top:auto;bottom:14px;right:auto;left:calc(var(--app-lateral) + 10px)}
+}
+
+/* ---------- la barra (tablet y celular, bajo 1100 px) ----------
+   La barra lateral se pliega: una fila con la marca y la sesión, y debajo las secciones en una fila que se
+   desliza de lado (nunca la página). */
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+    gap:0 10px;padding:10px 16px 0;background:var(--app-ground);border-bottom:1px solid var(--app-border);flex-wrap:nowrap}
+  :root[data-diseno="b"] header .vr{grid-column:1;grid-row:1}
+  :root[data-diseno="b"] header .marca{grid-column:2;grid-row:1}
+  :root[data-diseno="b"] header .hcta{grid-column:3;grid-row:1;gap:6px}
+  :root[data-diseno="b"] header nav{grid-column:1 / -1;grid-row:2;flex-wrap:nowrap;overflow-x:auto;
+    scrollbar-width:none;background:transparent;border-radius:0;gap:2px;margin:8px -16px 0;
+    padding:0 16px 8px;max-width:none}
+  :root[data-diseno="b"] header nav::-webkit-scrollbar{display:none}
+  :root[data-diseno="b"] header nav button{flex:none;height:34px;padding:0 11px;gap:7px;border-radius:var(--app-r-control);
+    color:var(--app-muted);font-weight:500;font-size:13.5px}
+  :root[data-diseno="b"] header nav button .lbl{display:inline!important}
+  :root[data-diseno="b"] .atajos-barra{display:none!important}
+  :root[data-diseno="b"] main{padding:0 20px 88px}
+  /* Con un error de guardado (o sin conexión) a la vista, el aviso y su botón no caben en la fila de arriba junto a la
+     sesión: la ensanchaban (Creadores: 485 px a 390, 822 a 768). Van en su propia franja, abajo de la barra y a todo
+     el ancho, y la barra le guarda su lugar (padding-bottom): la franja no tapa nada. Ahí el texto tiene hasta dos
+     líneas y el botón dice su palabra ("Reintentar", como dice el aviso; con el dedo, 44 px). El aire de arriba y de
+     abajo del texto es un borde transparente, que pinta el fondo y no deja asomar la 3.ª línea como el padding. Sin
+     error, la envoltura no se dibuja: "Guardando…" y "Guardado" siguen en la fila */
+  :root[data-diseno="b"] header:has(.guardado:is([data-estado="error"],[data-estado="sin-conexion"])){
+    padding-bottom:calc(44px + 10px)}
+  :root[data-diseno="b"] .guardado-fila:has(> .guardado:is([data-estado="error"],[data-estado="sin-conexion"])){
+    display:flex;position:absolute;left:16px;right:16px;bottom:10px;height:44px;align-items:center;gap:8px}
+  :root[data-diseno="b"] .guardado-fila:has(> .guardado:is([data-estado="error"],[data-estado="sin-conexion"])) .guardado{
+    flex:1 1 auto;min-width:0;max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    overflow:hidden;white-space:normal;line-height:1.35;padding-block:0;border-block:4px solid transparent}
+}
+@media (max-width:700px){
+  :root[data-diseno="b"] main{padding:0 16px 80px}
+  :root[data-diseno="b"] .tit1{font-size:26px}
+}
+
+/* ---------- la marca y las secciones (todas las anchuras) ---------- */
+:root[data-diseno="b"] .vr{width:28px;height:28px;border-radius:6px;font-size:15px;letter-spacing:-.02em}
+:root[data-diseno="b"] .marca{font-family:var(--app-titular);font-weight:600;font-size:19px;letter-spacing:0;
+  text-transform:none;line-height:1}
+:root[data-diseno="b"] .marca small{font-family:var(--app-letra);font-size:11.5px;font-weight:500;letter-spacing:0;
+  text-transform:none;color:var(--app-muted);margin-top:2px}
+:root[data-diseno="b"] header nav button svg{width:16px;height:16px;stroke-width:1.8;flex:none}
+:root[data-diseno="b"] header nav button:hover{background:var(--app-raised);color:var(--app-text)}
+:root[data-diseno="b"] header nav button:is([aria-current="page"],[data-actual]){background:var(--app-am-100);color:var(--app-am-tinta);font-weight:600}
+:root[data-diseno="b"] header nav button:focus-visible,
+:root[data-diseno="b"] .atajos-barra button:focus-visible{outline:2px solid var(--app-text);outline-offset:-2px}
+
+/* ---------- la sesión, Kal.AI y el guardado ---------- */
+:root[data-diseno="b"] .quien{background:transparent;border:1px solid transparent;border-radius:var(--app-r-control);
+  padding:5px 8px 5px 5px;gap:9px}
+:root[data-diseno="b"] .quien:hover{background:var(--app-raised);border-color:transparent}
+:root[data-diseno="b"] .quien .qini{width:28px;height:28px;background:var(--app-am-100);color:var(--app-am-tinta);
+  font-family:var(--app-letra);font-weight:600;font-size:12.5px}
+:root[data-diseno="b"] .quien b{font-size:13.5px;font-weight:600}
+:root[data-diseno="b"] .quien small{font-size:12px;letter-spacing:0;text-transform:none;color:var(--app-muted);margin-top:1px}
+:root[data-diseno="b"] .pbtn.tut{background:var(--app-surface);border-color:var(--app-control);color:var(--app-text);
+  font-size:13.5px;font-weight:600}
+:root[data-diseno="b"] .pbtn.tut:hover{background:var(--app-surface);border-color:var(--app-text)}
+:root[data-diseno="b"] .guardado{font-size:12.5px;color:var(--app-muted)}
+/* el estado y su botón van juntos (index.html): la envoltura no se dibuja, salvo la franja del error bajo 1100 px */
+:root[data-diseno="b"] .guardado-fila{display:contents}
+/* S107 (P13): al lado del estado, un botón de verdad que aparece solo con un error a la vista: "Reintentar" si se puede
+   reintentar desde ahí, "Cerrar" (con su aria-label) si solo se puede descartar. Con la barra plegada queda en su
+   dibujo, ↻ o ✕, con el nombre para el lector de pantalla; bajo 1100 px va en la franja del error, con su palabra */
+:root[data-diseno="b"] .guardado-acc{flex:none;align-self:center;min-height:28px;padding:2px 10px;font:inherit;
+  font-size:12.5px;font-weight:600;color:var(--app-text);background:var(--app-surface);border:1px solid var(--app-control-borde);
+  border-radius:var(--app-r-control);cursor:pointer;white-space:nowrap}
+:root[data-diseno="b"] .guardado-acc:hover{border-color:var(--app-text)}
+/* S113 (UX-1): la franja del error de guardado (index.html, ui/guardado.js). Desde 1100 px el aviso de arriba queda al
+   fondo de la barra lateral, fuera de la pantalla a 1280×860; en el celular, detrás de la ficha abierta. Con un
+   guardado que falló, la franja lo repite arriba del contenido: desde 1100 px en el flujo, pegada arriba al desplazarse
+   (empuja el contenido, no lo tapa); bajo 1100 px la barra de arriba (sticky) ya dice el error en su franja, así que
+   esta sale solo con una capa abierta (la ficha, #cmpw, la propuesta, el «?»), fija arriba. Encima de la ficha, su
+   fondo, #cmpw y el «?» (61, 60 y 70): la ficha abierta empieza abajo de ella y los otros dos se centran abajo; debajo
+   de los globos, Kal.AI, los avisos y la propuesta (#propw, a pantalla completa). Alto fijo (--app-franja): el texto,
+   hasta dos líneas */
+:root[data-diseno="b"]{--app-franja:48px}
+/* S117: #guardadoVivo, el estado del guardado solo para el lector de pantalla con una capa abierta (ui/guardado.js) */
+:root[data-diseno="b"] .sr-guardado{position:fixed;top:0;left:0;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0}
+:root[data-diseno="b"] .guardado-franja{display:flex;align-items:center;gap:8px;box-sizing:border-box;
+  height:var(--app-franja);margin:0;padding:0 6px 0 16px;z-index:71;
+  background:var(--app-neg-bg);color:var(--app-text);border-bottom:1px solid var(--app-neg);font-size:13.5px;line-height:1.3}
+:root[data-diseno="b"] .guardado-franja[hidden]{display:none}
+:root[data-diseno="b"] .guardado-franja::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;
+  background:var(--app-neg)}
+:root[data-diseno="b"] .guardado-franja[data-estado="sin-conexion"]{background:var(--app-warn-bg);border-bottom-color:var(--app-warn-ink)}
+:root[data-diseno="b"] .guardado-franja[data-estado="sin-conexion"]::before{background:var(--app-warn-ink)}
+:root[data-diseno="b"] .gfr-txt{flex:1 1 auto;min-width:0;margin:0;display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+:root[data-diseno="b"] .gfr-acc{min-height:32px}
+:root[data-diseno="b"] .gfr-x{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;
+  border-radius:var(--app-r-control);background:transparent;color:var(--app-text);font:inherit;font-size:15px;cursor:pointer}
+:root[data-diseno="b"] .gfr-x:hover{background:var(--app-surface)}
+:root[data-diseno="b"] .guardado-franja :is(.gfr-acc,.gfr-x):focus-visible{outline:2px solid var(--app-text);outline-offset:1px}
+:root[data-diseno="b"]:has(#guardadoFranja:not([hidden])) .ficha{top:var(--app-franja);height:auto}
+:root[data-diseno="b"]:has(#guardadoFranja:not([hidden])) .nfow{padding-top:calc(var(--app-franja) + 20px)}
+@media (min-width:1100px){
+  :root[data-diseno="b"] .guardado-franja{position:sticky;top:0}
+  /* lo que se enfoca con Tab no queda debajo de la franja (WCAG 2.4.11) */
+  :root[data-diseno="b"]:has(#guardadoFranja:not([hidden])){scroll-padding-top:calc(var(--app-franja) + 8px)}
+}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] .guardado-franja{position:fixed;top:0;left:0;right:0}
+  :root[data-diseno="b"]:not(:has(:is(#ficha,#cmpw,#propw,#nfow).on)) .guardado-franja{display:none}
+}
+@media (max-width:699.98px){
+  :root[data-diseno="b"]{--app-franja:56px}
+  :root[data-diseno="b"] .guardado-franja{padding-left:12px;font-size:13px}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] .gfr-x{width:44px;height:44px}
+}
+@media print{
+  :root[data-diseno="b"] .guardado-franja{display:none!important}
+}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] .quien .qtxt{display:none}
+  :root[data-diseno="b"] .quien{padding:3px}
+}

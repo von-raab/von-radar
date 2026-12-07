@@ -9,26 +9,34 @@ y la configuración del build. Lo de entrar (login, 2FA, sesión) está en [acce
   estado compartido en `src/app/estado.js`, las vistas en `src/vistas/` y lo que habla con Supabase en `src/datos/`.
 - Dependencias permitidas entre capas:
   - `src/calculo/` no importa nada de `ui/`, `vistas/`, `datos/` ni `main.js` (ESLint lo exige).
-  - `src/datos/` es la única capa que habla con Supabase ([datos-y-carga.md](datos-y-carga.md)).
+  - `src/datos/` es la única capa que habla con Supabase ([datos-y-carga.md](datos-y-carga.md)); su forma de la base
+    para tsc está en `datos/tipos-de-la-base.js`, generado desde las migraciones.
   - `src/app/arranque.js` no importa `ui/` ni `vistas/` (ver "El puente con dos archivos" en [pruebas.md](pruebas.md)).
   - Las vistas no importan `main.js`: para cambiar de vista usan `irA` de `ui/navegacion.js`.
+  - **Entre vistas hay un ciclo de imports** (COD-3 de la [auditoría](../auditoria-2026-12-01.md)): unos 26 archivos
+    (creadores, ficha, alta-editor, campañas, campaña, lote, scouting, alertas…) se importan en rueda, por la
+    personalidad que vive en una vista, `abrirCampanaVista`/`abrir`/`render` importados entre vistas y `SEL`. Funciona,
+    pero obliga a los `vi.mock` de los tests. No se arregla todavía (PRD v5.2 §6: sin E2E, romper la navegación no se
+    ve); no lo agrandes: lo nuevo que dos vistas comparten va a `ui/` o a `calculo/`.
 
 ## Las carpetas de `src/`
 
 En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta de lo que hace, con su test al lado.
 
 - `app/`: la app del equipo (`index.html`). `arranque.js` (la entrada: login, código, carga), `main.js` (las vistas, la
-  navegación y el puente de pruebas), `estado.js` (el estado compartido) y `tema-y-barra.js` (el tema antes del login
-  y la barra lateral).
+  navegación y el puente de pruebas), `entrada.js` (la entrada animada y su preferencia), `estado.js` (el estado
+  compartido) y `tema-y-barra.js` (el tema, antes del login y su botón, y la barra lateral).
 - `sesion/`: lo de entrar y salir que `arranque.js` usa antes del login, sin importar `ui/`: `inactividad.js`,
   `salida.js` (Salir y el aviso de sesión cerrada), `captcha.js` y `captcha-perezoso.js` (Turnstile), y
   `almacen-falso.mjs`, el `localStorage` de mentira de los tests.
 - `vistas/`, `calculo/`, `ui/`, `datos/`: las capas de arriba.
-- `estilos/`: `radar.css` (la base), `pantallas/` (un archivo por pantalla), las páginas públicas y las fuentes
+- `estilos/`: `app.css` (la lista de hojas de la app, en orden), `radar/` (la base), `pantallas/` (por pantalla), las
+  páginas públicas y las fuentes
   ([estilos-y-ui.md](estilos-y-ui.md)).
 - `publico/` y `crear-clave/`: las otras dos entradas con JS (abajo).
 - `revisiones/`: tests que no prueban un módulo sino todo `src/` o el HTML (textos, accesibilidad, campos con nombre,
-  quién toca el almacenamiento, código repetido, un solo diseño, el humo) ([pruebas.md](pruebas.md)).
+  quién toca el almacenamiento, código repetido, un solo diseño, las vistas partidas, el humo)
+  ([pruebas.md](pruebas.md)).
 
 ## Las cuatro entradas
 
@@ -40,7 +48,7 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
 
 ### `index.html`
 
-- Solo el esqueleto: `<head>` (las fuentes propias de `src/estilos/fuentes.css` y `src/estilos/radar.css`), la pantalla
+- Solo el esqueleto: `<head>` (las fuentes propias de `src/estilos/fuentes.css` y `src/estilos/app.css`), la pantalla
   de acceso `#acceso` (S18) y el HTML de las vistas: home, creadores, scouting, campañas, audiencia, estadística,
   reportes, más.
 - `<body class="bloqueado">` (`body.bloqueado` en el CSS) deja ver solo `#acceso` hasta que hay datos.
@@ -58,7 +66,9 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
 
 ## El arranque
 
-1. `src/app/arranque.js` es **la entrada (S18)**. Lo primero: `capturarErrores` de `datos/errores.js`.
+1. `src/app/arranque.js` es **la entrada (S18)**. Lo primero: `capturarErrores` de `datos/errores.js`. Con sesión,
+   `precargarRadar()` (`app/precarga-radar.js`, S115/CAR-2) baja `main.js` y sus trozos con `modulepreload`, sin
+   ejecutarlos, mientras pasan los pasos 2 a 4.
 2. Revisa la sesión y la membresía; quien no es miembro no pide nada más (ver [acceso-y-sesion.md](acceso-y-sesion.md)).
 3. Con la membresía, lee `leerSeguridad()` y `estadoCodigo()` en paralelo, arranca el vigía de inactividad y decide si
    pedir el código (`pasoDeCodigo`).
@@ -68,8 +78,10 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
 
 ### `src/app/main.js`
 
-- El arranque de las vistas, la navegación (`irA`, el menú Más), el tema, la preferencia y la animación de la entrada,
-  como **un módulo ES**.
+- El arranque de las vistas y la navegación (`irA`, el menú Más), como **un módulo ES**. El botón del tema vive en
+  `app/tema-y-barra.js` (`montarBotonTema`). La entrada animada y su preferencia viven en `app/entrada.js`: `main.js`
+  llama a `montarEntrada` y `mostrarEntrada` y pinta el Home justo después; `INTRO_MODO`, que leen los E2E, llega por
+  la línea `void` del puente.
 - Importa de `estado.js`, `vistas/`, `calculo/` y `ui/`, y llama al `montar…()` de cada vista en el orden del arranque.
 - Las vistas que el Home no necesita **no se importan acá**: `irA` las pide con `cargarVista` (`vistas/perezosas.js`) la
   primera vez (ver "Vistas que cargan aparte").
@@ -87,7 +99,14 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
 
 ## Mapa de `src/vistas/`
 
-Una vista por módulo, cada una con su `montar…()` (listeners y lo fijo de la pantalla). Dónde está el detalle:
+Una vista por módulo, cada una con su `montar…()` (listeners y lo fijo de la pantalla). Las más grandes se parten en
+una carpeta con su nombre (`creadores/`, `alta-editor/`, `scouting/`, `estadistica/`, `historial/`, `mas/`,
+`campanas/`, `campana/`, `publicaciones/`): el archivo de entrada (`creadores.js`…) se queda con el `montar…()`, sigue
+exportando lo mismo y es lo único que importan las demás (así los tests lo mockean por su ruta); sus partes no lo
+importan ni tienen ciclos entre ellas (`src/revisiones/vistas-partidas.test.js`). Todas se leen igual: la cabecera de
+la entrada dice "Este es el archivo de entrada de la vista (quién la importa)…" y lista cada parte
+(`//   * parte.js: qué tiene;`), y la primera línea de cada parte nombra su entrada
+(`// Título (vistas/<vista>.js): …`). Dónde está el detalle:
 
 - `home.js`, `alertas.js`, `campanas.js`, `campana.js`, `proyeccion-textos.js`, `referencia.js`, `campana-lote.js`,
   `tablero.js`, `plan.js`, `pieza.js`: [campanas.md](campanas.md)
@@ -115,7 +134,8 @@ Una pantalla nueva va también a `VISTAS` de `scripts/revision-visual/capturar.m
 Con tipos JSDoc y `checkJs` (`jsconfig.json`). Reglas en [reglas-del-codigo.md](reglas-del-codigo.md).
 
 - `personas.js`, `engagement.js`, `estadistica.js`, `contacto.js`, `scouting.js`, `handles.js`, `invitados.js`,
-  `buscador.js`, `plantilla.js`, `rut.js`, `filtros.js`, `seleccion.js`, `lote.js`, `listas.js`:
+  `buscador.js`, `plantilla.js`, `rut.js`, `filtros.js`, `seleccion.js`, `lote.js`, `listas.js`, `paginador.js`,
+  `alta-manual.js`:
   [creadores-y-scouting.md](creadores-y-scouting.md)
 - `campanas.js`, `alertas.js`, `calendario.js`, `seguimiento.js`, `proyeccion.js`, `referencia.js`, `brief.js`,
   `tablero.js`, `plan.js`, `aprobacion.js`: [campanas.md](campanas.md)
@@ -134,6 +154,8 @@ Con tipos JSDoc y `checkJs` (`jsconfig.json`). Reglas en [reglas-del-codigo.md](
   [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
 - `captura.js`, `historias-capturadas.js`, `seguidores.js`: [captura-apify.md](captura-apify.md)
 - `atajos.js`: [estilos-y-ui.md](estilos-y-ui.md)
+- `fechas.js` (S116): la fecha y la hora de Chile para todos (`hoyChile`, `diaDeChile`, `sumarDias`, `partesChile`,
+  `instanteChile`): [reglas-del-codigo.md](reglas-del-codigo.md), "Fechas de Chile"
 
 ## Vistas que cargan aparte (S46)
 
@@ -203,13 +225,19 @@ exportar/importar), Eficiencia, Clientes (S58), Equipo (S81) y Mi día.
   nada; `supabase-*.js` pesa ~68 KB gzip e `index-*.js` ~21. El CSS sigue sin minificar (lightningcss junta selectores
   en `:is()`: otro paso, con control del CSSOM). El build de test sale idéntico, así el puente no cambia
   (`scripts/build-sin-espacios.test.js`).
+- **En los dos modos** el CSS sale sin comentarios (S115, CAR-1): el plugin `css-sin-comentarios`
+  (`scripts/css-sin-comentarios.js`) los borra en `generateBundle`, sin tocar strings ni `url()`; el `index-*.css` del
+  Radar baja de ~600 a ~490 KB (de ~87 a ~55 KB con brotli). Como corre después de calcular los nombres, el hash de
+  un `.css` no cambia por sus comentarios (el contenido de un nombre dado es siempre el mismo CSS).
 - En modo test, el alias que cambia `vistas/cargadores.js` por `cargadores-test.js`.
 - En producción, `codeSplitting.groups` deja pptxgenjs (y `ui/pptx-libs.js`, con la jszip que comprime el .pptx) y los
   ayudantes de Vite (`\0vite/…`) en sus archivos, para que `main` no importe el de pptxgenjs ni `exportar-google`.
 - `vite preview` del build de producción sirve las cabeceras de producción de `vercel.json` (el de test no: su puente es
   un eval).
 - Plugins: `manualDelRadar` (el manual), `rutasPublicas` (las rutas `/p/…` en `npm run dev` y `vite preview`, y arma las
-  entradas) y `RUTA_CREAR_CLAVE`.
+  entradas) y `RUTA_CREAR_CLAVE`, `cssSinComentarios` (CAR-1) y `archivosDelRadar` (CAR-2,
+  `scripts/archivos-del-radar.js`): escribe en `precarga-radar.js` la lista de `main` y los trozos que importa, sin
+  los que ya trae la entrada (los mismos que nombra el `import('./main.js')`, así que el hash no queda viejo).
 
 ### `vercel.json`
 

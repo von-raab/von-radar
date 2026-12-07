@@ -3,15 +3,16 @@
 // demás datos de `contactos`, para todos los que ven la ficha (sin otro clic ni otro registro que abrir la ficha). Qué va en cada grupo lo decide calculo/contacto.js. Desde las mejoras
 // después de la v4, la carga no trae esos datos de nadie: la ficha pide la fila de la persona al abrirse (`estado`
 // 'cargando' mientras llega, 'error' si no se pudo, con "Reintentar"), y lo dice en vez de mostrar rayas.
+// UX-17 (S117): "Más datos" termina con el id de Lefty (antes "MetaId …" en la cabecera); no va en lo que se copia.
 import { esc, urlSegura, clp } from './formato.js';
 import { fichaContacto, estadoRut, faltaTexto } from '../calculo/contacto.js';
 
 /** Los cinco de arriba. Instagram y TikTok salen de sus cuentas. */
-export const CONT_B = [['nombre', 'Nombre'], ['telefono', 'Celular'], ['email', 'Mail'], ['INSTA', 'Instagram'], ['TIK_TOK', 'TikTok']];
+export const CAMPOS_CONTACTO = [['nombre', 'Nombre'], ['telefono', 'Celular'], ['email', 'Mail'], ['INSTA', 'Instagram'], ['TIK_TOK', 'TikTok']];
 /** Lo de la ficha de envío que se completa con "Editar plantilla" (vistas/alta-editor.js). */
 const EDITABLES = ['rut', 'telefono', 'direccion', 'comuna'];
 
-const contactoBValores = p => {
+const contactoValores = p => {
   const c = p.contacto || {};
   const cuenta = red => p.cuentas.find(x => x.red === red && x.u);
   return { nombre: p.nom || c.nombre_ficha || null, telefono: c.telefono || null, email: c.email || null,
@@ -49,9 +50,9 @@ const LOS_CUATRO = 'el celular, el mail, el RUT y la dirección';
  * @param {any} p la persona
  * @param {{estado?: 'listo' | 'cargando' | 'error' | 'tope'}} [o]
  */
-export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
+export const contactoHTML = (p, { estado = 'listo' } = {}) => {
   const c = p.contacto || {};
-  const v = contactoBValores(p);
+  const v = contactoValores(p);
   const listo = estado === 'listo';
   const pinta = (k, x) => {
     if (!x) return estado === 'cargando' && (k === 'telefono' || k === 'email') ? ESPERA : RAYA;
@@ -81,11 +82,11 @@ export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
       ? `<b>Para enviar producto falta:</b> ${esc(faltaTexto(faltan))}.${editables.length
         ? ` ${esc(faltaTexto(editables)).replace(/^./, x => x.toUpperCase())} ${editables.length > 1 ? 'se completan' : 'se completa'} con <b>Editar plantilla</b>.` : ''}`
       : '<b>✓ La ficha de envío está completa:</b> se puede despachar producto sin pedir nada más.'}</p>
-    ${otros.length ? `<span class="eyebrow conttit">Más datos</span>
-    ${lista('contmas', otros, c)}` : ''}`;
+    <span class="eyebrow conttit">Más datos</span>
+    ${lista('contmas', [...otros, { lbl: 'Id de Lefty', valor: p.id }], c)}`;
   return `
     <div class="cont contb">
-      ${CONT_B.map(([k,lbl]) => `<div class="cfil"><span class="k">${lbl}</span><span class="v">${pinta(k, v[k])}</span></div>`).join('')}
+      ${CAMPOS_CONTACTO.map(([k,lbl]) => `<div class="cfil"><span class="k">${lbl}</span><span class="v">${pinta(k, v[k])}</span></div>`).join('')}
     </div>
     ${resto}
     ${hay ? `<div class="fbtns" style="margin:12px 0 0">
@@ -99,11 +100,11 @@ export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
  * Solo lo que hay.
  * @param {any} p
  */
-export const contactoBTexto = p => {
-  const v = contactoBValores(p);
+export const contactoTexto = p => {
+  const v = contactoValores(p);
   const { envio, otros } = ficha(p);
   return [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
-    .concat(CONT_B.filter(([k]) => v[k]).map(([k,lbl]) =>
+    .concat(CAMPOS_CONTACTO.filter(([k]) => v[k]).map(([k,lbl]) =>
       `${lbl}: ${k === 'INSTA' || k === 'TIK_TOK' ? '@' + v[k].u + (v[k].link ? ' · ' + v[k].link : '') : v[k]}`))
     .concat([...envio, ...otros].filter(f => f.valor != null).map(f => `${f.lbl}: ${textoDe(f)}`)).join('\n');
 };

@@ -1,0 +1,217 @@
+/* ============================================================================================
+   Creadores · el movimiento, la tableta y el celular, y las v2 de S34 (búsqueda) y S35 (ficha y editor).
+   Sigue a creadores-ficha-y-duelo.css (el orden de carga está en src/estilos/app.css). Todo va bajo :root[data-diseno="b"].
+   ============================================================================================ */
+/* ---------- movimiento: solo respuesta a lo que se toca ---------- */
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] :is(.item:has(> .carta),.carta .credes a,.cmpchip,.pchip2,.fcerrar){
+    transition:border-color .12s ease,background-color .12s ease,color .12s ease}
+  /* al cerrar, se oculta recién cuando terminó de deslizarse */
+  :root[data-diseno="b"] .ficha{transition:transform .2s cubic-bezier(.2,.8,.3,1),visibility 0s linear .2s}
+  :root[data-diseno="b"] .ficha.on{transition:transform .2s cubic-bezier(.2,.8,.3,1),visibility 0s linear 0s}
+}
+@media (prefers-reduced-motion:reduce){
+  :root[data-diseno="b"] .ficha{transition:none}
+}
+
+/* ---------- tableta (bajo 1100 px): el buscador sigue el margen de base-*.css ---------- */
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] #vBusca .hero{padding:24px 20px 0}
+}
+
+/* ---------- celular (bajo 700 px) ----------
+   Tarjetas a lo ancho, una columna; etiquetas en una fila que se desliza de lado (nunca la página);
+   todo lo que se toca, de 40 px o más. */
+@media (max-width:700px){
+  :root[data-diseno="b"] #vBusca .hero{padding:20px 16px 0}
+  :root[data-diseno="b"] #vBusca .hero h1{font-size:28px}
+  :root[data-diseno="b"] #vBusca .hero p{margin-bottom:16px}
+  :root[data-diseno="b"] #vBusca .sfield input{height:44px;min-height:44px;font-size:16px}
+  :root[data-diseno="b"] #vBusca .sbtn{min-height:44px;padding:0 16px}
+  :root[data-diseno="b"] #vBusca .tags{flex-wrap:nowrap;overflow-x:auto;margin:14px -16px 0;padding:0 16px 4px;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  :root[data-diseno="b"] #vBusca .tags::-webkit-scrollbar{display:none}
+  :root[data-diseno="b"] #vBusca .tags .tag{flex:none;min-height:40px;padding:0 10px;white-space:nowrap}
+  /* sin las rayitas entre grupos: así asoma la etiqueta siguiente y se ve que la fila sigue */
+  :root[data-diseno="b"] #vBusca .rbar{margin-top:16px;padding-top:14px}
+  :root[data-diseno="b"] #vBusca .rbar .c{flex-basis:100%}
+  :root[data-diseno="b"] #vBusca .rbar .pbtn{min-height:40px}
+  :root[data-diseno="b"] #vBusca .rbar #bAlta{margin-left:0}
+  :root[data-diseno="b"] #vBusca .rbar .ord{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;width:100%}
+  :root[data-diseno="b"] #vBusca .rbar .ord select{min-height:40px;width:100%}
+  :root[data-diseno="b"] #vBusca .rbar .ord select + label{margin-left:0}
+  :root[data-diseno="b"] #vBusca .grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  :root[data-diseno="b"] .carta .credes :is(a,span){width:40px;height:40px;margin:-6px 0}
+  :root[data-diseno="b"] .cmpchip{min-height:40px;padding:0 14px;font-size:13px}
+  :root[data-diseno="b"] #vBusca .masw{gap:4px}
+  :root[data-diseno="b"] #vBusca .masw .pbtn{min-width:40px;min-height:40px;padding:0 8px}
+  :root[data-diseno="b"] #vBusca .pgde{flex-basis:100%;margin:0 0 4px}
+  /* la lista se queda tabla: se desliza dentro de su marco con el creador fijo a la izquierda */
+  :root[data-diseno="b"] #vBusca table.lst :is(th,td):first-child{position:sticky;left:0;z-index:1;
+    background:var(--app-surface);border-right:1px solid var(--app-rule)}
+  /* la ficha a pantalla completa */
+  :root[data-diseno="b"] .fcerrar{width:40px;height:40px;margin-bottom:-52px}
+  :root[data-diseno="b"] .ficha .fmeta h2{font-size:26px}
+  :root[data-diseno="b"] .ficha .fbtns .pbtn{min-height:40px}
+  :root[data-diseno="b"] :is(.ficha,#cmpbox) .pchip2{min-height:40px;padding:0 13px}
+  :root[data-diseno="b"] .ficha details.sec:has(.cont){padding:0 12px}
+  /* el dock y los diálogos */
+  :root[data-diseno="b"] .cmpdock{left:12px;right:12px}
+  :root[data-diseno="b"] .cmpdock .pill{min-height:40px}
+  :root[data-diseno="b"] .cmpdock .pill button{width:36px;height:36px}
+  :root[data-diseno="b"] .cmpdock .hint{flex-basis:100%;max-width:none}
+  :root[data-diseno="b"] .cmpdock .pbtn{flex:1 1 0;min-height:40px}
+  :root[data-diseno="b"] #cmpw:has(#cmpbody, #maGuardar, #edGuardar){padding:0}
+  :root[data-diseno="b"] #cmpbox:has(#cmpbody, #maGuardar, #edGuardar){max-width:none;max-height:100%;height:100%;border:0;
+    border-radius:0}
+  :root[data-diseno="b"] #cmpbox:has(#cmpbody, #maGuardar, #edGuardar) .nfotop{padding:16px}
+  :root[data-diseno="b"] #cmpbox:has(#cmpbody, #maGuardar, #edGuardar) .nfotop h3{font-size:22px}
+  :root[data-diseno="b"] #cmpbox:has(#cmpbody, #maGuardar, #edGuardar) .cerrar{width:40px;height:40px}
+  :root[data-diseno="b"] #cmpbox:has(#cmpbody, #maGuardar, #edGuardar) .nfobody{padding:16px 16px 24px}
+  :root[data-diseno="b"] #cmpbox #cmpbody{padding-top:0}
+  /* en el celular los nombres no se pegan arriba: ocuparían un tercio de la pantalla */
+  :root[data-diseno="b"] #cmpbox .dhead{position:static;gap:8px;padding-top:16px}
+  :root[data-diseno="b"] #cmpbox .dcols{gap:8px}
+  :root[data-diseno="b"] #cmpbox .dhcel{padding:10px}
+  :root[data-diseno="b"] #cmpbox .dhcel h5{font-size:18px}
+  :root[data-diseno="b"] #cmpbox .dcel{padding:8px 10px}
+  :root[data-diseno="b"] #cmpbox .dcel b{font-size:18px}
+  :root[data-diseno="b"] #cmpbox:has(#maGuardar, #edGuardar) .campos.alta :is(input,select){min-height:44px;font-size:16px}
+  :root[data-diseno="b"] #cmpbox:has(#cmpbody, #maGuardar, #edGuardar) .fbtns .pbtn{min-height:40px}
+}
+@media (max-width:479.98px){
+  :root[data-diseno="b"] .ficha .stgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root[data-diseno="b"] #cmpbox .edfoto{grid-template-columns:72px minmax(0,1fr);gap:16px}
+  :root[data-diseno="b"] #cmpbox .edprev{width:72px;height:72px}
+}
+
+/* ---------- la etiqueta de cada medida de la plantilla ----------
+   Ya viene escrita como se lee: sin la minúscula forzada de arriba. Nunca se corta: la cifra cede su espacio
+   sobrante. Con `li > span` no alcanza al "a revisar" de la cifra. */
+:root[data-diseno="b"] .carta .cstats li > span{font-size:12px;text-transform:none;flex:none;overflow:visible}
+
+/* ============================================================================================
+   S34 · Creadores v2: el rango de seguidores, los botones de la barra de resultados,
+   el modo "armar campaña" y las medidas nuevas de la plantilla.
+   ============================================================================================ */
+
+/* ---------- el rango de seguidores: desde / hasta y los atajos con los cortes de la agencia ----------
+   Va bajo las etiquetas, en la misma línea de lectura. */
+:root[data-diseno="b"] #vBusca .fseg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0}
+:root[data-diseno="b"] #vBusca .fseg .lbl{margin-right:4px;font-size:12.5px;font-weight:500;color:var(--app-muted)}
+:root[data-diseno="b"] #vBusca .fseg .fcampo{display:inline-flex;align-items:center;gap:6px;margin:0;
+  font-size:12.5px;color:var(--app-muted)}
+:root[data-diseno="b"] #vBusca .fseg .fcampo input{width:112px;min-height:30px;height:30px;margin:0;padding:0 10px;
+  border:1px solid var(--app-control-borde);border-radius:var(--app-r-control);background:var(--app-surface);color:var(--app-text);
+  font-size:13px;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+:root[data-diseno="b"] #vBusca .fseg .fcampo input::-webkit-outer-spin-button,
+:root[data-diseno="b"] #vBusca .fseg .fcampo input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+:root[data-diseno="b"] #vBusca .fseg .fcampo input:hover{border-color:var(--app-text)}
+:root[data-diseno="b"] #vBusca .fseg .tsep{align-self:stretch;width:1px;margin:4px 6px}
+:root[data-diseno="b"] #vBusca .fseg .tag.quitar{border-color:transparent;color:var(--app-muted)}
+:root[data-diseno="b"] #vBusca .fseg .tag.quitar:hover{border-color:var(--app-text);color:var(--app-text)}
+/* al tacto, los campos y los atajos de tramo miden 44 px */
+@media (pointer:coarse){
+  :root[data-diseno="b"] #vBusca .fseg .tag{min-height:44px}
+  :root[data-diseno="b"] #vBusca .fseg .fcampo input{min-height:44px;height:44px}
+}
+
+/* ---------- los botones de la barra de resultados ----------
+   "+ Agregar creador" es lo principal de la pantalla (el amarillo lleno va acá); Comparar y Crear campaña,
+   secundarios. Buscar no es amarillo (su regla está arriba, con el buscador): Enter en la caja hace lo mismo. */
+:root[data-diseno="b"] #vBusca .rbar #bAlta{min-height:40px;padding:0 18px;background:var(--app-am);border-color:var(--app-am);
+  color:#141413;font-weight:600;font-size:14px}
+:root[data-diseno="b"] #vBusca .rbar #bAlta:hover{background:var(--app-am-hover);border-color:var(--app-am-hover)}
+:root[data-diseno="b"] #vBusca .rbar :is(#bArmarCamp,#bLista){display:inline-flex;align-items:center;min-height:34px}
+:root[data-diseno="b"] #vBusca .rbar #bArmarCamp[aria-pressed="true"]{background:var(--app-am-100);border-color:var(--app-am-200);
+  color:var(--app-am-tinta);font-weight:600}
+
+/* ---------- armar campaña desde la búsqueda ----------
+   En modo selección cada tarjeta lleva una casilla arriba a la derecha y el clic la marca; la elegida se
+   tiñe con el tinte pálido. La barra de abajo se pega al borde inferior mientras se baja por la grilla. */
+:root[data-diseno="b"] .celegir{position:absolute;top:12px;right:12px;z-index:2;width:22px;height:22px;padding:0;
+  border:1px solid var(--app-control-borde);border-radius:var(--app-r-chip);background:var(--app-surface);color:#141413;
+  cursor:pointer;display:grid;place-items:center;font-size:13px;line-height:1}
+:root[data-diseno="b"] .celegir:hover{border-color:var(--app-text)}
+:root[data-diseno="b"] .celegir[aria-checked="true"]{background:var(--app-am);border-color:var(--app-am)}
+:root[data-diseno="b"] .celegir[aria-checked="true"]::after{content:"";width:5px;height:9px;margin-top:-2px;
+  border:solid #141413;border-width:0 2px 2px 0;transform:rotate(45deg)}
+:root[data-diseno="b"] .item.elegido:has(> .carta){background:var(--app-am-50);border-color:var(--app-am-200)}
+:root[data-diseno="b"] body.armando .item > .carta{cursor:pointer}
+:root[data-diseno="b"] #vBusca .armarbar.on{display:flex!important;position:sticky;bottom:16px;z-index:6;
+  flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0 0;padding:12px 16px;
+  background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card);box-shadow:var(--app-flota)}  /* taste-skill-ignore: flota sobre la grilla */
+:root[data-diseno="b"] #vBusca .armarbar .n{font-family:var(--app-letra);font-size:14px;color:var(--app-text)}
+:root[data-diseno="b"] #vBusca .armarbar .n b{font-family:var(--app-titular);font-weight:600;font-size:22px;line-height:1;
+  margin-right:4px;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vBusca .armarbar .ayuda{color:var(--app-muted);font-size:13px;margin-right:auto}
+:root[data-diseno="b"] #vBusca .armarbar .pbtn{min-height:36px}
+/* S84: al agregar a una campaña, "Ocultar los que ya están en esta campaña" (marcado al entrar) */
+:root[data-diseno="b"] #vBusca .armarbar .armar-ocultar{display:inline-flex;align-items:center;gap:8px;min-height:36px;
+  font-size:13px;color:var(--app-text);cursor:pointer}
+@media (pointer:coarse){ :root[data-diseno="b"] #vBusca .armarbar .armar-ocultar{min-height:44px} }
+@media (max-width:700px){
+  :root[data-diseno="b"] #vBusca .armarbar .ayuda{flex-basis:100%;margin-right:0}
+}
+
+/* ---------- las medidas nuevas de la plantilla ----------
+   Cuatro a la izquierda (Eng/100, Eng/1000, Likes collab, Coment. collab) y tres a la derecha. */
+:root[data-diseno="b"] .carta .cstats li[title]{cursor:help}
+
+/* ============================================================================================
+   S35 · Ficha y editor v2: la personalidad al comienzo con su "+", las cifras sin celdas vacías,
+   Contacto con los cinco datos y la lista de redes del editor.
+   ============================================================================================ */
+
+/* ---------- la personalidad primero: antes que las cifras (pisa el orden de arriba) ---------- */
+:root[data-diseno="b"] .ficha .fmeta > .perswrap.persficha{order:0}
+:root[data-diseno="b"] .ficha .persficha .pmas{min-width:30px;padding:0 9px;border-style:dashed;color:var(--app-muted);
+  font-size:16px;line-height:1}
+:root[data-diseno="b"] .ficha .persficha .pmas:hover{border-style:solid}
+/* el campo para la etiqueta propia: aparece bajo las etiquetas, con Agregar y Cancelar al lado */
+:root[data-diseno="b"] .ficha .persnueva{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
+:root[data-diseno="b"] .ficha .persnueva[hidden]{display:none}
+:root[data-diseno="b"] .ficha .persnueva .persinput{flex:1 1 160px;min-width:0;min-height:30px;height:30px;margin:0;padding:0 10px;
+  border:1px solid var(--app-control-borde);border-radius:var(--app-r-control);background:var(--app-surface);color:var(--app-text);
+  font-family:var(--app-letra);font-size:13px}
+:root[data-diseno="b"] .ficha .persnueva .persinput:hover{border-color:var(--app-text)}
+:root[data-diseno="b"] .ficha .persnueva .persinput:focus-visible{outline:2px solid var(--app-text);outline-offset:1px}
+
+/* ---------- las cuatro de contexto: en una fila (dos y dos en pantallas angostas) ---------- */
+:root[data-diseno="b"] .ficha .stgrid.cuatro{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:700px){
+  :root[data-diseno="b"] .ficha .stgrid.cuatro{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* ---------- Contacto: cinco filas, lo que falta es una raya gris ---------- */
+/* 2026-11-17: debajo van la ficha de envío y los demás datos (lo que antes mostraba solo A), con rótulos más largos y
+   la grilla de siempre de .cfil (158 px; apilada bajo 520 px). Los cinco de arriba usan la misma columna para que los
+   valores queden alineados, y en el celular siguen en una fila de 96 px. */
+@media (max-width:519px){ :root[data-diseno="b"] .ficha .contb .cfil{grid-template-columns:96px 1fr} }
+:root[data-diseno="b"] .ficha .contb .svacio{color:var(--app-faint)}
+:root[data-diseno="b"] .ficha :is(.contenvio,.contmas) .svacio{color:var(--app-faint)}
+:root[data-diseno="b"] .ficha .conttit{display:block;margin:18px 0 8px}
+
+/* ---------- el editor: la lista de redes (red + usuario) y "+ otra red" ---------- */
+:root[data-diseno="b"] #cmpbox .edredes{margin-top:18px}
+:root[data-diseno="b"] #cmpbox .edredes > span:first-child{display:block;font-family:var(--app-letra);font-size:12.5px;font-weight:600;
+  letter-spacing:0;text-transform:none;color:var(--app-text)}
+:root[data-diseno="b"] #cmpbox .edredlista{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+:root[data-diseno="b"] #cmpbox .edred{display:grid;grid-template-columns:140px minmax(0,1fr);gap:8px;align-items:center}
+:root[data-diseno="b"] #cmpbox .edred.nueva{grid-template-columns:140px minmax(0,1fr) 30px}
+:root[data-diseno="b"] #cmpbox .edredred{display:inline-flex;align-items:center;gap:6px;min-height:var(--app-control-h);
+  font-size:13.5px;color:var(--app-text)}
+:root[data-diseno="b"] #cmpbox .edredred .redlogo{width:15px;height:15px}
+:root[data-diseno="b"] #cmpbox .edred :is(input,select){width:100%;min-height:var(--app-control-h);margin:0;padding:0 10px;
+  border:1px solid var(--app-control-borde);border-radius:var(--app-r-control);background:var(--app-surface);color:var(--app-text);
+  font-family:var(--app-letra);font-size:13.5px}
+:root[data-diseno="b"] #cmpbox .edred :is(input,select):hover{border-color:var(--app-text)}
+:root[data-diseno="b"] #cmpbox .edredx{width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:var(--app-r-control);
+  background:none;color:var(--app-muted);font-size:13px;cursor:pointer}
+:root[data-diseno="b"] #cmpbox .edredx:hover{border-color:var(--app-text);color:var(--app-text)}
+@media (max-width:479.98px){
+  :root[data-diseno="b"] #cmpbox .edred{grid-template-columns:minmax(0,1fr)}
+  :root[data-diseno="b"] #cmpbox .edred.nueva{grid-template-columns:minmax(0,1fr) 30px}
+  :root[data-diseno="b"] #cmpbox .edred.nueva .edredsel{grid-column:1 / -1}
+  :root[data-diseno="b"] #cmpbox .edred :is(input,select){min-height:44px;font-size:16px}
+}

@@ -1,4 +1,4 @@
-// S35, Ficha y editor v2 (solo en B): la personalidad al comienzo de la ficha con el "+" para una etiqueta
+// S35, Ficha y editor v2: la personalidad al comienzo de la ficha con el "+" para una etiqueta
 // propia, sin tarifa declarada, de dónde salió ni publicaciones, Contacto con los cinco datos, y el editor
 // con la lista de redes (crea `cuentas`) y sin seguidores ni engagement. Fixture sintético:
 // solo ids, conteos y usuarios públicos del seed; nunca datos de contacto.
@@ -11,7 +11,7 @@ const guardado = page => enRadar(page, () => guardadosPendientes());
 // la posición vertical de un elemento de la ficha, para saber qué va antes
 const arriba = (page, sel) => page.locator(sel).first().evaluate(el => el.getBoundingClientRect().top);
 
-test('35.1 · en B la personalidad va antes que las cifras, el "+" guarda una etiqueta propia y Contacto trae los cinco datos', async ({ page }) => {
+test('35.1 · la personalidad va antes que las cifras, el "+" guarda una etiqueta propia y Contacto trae los cinco datos', async ({ page }) => {
   const errores = await abrirRadar(page);
   // del seed: con contacto completo y dos cuentas (Instagram y TikTok), sin etiquetas puestas
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_20');
@@ -51,7 +51,7 @@ test('35.1 · en B la personalidad va antes que las cifras, el "+" guarda una et
   expect(errores).toEqual([]);
 });
 
-test('35.2 · en B el editor no tiene seguidores ni engagement, agregar TikTok la deja en la ficha y la edición vieja se conserva', async ({ page }) => {
+test('35.2 · el editor no tiene seguidores ni engagement, agregar TikTok la deja en la ficha y la edición vieja se conserva', async ({ page }) => {
   // del seed: importada, con una sola cuenta (Instagram) y contacto
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_14');
   // una edición vieja de seguidores (como las que dejó A): B ya no la muestra, pero tampoco la borra

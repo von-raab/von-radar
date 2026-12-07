@@ -1,6 +1,6 @@
 // S79: lo que ve quien entró. La regla está en calculo/permisos.js; acá se le suma quién entró (datos/memoria.js).
 // marcarPermisos() deja `data-sin-permiso` en lo que este rol no tiene (la barra, los atajos de Más, el menú) y el
-// CSS lo esconde (pantallas/base.css). El nombre del botón del menú lo pone rotularMenu().
+// CSS lo esconde (pantallas/base-componentes.css). El nombre del botón del menú lo pone rotularMenu().
 import { miembroActual } from '../datos/memoria.js';
 import { puedeVer, vistaPermitida, filtrarVistas, modulosPermitidos, enLaBarra, entradaVisible, rotuloMenu,
   preguntaVisible, pasosPermitidos } from '../calculo/permisos.js';
@@ -30,15 +30,15 @@ const sinPermiso = (el, sin) => el?.toggleAttribute('data-sin-permiso', sin);
 
 /**
  * Marca con `data-sin-permiso` lo que este rol no tiene a la vista: las secciones de la barra (enLaBarra: Audiencia,
- * que el equipo abre desde la plantilla de un creador, tampoco va en la suya), los atajos de Más (#bSecciones) y las
+ * que el equipo abre desde la plantilla de un creador, tampoco va en la suya), los atajos de Más (#atajosBarra) y las
  * entradas del menú. Un grupo del menú sin ninguna entrada se marca entero; uno al que le quedan algunas lleva
  * `data-menu-parcial` (su título ya no las describe). `body[data-menu-sesion]`: el menú es solo el de la sesión.
- * Lo esconde el CSS (pantallas/base.css).
+ * Lo esconde el CSS (pantallas/base-componentes.css).
  */
 export const marcarPermisos = () => {
   const r = rol();
   Object.entries(BARRA).forEach(([id, vista]) => sinPermiso(document.getElementById(id), !enLaBarra(vista, r)));
-  document.querySelectorAll('[data-ir-b]').forEach(b => sinPermiso(b, !puedeVer(/** @type {HTMLElement} */ (b).dataset.irB || '', r)));
+  document.querySelectorAll('[data-ir-atajo]').forEach(b => sinPermiso(b, !puedeVer(/** @type {HTMLElement} */ (b).dataset.irAtajo || '', r)));
   let algo = false;
   document.querySelectorAll('#menuMas .mgrupo').forEach(g => {
     // S91: los favoritos (#mFavs, bajo 1100 px) son de cada uno, no una sección: todo rol los ve (revisión v5: antes

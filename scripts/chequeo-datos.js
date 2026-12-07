@@ -27,7 +27,7 @@ export const RUT_OK = new Set([
 const dominioOk = d => DOMINIOS_OK.has(d) || /(^|\.)(example\.(com|org|net)|ejemplo\.cl)$/.test(d);
 const NOMBRE_DE_DATOS = /\.(xlsx|xlsm|xls)$|(^|\/)datos\.json$/i;
 /** Archivos que no se revisan: binarios, el lock y las poses base64 (no traen texto de personas). */
-const SALTAR = /\.(png|jpe?g|webp|gif|ico|woff2?|pdf)$|(^|\/)package-lock\.json$|(^|\/)src\/ui\/kal\.js$/i;
+export const SALTAR = /\.(png|jpe?g|webp|gif|ico|woff2?|pdf)$|(^|\/)package-lock\.json$|(^|\/)src\/ui\/kal\.js$/i;
 
 /** @param {string} ruta @param {string} texto @returns {string[]} problemas, sin ningún dato dentro */
 export const revisar = (ruta, texto) => {

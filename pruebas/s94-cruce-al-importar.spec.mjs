@@ -1,4 +1,4 @@
-// S94 · Cruce con el export al importar (solo en B). La base (cruzar_publicaciones) asigna a la campaña la publicación
+// S94 · Cruce con el export al importar. La base (cruzar_publicaciones) asigna a la campaña la publicación
 // sin campaña que usa su hashtag (keyword) o menciona una de sus "Cuentas de la marca", y su pieza comprometida queda
 // Publicada; revisa #ad, hashtag y mención de cada pieza. En la vista de la campaña: de qué fecha son las cifras, el
 // resumen ("1 venció sin post; 1 sin #ad"), los chips Sin #ad / Sin hashtag / Sin mención y "Revisar publicaciones" con
@@ -6,18 +6,18 @@
 // publicidad. Lo que hace el importador al final de cada carga lo prueba `node importador/prueba-ci.mjs cruce` (CI).
 // Todo sintético, con un sufijo por corrida; la campaña y la publicación se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, abrirNuevaCampana, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaPorPantalla, isoEnDias as iso, abrirNuevaCampana, SUF } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 // fechas de Chile (el Radar compara AAAA-MM-DD en el día de America/Santiago, hoyISO; isoEnDias, igual)
 const KW = `s94kw${SUF}`;
 
 /**
- * Crea en B una campaña con 2 creadores, con "Cuentas de la marca" escrita en el brief; le pone la keyword (por la
+ * Crea una campaña con 2 creadores, con "Cuentas de la marca" escrita en el brief; le pone la keyword (por la
  * Data API, como queda al escribirla en el brief) y deja a los dos en "Aceptó". Devuelve el código y los ids.
  */
 const crearCampana = async page => {
-  const { cod, pids } = await crearCampanaEnB(page, { nombre: `Cruce ${SUF}`, cliente: 'Cliente S94', creadores: 2,
+  const { cod, pids } = await crearCampanaPorPantalla(page, { nombre: `Cruce ${SUF}`, cliente: 'Cliente S94', creadores: 2,
     desde: iso(-10), hasta: iso(10), antes: p => p.fill('#cMarca', '@Marca_S94, @otra_s94') });
   const [camp] = await leerBase(`campanas?select=extra&id=eq.${q(cod)}`);
   expect(camp.extra.cuentas_marca).toEqual(['marca_s94', 'otra_s94']);

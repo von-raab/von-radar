@@ -7,11 +7,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const raiz = join(import.meta.dirname, '..', '..');
-const deCarpeta = c => readdirSync(join(raiz, c))
+// Con las subcarpetas: las pantallas partidas (vistas/campanas/, vistas/mas/…) también se revisan.
+const deCarpeta = c => readdirSync(join(raiz, c), { recursive: true })
   .filter(f => f.endsWith('.js') && !f.endsWith('.test.js') && f !== 'kal.js')
   .map(f => join(c, f));
-const ARCHIVOS = ['index.html', 'publico.html', 'crear-clave.html', 'src/crear-clave/main.js', 'src/app/main.js', 'src/app/arranque.js', ...deCarpeta('src/vistas'),
-  ...deCarpeta('src/ui'), ...deCarpeta('src/publico'), ...deCarpeta('src/datos')];
+const ARCHIVOS = ['index.html', 'publico.html', 'crear-clave.html', 'src/crear-clave/main.js', 'src/app/main.js',
+  'src/app/arranque.js', 'src/app/entrada.js', ...deCarpeta('src/vistas'), ...deCarpeta('src/ui'),
+  ...deCarpeta('src/publico'), ...deCarpeta('src/datos')];
 
 // Sin comentarios (/* */, // al comienzo o después de un espacio, <!-- -->) y con los espacios juntados: una frase
 // partida en dos líneas de un template string se lee entera.
@@ -64,7 +66,7 @@ const VIEJOS = [
   /\bfase \d\b/i,                     // Eficiencia: jerga del plan
   /que te dio el admin/i,             // el login: desde S80 cada uno crea su contraseña con el enlace del correo
   /ve lo mismo que t[uú]/i,           // Kal.AI: desde S81 las campañas y propuestas no las ve todo el equipo
-  // Kal.AI describía la versión A (auditoría 2026-11-17, hueco-vistas-secundarias-sin-dueno-6): en B el menú está a la
+  // Kal.AI describía la versión A (auditoría 2026-11-17, hueco-vistas-secundarias-sin-dueno-6): hoy el menú está a la
   // izquierda (abajo en el celular), el botón de Creadores dice "Vista lista" y el duelo se limpia con "Limpiar".
   /barra de arriba/i,
   /Ver como lista/i,
@@ -83,7 +85,7 @@ describe('ningún texto viejo o de prototipo', () => {
   });
 });
 
-// 2026-11-17: una palabra por concepto en el acceso y las cuentas, en todo lo que ve la persona (B, las páginas de
+// 2026-11-17: una palabra por concepto en el acceso y las cuentas, en todo lo que ve la persona (el Radar, las páginas de
 // acceso, los mensajes de la función admin-usuarios que muestra Usuarios) y en el manual:
 //   - la que se escribe para entrar es la "contraseña", nunca la "clave" (quedan "palabras clave" y la "clave de
 //     configuración" de la app de códigos, que es otra cosa);

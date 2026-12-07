@@ -1,0 +1,201 @@
+/* ============================================================================================
+   Despacho (vDesp), Auditoría (vAudit), Eficiencia (vEfic, S33), Ajustes (vCfg), el acceso (login), la carga, la intro, los diálogos y Kal.AI.
+   Todo va bajo :root[data-diseno="b"]. Los tokens (--app-*) y los componentes comunes están en base-*.css.
+   En cuatro archivos seguidos: admin-acceso-y-comun (este: el acceso, el cargador, la intro y lo común de Despacho,
+   Auditoría, Eficiencia y Ajustes), admin-despacho-auditoria-ajustes, admin-kalai-dialogos-eficiencia y
+   admin-usuarios-seguridad-captura.
+   ============================================================================================ */
+
+/* ---------- el acceso: entrar, recuperar, contraseña nueva, sin acceso y la carga ----------
+   La primera impresión: una tarjeta blanca y plana sobre el fondo, la marca VR arriba y todo sobre un
+   mismo borde izquierdo. Campos de 44 px con letra de 16 px (en el celular no hacen zoom) y un solo botón
+   amarillo por pantalla. Sin brillo detrás de la marca, sin latido y sin títulos en mayúsculas. */
+:root[data-diseno="b"] #acceso{background:var(--app-ground);padding:32px 16px 8vh}
+:root[data-diseno="b"] #acceso .lbox{width:100%;max-width:400px;align-items:stretch;text-align:left;gap:24px;
+  padding:36px 36px 32px;background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card)}
+:root[data-diseno="b"] #acceso .lvr{align-self:flex-start;width:40px;height:40px;border-radius:8px;
+  background:var(--app-am);color:#141413;font-size:21px;letter-spacing:-.02em;box-shadow:none;animation:none}
+:root[data-diseno="b"] #acceso :is(form,.accp){gap:16px}
+:root[data-diseno="b"] #acceso h1{font-family:var(--app-titular);font-weight:600;font-size:28px;line-height:1.1;
+  letter-spacing:0;text-transform:none;color:var(--app-text);text-wrap:balance}
+:root[data-diseno="b"] #acceso h1 + p{margin-top:-8px}
+:root[data-diseno="b"] #acceso p{font-size:14px;line-height:1.5;color:var(--app-muted)}
+:root[data-diseno="b"] #acceso p b{color:var(--app-text);font-weight:600;overflow-wrap:anywhere}
+:root[data-diseno="b"] #acceso label{gap:6px;font-size:13px;font-weight:500;color:var(--app-muted)}
+:root[data-diseno="b"] #acceso input{min-height:44px;padding:0 12px;font-size:16px;color:var(--app-text);
+  background:var(--app-surface);border:1px solid var(--app-control-borde);border-radius:var(--app-r-control)}
+/* S82: la casilla "Mantener mi sesión iniciada": 44 px para el dedo, la ayuda alineada con su texto */
+:root[data-diseno="b"] #acceso .accmantener label{gap:10px;min-height:44px;font-size:14px;color:var(--app-text)}
+:root[data-diseno="b"] #acceso .accmantener input{width:18px;height:18px;min-height:0;padding:0;border-radius:4px;
+  accent-color:var(--app-text)}
+:root[data-diseno="b"] #acceso .accmantener p{margin:-8px 0 0 28px;font-size:13px;line-height:1.45}
+:root[data-diseno="b"] #acceso .pbtn{width:100%;min-height:44px;margin-top:4px;font-size:15px}
+:root[data-diseno="b"] #acceso .pbtn:disabled{cursor:progress}
+/* "Salir" de quien no tiene acceso no es la acción que se busca: va blanco con borde */
+:root[data-diseno="b"] #acceso #accSalirSinAcceso{background:var(--app-surface);border-color:var(--app-control);color:var(--app-text)}
+:root[data-diseno="b"] #acceso #accSalirSinAcceso:hover{border-color:var(--app-text)}
+/* los enlaces de texto (olvidé la contraseña, volver, salir): subrayados, con 40 px para el dedo */
+:root[data-diseno="b"] #acceso .enlace{min-height:40px;padding:0 8px;color:var(--app-text);font-size:13.5px;
+  text-decoration:underline;text-decoration-color:var(--app-control);text-underline-offset:4px}
+:root[data-diseno="b"] #acceso .enlace:hover{text-decoration-color:var(--app-text)}
+/* los avisos: el par pálido de cada estado, con su tinta */
+:root[data-diseno="b"] #acceso .accmsg{padding:10px 12px;border-radius:var(--app-r-control);font-size:13.5px;
+  line-height:1.45;background:var(--app-neg-bg);color:var(--app-neg-ink)}
+:root[data-diseno="b"] #acceso .accmsg[data-tipo="ok"]{background:var(--app-pos-bg);color:var(--app-pos-ink)}
+/* S76: el aviso de inactividad es informativo; el QR va sobre blanco para que la cámara lo lea en el tema oscuro */
+:root[data-diseno="b"] #acceso .accmsg[data-tipo="info"]{background:var(--app-active);color:var(--app-text)}
+:root[data-diseno="b"] #acceso .accqr{border-color:var(--app-border);border-radius:var(--app-r-card)}
+:root[data-diseno="b"] #acceso .accqr[aria-busy="true"]{background:var(--app-active)}
+:root[data-diseno="b"] #acceso .accclave code{border-radius:var(--app-r-control);background:var(--app-active);color:var(--app-text)}
+/* la carga de los datos: el estado en una línea, la barra de avance y las filas que van */
+:root[data-diseno="b"] #accCarga{gap:10px}
+:root[data-diseno="b"] #acceso .lmsg{min-height:0;font-family:var(--app-letra);font-size:16px;font-weight:600;
+  letter-spacing:0;text-transform:none;color:var(--app-text)}
+:root[data-diseno="b"] #acceso .lbar{width:100%;height:4px;margin-top:4px;border-radius:2px;background:var(--app-active)}
+:root[data-diseno="b"] #acceso .lbar i{border-radius:2px;background:var(--app-am)}
+:root[data-diseno="b"] #acceso .lsub{max-width:none;min-height:1.45em;font-size:13px;line-height:1.45;color:var(--app-muted)}
+:root[data-diseno="b"] #accCarga[data-estado="error"] .lbar{display:none}
+:root[data-diseno="b"] #accCarga #accReintentar{margin-top:8px}
+:root[data-diseno="b"] #accCarga .enlace{align-self:flex-start;margin-left:-8px}
+@media (max-width:560px){
+  :root[data-diseno="b"] #acceso{padding:24px 20px 6vh}
+  :root[data-diseno="b"] #acceso .lbox{max-width:none;padding:0;background:transparent;border:0}
+}
+
+/* ---------- el cargador (mientras se guardan ajustes o fórmulas) ----------
+   Una caja chica que flota sobre la pantalla velada, sin taparla: la marca quieta, el mensaje y la barra.
+   La capa sigue tomando los clics, para que nadie apriete dos veces. */
+:root[data-diseno="b"] .loader{background:var(--app-ground);background:color-mix(in srgb,var(--app-ground) 72%,transparent);
+  transition:opacity .15s ease}
+:root[data-diseno="b"] .loader .lbox{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;row-gap:8px;
+  align-items:center;width:min(320px,calc(100vw - 32px));padding:16px 18px;text-align:left;
+  background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card)}
+/* la sombra, solo mientras flota a la vista */
+:root[data-diseno="b"] .loader.on .lbox{box-shadow:var(--app-flota)}
+:root[data-diseno="b"] .loader .lvr{grid-row:1 / span 3;align-self:start;width:28px;height:28px;border-radius:6px;
+  background:var(--app-am);color:#141413;font-size:15px;letter-spacing:-.02em;box-shadow:none;animation:none}
+:root[data-diseno="b"] .loader .lmsg{min-height:0;font-family:var(--app-letra);font-size:14px;font-weight:600;
+  letter-spacing:0;text-transform:none;color:var(--app-text)}
+:root[data-diseno="b"] .loader .lbar{width:100%;height:4px;border-radius:2px;background:var(--app-active)}
+:root[data-diseno="b"] .loader .lbar i{border-radius:2px;background:var(--app-am)}
+:root[data-diseno="b"] .loader .lsub{max-width:none;font-size:12.5px;color:var(--app-muted)}
+:root[data-diseno="b"] .loader .lsub:empty{display:none}
+
+/* ---------- la intro (la entrada al abrir) ----------
+   Una bienvenida quieta sobre el mismo fondo de la app: la marca, el nombre, las dos líneas y las cuatro
+   cifras de la base. Sin desenfoques, sin letras que se separan, sin luz ni línea degradada; solo un
+   fundido corto al aparecer y al irse (y nada con movimiento reducido). */
+:root[data-diseno="b"] #intro{background:var(--app-ground);place-content:center;justify-items:center;gap:32px;
+  padding:32px 20px;transition:opacity .2s ease}
+:root[data-diseno="b"] #intro .ibox{max-width:min(600px,100%)}
+:root[data-diseno="b"] #intro .imarca{width:56px;height:56px;border-radius:10px;background:var(--app-am);color:#141413;
+  font-size:30px;letter-spacing:-.02em;box-shadow:none}
+:root[data-diseno="b"] #intro .iwm{margin-top:24px;font-family:var(--app-titular);font-weight:600;
+  font-size:clamp(34px,6vw,44px);line-height:1.05;letter-spacing:-.005em;text-transform:none;color:var(--app-text)}
+:root[data-diseno="b"] #intro .iwm em{color:var(--app-am-tinta)}
+:root[data-diseno="b"] #intro .ilin{margin-top:14px;max-width:46ch;font-size:16px;line-height:1.55;color:var(--app-muted)}
+:root[data-diseno="b"] #intro .ilin b{color:var(--app-text);font-weight:600}
+:root[data-diseno="b"] #intro .ilin.dos{margin-top:6px;font-size:14px}
+:root[data-diseno="b"] #intro .icifras{margin-top:28px;padding-top:20px;gap:0;border-top:1px solid var(--app-border)}
+:root[data-diseno="b"] #intro .icifras div{padding:0 24px;border-left:1px solid var(--app-border)}
+:root[data-diseno="b"] #intro .icifras div:first-child{border-left:0}
+:root[data-diseno="b"] #intro .icifras b{font-family:var(--app-titular);font-weight:600;font-size:28px;line-height:1.1;
+  color:var(--app-text);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #intro .icifras span{font-family:var(--app-letra);font-size:13px;letter-spacing:0;
+  text-transform:none;color:var(--app-muted)}
+:root[data-diseno="b"] #intro .isaltar{position:static;transform:none;min-height:36px;padding:0 16px;
+  border:1px solid var(--app-control);border-radius:var(--app-r-control);background:var(--app-surface);color:var(--app-text);
+  font-family:var(--app-letra);font-size:13.5px;font-weight:600}
+:root[data-diseno="b"] #intro .isaltar:hover{border-color:var(--app-text);color:var(--app-text)}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #intro .ibox{animation:b-admin-aparece .18s ease-out both}
+}
+@keyframes b-admin-aparece{from{opacity:0}to{opacity:1}}
+@media (max-width:560px){
+  :root[data-diseno="b"] #intro .icifras{display:grid;grid-template-columns:1fr 1fr;row-gap:16px}
+  :root[data-diseno="b"] #intro .icifras div:nth-child(odd){border-left:0}
+  :root[data-diseno="b"] #intro .isaltar{min-height:44px}
+}
+
+/* ============================================================================================
+   Despacho, Auditoría, Eficiencia y Ajustes: lo común (S40 sumó Eficiencia: sin estas reglas, el h4 de cada
+   panel quedaba con el margen del navegador, un hueco de ~40 px sobre el título)
+   ============================================================================================ */
+/* nada entra con animación: ni la vista, ni las cifras, ni las filas, ni las barras */
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) :is(main,.kpi,.campana,.hcard,.pronto,.gloit,.lst tbody tr){animation:none}
+/* las tarjetas: planas, borde de 1 px, 8 px de radio y 20 px adentro */
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) :is(.campana,.hcard){background:var(--app-surface);
+  border:1px solid var(--app-border);border-radius:var(--app-r-card);box-shadow:none}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) .campana{padding:var(--app-pad)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) .campana + .campana{margin-top:var(--app-gap)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) :is(.campana,.hcard) h4{margin:0;padding:0;font-family:var(--app-letra);
+  font-weight:600;font-size:16px;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--app-text)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) :is(.campana,.hcard) > .de{margin:4px 0 16px;padding:0;
+  font-size:13.5px;line-height:1.5;color:var(--app-muted)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) :is(.campana,.hcard) > .de b{color:var(--app-text);font-weight:600}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) .chead{align-items:center;gap:12px}
+/* el "?" que explica cada tabla: un control discreto, con 44 px de área para el dedo */
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .nfo{position:relative;width:28px;height:28px;border:1px solid var(--app-control);
+  border-radius:50%;background:var(--app-surface);color:var(--app-muted);font-family:var(--app-letra);font-size:13px;font-weight:600}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .nfo:hover{border-color:var(--app-text);background:var(--app-surface);color:var(--app-text)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .nfo::after{content:"";position:absolute;inset:-8px}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .nfo:focus-visible{outline:2px solid var(--app-text);outline-offset:2px}
+/* las notas: gris legible, no letra chica */
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .nota{font-size:13px;line-height:1.55;color:var(--app-muted)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .nota b{color:var(--app-text);font-weight:600}
+/* los filtros y formularios: la etiqueta arriba, en gris, y el campo debajo */
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campos{gap:16px}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campos label{display:flex;flex-direction:column;gap:6px;min-width:0}
+/* los valores de texto que A pinta como píldora (alcance, categoría, "no reconocida") van como texto */
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) .e{padding:0;border:0;border-radius:0;background:none;
+  font-size:13px;font-weight:400;color:var(--app-muted)}
+
+/* ---------- las cifras de arriba (Despacho, Auditoría y Eficiencia) ----------
+   Un solo contenedor partido por líneas de 1 px: la etiqueta gris arriba, la cifra en Barlow y debajo
+   la línea que la explica. Cuatro cifras, cuatro columnas; en el celular, dos por dos. */
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  margin:0 0 var(--app-gap);overflow:hidden;background:var(--app-surface);border:1px solid var(--app-border);
+  border-radius:var(--app-r-card);box-shadow:none}
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi{display:flex;flex-direction:column;gap:4px;min-width:0;
+  padding:16px 20px;background:transparent}
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi + .kpi{border-left:1px solid var(--app-border)}
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi span{order:-1;font-size:13px;line-height:1.35;letter-spacing:0;
+  text-transform:none;color:var(--app-muted)}
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi b{display:block;font-family:var(--app-titular);font-weight:600;
+  font-size:var(--app-fs-kpi);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--app-text)}
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi em{font-style:normal;font-size:12.5px;line-height:1.4;color:var(--app-muted)}
+/* el JS escribe las etiquetas en minúscula (A las pasaba a mayúsculas): acá van con mayúscula inicial */
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi :is(span,em)::first-letter,
+:root[data-diseno="b"] #audUso .cf span::first-letter,
+:root[data-diseno="b"] #cfgSalida .cfitem .de::first-letter{text-transform:uppercase}
+@media (max-width:700px){
+  :root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis){grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi{padding:14px 16px}
+  :root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi:nth-child(odd){border-left:0}
+  :root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi:nth-child(n+3){border-top:1px solid var(--app-border)}
+}
+
+/* ---------- las barras (comunas, productos, salud de la base, uso por vista) ----------
+   Etiqueta, barra y cifra en una fila de 30 px. La barra en el amarillo (es el dato); la que está floja
+   en rojo, que es lo que hay que atacar. Quietas: sin crecer al aparecer. */
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila{grid-template-columns:minmax(0,10rem) minmax(0,1fr) auto;gap:12px;
+  align-items:center;padding:5px 0;font-size:13.5px;line-height:1.3;color:var(--app-text);break-inside:avoid}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila > span:first-child{overflow-wrap:anywhere}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .via{height:8px;border-radius:4px;background:var(--app-active)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .via i{width:var(--w);border-radius:4px;background:var(--app-am);animation:none}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .via i.flojo{background:var(--app-neg)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .n{min-width:4.75rem;font-size:13px;color:var(--app-muted);
+  text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[data-diseno="b"] #vAudit .barfila{grid-template-columns:minmax(0,13rem) minmax(0,1fr) auto}
+/* en el celular: la etiqueta y la cifra en una línea y la barra a todo el ancho debajo */
+@media (max-width:700px){
+  :root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila{grid-template-columns:minmax(0,1fr) auto;row-gap:6px;padding:7px 0}
+  :root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila > span:first-child{grid-column:1;grid-row:1}
+  :root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .n{grid-column:2;grid-row:1;min-width:0}
+  :root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .via{grid-column:1 / -1;grid-row:2;height:6px}
+}
+
+/* ---------- tablas dentro de tarjetas: el texto sobre el borde de la tarjeta, las líneas lo pasan 10 px ---------- */
+:root[data-diseno="b"] :is(#vDesp,#vAudit) :is(.hcard > table.lst,.tablaw){width:calc(100% + 20px);margin-left:-10px;margin-right:-10px}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) table.lst tbody tr{cursor:default}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) table.lst td{vertical-align:baseline}

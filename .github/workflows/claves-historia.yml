@@ -1,0 +1,47 @@
+# Seguridad (docs/PRD-seguridad.md, S-CI-2) · Claves en TODA la historia de git, una vez por semana y a mano.
+# El job `chequeos` de ci.yml revisa el árbol y los commits de cada PR (y los del push a main), pero no lo que se empuja
+# directo a otra rama (orden-archivos, v5…) ni la historia vieja. Este workflow corre gitleaks sobre todas las ramas y
+# toda la historia (~8 min; ~35 min de Actions al mes) con las reglas de .gitleaks.toml y las huellas ya revisadas de
+# .gitleaksignore. Mismo binario que ci.yml (versión y SHA-256 iguales: scripts/workflows.test.js lo exige), --redact
+# (el log dice regla, archivo, línea y commit; nunca el valor) y sin artefactos ni reportes. Si sale en rojo:
+# docs/operacion.md, "Detector de claves" (una clave real se ROTA; reescribir la historia lo decide el dueño).
+# A mano: Actions → "Claves en toda la historia" → Run workflow.
+name: Claves en toda la historia
+
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claves-historia
+  cancel-in-progress: false
+
+jobs:
+  historia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar gitleaks (versión fija, verificada con SHA-256)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          archivo="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archivo" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archivo"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archivo" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archivo" -C "$RUNNER_TEMP" gitleaks
+      - name: Buscar claves en toda la historia
+        run: |
+          set -euo pipefail
+          echo "Commits en todas las ramas: $(git rev-list --all --count)"
+          "$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --redact --no-banner -v --log-opts="--all"

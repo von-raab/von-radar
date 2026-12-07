@@ -6,6 +6,7 @@
 import { estadoDe } from './seguimiento.js';
 import { FORMATOS, fechaISOValida } from './brief.js';
 import { diasEntre } from './alertas.js';
+import { sumarDias } from './fechas.js';
 
 /**
  * @typedef {{id?: number, campana_id: string, persona_id: string, red?: string | null, formato: string,
@@ -19,8 +20,7 @@ const n = v => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.
 /** La fecha `dias` días después (o antes) de `iso`. Sin fecha, null. @param {string | null | undefined} iso @param {number} dias */
 export const moverFecha = (iso, dias) => {
   if (!iso || !fechaISOValida(iso)) return null;
-  const [a, m, d] = iso.split('-').map(Number);
-  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
+  return sumarDias(iso, dias);
 };
 
 /**

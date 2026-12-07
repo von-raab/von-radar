@@ -1,4 +1,4 @@
-// S36 · Crear campaña v2, el brief (solo en B): plataformas y formatos como chips, fecha de inicio y de
+// S36 · Crear campaña v2, el brief: plataformas y formatos como chips, fecha de inicio y de
 // término obligatorias, keywords como chips con sugerencias de las ya usadas, un desplegable buscable para la
 // ciudad y los nombres sin cortar. Todo se guarda en campanas.desde/hasta y campanas.extra y sale en el brief
 // copiable. Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
@@ -12,13 +12,13 @@ const keywords = page => page.$$eval('#cKwChips .kw', ks => ks.map(k => k.firstC
 
 /* ---------- el brief completo se guarda y se vuelve a leer ---------- */
 
-test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords queda guardada y al reabrir está todo',
+test('una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords queda guardada y al reabrir está todo',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
 
   // el brief trae plataformas, formatos, fechas y keywords
-  await expect(page.locator('#briefB')).toBeVisible();
+  await expect(page.locator('#briefCampana')).toBeVisible();
   await expect(page.locator('#cDesde')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);   // parte en hoy
   expect(await chips(page, '#cPlat')).toEqual(['INSTA', 'TIK_TOK']);          // las de siempre, hasta tocarlas
 
@@ -54,7 +54,7 @@ test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords qued
   await page.fill('#cCli', 'Cliente S36');
   await page.click('#sug [data-add]');
   await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: en B se abre la vista de la campaña
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: se abre la vista de la campaña
   await expect(page.locator('#briefAviso')).toBeHidden();
   const cod = await page.locator('#cvCod').textContent();
   await expect(page.locator('#vCampana .cv-sub')).toContainText('2 de noviembre al 30 de noviembre');
@@ -96,7 +96,7 @@ test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords qued
 
 /* ---------- las fechas y las plataformas son obligatorias ---------- */
 
-test('en B no se crea nada sin fecha de término, con el término antes del inicio ni sin plataformas',
+test('no se crea nada sin fecha de término, con el término antes del inicio ni sin plataformas',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
@@ -128,7 +128,7 @@ test('en B no se crea nada sin fecha de término, con el término antes del inic
 
 /* ---------- el desplegable buscable y los nombres completos ---------- */
 
-test('en B la ciudad se elige en un desplegable buscable con el teclado, y los nombres sugeridos no se cortan',
+test('la ciudad se elige en un desplegable buscable con el teclado, y los nombres sugeridos no se cortan',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);

@@ -45,6 +45,9 @@ const clic = (page, sel) => page.evaluate(s => {
   if (!e) throw new Error('no está ' + s);
   /** @type {HTMLElement} */ (e).click();
 }, sel);
+// Un atajo de la barra lateral. Hasta el 2026-11-30 se llamaba data-ir-b (de la prueba A/B): se buscan los dos
+// nombres para poder capturar también las versiones de antes (origin/v5, producción).
+const atajo = v => `[data-ir-atajo="${v}"], [data-ir-b="${v}"]`;
 const cerrarFicha = async page => {
   // S103: el panel de una pieza es un <dialog> modal: se cierra antes de la vista que sigue
   await page.evaluate(() => { const d = /** @type {HTMLDialogElement | null} */ (document.querySelector('#piezaPanel')); if (d?.open) d.close(); });
@@ -87,15 +90,15 @@ export const VISTAS = [
     await clic(p, '#cvPlan button.pl-aprob[data-id="5"]'); await p.waitForSelector('#piezaPanel[open] #pzBorrador');
     await clic(p, '#pzTab-cliente'); await p.waitForSelector('#pzTab-cliente[aria-selected="true"]'); } },
   { nombre: 'midia', que: 'Mi día', abrir: ir('#navMiDia', '#vMiDia:not(.oculto)') },
-  { nombre: 'ajustes', que: 'Ajustes y fórmulas', abrir: ir('[data-ir-b="cfg"]', '#vCfg:not(.oculto)') },
+  { nombre: 'ajustes', que: 'Ajustes y fórmulas', abrir: ir(atajo('cfg'), '#vCfg:not(.oculto)') },
   { nombre: 'clientes', que: 'Clientes', abrir: ir('#navClientes', '#vClientes:not(.oculto) #clCuerpo > *') },
   { nombre: 'audiencia', que: 'Audiencia', abrir: ir('#navAud', '#vAud:not(.oculto)') },
   { nombre: 'estadistica', que: 'Estadística', abrir: ir('#navEst', '#vEst:not(.oculto)') },
   { nombre: 'reportes', que: 'Reportes', abrir: ir('#navRep', '#vRep:not(.oculto)') },
-  { nombre: 'despacho', que: 'Seguimiento de despacho', abrir: ir('[data-ir-b="desp"]', '#vDesp:not(.oculto)') },
-  { nombre: 'auditoria', que: 'Auditoría', abrir: ir('[data-ir-b="audit"]', '#vAudit:not(.oculto) #audKpis > *') },
-  { nombre: 'eficiencia', que: 'Eficiencia', abrir: ir('[data-ir-b="efic"]', '#vEfic:not(.oculto)') },
-  { nombre: 'equipo', que: 'Equipo (responsabilidades)', abrir: ir('[data-ir-b="equipo"]', '#vEquipo:not(.oculto)') },
+  { nombre: 'despacho', que: 'Seguimiento de despacho', abrir: ir(atajo('desp'), '#vDesp:not(.oculto)') },
+  { nombre: 'auditoria', que: 'Auditoría', abrir: ir(atajo('audit'), '#vAudit:not(.oculto) #audKpis > *') },
+  { nombre: 'eficiencia', que: 'Eficiencia', abrir: ir(atajo('efic'), '#vEfic:not(.oculto)') },
+  { nombre: 'equipo', que: 'Equipo (responsabilidades)', abrir: ir(atajo('equipo'), '#vEquipo:not(.oculto)') },
   // Creadores con un error de guardado a la vista: el favorito de la ficha no se guarda (la base contesta 500) y la
   // barra de arriba dice "No se guardó el favorito…" con Reintentar. Va la última de las del Radar: el error queda
   // a la vista hasta que se reintenta o se cierra, y saldría en las vistas que vienen después.

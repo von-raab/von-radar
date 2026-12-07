@@ -156,3 +156,9 @@ manual (el aviso de "No se guardó", si cambia lo que se ve).
 - Tests: `src/datos/cargar.test.js`, `src/ui/capa.test.js`, `src/ui/guardado.test.js` (los "Toca" pasan a "Aprieta"),
   `src/estilos/guardado-franja.test.js` (nuevo), `pruebas/s113-errores-a-la-vista.spec.mjs` (nuevo) y
   `pruebas/guardados-que-no-se-pierden.spec.mjs`.
+
+**Cumplido en `orden-archivos`** (merge de `v5`, 2026-12-01): las reglas de la franja en
+`src/estilos/pantallas/base-tokens-y-barra.css`, después de `.guardado-acc:hover` (el mismo lugar del orden de carga
+que tenían en `base.css`), con `--app-franja`, `--app-neg-bg`… en vez de `--b-*`; `guardado-franja.test.js` lee ese
+archivo. En `src/datos/cargar.js`, `reloj` lleva su tipo (`ReturnType<typeof setTimeout> | undefined`) para el
+typecheck. `capa.js`, `guardado.js` e `index.html` entraron en su misma ruta.

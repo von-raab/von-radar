@@ -150,3 +150,11 @@ pgTAP `44_ediciones_sin_contacto` (52 aserciones). **Sin E2E corrido** (sin Dock
   (`guardar_contacto` en `RPC`).
 - **Al juntar: `node scripts/tipos-de-la-base.mjs`** (la migración agrega la RPC `guardar_contacto`).
 
+**Cumplido en `orden-archivos`** (merge de `v5`, 2026-12-01):
+- el guardado del editor (`separarContacto`, `guardarContacto`, el `deshacer` combinado) en
+  `src/vistas/alta-editor/editor.js`; `volverContacto` en `src/vistas/alta-editor/ediciones.js`, junto a
+  `volverEdicion`, y `editor.js` la importa de ahí;
+- `guardarContacto` en `src/datos/trabajo-creadores.js`, junto a `guardarEdiciones` (`trabajo.js` la reexporta y
+  `trabajo.test.js` la suma a la lista de lo que exporta); `importarTrabajo` sigue en `src/datos/trabajo.js`;
+- la fila `ediciones` de `src/datos/cargar.js` con su filtro, escrita con `tabla(…)` como las demás;
+- `src/datos/tipos-de-la-base.js` regenerado (`guardar_contacto`).

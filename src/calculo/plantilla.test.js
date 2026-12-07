@@ -1,4 +1,4 @@
-// Las medidas de la plantilla en B (S34): Eng/100, Eng/1000 y el promedio de las últimas 5 piezas.
+// Las medidas de la plantilla (S34): Eng/100, Eng/1000 y el promedio de las últimas 5 piezas.
 // Valores inventados.
 import { describe, test, expect } from 'vitest';
 import { engPor, engPor100, engPor1000, ultimasPiezas, promedioUltimas } from './plantilla.js';

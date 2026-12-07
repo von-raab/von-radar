@@ -12,22 +12,23 @@ nombres exactos de archivos, funciones, tablas y RPC.
 Las palabras de la casa que aparecen en el código, los commits y los docs:
 
 - **B** (y **A**): B es el diseño del Radar, el único que queda; A, el "Diseño clásico", se retiró el 2026-11-19. Donde
-  un doc dice "en B", es "en la app". Del nombre quedan `<html data-diseno="b">` (el prefijo de los estilos de
-  `src/estilos/pantallas/`, que se queda por especificidad), los tokens `--b-*` y el prefijo `b` de algunos ids.
-- **Slice** y **S##** (S46, S83…): un slice es un trozo de trabajo con su doc en `docs/historia/slices/` y su PR o su
-  push. El porqué y el cómo de cada uno van a "Notas de ejecución" de su doc (lo de antes del 2026-11-18, a
-  `docs/historia/historia-por-slice.md`). Los planes que los agrupan son los PRD (`docs/PRD-*.md`; los que ya están en
-  producción, en `docs/historia/`): la v4 (S60–S82), las mejoras de la auditoría, la v5 (S83–S102) y sus arreglos, la
-  v5.1 (S103–S109).
+  un doc viejo dice "en B", es "en la app". Del nombre queda solo `<html data-diseno="b">` (el prefijo de los estilos
+  de `src/estilos/pantallas/`, que se queda por especificidad); los ids, clases, tokens y funciones que llevaban la B
+  se renombraron el 2026-11-30 ([estilos-y-ui.md](estilos-y-ui.md), "Un solo diseño").
+- **Slice** y **S##** (S46, S83…): un slice es un trozo de trabajo con su doc en `docs/slices/` (al quedar en
+  producción se muda a `docs/historia/slices/`) y su PR o su push. El porqué y el cómo de cada uno van a "Notas de
+  ejecución" de su doc (lo de antes del 2026-11-18, a `docs/historia/historia-por-slice.md`). Los planes que los
+  agrupan son los PRD (`docs/PRD-*.md`; los que ya están en producción, en `docs/historia/`): la v4 (S60–S82), las
+  mejoras de la auditoría, la v5 (S83–S102) y sus arreglos, la v5.1 (S103–S109).
 - **Prerrequisitos** (el paso 0): `bash scripts/prerrequisitos.sh S<NN>` revisa contra `origin/main` (los de la v5,
   contra `origin/v5`) que lo que el slice necesita ya esté hecho. Si no dice `LISTO`, el slice no se empieza.
 - **`main`, `mejoras`, `v5`**: `main` es producción; `mejoras` (que trae la v4) y `v5` (que sale de `mejoras`) esperan
   su salida, en el orden de `docs/ESTADO.md`.
 - **Salida** (`docs/salida-v4.md`, `docs/salida-mejoras.md`, `docs/salida-v5.md`): el paso a paso para llevar una rama a
   producción (migraciones, funciones, merge y prueba de humo).
-- **CI en pausa**: GitHub Actions está sin minutos desde el 2026-11-10, así que no corren la CI ni la operación
-  automática. Mientras tanto, los slices de la v5 y los arreglos sueltos no abren PR: se empujan directo a `v5`
-  (README, "Un arreglo suelto").
+- **CI en pausa**: GitHub Actions sin minutos, así que no corren la CI ni la operación automática. Si lo está hoy y
+  cómo se empuja mientras tanto: `docs/ESTADO.md`, "Cómo se empuja hoy"; el arreglo suelto, comando por comando, en
+  `docs/EMPEZAR-AQUI.md`.
 - **Workspace** y **Conductor**: Conductor es la app donde trabajan los agentes; cada workspace es una copia del repo
   (un worktree) con su rama y su puerto (`$CONDUCTOR_PORT`). Un slice por workspace.
 - **VRnnn** (VR001…VR014): los códigos de error propios de la base; la lista está en
@@ -47,9 +48,9 @@ Las palabras de la casa que aparecen en el código, los commits y los docs:
   `captura`, apagada).
 - **Seed** y **fixture sintético**: datos inventados para probar (`supabase/seed.sql`,
   `importador/fixtures/sintetico.js`). Nunca datos reales.
-- **Deshacer**: el botón `#bDeshacer` y su historial (`ui/deshacer.js`). Lo que se acaba de cambiar (las acciones de
-  `ACCIONES_DESHACER`) se deshace desde el aviso o el botón; una acción en lote es una sola entrada
-  ([vivo-y-guardado.md](vivo-y-guardado.md)).
+- **Deshacer**: el botón `#bDeshacer` y su historial (`ui/deshacer.js`). Lo que se acaba de cambiar se deshace desde el
+  aviso o el botón si quien guardó le pasó con qué volver atrás; una acción en lote es una sola entrada. Lo que no se
+  deshace, y por qué: [vivo-y-guardado.md](vivo-y-guardado.md#lo-que-no-se-deshace).
 - **Copia local**: los datos guardados en el navegador para abrir al tiro; la carga real llega detrás (S45,
   [datos-y-carga.md](datos-y-carga.md)).
 - **Vistas que cargan aparte**: las pantallas que no vienen al entrar y se piden la primera vez que se abren (S46,

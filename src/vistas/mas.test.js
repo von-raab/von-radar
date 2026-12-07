@@ -9,10 +9,12 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ els: new Map(), llamadas: [], responder: null, descargas: [], vistos: null, pedidosVistos: [],
-  P: [], M: { n_medidos: 0, fuentes: [], despachos: { filas: [], n: 0 } }, T: { ediciones: {} } }));
+  P: [], M: { n_medidos: 0, fuentes: [], despachos: { filas: [], n: 0 } }, T: { ediciones: {} }, admin: true,
+  CFG: { emv_imp: 2, er_tope: 0.3, divulgacion: ['#ad'], ref_tramo: {} }, CFG_DEF: { emv_imp: 2, er_tope: 0.25 } }));
 const el = id => {
   if (!h.els.has(id)) {
-    h.els.set(id, { id, innerHTML: '', value: '', dataset: {}, addEventListener() {}, removeAttribute() {} });
+    h.els.set(id, { id, innerHTML: '', value: '', dataset: {}, addEventListener() {}, removeAttribute() {},
+      querySelectorAll: () => [] });
   }
   return h.els.get(id);
 };
@@ -21,8 +23,8 @@ vi.mock('../ui/store.js', () => ({ store: { get: () => null, set() {}, claves: (
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/guardado.js', () => ({ guardando: p => p }));
 vi.mock('../ui/acciones.js', () => ({ acciones: () => {} }));
-vi.mock('../app/estado.js', () => ({ get M() { return h.M; }, B: {}, get P() { return h.P; }, CFG: {}, CFG_DEF: {},
-  get T() { return h.T; }, YO: { id: 'u-yo' }, CONF: { equipo: [] }, esAdmin: () => true,
+vi.mock('../app/estado.js', () => ({ get M() { return h.M; }, BENCH: {}, get P() { return h.P; }, get CFG() { return h.CFG; },
+  get CFG_DEF() { return h.CFG_DEF; }, get T() { return h.T; }, YO: { id: 'u-yo' }, CONF: { equipo: [] }, esAdmin: () => h.admin,
   configGuardar: async () => ({}), cfgGuardar: async () => ({}), cfgEnRango: () => true, cfgRestablecer: () => {},
   cfgVolverAGuardada: () => {}, recalcER: () => {}, todasCampanas: () => [] }));
 vi.mock('./formulas.js', () => ({ FORM_DEF: {}, FORM: {}, formDeLaBase: () => ({}), formEval: () => 0 }));
@@ -40,6 +42,8 @@ vi.mock('./alta-editor.js', () => ({ manAPersona: () => ({}) }));
 vi.mock('./scouting.js', () => ({ scPropuestas: () => [] }));
 vi.mock('./usuarios.js', () => ({ pintarUsuarios: () => {} }));
 vi.mock('./seguridad.js', () => ({ pintarSeguridad: () => {} }));
+vi.mock('./captura-ajustes.js', () => ({ pintarCapturaAjustes: () => {} }));
+vi.mock('./referencia.js', () => ({ referenciaDe: () => 'Referencia de alcance: sintética' }));
 vi.mock('../ui/descargar.js', () => ({ descargar: (blob, nombre) => { h.descargas.push({ blob, nombre }); } }));
 
 const texto = html => String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -54,7 +58,7 @@ beforeEach(() => {
 });
 
 describe('Auditoría: la salud de la base con los contactos a pedido', () => {
-  test('en B: primero "Contando…", un conteo con la base (con lo editado) y, al llegar, las barras', async () => {
+  test('primero "Contando…", un conteo con la base (con lo editado) y, al llegar, las barras', async () => {
     const { pintarAudit } = await import('./mas.js');
     let soltar;
     h.responder = () => new Promise(ok => { soltar = ok; });
@@ -72,7 +76,7 @@ describe('Auditoría: la salud de la base con los contactos a pedido', () => {
     expect(fila(html, 'Con dirección')).toBe('1 · 25%');
   });
 
-  test('en B, si la base no contesta, lo dice en vez de poner ceros', async () => {
+  test('si la base no contesta, lo dice en vez de poner ceros', async () => {
     const { pintarAudit } = await import('./mas.js');
     h.responder = () => Promise.reject(new Error('sin red'));
     pintarAudit();
@@ -160,5 +164,65 @@ describe('Exportar', () => {
     expect(h.descargas[0].blob.type).toBe('application/json');
     expect(JSON.parse(await h.descargas[0].blob.text())).toBeTypeOf('object');
     expect(b.textContent).toBe('✓ Descargado');
+  });
+});
+
+// Ajustes (resguardo para partir mas.js, 2026-11-30): los valores, la publicidad, el alcance por tamaño y las fórmulas.
+describe('Ajustes', () => {
+  test('un admin ve los campos con su valor, lo modificado marcado y los botones', async () => {
+    const { pintarCfg } = await import('./mas.js');
+    h.admin = true;
+    pintarCfg();
+    const html = el('cfgSalida').innerHTML;
+    expect(html).toMatch(/<input id="cfg_emv_imp" data-cfg="emv_imp" value="2" inputmode="decimal">/);
+    expect(html).toMatch(/<input id="cfg_er_tope" data-cfg="er_tope" value="30" inputmode="decimal">/);
+    expect(texto(html)).toContain('Valor de referencia: 25% · modificado');
+    expect(html).toContain('id="cfgDivulgacion"');
+    expect(html).toContain('Alcance por pieza según tamaño');
+    expect(html).toContain('Guardar y aplicar');
+    expect(html).not.toContain('Solo un admin puede cambiar esto');
+    expect(typeof el('cfgSave').onclick).toBe('function');
+  });
+
+  test('el equipo los ve sin poder cambiarlos', async () => {
+    const { pintarCfg } = await import('./mas.js');
+    h.admin = false;
+    pintarCfg();
+    const html = el('cfgSalida').innerHTML;
+    expect(html).toMatch(/data-cfg="emv_imp" value="2" inputmode="decimal" disabled>/);
+    expect(html).toContain('Solo un admin puede cambiar esto');
+    expect(html).not.toContain('Guardar y aplicar');
+    h.admin = true;
+  });
+});
+
+describe('Glosario', () => {
+  test('filtra por lo escrito y, sin nada que calce, lo dice', async () => {
+    const { gloPintar } = await import('./mas.js');
+    el('gloQ').value = '';
+    gloPintar();
+    const todas = (el('gloSalida').innerHTML.match(/class="gloit"/g) || []).length;
+    expect(todas).toBe(18);
+    el('gloQ').value = 'emv';
+    gloPintar();
+    const pocas = (el('gloSalida').innerHTML.match(/class="gloit"/g) || []).length;
+    expect(pocas).toBeGreaterThan(0);
+    expect(pocas).toBeLessThan(todas);
+    expect(el('gloSalida').innerHTML).toContain('<b>EMV</b>');
+    el('gloQ').value = 'nada que calce';
+    gloPintar();
+    expect(el('gloSalida').innerHTML).toContain('Ninguna métrica calza con eso.');
+  });
+});
+
+describe('Importar un archivo', () => {
+  test('"Revisar" con algo que no es el archivo lo dice y no deja importar', async () => {
+    const { abrirImportar } = await import('./mas.js');
+    abrirImportar();
+    expect(el('cmpbox').innerHTML).toContain('Importar un archivo');
+    el('impTexto').value = 'esto no es json';
+    el('impRevisar').onclick();
+    expect(el('impResumen').innerHTML).toMatch(/<b style="color:var\(--bad\)">.+<\/b>/);
+    expect(el('impConfirmar').disabled).toBe(true);
   });
 });

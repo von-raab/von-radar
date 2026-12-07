@@ -1,7 +1,7 @@
 // Los cambios en vivo (S47, vistas/vivo.js) sin navegador ni Supabase: la suscripción es de mentira (el test entrega
 // los cambios con alCambio y avisa la reconexión con alVolver) y las filas pasan por memoria.js de verdad. Todo
 // sintético: ids, nombres y campañas inventados.
-import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 
 const h = vi.hoisted(() => ({
   oyentes: null, aplicados: [], opciones: [], avisos: [], abierta: null, releer: async () => ({}), releidas: 0, doc: {},
@@ -22,7 +22,7 @@ vi.mock('./scouting.js', () => ({ scActual: () => h.abierta, scPropuestas: () =>
 vi.mock('./campana.js', () => ({ campanaVista: () => h.campanaVista ?? null }));
 vi.mock('./alertas.js', () => ({ cargarPasos: () => {}, pasosLeidos: () => [] }));
 
-import { fijarFilas, filasActuales, empezarCarga, terminarCarga } from '../datos/memoria.js';
+import { fijarFilas, filasActuales, empezarCarga, terminarCarga, marcarCargaCompleta } from '../datos/memoria.js';
 
 const campana = (version, o = {}) => ({ id: 'c1', nombre: 'Campaña sintética', tipo: 'campana', origen: 'radar', version,
   extra: {}, updated_by: 'u-yo', ...o });
@@ -31,7 +31,9 @@ const propuesta = (version, o = {}) => ({ id: 5, owner: 'u-yo', nombre: 'Propues
 const filasBase = () => ({ campanas: [campana(1)], campana_creadores: [], propuestas: [propuesta(1)], responsables: [],
   personas: [], cuentas: [], piezas: [], config_equipo: [] });
 const update = (tabla, nueva) => ({ tabla, tipo: 'UPDATE', nueva, vieja: null });
-const esperar = () => new Promise(r => setTimeout(r, 400));   // más que lo que se juntan los cambios (300 ms)
+// COD-2 (S116): con el reloj falso. Antes cada espera eran 400 ms de verdad (16 por corrida) y con el Mac cargado el
+// archivo se pasaba de tiempo. Avanza más que lo que se juntan los cambios (300 ms) y deja correr las promesas.
+const esperar = () => vi.advanceTimersByTimeAsync(400);
 
 let V;
 beforeAll(async () => {
@@ -42,9 +44,14 @@ beforeAll(async () => {
   V.montarVivo(async (datos, o) => { h.aplicados.push(datos); h.opciones.push(o); });
 });
 beforeEach(() => {
+  vi.useFakeTimers();
   fijarFilas(filasBase());
   h.aplicados.length = 0; h.opciones.length = 0; h.avisos.length = 0; h.abierta = null; h.releidas = 0;
   h.releer = async () => ({});
+});
+afterEach(async () => {
+  await vi.runOnlyPendingTimersAsync();   // lo que quedó juntándose se aplica, como con el reloj de verdad
+  vi.useRealTimers();
 });
 
 describe('lo propio hecho en otra pestaña u otro aparato (bug #8)', () => {
@@ -287,5 +294,29 @@ describe('lo que se rearma con un cambio en vivo', () => {
     await esperar();
     expect(h.aplicados).toHaveLength(2);
     expect(h.opciones.at(-1).repintar).toBe(true);
+  });
+});
+
+// S115 (CAR-6): la primera suscripción llega justo después de la carga completa; releer las siete tablas en ese
+// momento trae lo mismo. Si la carga terminó hace menos de 2 s no se relee; si pasó más, o tras un corte, sí.
+describe('CAR-6: sin relectura justo después de la carga', () => {
+  // el reloj falso de todo el archivo (beforeEach) también maneja Date
+  const conReloj = async (msDespues, o) => {
+    vi.setSystemTime(new Date('2020-01-01T12:00:00Z'));
+    marcarCargaCompleta();
+    vi.setSystemTime(new Date(Date.parse('2020-01-01T12:00:00Z') + msDespues));
+    await h.oyentes.alVolver(o);
+  };
+  it('con la carga terminada hace 1,5 s, la primera suscripción no relee', async () => {
+    await conReloj(1500, { primera: true });
+    expect(h.releidas).toBe(0);
+  });
+  it('con la carga terminada hace 2,5 s, sí relee', async () => {
+    await conReloj(2500, { primera: true });
+    expect(h.releidas).toBe(1);
+  });
+  it('tras un corte relee siempre, aunque la carga sea reciente', async () => {
+    await conReloj(500, { primera: false });
+    expect(h.releidas).toBe(1);
   });
 });

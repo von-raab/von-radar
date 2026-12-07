@@ -8,6 +8,7 @@
 import { supabase } from './cliente.js';
 import { pedir, alMenosUna } from './trabajo.js';
 import { PAGINA_HISTORIAL } from '../calculo/historial.js';
+/** @import { FilaNueva } from './tipos-de-la-base.js' */
 
 /** @typedef {import('../calculo/historial.js').TipoFicha} TipoFicha */
 
@@ -48,7 +49,8 @@ export const contarSistema = async ({ tipo, id, ids = null }) => {
  * @param {{tipo: TipoFicha, id: string | number, texto: string, menciones?: string[]}} o
  */
 export const crearNota = async ({ tipo, id, texto, menciones = [] }) =>
-  alMenosUna(await pedir(supabase.from('notas').insert({ [COLUMNA[tipo]]: id, texto: String(texto).trim(), menciones })
+  alMenosUna(await pedir(supabase.from('notas').insert(/** @type {FilaNueva<'notas'>} */ (
+    { [COLUMNA[tipo]]: id, texto: String(texto).trim(), menciones }))
     .select(COLUMNAS_NOTA)))[0];
 
 /** Cambia el texto y las menciones de una nota propia. @param {number} id @param {{texto: string, menciones?: string[]}} cambios */

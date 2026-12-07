@@ -1,6 +1,6 @@
 // Los avisos breves (S44): abajo a la izquierda, confirman lo que se acaba de hacer ("Guardado",
 // "Agregado a la campaña", "Filtro guardado", "Estado cambiado") y se van solos a los 5 s; con el mouse o el foco
-// encima se quedan. Donde la acción se revierte limpio (calculo/avisos.js: admiteDeshacer), traen "Deshacer", que
+// encima se quedan. Donde la acción se revierte limpio (lo decide quien avisa), traen "Deshacer", que
 // llama a lo que pase quien avisa (la misma función de guardado, con lo de antes). La caja es role="status": el
 // lector de pantalla lee cada aviso nuevo sin mover el foco.
 // S47 usa la misma caja para lo que cambió otra persona (clave 'vivo': uno a la vez, 8 s), y para "Hay cambios
@@ -192,7 +192,7 @@ export const avisar = (texto, { deshacer = null, que = null, accion = null, clav
   const vivos = new Set(cola.lista().map(x => String(x.id)));
   c.querySelectorAll('[data-aviso]').forEach(el => { if (!vivos.has(/** @type {HTMLElement} */ (el).dataset.aviso || '')) el.remove(); });
   [...ORIGEN.keys()].forEach(k => { if (!vivos.has(String(k))) ORIGEN.delete(k); });
-  c.insertAdjacentHTML('beforeend', `<div class="aviso-b" data-aviso="${a.id}"${clave ? ` data-aviso-clave="${esc(clave)}"` : ''}>
+  c.insertAdjacentHTML('beforeend', `<div class="aviso-flotante" data-aviso="${a.id}"${clave ? ` data-aviso-clave="${esc(clave)}"` : ''}>
     <span class="aviso-txt">${esc(texto)}</span>
     ${deshacer ? `<button type="button" class="aviso-deshacer" data-aviso-btn="deshacer" aria-keyshortcuts="Control+Z Meta+Z"
       title="También con ${esMac() ? '⌘' : 'Ctrl'} Z">Deshacer</button>` : ''}

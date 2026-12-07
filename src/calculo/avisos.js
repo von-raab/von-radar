@@ -1,6 +1,7 @@
 // Los avisos breves de B (S44): lo puro. La cola (cuántos a la vez, cuándo vence cada uno, la pausa con el
-// mouse encima), qué acción admite "Deshacer", la frase de cada acción y la frase de error de un bloque que no
-// se pudo leer. El DOM está en ui/avisos.js y ui/esqueleto.js; quien guarda decide qué deshacer.
+// mouse encima), la frase de cada acción y la frase de error de un bloque que no se pudo leer. El DOM está en
+// ui/avisos.js y ui/esqueleto.js. Qué se deshace lo decide quien guarda: su aviso trae "Deshacer" solo si pasa con qué
+// volver atrás (lo que no se deshace y por qué: docs/arquitectura/vivo-y-guardado.md, "Lo que no se deshace").
 
 /** Lo que dura un aviso a la vista, en ms. */
 export const DURACION_AVISO = 5000;
@@ -80,62 +81,6 @@ export const crearColaAvisos = ({ duracion = DURACION_AVISO, max = MAX_AVISOS } 
     lista: () => [...avisos],
   };
 };
-
-/**
- * Las acciones que se revierten limpio con la misma función con que se guardaron (o su contraria), y por eso avisan
- * con "Deshacer" y entran al historial de la sesión (calculo/deshacer.js). Sacar a alguien de una campaña (al armarla)
- * o de una propuesta, borrar un filtro guardado, cambiar el estado de un creador, quitar una etiqueta de personalidad;
- * desde S68, archivar y desarchivar una campaña; quitar a alguien de una campaña armada; y desde el 2026-11-17 lo del
- * día a día: poner una etiqueta, editar la plantilla de un creador (solo los campos) y "Borrar todo lo editado",
- * marcar una tarea como hecha, guardar y renombrar un filtro, "Agregar a propuesta…", asignar y quitar responsables,
- * el rol de un usuario y las publicaciones (registrar, cambiar una cifra, borrar); desde el 2026-11-18, cerrar y reabrir
- * una campaña armada en el Radar; desde S86, escribir, editar y borrar una nota del Historial (el borrado es suave). Las que tocan algo que otra persona
- * pudo cambiar después lo revisan antes (la versión de la propuesta o de la campaña, el historial de ediciones, la marca
- * de hecho de la tarea) y, si cambió, no se deshacen.
- * No se deshacen: crear o editar una campaña (editar mezcla el brief en `extra` y una llave nueva no se quita con el
- * mismo guardado), "Agregar a campaña…" (sacar las filas borraría el estado, el formulario o las piezas que se les
- * pongan después), importar (cifras o datos: muchas filas sin versión), la foto y las redes de un creador (Storage y
- * `cuentas`), revocar un enlace (no tiene vuelta atrás en la base) y, desde el 2026-11-17, desmarcar una tarea hecha
- * ('desmarcar-tarea', en la vista de la campaña): volver a marcarla la firmaría quien deshace, a esa hora (la base pone
- * `hecho_por` y `hecho_at` al marcar y el cliente no puede escribirlos), así que no quedaría como estaba.
- */
-export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador',
-  'quitar-personalidad', 'archivar-campana', 'desarchivar-campana', 'quitar-de-campana',
-  'poner-personalidad', 'editar-creador', 'borrar-ediciones', 'tarea-hecha', 'guardar-filtro', 'renombrar-filtro',
-  'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol', 'registrar-piezas', 'editar-cifra',
-  'borrar-pieza', 'cerrar-campana', 'reabrir-campana',
-  // S83: el lote de Creadores y Scouting. "Agregar a campaña…" en lote sí se deshace: quita solo las filas que acaba de
-  // crear (recién creadas no tienen estado, formulario ni piezas); etiquetar vuelve atrás solo con los que cambiaron.
-  'lote-a-propuesta', 'lote-a-campana', 'lote-poner-etiqueta', 'lote-quitar-etiqueta', 'lote-quitar-de-propuesta',
-  'lote-sumar-a-propuesta',
-  // S87: las piezas comprometidas (armarlas es una sola entrada)
-  'armar-plan', 'fecha-plan', 'agregar-pieza-plan', 'quitar-pieza-plan', 'mover-fechas-plan',
-  // S86: las notas del Historial
-  'escribir-nota', 'editar-nota', 'borrar-nota',
-  // S84: el lote de la vista de la campaña (estado, responsable, quitar) y el responsable de una fila. Deshacer no
-  // pisa lo que otra persona cambió después (la base lo revisa) y lo dice.
-  'lote-estado-creadores', 'lote-asignar-creadores', 'lote-quitar-de-campana', 'asignar-creador',
-  // S88: "¿Qué sigue?" de Mi día (crear el próximo paso; Deshacer lo borra)
-  'proximo-paso',
-  // S89: los recordatorios (crear se deshace borrándolo; posponer y marcar hecho, volviendo a lo de antes)
-  'crear-recordatorio', 'posponer-recordatorio', 'recordatorio-hecho',
-  // S91: la estrella (agregar se deshace quitándolo; quitar, volviéndolo a poner en su lugar)
-  'agregar-favorito', 'quitar-favorito',
-  // S92: la bandeja (marcar todo como leído vuelve a dejarlos sin leer; archivar, lo devuelve)
-  'leer-avisos', 'archivar-aviso',
-  // S94: "Revisar publicaciones" de una campaña (Deshacer suelta lo que asignó: una sola entrada)
-  'revisar-publicaciones',
-  // S102: Ajustes → Captura automática (un interruptor, el actor o los topes: una entrada) y el tope propio de una campaña
-  'ajustes-captura', 'tope-captura-campana',
-  // S96: la aprobación de una pieza. Un cambio de estado vuelve al anterior si nadie la movió después (la base lo
-  // revisa) y se lleva el comentario que trajo; el borrador vuelve al de antes; un comentario suelto se borra (y uno
-  // borrado se vuelve a escribir: revisión final de la v5).
-  'pieza-a-revision', 'pieza-cambios', 'pieza-aprobada', 'pieza-reabierta', 'borrador-pieza', 'comentar-pieza',
-  'borrar-comentario-pieza',
-  // S103 (C4): un link nuevo en una pieza aprobada la vuelve a Por revisar; Deshacer devuelve el link y el estado
-  'borrador-a-revision']);
-/** @param {string} accion */
-export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
 /** @type {Record<string, string>} */
 const TEXTOS = {

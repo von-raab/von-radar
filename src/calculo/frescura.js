@@ -3,7 +3,7 @@
 // fecha de hoy de Chile; acá se arma el texto. Con más de DIAS_VIEJO días, el dato queda "viejo" (la vista lo pinta en
 // ámbar, y el texto lo dice primero: no solo el color).
 import { diasEntre } from './alertas.js';
-import { diaDeChile } from './midia.js';
+import { diaDeChile } from './fechas.js';
 import { diaCorto } from './cruce.js';
 
 /** Desde cuántos días un dato es viejo. */

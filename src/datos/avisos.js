@@ -5,6 +5,7 @@
 import { supabase } from './cliente.js';
 import { pedir, alMenosUna } from './trabajo.js';
 import { COLUMNAS_CARGA } from './cargar.js';
+/** @import { CambiosDe } from './tipos-de-la-base.js' */
 
 /** Cuántos trae el panel por vez. */
 export const LIMITE_AVISOS = 50;
@@ -27,10 +28,12 @@ export const leerAvisos = async ({ antes = null, limite = LIMITE_AVISOS } = {}) 
   return (await pedir(q.order('creado', { ascending: false }).order('id', { ascending: false }).limit(limite))) || [];
 };
 
-/** @param {Record<string, any>} cambio @param {(number | string)[]} ids @returns {Promise<Aviso[]>} */
+/** @param {CambiosDe<'avisos'>} cambio @param {(number | string)[]} ids @returns {Promise<Aviso[]>} */
 const cambiar = async (cambio, ids) => {
   if (!ids.length) return [];
-  return alMenosUna(await pedir(supabase.from('avisos').update(cambio).in('id', ids).select(columnas())));
+  // los ids pueden llegar como texto (de la página): PostgREST los compara igual
+  return alMenosUna(await pedir(supabase.from('avisos').update(cambio).in('id', /** @type {number[]} */ (ids))
+    .select(columnas())));
 };
 
 /** Marca esos avisos como leídos. Devuelve cómo quedaron. @param {(number | string)[]} ids */

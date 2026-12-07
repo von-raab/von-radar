@@ -1,4 +1,4 @@
-// S59 · Gestión de usuarios del admin (solo en B): en Ajustes → Usuarios, un admin crea un usuario con usuario y una
+// S59 · Gestión de usuarios del admin: en Ajustes → Usuarios, un admin crea un usuario con usuario y una
 // clave básica de 6 caracteres, lo ve en la lista, le cambia la clave (con "Mostrar"), ese usuario entra por la
 // pantalla de acceso con la clave nueva, le cambia el rol y lo elimina (con confirmación). Un miembro `equipo` no ve
 // la sección, y la Edge Function admin-usuarios le responde 403 aunque la llame directo.
@@ -11,7 +11,7 @@ import { supabaseLocal, entrarPorApi, leerBase, escribirBase, idDe, asignar, pue
 import { api, funcion } from './codigo.mjs';
 
 const irAAjustes = async (page) => {
-  await page.locator('#bSecciones [data-ir-b="cfg"]').click();
+  await page.locator('#atajosBarra [data-ir-atajo="cfg"]').click();
   await expect(page.locator('#vCfg')).toBeVisible();
 };
 
@@ -24,7 +24,7 @@ test.afterAll(async () => {
   await funcion('admin', { accion: 'eliminar', usuario: USUARIO }).catch(() => null);
 });
 
-test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usuario entra, cambia su rol y lo elimina',
+test('el admin crea un usuario con clave de 6, le cambia la clave, ese usuario entra, cambia su rol y lo elimina',
   async ({ page, browser }) => {
   const errores = await abrirRadar(page, { rol: 'admin' });
   await irAAjustes(page);
@@ -168,10 +168,10 @@ test('eliminar a quien creó una campaña y marcó una tarea: la campaña sigue,
   }
 });
 
-test('un miembro equipo no llega a Ajustes ni a Usuarios en B, y la función le responde 403', async ({ page }) => {
+test('un miembro equipo no llega a Ajustes ni a Usuarios, y la función le responde 403', async ({ page }) => {
   const errores = await abrirRadar(page, { rol: 'equipo' });
   // S79: Ajustes es solo de admin; ni el atajo de la barra ni irA lo llevan
-  await expect(page.locator('#bSecciones [data-ir-b="cfg"]')).toBeHidden();
+  await expect(page.locator('#atajosBarra [data-ir-atajo="cfg"]')).toBeHidden();
   await enRadar(page, () => irA('cfg'));
   await expect(page.locator('#vHome')).toBeVisible();
   await expect(page.locator('#vCfg')).toBeHidden();

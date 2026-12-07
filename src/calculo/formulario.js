@@ -9,6 +9,7 @@
 // celular chileno. Si la campaña lo pide, una opción de cada variante (campanas.extra.variantes) y la casilla "no
 // publico sin aprobación" (campanas.extra.aprobacion). Y lo que el equipo ve de un envío (el diálogo y el Excel).
 import { comunaPorCut, nombreRegion } from './comunas-cl.js';
+import { instanteChile, sumarDias } from './fechas.js';
 
 /** Los datos de envío, en el orden del formulario. */
 export const CAMPOS_ENVIO = Object.freeze(['nombre', 'region', 'comuna', 'calle', 'numero', 'depto', 'referencia',
@@ -86,14 +87,18 @@ export const separarNumero = (calle, { aMano = false } = {}) => {
 
 /**
  * P1 (S105): de dónde salió lo último que entró a un campo. 'autocompletar' si el navegador lo reemplazó entero
- * (`insertReplacementText`) o si llegó un `input` sin tipo y sin una tecla antes (así lo dejan algunos autocompletar);
- * 'mano' en todo lo demás: teclas, el teclado del celular, dictado, pegar o borrar.
+ * (`insertReplacementText`, si nadie escribió antes en el campo) o si llegó un `input` sin tipo y sin una tecla antes
+ * (así lo dejan algunos autocompletar); 'mano' en todo lo demás: teclas, el teclado del celular, dictado, pegar o
+ * borrar. BUG-7 (S116): el corrector del navegador ("Psaje 7" → "Pasaje 7") también llega como
+ * `insertReplacementText`, pero sobre algo ya escrito: por eso, con `escribioAntes`, es 'mano'. Un `input` sin tipo
+ * no es el corrector: escribir parte de la calle y elegir la sugerencia del autocompletar la sigue separando.
  * @param {string | undefined} inputType el `inputType` del evento `input` (vacío si no es un InputEvent)
  * @param {boolean} huboTecla si hubo un `keydown` en el campo desde el `input` anterior
+ * @param {boolean} [escribioAntes] si algo ya entró a mano en el campo (una tecla o un `input` que dio 'mano')
  * @returns {'autocompletar' | 'mano'}
  */
-export const origenEscritura = (inputType, huboTecla) =>
-  inputType === 'insertReplacementText' || (!inputType && !huboTecla) ? 'autocompletar' : 'mano';
+export const origenEscritura = (inputType, huboTecla, escribioAntes = false) =>
+  (inputType === 'insertReplacementText' && !escribioAntes) || (!inputType && !huboTecla) ? 'autocompletar' : 'mano';
 
 /**
  * El error de un campo, o '' si está bien.
@@ -244,18 +249,8 @@ export const filasEnvios = (envios, { usuarioDe }) => [
 const DIA = 86400000;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-// Minutos que la hora de Santiago va detrás de UTC en ese instante (180 en verano, 240 en invierno).
-const desfaseChile = instante => {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Santiago', hourCycle: 'h23',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-  }).formatToParts(instante).map(x => [x.type, x.value]));
-  const local = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
-  return Math.round((instante.getTime() - local) / 60000);
-};
-
 /**
- * Cuándo vence el enlace del formulario de una campaña: al terminar el día de fin (hora de Chile). Sin fecha de
+ * Cuándo vence el enlace del formulario de una campaña: al terminar el día de fin (la medianoche de Chile). Sin fecha de
  * fin, o si ya pasó, a los 30 días. Nunca más de 90 días (S64: crear_enlace_publico no da más).
  * @param {string|null|undefined} hasta fecha ISO (AAAA-MM-DD) del fin de la campaña
  * @param {Date} ahora
@@ -264,10 +259,8 @@ const desfaseChile = instante => {
 export const venceFormulario = (hasta, ahora) => {
   const treinta = new Date(ahora.getTime() + 30 * DIA);
   if (typeof hasta !== 'string' || !ISO.test(hasta)) return treinta.toISOString();
-  const [a, m, d] = hasta.split('-').map(Number);
-  const medianocheUTC = Date.UTC(a, m - 1, d + 1);
-  if (Number.isNaN(medianocheUTC)) return treinta.toISOString();
-  const fin = new Date(medianocheUTC + desfaseChile(new Date(medianocheUTC)) * 60000);
+  // BUG-11: la medianoche de Chile del día siguiente, también la noche en que vuelve la hora (antes, una hora antes)
+  const fin = instanteChile(sumarDias(hasta, 1), 0);
   if (fin.getTime() <= ahora.getTime()) return treinta.toISOString();
   const tope = ahora.getTime() + 90 * DIA;
   return new Date(Math.min(fin.getTime(), tope)).toISOString();

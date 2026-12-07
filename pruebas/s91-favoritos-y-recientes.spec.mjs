@@ -1,4 +1,4 @@
-// S91 · Favoritos y recientes (solo en B; migración favoritos).
+// S91 · Favoritos y recientes (migración favoritos).
 //
 //   * Marcar una campaña (con la estrella) y un creador (con la tecla S): aparecen en la barra y primero en ⌘K con la
 //     consulta vacía; quitar uno y Deshacer lo devuelve. Siguen a la persona: están en la base a su nombre.

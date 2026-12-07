@@ -122,13 +122,13 @@ describe('reemplazarDatos', () => {
     expect(E.T.avisos.map(x => [x.id, x.detalle.n])).toEqual([[2, 3]]);
   });
   // Fallas 3 y 17 de la CI de v5: el rearmado de lo que ya está en memoria (vivo, "Actualizar", la vuelta tras un
-  // corte: adaptar(filasActuales())) trae el mismo objeto bench que B, y vaciarEn lo borraba antes de copiarlo: sin
+  // corte: adaptar(filasActuales())) trae el mismo objeto bench que BENCH, y vaciarEn lo borraba antes de copiarlo: sin
   // benchmark, el EMV por impresión quedaba en nada y el EMV de cada pieza en $0.
   it('rearmar con las mismas filas no vacía el benchmark ni la configuración medida', () => {
     const f = filasActuales();
-    expect(f.config_equipo[0].bench).toBe(E.B);   // el adaptador no copia: es el mismo objeto
+    expect(f.config_equipo[0].bench).toBe(E.BENCH);   // el adaptador no copia: es el mismo objeto
     E.reemplazarDatos(adaptar(f));
-    expect(E.B).toEqual(BENCH);
+    expect(E.BENCH).toEqual(BENCH);
     expect(E.CFG_DEF.emv_imp).toBe(10);
     expect(E.CFG.emv_imp).toBe(10);
   });

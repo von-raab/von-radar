@@ -143,3 +143,6 @@ Nada de esto vive en `vistas/campana.js`. Lo que cambió, con la misma ruta all�
 - `importador/seguidores.js`: `fechaDeDatos`.
 - Tests: `importador/{mapeo,plan,cargar,seguidores}.test.js`, `src/vistas/envios.test.js`,
   `src/publico/formulario.test.js` y `pruebas/s55-formulario-creadores.spec.mjs` (más comentarios en s95 y s105).
+
+**Cumplido en `orden-archivos`** (merge de `v5`, 2026-12-01): todo esto está en la misma ruta allá y entró sin
+conflictos ni cambios a mano.

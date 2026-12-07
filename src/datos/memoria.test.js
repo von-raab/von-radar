@@ -3,7 +3,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fijarFilas, filasActuales, anotarFilas, quitarFilas, avisoFilas, empezarCarga, terminarCarga, anotarCambio,
   releerComoCarga, anotarContactos, contactoLeido } from './memoria.js';
-import { readFileSync } from 'node:fs';
 
 let avisos;
 beforeEach(() => {
@@ -189,8 +188,8 @@ describe('anotarContactos y contactoLeido', () => {
     fijarFilas({ contactos: [] });
     expect(filasActuales().contactos.find(f => f.persona_id === 'k7')).toMatchObject({ direccion: 'd' });
   });
-  it('arranque.js ya no marca contactos pendientes: la ficha los pide sola', () => {
-    const a = readFileSync(new URL('../app/arranque.js', import.meta.url), 'utf8');
-    expect(a).not.toMatch(/ContactosPendientes/);
+  it('nadie marca contactos pendientes (la ficha los pide sola): memoria.js no tiene cómo', async () => {
+    const memoria = await import('./memoria.js');
+    expect(Object.keys(memoria).filter(n => /pendiente/i.test(n) && /contacto/i.test(n))).toEqual([]);
   });
 });

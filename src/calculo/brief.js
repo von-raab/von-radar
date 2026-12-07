@@ -7,7 +7,7 @@
 export const PLATAFORMAS = Object.freeze(['INSTA', 'TIK_TOK', 'YOUTUBE', 'TWEET']);
 /** Los formatos de publicación que se pueden pedir (el texto es el valor que se guarda). */
 export const FORMATOS = Object.freeze(['Reel', 'Post', 'Carrusel', 'Story', 'Video TikTok', 'Live', 'Short']);
-/** Las plataformas que trae una campaña nueva en B, hasta que alguien toque las chips. */
+/** Las plataformas que trae una campaña nueva, hasta que alguien toque las chips. */
 export const PLATAFORMAS_DEF = Object.freeze(['INSTA', 'TIK_TOK']);
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -240,3 +240,11 @@ export const juntarPorque = (base, cambios) => {
   }
   return out;
 };
+
+/**
+ * El código de una campaña nueva se arma con esto (vistas/campanas/crear.js): `slugCamp(cliente) + '-' + slugCamp(nombre)`.
+ * Sin acentos, en minúsculas, lo que no es letra o número pasa a un guion, y hasta 34 caracteres; vacío, "campana".
+ * @returns {string}
+ */
+export const slugCamp = (/** @type {unknown} */ t) => String(t || 'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
+  .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);

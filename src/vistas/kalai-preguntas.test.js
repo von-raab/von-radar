@@ -19,10 +19,10 @@ const entra = rol => {
   fijarDatos(DATOS, { email: 'sintetico@example.com', rol, nombre: null });
   vi.stubGlobal('document', { documentElement: { dataset: {} } });
 };
-let PREG, TUT_B, textoPaso;
+let PREG, TUTORIAL, textoPaso;
 beforeAll(async () => {
   entra('equipo');
-  ({ PREG, TUT_B, textoPaso } = await import('./kalai.js'));
+  ({ PREG, TUTORIAL, textoPaso } = await import('./kalai.js'));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -31,7 +31,7 @@ const pregunta = q => {
   if (!x) throw new Error('no existe la pregunta: ' + q);
   return x;
 };
-const seOfreceATodos = Q => test('se le ofrece al equipo en B, y al admin', () => {
+const seOfreceATodos = Q => test('se le ofrece al equipo, y al admin', () => {
   entra('equipo');
   expect(preguntaQueVe(pregunta(Q))).toBe(true);
   entra('admin');
@@ -80,7 +80,7 @@ describe('Kal.AI no manda al equipo a Ajustes, que no tiene (S79)', () => {
     '¿Qué es exactamente el EMV?',
     '¿A quién le mandamos producto y no publicó?',
   ];
-  test('ninguna respuesta que se le ofrece al equipo en B nombra Ajustes', () => {
+  test('ninguna respuesta que se le ofrece al equipo nombra Ajustes', () => {
     entra('equipo');
     const conAjustes = PREG.filter(preguntaQueVe).filter(x => texto(x.r()).includes('Ajustes')).map(x => x.q);
     expect(conAjustes).toEqual([]);
@@ -99,7 +99,7 @@ describe('Kal.AI no manda al equipo a Ajustes, que no tiene (S79)', () => {
 // salen del manual (docs/manual-del-radar.md): el menú a la izquierda (abajo en el celular), "Vista lista", el duelo
 // por seguidor que se cierra con Esc y se limpia con "Limpiar", los cuatro pasos reales de Crear campaña y las
 // campañas armadas en el Radar, que no vienen de Lefty.
-describe('Kal.AI describe B, como el manual', () => {
+describe('Kal.AI describe la app como el manual', () => {
   test('las campañas están en el menú de la izquierda, y si una no aparece no es solo por Lefty', () => {
     entra('equipo');
     const r = texto(pregunta('¿Dónde veo mis campañas?').r());
@@ -145,8 +145,8 @@ describe('Kal.AI describe B, como el manual', () => {
 // Auditoría 2026-11-17 (hueco-rol-equipo-y-celular-6): en el celular no hay teclado. El paso del buscador decía
 // "Busca lo que sea con ⌘ K" (esMac() incluye el iPhone) y enseñaba / y ?; el último, "con ?". En táctil
 // ((hover:none) and (pointer:coarse)) habla de la lupa de arriba y no nombra teclas; en el computador, igual que antes.
-describe('el recorrido de B en el celular no enseña atajos de teclado', () => {
-  const buscar = () => TUT_B.find(p => p.sel === '#bPaleta');
+describe('el recorrido en el celular no enseña atajos de teclado', () => {
+  const buscar = () => TUTORIAL.find(p => p.sel === '#bPaleta');
   test('en el computador, el paso del buscador sigue con el atajo, / y ?', () => {
     const { tit, txt } = textoPaso(buscar(), { tactil: false, atajo: '⌘ K', n: 10 });
     expect(tit).toBe('Busca lo que sea con ⌘ K');
@@ -158,14 +158,14 @@ describe('el recorrido de B en el celular no enseña atajos de teclado', () => {
     expect(tit + texto(txt)).not.toMatch(/⌘|Ctrl|tecla|\/|\?|atajo/);
     expect(texto(txt)).toMatch(/escribe y toca/);
   });
-  test('ningún paso de B en táctil nombra teclas', () => {
-    for (const p of TUT_B) {
+  test('ningún paso en táctil nombra teclas', () => {
+    for (const p of TUTORIAL) {
       const { tit, txt } = textoPaso(p, { tactil: true, atajo: 'Ctrl K', n: 10 });
       expect(tit + ' ' + texto(txt)).not.toMatch(/⌘|Ctrl|\btecla|con \?|\bEnter\b/);
     }
   });
   test('el último paso, en el computador, sigue ofreciendo el ?', () => {
-    const { txt } = textoPaso(TUT_B[TUT_B.length - 1], { tactil: false, atajo: 'Ctrl K', n: 10 });
+    const { txt } = textoPaso(TUTORIAL[TUTORIAL.length - 1], { tactil: false, atajo: 'Ctrl K', n: 10 });
     expect(texto(txt)).toContain('con ?');
   });
   test('el {N} del buscador de A se sigue llenando', () => {
@@ -174,12 +174,12 @@ describe('el recorrido de B en el celular no enseña atajos de teclado', () => {
   });
 });
 
-// Mejoras (contactos a pedido): en B la carga ya no trae el teléfono, el RUT ni la dirección de nadie, así que la
+// Mejoras (contactos a pedido): la carga ya no trae el teléfono, el RUT ni la dirección de nadie, así que la
 // respuesta los cuenta con la base (contarConDato, count=exact sin filas) al mostrarse: primero "…" y después el número.
 describe('¿Qué me falta para poder despachar? cuenta con la base', () => {
   const Q = '¿Qué me falta para poder despachar?';
   const celda = campo => ({ dataset: { kalcont: campo }, textContent: '…' });
-  test('en B: "…" en las tres cifras, un conteo por campo y, al llegar, los números', async () => {
+  test('"…" en las tres cifras, un conteo por campo y, al llegar, los números', async () => {
     entra('equipo');
     k.llamadas.length = 0;
     let soltar;
@@ -193,7 +193,7 @@ describe('¿Qué me falta para poder despachar? cuenta con la base', () => {
     await new Promise(ok => setTimeout(ok, 0));
     expect(k.celdas.map(c => c.textContent)).toEqual(['1.234', '56', '7']);
   });
-  test('en B, si la base no contesta, las cifras dicen que no se pudieron contar', async () => {
+  test('si la base no contesta, las cifras dicen que no se pudieron contar', async () => {
     entra('equipo');
     k.responder = () => Promise.reject(new Error('sin red'));
     k.celdas = [celda('telefono')];

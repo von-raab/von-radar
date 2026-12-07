@@ -1,7 +1,7 @@
 // Los campos de monto y de cantidad (revisión de código 2026-11-16, #6). En Chile un monto se escribe
 // "50.000": un <input type="number"> toma ese punto como decimal y el canje quedaba en 50, el presupuesto de Scouting
-// "3.000.000" en 3, sin ningún aviso. Cada campo dice su tipo en `data-num` (TIPOS_NUM de ui/formato.js: `monto`,
-// `cantidad` o `fraccion`); es de texto (con el teclado numérico del celular), se lee con leerNumero según su
+// "3.000.000" en 3, sin ningún aviso. Cada campo dice su tipo en `data-num` (`monto`, `cantidad` o `fraccion`, los
+// de leerNumero en ui/formato.js); es de texto (con el teclado numérico del celular), se lee con leerNumero según su
 // tipo y, si lo escrito no se entiende, lo dice debajo como los campos de Ajustes (S67).
 import { leerNumero, avisoNumero } from './formato.js';
 

@@ -1,4 +1,4 @@
-// S99: "Actualizar cifras" en Publicaciones de una campaña (solo en B), sin navegador: el DOM es de mentira (solo lo que
+// S99: "Actualizar cifras" en Publicaciones de una campaña, sin navegador: el DOM es de mentira (solo lo que
 // se toca), la función `captura` y la base, funciones de mentira. Sin APIFY_TOKEN el botón no existe; con la captura
 // encendida, pide la corrida, espera sus filas de `capturas`, relee las piezas y dice cuánto costó. Todo sintético.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';

@@ -18,12 +18,13 @@ let carga = null;
 const cargarTurnstile = () => {
   if (!carga) {
     carga = new Promise((ok, falla) => {
-      if (window.turnstile) return ok(window.turnstile);
+      const w = /** @type {Window & {turnstile?: any}} */ (window);   // el script de Cloudflare lo agrega
+      if (w.turnstile) return ok(w.turnstile);
       const s = document.createElement('script');
       s.src = SCRIPT;
       s.async = true;
       const tope = setTimeout(() => falla(new Error('turnstile: tardó demasiado')), ESPERA_MS);
-      s.onload = () => { clearTimeout(tope); window.turnstile ? ok(window.turnstile) : falla(new Error('turnstile: sin API')); };
+      s.onload = () => { clearTimeout(tope); w.turnstile ? ok(w.turnstile) : falla(new Error('turnstile: sin API')); };
       s.onerror = () => { clearTimeout(tope); falla(new Error('turnstile: no cargó')); };
       document.head.append(s);
     });
@@ -33,14 +34,19 @@ const cargarTurnstile = () => {
   return carga;
 };
 
+/** @typedef {'cargando' | 'listo' | 'resuelto' | 'vencido' | 'error'} EstadoCaptcha */
+
 /**
  * Dibuja el widget en `contenedor` (que se muestra) y avisa cada cambio de estado.
  * @param {HTMLElement} contenedor
- * @param {(estado: string) => void} [alCambiar]
- * @returns {{token: () => string, estado: () => string, reiniciar: () => void}}
+ * @param {(estado: EstadoCaptcha) => void} [alCambiar]
+ * @returns {{token: () => string, estado: () => EstadoCaptcha, reiniciar: () => void}}
  */
 export const crearCaptcha = (contenedor, alCambiar = () => {}) => {
-  let estado = 'cargando', token = '', id = null, api = null;
+  /** @type {EstadoCaptcha} */
+  let estado = 'cargando';
+  let token = '', id = null, api = null;
+  /** @param {EstadoCaptcha} e @param {string} [t] */
   const poner = (e, t = '') => { estado = e; token = t; alCambiar(e); };
   contenedor.hidden = false;
   cargarTurnstile().then((ts) => {

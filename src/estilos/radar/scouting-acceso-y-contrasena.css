@@ -1,0 +1,254 @@
+/* La base de antes (radar/, ver radar/base-home-y-barra.css): el vuelo de plantillas, el glosario, el editor, la propuesta de Scouting, Kal.AI, el acceso y "Cambiar mi contraseña".
+   Sigue a audiencia-menu-y-tutorial.css (el orden de carga está en src/estilos/app.css); pantallas/ le gana a todo lo de acá. */
+/* ---------------- vuelo de plantillas al cerrar la campaña ---------------- */
+.vuelo{margin:0 0 18px}
+.vtit{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.vtit b{font-family:"Barlow Condensed",sans-serif;font-size:19px;text-transform:uppercase;
+  letter-spacing:.02em}
+.vtit span{font-size:12.5px;color:var(--ink3)}
+.vpista{display:flex;flex-wrap:wrap;gap:9px}
+.vcarta{display:flex;align-items:center;gap:9px;border:1px solid var(--line2);border-radius:11px;
+  padding:8px 13px 8px 9px;background:var(--surface);box-shadow:var(--shadow);
+  animation:volar .46s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--i)*65ms)}
+.vcarta b{font-size:13.5px}
+.vcarta em{font-style:normal;font-size:11.5px;color:var(--ink3)}
+.vcarta .av{width:26px;height:26px;font-size:11px}
+@keyframes volar{
+  0%{opacity:0;transform:translate3d(0,42px,0) rotate(var(--gi)) scale(.86)}
+  60%{opacity:1}
+  100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.vcarta{animation:aparecer .2s both}}
+
+/* ---------------- movimiento: rápido, corto y con intención ----------------
+   Regla de la casa: entre 200 y 500ms, y solo donde guía el ojo. Nada que se mueva solo
+   más de una vez, y todo se apaga con prefers-reduced-motion. */
+@keyframes vistaentra{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+button,.tag,.pbtn,.tbtn,.cmpchip,.pchip2{transition:transform .16s cubic-bezier(.2,.9,.3,1),
+  background-color .18s, border-color .18s, color .18s, box-shadow .2s}
+button:active,.pbtn:active,.tbtn:active,.tag:active{transform:scale(.965)}
+.hcard,.campana,.pcard{transition:box-shadow .24s, transform .24s cubic-bezier(.2,.9,.3,1)}
+tr[data-id]{transition:background-color .16s}
+.lst tbody tr{animation:subir .3s both;animation-delay:calc(var(--i,0)*22ms)}
+
+/* ---------------- que nada empuje la página a lo ancho ---------------- */
+.pie span{display:inline;max-width:100%}
+.pie,.pie *{overflow-wrap:anywhere;word-break:normal}
+.tablaw table{min-width:520px}
+.rbar .ord{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+@media (max-width:760px){
+  .rbar{gap:8px}
+  .rbar #bAlta{margin-left:0}
+  .rbar .ord{width:100%;margin-left:0}
+  .rbar .ord select{flex:1;min-width:0}
+  .listaw{overflow-x:auto}
+  .listaw table{min-width:760px}
+  .menuw{left:12px;right:12px;width:auto;top:60px}
+  .cmpdock{left:10px;right:10px;transform:translate(0,26px);max-width:none}
+  .cmpdock.on{transform:translate(0,0)}
+  .tutkal{min-height:158px}
+}
+
+.pgb{min-width:36px;justify-content:center;padding:7px 11px;font-variant-numeric:tabular-nums}
+.pgb[disabled]{opacity:.35;cursor:not-allowed}
+.pgb[aria-current="page"]{pointer-events:none}
+.pgsep{color:var(--ink3);padding:0 2px}
+.pgde{font-size:12.5px;color:var(--ink3);margin-left:8px;width:100%;text-align:center}
+@media (min-width:620px){.pgde{width:auto;margin-left:14px}}
+
+/* ---------------- glosario ---------------- */
+.glo{display:grid;grid-template-columns:1fr;gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:12px}
+@media (min-width:900px){.glo{grid-template-columns:1fr 1fr}}
+.gloit{background:var(--surface);padding:15px 17px;animation:subir .34s both;
+  animation-delay:calc(var(--i)*40ms)}
+.glocab{display:flex;align-items:baseline;gap:9px;margin-bottom:7px;flex-wrap:wrap}
+.glocab b{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:16.5px;
+  text-transform:uppercase;letter-spacing:.02em}
+.glof{font-size:13.5px;line-height:1.6;color:var(--ink);margin-bottom:9px}
+.glof code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;
+  background:var(--surface2);padding:2px 6px;border-radius:4px}
+.glod,.gloojo{font-size:12.5px;line-height:1.55;color:var(--ink2);margin-top:5px}
+.glod span,.gloojo span{display:block;font-family:"Barlow Condensed",sans-serif;font-size:10px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.gloojo{border-top:1px dashed var(--line2);margin-top:9px;padding-top:8px}
+.gloojo span{color:var(--vr-txt)}
+
+/* ---------------- editor de plantilla ---------------- */
+.edfoto{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+@media (min-width:560px){.edfoto{grid-template-columns:132px 1fr;gap:20px}}
+.edprev{width:132px;height:132px;border-radius:14px;overflow:hidden;background:var(--surface2);
+  border:1px solid var(--line2);display:grid;place-items:center}
+.edprev img{width:100%;height:100%;object-fit:cover;display:block}
+.edprev .ini{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:44px;
+  color:var(--ink3)}
+.edorig{display:block;font-style:normal;font-size:10.5px;color:var(--ink3);margin-top:3px;
+  font-family:"IBM Plex Mono",ui-monospace,monospace}
+.campos.alta label{min-width:0}
+
+/* ---------------- scouting: la propuesta ---------------- */
+.chkw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;
+  min-width:0;flex-wrap:wrap}
+.chkw span{min-width:0}
+.paso .etq{min-width:0}
+#scTramos .tag{white-space:normal}
+.chkw input{width:16px;height:16px;padding:0;accent-color:var(--vr)}
+.lnk{background:transparent;border:0;color:var(--ink);cursor:pointer;padding:0;font:inherit;
+  text-align:left}
+.lnk:hover{color:var(--vr-txt);text-decoration:underline}
+.propw{position:fixed;inset:0;z-index:120;background:var(--bg);overflow-y:auto;opacity:0;
+  pointer-events:none;transition:opacity .22s}
+.propw.on{opacity:1;pointer-events:auto}
+.propbarra{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line);
+  padding:12px 18px;display:flex;gap:9px;z-index:2}
+.prop{max-width:900px;margin:0 auto;padding:26px 18px 60px}
+.prophoja{background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  padding:26px 28px;margin-bottom:18px;break-inside:avoid}
+.prophoja.portada{text-align:left}
+.propmarca{display:flex;align-items:center;gap:10px;margin-bottom:26px}
+.propmarca .vr{width:32px;height:32px;border-radius:7px;background:var(--vr);color:var(--negro);
+  display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700}
+.propmarca span:last-child{font-family:"Barlow Condensed",sans-serif;font-size:13px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.prophoja h1{font-family:"Barlow Condensed",sans-serif;font-weight:700;
+  font-size:clamp(30px,5vw,48px);margin:0;line-height:1.02;text-transform:uppercase;
+  letter-spacing:.01em}
+.prophoja .cli{font-size:17px;color:var(--ink2);margin:8px 0 0}
+.proptot{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);margin:26px 0 20px}
+@media (min-width:620px){.proptot{grid-template-columns:repeat(4,1fr)}}
+.proptot div{background:var(--surface);padding:15px 16px}
+.proptot b{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:28px;
+  line-height:1;font-variant-numeric:tabular-nums}
+.proptot span{display:block;font-size:11.5px;color:var(--ink3);margin-top:5px}
+.propnota,.propfecha{font-size:12.5px;color:var(--ink3);line-height:1.6;margin:0}
+.propfecha{margin-top:16px}
+.propcab{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.propcab .pn{width:30px;height:30px;border-radius:8px;background:var(--negro);color:var(--vr);
+  display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;
+  flex:none}
+.propcab h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:26px;margin:0;
+  text-transform:uppercase;letter-spacing:.01em;flex:1}
+.propcab .real{margin:0;font-size:13px;color:var(--ink3)}
+.propcab > div{flex:1;min-width:0}
+.propcuerpo{display:grid;grid-template-columns:1fr;gap:18px}
+@media (min-width:620px){.propcuerpo{grid-template-columns:132px 1fr}}
+.propfoto{width:132px;height:132px;border-radius:12px;overflow:hidden;background:var(--surface2);
+  border:1px solid var(--line);display:grid;place-items:center}
+.propfoto img{width:100%;height:100%;object-fit:cover}
+.propfoto .ini{font-family:"Barlow Condensed",sans-serif;font-size:44px;font-weight:700;
+  color:var(--ink3)}
+.propdatos{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line)}
+@media (min-width:520px){.propdatos{grid-template-columns:repeat(3,1fr)}}
+.propdatos .pd{background:var(--surface);padding:11px 13px}
+.propdatos b{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;
+  line-height:1;font-variant-numeric:tabular-nums}
+.propdatos span{display:block;font-size:11px;color:var(--ink3);margin-top:4px}
+.propetq{display:flex;flex-wrap:wrap;gap:5px;margin-top:16px}
+.propmarcas{font-size:13px;color:var(--ink2);margin:14px 0 0}
+.proplinks{font-size:12px;margin:10px 0 0}
+.proplinks a{color:var(--ink3);text-decoration:none}
+@media print{
+  .propbarra,header,nav,.cmpdock,.tutw{display:none!important}
+  .propw{position:static;opacity:1;background:#fff}
+  .prophoja{break-after:page;border:0;padding:0 0 24px;background:#fff;color:#000}
+}
+
+/* ---------------- Kal.AI en modo asistente ---------------- */
+.tuttabs{display:flex;align-items:center;gap:4px;margin:-2px -4px 8px}
+.ttab{background:transparent;border:0;border-radius:7px;padding:5px 11px;cursor:pointer;
+  font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:13px;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--ink3)}
+.ttab:hover{color:var(--ink);background:var(--surface2)}
+.ttab.on{background:var(--vr);color:var(--negro)}
+.tuttabs .tutcerrar{margin-left:auto}
+.tutin.ancho{grid-template-columns:1fr}
+@media (min-width:720px){.tutin.ancho{grid-template-columns:210px 1fr}}
+.preglw{max-height:min(46vh,352px);overflow-y:auto;margin:0 -4px;padding:0 4px 2px}
+.pregl{display:flex;flex-direction:column;gap:5px}
+.pregq{text-align:left;background:var(--surface2);border:1px solid transparent;border-radius:9px;
+  padding:9px 12px;cursor:pointer;color:var(--ink);font-size:13.5px;line-height:1.4;
+  transition:all .16s cubic-bezier(.2,.9,.3,1)}
+.pregq:hover{border-color:var(--vr);transform:translateX(3px)}
+.pregr{font-size:13.5px;line-height:1.68;color:var(--ink2);max-height:min(46vh,360px);
+  overflow-y:auto;animation:subir .3s both}
+.pregg{font-family:"Barlow Condensed",Archivo,sans-serif;text-transform:uppercase;
+  letter-spacing:.09em;font-size:10.5px;font-weight:600;color:var(--ink3);
+  margin:12px 0 6px;padding-top:2px}
+.pregg:first-of-type{margin-top:4px}
+.pregr b{color:var(--ink)}
+.pregr code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;
+  background:var(--surface2);padding:2px 6px;border-radius:4px}
+@media (min-width:720px){.tutcard:has(.tutin.ancho){width:min(680px,calc(100vw - 24px))}}
+
+/* ---------------- acceso (S18): entrar y cargar los datos (S65: sin recuperar por correo) ----------------
+   Hasta que los datos están en memoria, body.bloqueado deja ver solo #acceso. Ni la intro ni las
+   vistas (vacías hasta entonces) se asoman detrás del login. */
+body.bloqueado > :not(#acceso):not(svg){display:none!important}
+body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
+.acceso{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;
+  box-sizing:border-box;background:var(--bg)}
+.acceso .lbox{width:100%;max-width:360px;gap:18px}
+.acceso h1{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:30px;margin:0;
+  text-transform:uppercase;letter-spacing:-.005em;color:var(--ink)}
+.acceso p{margin:0;color:var(--ink2);font-size:14px;line-height:1.45}
+.acceso form,.acceso .accp{display:flex;flex-direction:column;gap:12px;width:100%;text-align:left}
+.acceso label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.acceso input{padding:12px 13px;font-size:15px;border:1px solid var(--line2);border-radius:9px}
+.acceso .pbtn{justify-content:center;padding:12px 16px;font-size:15px;cursor:pointer}
+.acceso .pbtn:disabled{opacity:.6;cursor:progress}
+.acceso .enlace{background:none;border:0;padding:4px 0;color:var(--vr-txt);font:inherit;font-size:13px;
+  cursor:pointer;text-decoration:underline;text-underline-offset:3px;align-self:center}
+.acceso .accmsg{font-size:13px;padding:9px 11px;border-radius:8px;background:var(--bad-bg);color:var(--bad)}
+.acceso .accmsg[data-tipo="ok"]{background:var(--good-bg);color:var(--good)}
+/* S71: el widget de Turnstile mide 300×65; se reserva el alto para que el formulario no salte al aparecer */
+.acccaptcha,.mc-captcha{min-height:65px;max-width:100%;overflow:hidden}
+.acceso .lbar{width:100%}
+.acceso #accCarga[data-estado="error"] .lvr{animation:none}
+.acceso .accnota{font-size:13px;color:var(--ink3);text-align:center}
+/* S82: la casilla "Mantener mi sesión iniciada" y su ayuda, alineada con el texto de la casilla */
+.acceso .accmantener{display:flex;flex-direction:column;gap:2px}
+.acceso .accmantener label{flex-direction:row;align-items:center;gap:10px;min-height:32px;font-size:14px;font-weight:500;
+  color:var(--ink);cursor:pointer}
+.acceso .accmantener input{flex:none;width:18px;height:18px;margin:0;padding:0;accent-color:var(--ink);cursor:pointer}
+.acceso .accmantener p{margin:0 0 0 28px;font-size:13px;line-height:1.4;color:var(--ink2)}
+/* S76: el aviso de cierre por inactividad (informativo, no error) y el QR para activar el código */
+.acceso .accmsg[data-tipo="info"]{background:var(--surface2,#f1efe9);color:var(--ink2)}
+.acceso .accqr{display:grid;place-items:center;align-self:center;width:192px;height:192px;padding:8px;box-sizing:border-box;
+  border:1px solid var(--line2);border-radius:12px;background:#fff}
+.acceso .accqr[aria-busy="true"]{background:var(--line)}
+.acceso .accqr img{display:block;width:176px;height:176px}
+.acceso .accclave{font-size:13px}
+.acceso .accclave code{display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--line);
+  font-size:13px;letter-spacing:.06em;overflow-wrap:anywhere;user-select:all;color:var(--ink)}
+
+/* ---------------- "Cambiar mi contraseña" (S65) ----------------
+   Un <dialog> modal (showModal: atrapa el foco, Esc lo cierra). Con los tokens de la base (radar/), que B remapea. */
+.miclave{width:min(400px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:22px;box-sizing:border-box;
+  border:1px solid var(--line);overflow:auto}
+.miclave form{display:flex;flex-direction:column;gap:12px}
+.miclave h2{margin:0;font-weight:700}
+.miclave .mc-de{margin:0;font-size:13px;line-height:1.45;color:var(--ink2)}
+.miclave .mc-campo{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.miclave .mc-clave{position:relative;display:flex;align-items:center}
+.miclave input{width:100%;min-width:0;box-sizing:border-box;padding:11px 82px 11px 12px;
+  border:1px solid var(--line2)}
+.miclave .mc-ver{position:absolute;right:4px;min-height:32px;padding:0 10px;border:0;background:transparent;
+  font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.miclave .mc-ver:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+.miclave .mc-msg{margin:0;font-size:13px;padding:9px 11px;background:var(--bad-bg);color:var(--bad)}
+.miclave .mc-msg[data-tipo="ok"]{background:var(--good-bg);color:var(--good)}
+.miclave .mc-botones{display:flex;gap:8px;flex-wrap:wrap}
+.miclave .mc-botones .pbtn:disabled{opacity:.6;cursor:progress}
+/* S76: "Código y sesiones" usa la misma caja que "Cambiar mi contraseña", con dos secciones */
+.micuenta .cu-caja{display:flex;flex-direction:column;gap:12px}
+.micuenta .cu-sec{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.micuenta h3{margin:0;font-size:14px;font-weight:700}
+.micuenta .cu-sec>.pbtn{align-self:flex-start}
+.micuenta .cu-activar{display:flex;flex-direction:column;gap:10px}
+.micuenta .cu-qr{align-self:center;padding:8px;border:1px solid var(--line2);border-radius:12px;background:#fff}
+.micuenta .cu-qr img{display:block;width:176px;height:176px}
+.micuenta code{display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--line);font-size:13px;
+  letter-spacing:.06em;overflow-wrap:anywhere;user-select:all;color:var(--ink)}
+.micuenta input{padding:11px 12px}
+.micuenta #cuCodEstado[data-activo="true"]{color:var(--good)}

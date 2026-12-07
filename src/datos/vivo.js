@@ -134,7 +134,7 @@ export const releerTablasVivo = () => leerTablas(TABLAS_VIVO.filter(t => t !== '
 /**
  * Los nombres del equipo que esta persona puede ver (la RLS de `miembros` le deja ver todo a un admin y solo su
  * propia fila al resto). Si falla, ninguno: el aviso dice "Alguien del equipo".
- * @returns {Promise<{user_id: string, nombre: string | null}[]>}
+ * @returns {Promise<{user_id: string | null, nombre: string | null}[]>} user_id es null en quien todavía no entró
  */
 export const leerNombresEquipo = async () => {
   if (!supabase) return [];

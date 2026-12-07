@@ -90,6 +90,47 @@ export const porSeguidor = (piezas, campo) => (piezas || []).flatMap(x => {
   return x.followers != null && seg > 0 && Number.isFinite(v) ? [{ v, red: x.red, seg }] : [];
 });
 
+/**
+ * Qué tan bien calza la campana con el dato real (Estadística, "El modelo contra el dato real"): cuántos valores caen
+ * a ±1σ y a ±2σ del centro, en logaritmos (la teoría dice 68,3 % y 95,5 %), y la mediana real.
+ * @param {Extract<LogStats, {mu: number}>} S un ajuste que no es corto
+ * @returns {{n1: number, n2: number, p1: number, p2: number, med: number|null, N: number}}
+ */
+export const calceDelModelo = S => {
+  const d = S.datos, N = d.length;
+  const dentro = (/** @type {number} */ k) => d.filter(v => Math.abs(Math.log(v) - S.mu) <= k*S.sg).length;
+  const med = mediana(d);
+  return {n1: dentro(1), n2: dentro(2), p1: dentro(1)/N, p2: dentro(2)/N, med, N};
+};
+
+/**
+ * El tarifario sugerido de una categoría: invierte la distribución del alcance por pieza (sobre los seguidores). Toma
+ * el alcance del percentil (1 − confianza), con `z` el de esa confianza, y lo que ese alcance vale en EMV por cada
+ * 1.000 seguidores. Con menos de 3 piezas medidas no hay tarifa (null).
+ * @param {Array<number|null|undefined>} valores el alcance de cada pieza, sobre los seguidores de su cuenta
+ * @param {number} z
+ * @param {number} emvImp el EMV de una impresión (CFG.emv_imp)
+ * @returns {{alcance: number, porMil: number, n: number, centro: number} | null}
+ */
+export const tarifaSugerida = (valores, z, emvImp) => {
+  const st = logStats(valores);
+  if (st.corto) return null;
+  const alcance = Math.exp(st.mu - z*st.sg);        // percentil (1-conf) del alcance
+  return {alcance, porMil: 1000*alcance*emvImp, n: st.n, centro: st.gm};
+};
+
+/**
+ * La concentración del resultado: los valores (el EMV de cada pieza) de mayor a menor, y qué parte del total hacen los
+ * primeros k. Sin valores, el total cuenta como 1 (no divide por cero).
+ * @param {number[]} valores
+ * @returns {{orden: number[], acum: (k: number) => number}}
+ */
+export const concentracion = valores => {
+  const orden = valores.slice().sort((a,b)=>b-a);
+  const total = orden.reduce((a,b)=>a+b,0) || 1;
+  return {orden, acum: k => orden.slice(0,k).reduce((a,b)=>a+b,0)/total};
+};
+
 // ---- dispersión: tamaño contra engagement, con la línea de tendencia
 // Aquí el dato útil no es la distribución sino la RELACIÓN: cuánto engagement cabe esperar
 // según el tamaño, y quién se sale de esa expectativa para arriba o para abajo.

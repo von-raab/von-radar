@@ -35,14 +35,3 @@ export const quitarFavorito = async f => {
   quitarFilas('favoritos', fuera, CLAVE);
   return fuera.length;
 };
-
-/**
- * Deja cada favorito con su orden nuevo (uno por fila: son 50 como mucho y solo cambian los que se movieron).
- * @param {{tipo: string, ref: string | number, orden: number}[]} lista
- * @returns {Promise<Favorito[]>}
- */
-export const ordenarFavoritos = async lista => {
-  const filas = (await Promise.all(lista.map(async f => alMenosUna(await pedir(supabase.from('favoritos')
-    .update({ orden: f.orden }).eq('tipo', f.tipo).eq('ref', String(f.ref)).select(COLUMNAS_CARGA.favoritos)))))).flat();
-  return anotarFilas('favoritos', filas, CLAVE);
-};

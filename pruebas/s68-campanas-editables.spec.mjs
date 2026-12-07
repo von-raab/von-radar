@@ -1,4 +1,4 @@
-// S68 · Campañas editables, archivables y con brief completo (solo en B; docs/historia/slices/S68-campanas-editables.md).
+// S68 · Campañas editables, archivables y con brief completo (docs/historia/slices/S68-campanas-editables.md).
 //
 //   * U4: "Editar campaña" reabre el brief de B con lo que tiene y guarda con la versión leída: el nombre y las fechas
 //     nuevos se ven en la vista y en la lista. "Archivar" (con confirmación en la vista y Deshacer) la saca del Home y
@@ -12,11 +12,15 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, abrirNuevaCampana, SUF, isoEnDias, fechaTxt } from './radar.mjs';
 import { leerBase, escribirBase, rpc, borrarCampana } from './sesiones.mjs';
 
+// En orden y en el mismo worker (sin saltarse los siguientes si uno falla), como s19: 68.1 guarda su campaña editada
+// con la misma persona, y en paralelo "Seguir donde quedaste" de 68.2 podía ser esa y no la recién creada.
+test.describe.configure({ mode: 'default' });
+
 // Fechas que no vencen con el calendario (antes, "2026-12-01", "2026-12-20" y "2026-12-31" a mano)
 const DESDE = isoEnDias(-2), HASTA = isoEnDias(60), HASTA_NUEVA = isoEnDias(70);
 
 
-/** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
+/** Crea una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre, { antes } = {}) => {
   await abrirNuevaCampana(page);
   await page.fill('#cDesde', DESDE);
@@ -99,7 +103,7 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
     // en la lista de Campañas, con el nombre nuevo
     await page.click('#navCamps');
     await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText(nuevo);
-    await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText(HASTA_NUEVA);
+    await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText(fechaTxt(HASTA_NUEVA));   // UX-14: la lista con fechaTxt
 
     // el formulario público muestra Qué sí y Qué no
     await page.locator(`#cpsLista [data-camp="${cod}"]`).click();

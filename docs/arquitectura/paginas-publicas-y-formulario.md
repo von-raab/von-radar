@@ -13,7 +13,10 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - `src/publico/main.js` lee la ruta (`leerRutaPublica`, `calculo/enlaces.js`), pregunta a la RPC pública
   `enlace_publico_estado` y pinta cargando / válido / venció / ya se usó / no válido (`estados.js`).
 - Si el tipo tiene página en `PAGINAS` (S54 lista, S55 formulario, S57 reporte, S97 revisión) le pasa el contenedor
-  `#pubContenido` y el token.
+  `#pubContenido` y el token. Desde S115 (CAR-3) ese `import()` sale junto con la RPC del estado, no después (si no
+  llega, se decide recién con el estado), y `publico.html` abre la conexión a Supabase con un
+  `<link rel="preconnect">` cuyo origen pone el build (`conPreconexion` de `vite.config.js`; sin
+  `VITE_SUPABASE_URL` se quita). La RPC única (estado y datos juntos) no entra (PRD v5.2 §6).
 - Si ese `import()` o su `pintar` fallan (el chunk no llegó al celular), queda el estado `error` ("No pudimos abrir el
   enlace") con "Reintentar", que recarga (`publico/main.test.js`).
 - Habla con Supabase solo por `rpcPublica` de `datos/cliente-publico.js` (fetch a PostgREST con la publishable key, sin
@@ -27,7 +30,7 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
   venció", "No pudimos abrir el enlace") se escribe en `#pubEstado` (`<p class="pub-sr" role="status">`, fuera de
   `#pub` y vacío desde el principio; `anunciar` de `main.js`). Test: `publico/main.test.js`.
 - **Bordes y opción elegida (S105, P6):** el token `--p-control-borde` de `publico.css` (#8A8A83 en claro, #6C6C66 en
-  oscuro, los de `--b-control-borde`) llega a 3:1 contra fondo, superficie y lo elevado; lo usan los campos, el
+  oscuro, los de `--app-control-borde`) llega a 3:1 contra fondo, superficie y lo elevado; lo usan los campos, el
   combobox, las opciones del formulario y de la lista, el comentario y los botones secundarios de lista y revisión. La
   opción elegida (Sí / No, la talla, Sí / No / Duda) suma 2 px en `--p-text` (1 px de borde + `box-shadow: inset 0 0 0
   1px`, sin mover nada) y, salvo la talla, un visto. "Reintentar" de la lista y de la revisión mide 44 px de alto con
@@ -89,7 +92,7 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
     persona del equipo" si la lista de `equipo_asignable` no llegó: `equipoYaLeido()` de datos/responsables.js, sin
     pedirla). Los avisos de permiso de renovar y revocar quedan de respaldo.
   - E2E: 81.7 en `pruebas/s81-responsables.spec.mjs`.
-- `src/estilos/tokens.test.js` exige que todo `var(--b-…)` exista.
+- `src/estilos/tokens.test.js` exige que todo `var(--app-…)` exista.
 
 ## Listas para el cliente (S54)
 
@@ -115,7 +118,7 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
   `13_propuesta_descartada.test.sql`): `lista_publica` devuelve solo `{disponible: false}` (la abierta suma
   `disponible: true`) y `responder_lista`/`confirmar_lista` lanzan `lista_no_disponible`; la página dice "Esta selección
   ya no está disponible".
-- pgTAP `09_listas_cliente.test.sql`.
+- pgTAP `45_listas_cliente.test.sql`.
 
 ### La página `src/publico/lista.js`
 
@@ -186,7 +189,8 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 ### La página `src/publico/formulario.js`
 
 - `/p/form/<token>`, estilos en `estilos/formulario-publico.css` (cargan con la página).
-- Lo puro en `calculo/formulario.js`: `validarCampo`, `validarEnvio`, `venceFormulario`, `respuestaFormulario`,
+- Lo puro en `calculo/formulario.js`: `validarCampo`, `validarEnvio`, `venceFormulario` (la medianoche de Chile del día
+  de fin, con `instanteChile`, también la noche en que vuelve la hora: BUG-11, S116), `respuestaFormulario`,
   `periodoTexto`; `validarCampo(c, v, {region})`/`validarEnvio(entrada, {variantes, aprobacion})`, `telefonoCL`,
   `numeroCalle`.
 - `pantallaHTML`, `opcionesComuna`, `marcasDelServidor`; región `select` → comuna con `combobox(…, {completar: true,
@@ -195,8 +199,10 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - **La calle (S105, P1):** `separarNumero(calle, {aMano})` en el `input` que trae el autocompletar (el de Chrome llena
   Calle desde otro campo sin enfocarla) y al salir de la calle, solo si Número está vacío. Lo que se
   escribió a mano no se parte nunca ("Pasaje 7", "Calle 2", "Ruta 68" son calles): `origenEscritura(inputType,
-  huboTecla)` (`calculo/formulario.js`) dice si lo último que entró vino del autocompletar (`insertReplacementText`, o
-  un `input` sin tipo y sin `keydown` antes) o a mano (teclas, teclado del celular, dictado, pegar). A mano y terminando
+  huboTecla, escribioAntes)` (`calculo/formulario.js`) dice si lo último que entró vino del autocompletar
+  (`insertReplacementText`, o un `input` sin tipo y sin `keydown` antes) o a mano (teclas, teclado del celular, dictado,
+  pegar). Si algo ya entró a mano en Calle (`escritaCalle`), un reemplazo es el corrector del navegador ("Psaje 7" →
+  "Pasaje 7") y cuenta como a mano (BUG-7, S116). A mano y terminando
   en número, bajo Calle aparece `#fc_calle_sug` "¿El 1520 es el número?" con "Pasarlo a Número"
   (`data-accion="fc-pasar-numero"`, lo mueve y deja el foco en Número); se va al escribir en Calle o en Número. Lo que
   dejó el autocompletar se sigue separando solo.

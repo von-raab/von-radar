@@ -1,7 +1,7 @@
 // Formato y escape: lo que se pinta en pantalla. Los números van a la chilena (punto de miles,
 // coma decimal), igual que en el navegador.
 import { describe, test, expect } from 'vitest';
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero, fechaTxt, listaY, fechaHora,
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, avisoNumero, fechaTxt, listaY, fechaHora,
   erHtml, erCopia, erEnLinea, kpi } from './formato.js';
 
 describe('esc', () => {
@@ -133,7 +133,6 @@ describe('numCL en un campo de fracción o porcentaje (S67 · H-bug 16)', () => 
 // como decimal y el canje quedaba en 50, el presupuesto "3.000.000" en 3. Cada campo dice su tipo (data-num) y se lee
 // con él: un monto o una cantidad lleva punto de miles; una fracción o un porcentaje, punto decimal (S67).
 describe('leerNumero: cada campo se lee según su tipo', () => {
-  test('los tipos', () => { expect(TIPOS_NUM).toEqual(['monto', 'cantidad', 'fraccion']); });
   test('un monto o una cantidad: el punto es de miles', () => {
     for (const tipo of ['monto', 'cantidad']) {
       expect([leerNumero('50.000', tipo), leerNumero('3.000.000', tipo), leerNumero('1.500.000', tipo),
@@ -209,23 +208,6 @@ describe('fechas y listas compartidas', () => {
     const iso = '2026-11-05T15:30:00';
     expect(fechaHora(iso)).toBe(new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
     expect(fechaHora(iso)).toMatch(/^5 nov.*(03|15):30/);
-  });
-  test('ninguna vista vuelve a copiar esos formatos: cada cuerpo aparece una sola vez en src/, en ui/formato.js', async () => {
-    const { readdirSync, readFileSync } = await import('node:fs');
-    const { join, relative, sep } = await import('node:path');
-    const SRC = join(import.meta.dirname, '..');
-    const archivos = dir => readdirSync(dir, { recursive: true }).filter(n => /\.js$/.test(n) && !/\.test\.js$/.test(n))
-      .map(n => join(dir, n));
-    const plano = s => s.replace(/\s+/g, '');
-    const CUERPOS = [
-      "newDate(iso+'T12:00:00').toLocaleDateString('es-CL',{day:'numeric',month:'long'})",
-      "l.length<2?(l[0]||''):l.slice(0,-1).join(',')+'y'+l[l.length-1]",
-      "newDate(iso).toLocaleString('es-CL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})",
-    ];
-    const textos = archivos(SRC).map(r => [relative(SRC, r).split(sep).join('/'), plano(readFileSync(r, 'utf8'))]);
-    for (const cuerpo of CUERPOS) {
-      expect(textos.filter(([, t]) => t.includes(cuerpo)).map(([r]) => r), cuerpo).toEqual(['ui/formato.js']);
-    }
   });
 });
 

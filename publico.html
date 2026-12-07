@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <title>Von Raab</title>
+<!-- S115 (CAR-3): la conexión a Supabase (la URL del build) se abre mientras llegan el HTML y el CSS; el estado del
+     enlace la usa al tiro. crossorigin: la pide fetch con CORS y sin credenciales. -->
+<link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin>
 <!-- 2026-11-18 · Fuentes propias (src/estilos/fuentes.css), sin Google: precarga Archivo, el texto base. -->
 <link rel="preload" href="/src/estilos/fuentes/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/src/estilos/fuentes.css">

@@ -13,7 +13,8 @@ que no se pueden romper, por dónde empezar y dónde está el resto.
    qué está apagado y qué decide el usuario. **Es el único lugar con el estado**: no se repite aquí, para que no se
    contradigan.
 2. Las **reglas que no se pueden romper**, abajo. Antes de tocar nada.
-3. `README.md`, "Para desarrollar" (instalar, probar, abrir la app) y "Un arreglo suelto" (comando por comando).
+3. Para personas, `docs/EMPEZAR-AQUI.md` (los primeros 10 minutos y los pasos de una migración, un slice y una
+   salida); para todos, el `README.md` de cada carpeta (qué va en ella, qué no y adónde va).
 4. `docs/arquitectura/README.md`: el índice por área, las capas en un dibujo y el **glosario**. Después, el archivo del
    área que vas a tocar (tabla "Dónde está cada área", abajo).
 5. Cómo se llegó a cada cosa, con fechas y lo que había antes: `docs/historia/historia-por-slice.md`.
@@ -31,10 +32,10 @@ Las que más vas a ver. Todas, en el [glosario](docs/arquitectura/README.md#glos
   "en la app".
 - **Slice** (S46, S83…): un trozo de trabajo con su doc en `docs/slices/` mientras no está en producción (después, en
   `docs/historia/slices/`); los agrupan los planes
-  (`docs/PRD-*.md`; los ya en producción, en `docs/historia/`). La v4 es S60–S82, la v5 S83–S102 y sus arreglos
-  (v5.1) S103–S109, los dos en la rama `v5`.
-- **CI en pausa**: GitHub Actions está sin minutos desde el 2026-11-10. No corren la CI ni la operación automática
-  (el respaldo y la **vigía**, el robot diario que recorre producción). Cambia cómo se empuja (ver "Un arreglo suelto").
+  (`docs/PRD-*.md`; los ya en producción, en `docs/historia/`). La v4 es S60–S82, la v5 S83–S102, sus arreglos
+  (v5.1) S103–S109 y la v5.2 S110–S117.
+- **CI en pausa**: GitHub Actions sin minutos: no corren la CI ni la operación automática (el respaldo y la **vigía**,
+  el robot diario que recorre producción). Si lo está hoy y **cómo se empuja hoy**: `docs/ESTADO.md`.
 - **Prerrequisitos**: `scripts/prerrequisitos.sh`, el paso 0 de un slice: revisa que lo que necesita ya esté hecho.
 - **base-local**: `scripts/base-local.sh`, la base con un Postgres local, sin Docker; corre los **pgTAP** (pruebas de
   la base escritas en SQL) sobre una imitación mínima de Supabase.
@@ -77,6 +78,17 @@ sin el dato; la ficha pide la fila de una persona al abrirse) y los despachos so
 - La CI busca claves con gitleaks (job `chequeos`); un valor inventado en un test lleva `gitleaks:allow` en su línea
   (`docs/arquitectura/ci-y-operacion.md`, "Detector de claves").
 
+### Seguridad en capas
+
+Cada riesgo importante tiene dos defensas independientes: no quites una porque "la otra ya lo cubre". Los 18 puntos,
+sus capas y lo que no se hace: `docs/PRD-seguridad.md`. Los hooks: `docs/hooks.md`.
+
+- `.claude/settings.json` trae los hooks del repo (la capa local; la CI es la remota): `git commit` y `git push` sin
+  claves ni datos personales; nada de escribir `.env` ni de editar una migración que ya está en origin (se crea
+  otra). No los apagues ni los esquives: saltarlos (`RADAR_HOOK_SALTAR`) lo hace una persona y queda anotado.
+- Al navegador solo va la clave publishable: el build falla si una variable `VITE_` trae la secreta.
+- Una clave filtrada se **rota** primero (runbook, anexo B); reescribir la historia de git lo decide el dueño.
+
 ### No instalar nada
 
 En el repo, `npm ci` (las dependencias tal cual el `package-lock.json`) y nada más. **No instales programas en el Mac**
@@ -85,33 +97,37 @@ instalan nada: si falta algo, lo dicen.
 
 ### Antes de empujar, todo en verde
 
-**Antes de abrir el PR (o de empujar a `v5`):**
+**Antes de abrir el PR o de empujar:**
 
 ```bash
 npm run lint && npm run typecheck && npx vitest run && npm run build && npm run build:test \
   && node scripts/puente-libres.mjs && node scripts/chequeo-datos.js
-bash scripts/base-local.sh todo     # además, si tocaste la base (supabase/)
+bash scripts/base-local.sh todo && node scripts/tipos-de-la-base.mjs --revisar   # además, si tocaste supabase/
+BASE_LOCAL=1 npx vitest run         # además, si tocaste supabase/ o scripts/base-local.sh (los tests con Postgres)
 npm test                            # además, si hay Docker
 ```
 
-Y la consola del navegador sin errores al recorrer las vistas. La CI corre lo mismo.
+Y la consola del navegador sin errores al recorrer las vistas. La CI corre lo mismo, **también los tipos de la base**
+(desde S116): `ci.yml` corre `tipos-de-la-base.mjs --revisar --url` contra el Postgres de `supabase start` y falla si
+`src/datos/tipos-de-la-base.js` no está al día. Con cada migración, `node scripts/tipos-de-la-base.mjs` y el archivo en
+el mismo commit. `npx vitest run` pasa con el tope por defecto (5 s por test; bash, git y Postgres, 30 s).
 
 ### Un arreglo suelto y un slice
 
-- **Mientras la CI esté en pausa** (PRD v5 §8), los slices de la v5 y los arreglos sueltos no abren PR: parten de
-  `origin/v5` y se empujan con `git fetch origin && git rebase origin/v5 && git push origin HEAD:v5`. Si el rebase
-  trajo cambios, corre la lista de arriba de nuevo. `main` es producción: le llega solo lo que sale por los pasos de
-  `docs/ESTADO.md`.
-- **Un arreglo suelto** (lo que no es un slice): un worktree desde `origin/v5`, primero el test que muestra el problema
-  y después el arreglo, la lista de arriba y el push; al final, `git worktree remove` y `git branch -D` de la rama
-  local. Comando por comando: `README.md`, "Un arreglo suelto".
-- **Un slice.** Paso 0 de cada slice: `bash scripts/prerrequisitos.sh S<NN>` (contra `origin/main`; los de la v5, contra
-  `origin/v5`). Si no dice `LISTO`, el agente se detiene y lo reporta: no implementa, no inventa la base de otro slice y
-  no crea docs. Cada workspace (la copia del repo donde trabaja un agente de Conductor) nace de su rama actualizada
-  (`origin/main`; los de la v5, `origin/v5`), un slice por workspace, con sus docs ya en esa rama. Ningún slice crea ni
-  edita el PRD ni docs de otros slices.
-- Una rama y un PR por slice; nada directo a `main`, salvo los docs del plan. Commits de un solo propósito, como
-  `von-raab` (la configuración global de git). Por cada bug, primero un test que falle y después el arreglo.
+- **Cómo se empuja hoy** (con PR o directo a una rama, y a cuál) lo dice solo `docs/ESTADO.md`: depende de si la CI
+  tiene minutos y de qué salida está pendiente. Si el rebase trajo cambios, corre la lista de arriba de nuevo. `main`
+  es producción: le llega solo lo que sale por los pasos de `docs/ESTADO.md`.
+- **Un arreglo suelto** (lo que no es un slice): un worktree desde la rama de hoy, primero el test que muestra el
+  problema y después el arreglo, la lista de arriba y el push; al final, `git worktree remove` y `git branch -D` de la
+  rama local. Comando por comando: `docs/EMPEZAR-AQUI.md`, "Un arreglo suelto".
+- **Un slice.** Paso 0 de cada slice: el que trae su doc o `bash scripts/prerrequisitos.sh S<NN>` (contra
+  `origin/main`; los de la v5 y la v5.1, contra `origin/v5`). Si no dice `LISTO`, el agente se detiene y lo reporta: no
+  implementa, no inventa la base de otro slice y no crea docs. Cada workspace (la copia del repo donde trabaja un
+  agente de Conductor) nace de su rama actualizada (la que dice su doc), un slice por workspace, con sus docs ya en esa
+  rama. Ningún slice crea ni edita el PRD ni docs de otros slices.
+- Con la CI andando, una rama y un PR por slice; nada directo a `main`, salvo los docs del plan. Commits de un solo
+  propósito, como `von-raab` (la configuración global de git). Por cada bug, primero un test que falle y después el
+  arreglo.
 - **Merge automático:** un PR con la etiqueta `automerge` (un agente la pone solo si el usuario se lo pide) se mergea
   solo cuando `ci`, `chequeos` y, si corrió, `Migraciones, seed y RLS` están en verde; si toca `supabase/migrations/` o
   `supabase/functions/`, además necesita `migraciones-aplicadas`.
@@ -127,8 +143,10 @@ Y la consola del navegador sin errores al recorrer las vistas. La CI corre lo mi
   sección**, nunca solo por número de línea.
 - **Un solo diseño (B):** el diseño clásico (A) se retiró el 2026-11-19, también del build de pruebas: no hay `esB()`
   ni ramas de A (`src/revisiones/un-solo-diseno.test.js` lo vigila). No lo traigas de vuelta. `<html data-diseno="b">`
-  y el prefijo `:root[data-diseno="b"]` de `src/estilos/pantallas/` se quedan: le ganan a `radar.css` por
+  y el prefijo `:root[data-diseno="b"]` de `src/estilos/pantallas/` se quedan: le ganan a la base (`radar/`) por
   especificidad (`docs/arquitectura/estilos-y-ui.md`, "CSS").
+- **El CSS de la app se carga solo desde `src/estilos/app.css`**, la lista de hojas en el orden en que se pisan: un
+  archivo nuevo va en su lugar de esa lista; moverlo es un cambio de CSS, con la revisión visual.
 - **Un botón o una pantalla de B que se agrega, quita o renombra actualiza el manual en el mismo PR.**
 - **Los umbrales de tiempo de los E2E nunca se relajan.**
 
@@ -140,15 +158,18 @@ Vite + JS vanilla en módulos ES. El mapa de módulos por área: `docs/arquitect
 |---|---|
 | `index.html` | El esqueleto: `<head>`, la pantalla de acceso `#acceso` y el HTML de las vistas |
 | `src/app/arranque.js` | La entrada: login, 2FA, sesión, carga y copia local; con datos, importa `main.js` |
-| `src/app/main.js` | Monta las vistas, la navegación (`irA`, el menú Más) y el tema; al final, el puente de pruebas |
+| `src/app/main.js` | Monta las vistas y la navegación (`irA`, el menú Más); al final, el puente de pruebas |
 | `src/app/estado.js` | El estado compartido (`D`, `M`, `P`, `PID`, `T`, `YO`, `CFG`, `CONF`, `F`) y lo que lo cambia |
-| `src/app/tema-y-barra.js` | El tema antes del login, la barra lateral y la limpieza de la elección de diseño vieja |
+| `src/app/tema-y-barra.js` | El tema (antes del login y su botón), la barra lateral y la limpieza del diseño viejo |
+| `src/app/entrada.js` | La entrada animada al abrir el Radar y su preferencia (siempre, una vez al día, nunca) |
 | `src/sesion/` | Lo que `arranque.js` usa antes del login: inactividad, Salir y el CAPTCHA (no importan `ui/`) |
 | `src/vistas/` | Una vista por módulo, con su `montar…()`; las que el Home no usa cargan aparte (`perezosas.js`) |
+| `src/vistas/<vista>/` | Las partes de una vista grande (`creadores/`, `campanas/`…); `<vista>.js` es la entrada |
 | `src/calculo/` | Lógica pura, sin DOM ni red, con su tipo JSDoc y su test al lado |
 | `src/ui/` | Helpers compartidos: `dom`, `escape`, `formato`, `store`, `acciones`, `guardado`, `avisos`, `capa`… |
 | `src/datos/` | La única capa que habla con Supabase (supabase-js solo en `cliente.js` y `cliente-auth-publico.js`) |
-| `src/estilos/` | `radar.css` (la base), `pantallas/` (un archivo por pantalla, tokens `--b-*`), las fuentes propias |
+| `src/datos/tipos-de-la-base.js` | La forma de la base para tsc, **generada** desde las migraciones (no a mano) |
+| `src/estilos/` | `app.css` (el orden de carga), `radar/` (la base), `pantallas/` (por pantalla, `--app-*`), fuentes |
 | `publico.html`, `src/publico/` | Páginas públicas `/p/<tipo>/<token>`, sin la sesión del equipo ni supabase-js |
 | `crear-clave.html`, `manual.html` | Crear la contraseña desde el correo; el manual, convertido a HTML en el build |
 | `src/**/*.test.js` | Vitest al lado de cada módulo; los que revisan todo `src/` o el HTML, en `src/revisiones/` |
@@ -176,8 +197,9 @@ Node 24 (`.nvmrc`) y `npm ci`. Con Node 25 también corre (`npm ci` avisa `EBADE
 | `npm run preview` | Sirve el build con las cabeceras de producción, CSP incluida |
 | `npm test` | Los dos builds y los E2E. **Necesita un Supabase local** (Docker); sin Docker, corren en la CI |
 | `npm run lint` | ESLint: 0 errores (hoy, 0 errores y 0 avisos) |
-| `npm run typecheck` | `tsc` sobre `src/calculo/` (`src/calculo/jsconfig.json`): 0 errores |
-| `npx vitest run` | Tests unitarios (`src/`, `scripts/`, `importador/`, `supabase/functions/`) |
+| `npm run typecheck` | `tsc` en `calculo/` (sin DOM), `datos/`, `sesion/` y parte de `app/` (`jsconfig`): 0 errores |
+| `node scripts/tipos-de-la-base.mjs` | Tras una migración que toca tablas o RPC: rehace `datos/tipos-de-la-base.js` |
+| `npx vitest run` | Unitarios (`src/`, `scripts/`, `importador/`, `supabase/functions/`); Postgres: `BASE_LOCAL=1` |
 | `node scripts/chequeo-datos.js` | Falla si se versiona un xlsx, un `datos.json`, un RUT o un correo real |
 | `node scripts/puente-libres.mjs` | Tras `npm run build:test`: cada nombre que usan los E2E existe en el puente |
 | `bash scripts/base-local.sh todo` | La base sin Docker: Postgres 17 + pgTAP de Homebrew, migraciones, seed y pgTAP |
@@ -192,7 +214,8 @@ La versión larga, con su porqué: `docs/arquitectura/reglas-del-codigo.md`.
   existen (`$`, `esc`, `urlSegura`, `nf`, `fechaTxt`…): todo `href` con datos va como `esc(urlSegura(link))`.
 - **Todo acceso a `localStorage` pasa por `store`** (`ui/store.js`), que trae su `try/catch`: el `catch` vacío es a
   propósito. Excepciones: `src/app/tema-y-barra.js`, `src/sesion/inactividad.js` y `src/datos/cliente.js`.
-- **El trabajo del equipo no va al navegador:** se guarda en Supabase con `datos/trabajo.js` y cada guardado pasa por
+- **El trabajo del equipo no va al navegador:** se guarda en Supabase con `datos/trabajo.js` (la entrada; el código, en
+  `pedir.js`, `trabajo-creadores.js` y `trabajo-campanas.js`) y cada guardado pasa por
   `guardando(promesa, 'la propuesta', {id, reintentar})` (`ui/guardado.js`), que no lanza. Se muestra el cambio al
   tiro y, si la base no lo acepta, se vuelve atrás. Autor y fecha los pone la base.
 - **`src/calculo/` es lógica pura:** no importa de `ui/`, `vistas/`, `datos/` ni `main.js`, no toca el DOM y recibe
@@ -203,8 +226,14 @@ La versión larga, con su porqué: `docs/arquitectura/reglas-del-codigo.md`.
   `onclick="…"` en el HTML ni scripts de otro dominio: la CSP de producción lo prohíbe (un recurso externo va en
   `vercel.json` y en `scripts/cabeceras-vercel.test.js`).
 - **Accesibilidad y roles:** una capa nueva es un `<dialog>` con `showModal()` o usa `abrirCapa`; un campo nuevo pinta
-  su borde con `--b-control-borde`. Qué ve cada rol vive en `calculo/permisos.js`; lo que el `equipo` no puede tocar
+  su borde con `--app-control-borde`. Qué ve cada rol vive en `calculo/permisos.js`; lo que el `equipo` no puede tocar
   lo cierra la RLS.
+- **Tipos de la base:** el cliente es `SupabaseClient<Base>` y tsc revisa tablas, columnas y RPC de `src/datos/`. Un
+  select va con sus columnas en un texto fijo y por `pedir`; tras una migración, `node scripts/tipos-de-la-base.mjs`
+  (la CI lo revisa y falla si el archivo quedó viejo).
+- **Fechas de Chile, solo en `calculo/fechas.js`:** `hoyChile`, `diaDeChile`, `sumarDias`, `partesChile` e
+  `instanteChile` (la UI, `hoyISO`/`isoMas`/`diaMas` de `ui/fechas.js`). `src/revisiones/una-sola-hora-de-chile.test.js`
+  falla si aparece otra copia.
 - **La base:** migraciones con `npx supabase migration new <nombre> < /dev/null`, con RLS y pgTAP, sin `select *`
   hacia afuera. Una función nueva lleva su `grant execute … to …` escrito; una tabla nueva usa identity, no `serial`.
 
@@ -243,7 +272,7 @@ El detalle está en `docs/arquitectura/pruebas.md`.
 - **Los E2E necesitan el Supabase local** (Docker: `npx supabase start`; pasos en `docs/supabase.md`, "Los E2E de la
   app"). Sin Docker corren en la CI (`ci.yml`), que se paga por minuto. Sin trazas, capturas ni videos: pueden mostrar
   datos personales.
-- **Revisión visual, sin Docker:** `npm run revision-visual -- origin/v5` compara las pantallas con las del árbol
+- **Revisión visual, sin Docker:** `npm run revision-visual -- origin/<rama>` compara las pantallas con las del árbol
   actual y avisa si una queda más ancha que la pantalla; una tabla, RPC o pantalla nueva va también a su base de
   mentira (`pruebas.md`, "Revisión visual").
 - `abrirRadar(page, {rol})` entra con la sesión de ese rol y espera el Home pintado. Antes de copiar un helper, búscalo

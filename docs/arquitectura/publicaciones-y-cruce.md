@@ -18,7 +18,16 @@ el cruce que revisa las publicaciones contra el brief. La captura automática co
   que ya estaban en esta campaña. `derivadas` vive en `supabase/functions/_compartido/derivadas.js` y
   `calculo/piezas.js` la reexporta.
 
-## Publicaciones de una campaña (`vistas/publicaciones.js`, S56)
+## Publicaciones de una campaña (`vistas/publicaciones.js` y `vistas/publicaciones/`, S56)
+
+- `publicaciones.js` es el archivo de entrada (`publicacionesHTML`, `montarPublicaciones` y los exports de siempre);
+  cada parte, en `vistas/publicaciones/`:
+  - `estado.js`: las piezas leídas por campaña (`PZ`, `piezasDeCampana`), lo que pasa la vista de la campaña (`CTX`,
+    que fija `montarPublicaciones` con `fijarCtx`) y `sincronizar` (la memoria al día).
+  - `tabla.js`: la tabla de piezas, `leer` y `releerPiezas`, y `resaltarPiezas` (el cruce).
+  - `pegar.js`: pegar links (`reconocer`, `prevHTML`) y guardarlos (`guardarPegado`, `rescatar`).
+  - `cifras.js`: editar una cifra, borrar una pieza e importar cifras (CSV o Excel), con su "Deshacer".
+  - `actualizar-cifras.js`: "Actualizar cifras" con la captura automática (S99).
 
 - Pegar links de publicaciones → creador → `piezas` con la campaña. La primera pieza deja al creador en "Publicó".
 - Cifras editables en línea e Importar CSV/.xlsx.
@@ -48,7 +57,7 @@ el cruce que revisa las publicaciones contra el brief. La captura automática co
 ## De dónde salen las cifras
 
 - A mano o por CSV: sin la captura automática encendida no se llama a nada externo, y la nota de "Importar cifras"
-  dice que se escriben a mano (`notaCsv` en `vistas/publicaciones.js`).
+  dice que se escriben a mano (`notaCsv` en `vistas/publicaciones/actualizar-cifras.js`).
 - Con la captura de Apify (S99) configurada y encendida (`capturaVisible`), "Actualizar cifras" las pide a la función
   `captura` ([captura-apify.md](captura-apify.md)).
 
@@ -93,8 +102,9 @@ de qué fecha son los datos.** Paso a paso de producción: `docs/salida-v5.md`, 
 - `datos/cruce.js`: `cruzarPublicaciones`, `soltarAsignadas`.
 - `vistas/cruce.js`: bajo las cifras de la campaña, `#cvFresca`, `#cvCruceRes` (con un botón por grupo) y `#cvRevisar`;
   Deshacer `revisar-publicaciones`, una sola entrada; repinta con las cifras y `radar:plan`.
-- Los chips `.cv-pz-falta` y `resaltarPiezas` en `vistas/publicaciones.js`, "Cuentas de la marca" (`#cMarca`) en el
-  brief, la fecha en la ficha (`.ffresca`) y en `#rc` de Creadores, y en Mi día los ítems `revisar` (en Hoy, para quien
-  sigue a ese creador).
-- CSS en `pantallas/campanas.css`, `pantallas/admin.css` y `pantallas/creadores.css`.
+- Los chips `.cv-pz-falta` y `resaltarPiezas` en `vistas/publicaciones/tabla.js`, "Cuentas de la marca" (`#cMarca`)
+  en el brief, la fecha en la ficha (`.ffresca`) y en `#rc` de Creadores, y en Mi día los ítems `revisar` (en Hoy, para
+  quien sigue a ese creador).
+- CSS en `pantallas/campanas-publicaciones-y-lote.css`, `pantallas/admin-usuarios-seguridad-captura.css` y
+  `pantallas/creadores-filtros-y-seleccion.css`.
 - E2E `pruebas/s94-cruce-al-importar.spec.mjs`; en la CI, `node importador/prueba-ci.mjs cruce` (fase B).

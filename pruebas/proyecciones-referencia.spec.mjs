@@ -6,11 +6,11 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, configSinGuardar, abrirNuevaCampana } from './radar.mjs';
 
-test('en B, un admin ajusta el alcance de Macro en Ajustes y Crear campaña lo dice', async ({ page }) => {
+test('un admin ajusta el alcance de Macro en Ajustes y Crear campaña lo dice', async ({ page }) => {
   await configSinGuardar(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
 
-  await page.locator('#bSecciones [data-ir-b="cfg"]').click();
+  await page.locator('#atajosBarra [data-ir-atajo="cfg"]').click();
   await expect(page.locator('#vCfg')).toBeVisible();
   const campo = page.locator('#ref_Macro_INSTA');
   await expect(campo).toBeEditable();
@@ -40,9 +40,9 @@ test('en B, un admin ajusta el alcance de Macro en Ajustes y Crear campaña lo d
 
 // En B, Ajustes es solo del admin (S79, calculo/permisos.js): el equipo no edita la referencia, pero lee de dónde sale
 // en Crear campaña.
-test('en B, el equipo lee de dónde sale la referencia de alcance en Crear campaña', async ({ page }) => {
+test('el equipo lee de dónde sale la referencia de alcance en Crear campaña', async ({ page }) => {
   const errores = await abrirRadar(page, { rol: 'equipo' });
-  await expect(page.locator('#bSecciones [data-ir-b="cfg"]')).toBeHidden();
+  await expect(page.locator('#atajosBarra [data-ir-atajo="cfg"]')).toBeHidden();
   await abrirNuevaCampana(page);
   const pie = page.locator('#pieCamp [data-ref-alcance]');
   await expect(pie).toContainText('Referencia de alcance:');

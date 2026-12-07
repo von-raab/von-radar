@@ -50,8 +50,8 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   cambio (migración `linea_de_tiempo_fichas`, drop + create con su `grant execute` a authenticated; pgTAP
   `23_linea_de_tiempo_fichas.test.sql`).
 - Pagina con (creado, clase, id) del último evento de la página tal como lo ordenó la base (`p_antes_clase`,
-  `p_antes_id`; `st.cursor` en `vistas/historial.js`), no solo por la hora: un lote deja muchas filas con el mismo
-  `now()` (migración `linea_de_tiempo_cursor`, pgTAP `28_linea_de_tiempo_cursor.test.sql`).
+  `p_antes_id`; `st.cursor` en `vistas/historial/leer-y-escribir.js`), no solo por la hora: un lote deja muchas filas
+  con el mismo `now()` (migración `linea_de_tiempo_cursor`, pgTAP `28_linea_de_tiempo_cursor.test.sql`).
 - De un creador lee **toda su familia** (`private.familia(p_id)`: las filas que el Radar funde por usuario), con la
   misma firma: una nota o un cambio guardado con el id de otra fila se ve en la ficha (S108, C3; migración
   `historial_familia`, pgTAP `38_historial_familia.test.sql`). `contarSistema` recibe `ids` y cuenta igual. Las notas
@@ -83,14 +83,17 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
 - `datos/historial.js`: `leerLineaDeTiempo`, `contarSistema` (HEAD con count en `historial`, null si falla),
   `crearNota`, `editarNota`, `borrarNota` (pone `borrada_en`), `volverNota`, `escucharNotas(tipo, id, alLlegar)` (un
   canal Realtime por ficha, filtrado por su columna) y `COLUMNAS_NOTA`.
-- `vistas/historial.js`: `montarHistorial(contenedor, {tipo, id, titulo, alContar})`.
+- `vistas/historial.js`: `montarHistorial(contenedor, {tipo, id, titulo, alContar})`. Es la entrada: guarda el estado,
+  arma y engancha el bloque y registra los clics (`montarHistoriales`). Sus partes, en `vistas/historial/`:
+  `pintar.js` (la lista, los filtros, el formulario, `pintarLista`) y `leer-y-escribir.js` (leer, en vivo, la @ y
+  escribir, editar y borrar una nota).
   - Guarda el estado por ficha (`ESTADOS`: lo leído, el filtro, el borrador, el foco y el cursor) y, si la vista se
-    repinta, mueve el mismo bloque `.histl` al contenedor nuevo (no `.hist`: es el histograma de radar.css) sin perder
+    repinta, mueve el mismo bloque `.histl` al contenedor nuevo (no `.hist`: es el histograma de `radar/`) sin perder
     lo escrito.
   - Refresca en silencio si pasaron 30 s; cierra los canales de los bloques que ya no están (`soltarHistorial` al cerrar
     la ficha).
   - Escribir (`Ctrl/⌘ Enter`), editar en el lugar y borrar pasan por `guardando(…, 'la nota', {id: 'nota:<tipo>:<id>'})`
-    y avisan con Deshacer (`escribir-nota`, `editar-nota`, `borrar-nota` en `ACCIONES_DESHACER`).
+    y avisan con Deshacer (`escribir-nota`, `editar-nota`, `borrar-nota`).
   - Una nota de otra persona llega sola y, si estás escribiendo, `.hist-llego` (role=status) avisa sin mover el foco.
   - La @ abre un listbox (`teclaCombobox` de `ui/combobox.js`; el textarea lleva `aria-autocomplete`, `aria-controls` y
     `aria-activedescendant`).
@@ -118,9 +121,10 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
 ### Lo puro (`calculo/midia.js`)
 
 - `itemsMiDia` → `{vencido, hoy, proximos, esperando, recordatorios}`, cada ítem
-  `{tipo, id, titulo, donde, fecha, dias, accion, …}`; `contarVencidos`, `resumenMiDia`, `cuandoItem`, `diaDeChile`,
+  `{tipo, id, titulo, donde, fecha, dias, accion, …}`; `contarVencidos`, `resumenMiDia`, `cuandoItem`,
   `cfgMiDia`, `DIAS_MIDIA_DEF`, `queProximoPaso`.
-- "Hoy" es la fecha de Chile (`hoyISO`, S108 C6), la misma de los recordatorios (`partesChile`): un aparato con la hora
+- "Hoy" es la fecha de Chile (`hoyISO`, S108 C6), la misma de los recordatorios (`partesChile` y `diaDeChile` de
+  `calculo/fechas.js`, S116): un aparato con la hora
   de otro país no mezcla dos "hoy".
 - Reglas:
   - campaña mía = `created_by` o responsable (S81); propuesta mía = `owner` o responsable;
@@ -165,9 +169,9 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   - Tope de 200 sin hacer (`private.tope_recordatorios`, `VR012`).
   - pgTAP `26_recordatorios.test.sql`.
 - `calculo/recordatorios.js`: `opcionesRecordar`, `opcionesPosponer`, `posponer`, `estadoRecordatorio`,
-  `contarPospuestos`, `cuandoRecordatorio`, `diaCorto`, `instanteChile`/`partesChile` con `Intl` en `America/Santiago`
-  (tests en los cambios de hora de abril y septiembre), `recordatoriosDe`, `fichaDe`, `queRecordatorio`. La tecla H está
-  en el registro de atajos (S90).
+  `contarPospuestos`, `cuandoRecordatorio`, `diaCorto` (la hora de Chile, con `instanteChile`/`partesChile` de
+  `calculo/fechas.js`, probados en los cambios de hora de abril y septiembre), `recordatoriosDe`, `fichaDe`,
+  `queRecordatorio`. La tecla H está en el registro de atajos (S90).
 - Carga: `recordatorios` (opcional; los sin hacer y los hechos de los últimos 7 días, `RECORDATORIOS_HECHOS_MS`) →
   `T.recordatorios`; va a la copia local.
 - `datos/recordatorios.js`: crear, posponer, marcar y borrar, con `anotarFilas`/`quitarFilas`.
@@ -196,8 +200,7 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   - pgTAP `27_favoritos.test.sql`.
 - Carga: `favoritos` (opcional) → `T.favoritos` (sin id: `reemplazarDatos` la reemplaza entera; no cambia en vivo); va a
   la copia local.
-- `datos/favoritos.js`: `marcarFavorito`, `quitarFavorito`, `ordenarFavoritos` (con `anotarFilas`/`quitarFilas` por la
-  clave).
+- `datos/favoritos.js`: `marcarFavorito` y `quitarFavorito` (con `anotarFilas`/`quitarFilas` por la clave).
 - Lo puro:
   - `calculo/favoritos.js`: `esFavorito`, `ordenNuevo`, `fichasDeBarra` (hasta `TOPE_BARRA` = 7, sin las fichas que no
     se ven), `estrella`, `queFavorito`;

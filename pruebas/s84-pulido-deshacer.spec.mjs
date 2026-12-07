@@ -1,4 +1,4 @@
-// Pulido de la base v5 (migración pulido_base_v5) · Deshacer en la vista de una campaña, solo en B.
+// Pulido de la base v5 (migración pulido_base_v5) · Deshacer en la vista de una campaña.
 //
 //   * Cambiar estado a… en lote y Deshacer: un creador que no tenía estado guardado (Invitado porque no ha publicado)
 //     vuelve a no tenerlo; antes quedaba con `extra.estado = 'invitado'` y un import posterior ya no lo pasaba a Publicó.

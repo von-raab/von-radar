@@ -34,7 +34,7 @@ import { DIAS_GRACIA_DEF, DIAS_GRACIA_RANGO, DIVULGACION_DEF, divulgacionDe } fr
 // D son los datos tal como los armó la capa de datos (datos/adaptador.js), con la forma del JSON de
 // antes: {meta, personas}. Las personas ya llegan fusionadas (la base guarda una por creador).
 export const D = datosCargados();
-export const M = D.meta, B = M.bench;
+export const M = D.meta, BENCH = M.bench;
 // El trabajo del equipo tal como lo dejó la base al cargar (datos/adaptador.js, trabajoDe). Las vistas
 // lo cambian por dentro al guardar, así que siempre muestra lo último de esta sesión.
 export const T = D.trabajo || { ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [], responsables: [], plan: [],
@@ -52,6 +52,7 @@ export const esAdmin = () => YO.rol === 'admin';
 // de acá.
 export const CONF = Object.assign({ cfg: {}, formulas: {}, noticias: [], equipo: [], version: null }, D.config || {});
 // Los guardados van en fila: así cada uno usa la versión que dejó el anterior y dos seguidos no chocan.
+/** @type {Promise<unknown>} */
 let confCola = Promise.resolve();
 /**
  * Guarda columnas de config_equipo (solo un admin) y lo muestra en el indicador de guardado.
@@ -91,10 +92,10 @@ const pctPais = (p,iso) => { if (!(p.paises||[]).length) return null;
 /* ---------- configuración de valores (la del equipo: config_equipo, la cambia un admin) ---------- */
 // Los valores medidos salen del benchmark de la carga: cuando llega una carga nueva (S45, S47) se rearman por dentro.
 const cfgMedida = () => ({
-  emv_imp:        B.emv_imp,
-  imp_seg_INSTA:  B.imp_seg_INSTA,
-  imp_seg_TIK_TOK:B.imp_seg_TIK_TOK,
-  activacion:     B.activacion,
+  emv_imp:        BENCH.emv_imp,
+  imp_seg_INSTA:  BENCH.imp_seg_INSTA,
+  imp_seg_TIK_TOK:BENCH.imp_seg_TIK_TOK,
+  activacion:     BENCH.activacion,
   costo_creador:  0,
   costo_producto: 0,
   er_tope:        0.25,
@@ -108,6 +109,7 @@ export const CFG_DEF = cfgMedida();
 // 2026-11-18: más los ajustes de la referencia por tamaño (ref_tramo, calculo/referencia.js), si hay alguno: guardar
 // los valores generales no los borra.
 const cfgCambios = () => {
+  /** @type {Record<string, any>} */
   const c = Object.fromEntries(Object.keys(CFG_DEF)
     .filter(k => Math.abs((CFG[k] ?? 0) - (CFG_DEF[k] ?? 0)) > 1e-12).map(k => [k, CFG[k]]));
   const ref = refTramoDe(CFG.ref_tramo);
@@ -130,6 +132,7 @@ export const cfgEnRango = (k, v) => { const r = CFG_RANGO[k];
   return isFinite(v) && (!CFG_ENTEROS.has(k) || Number.isInteger(v)) && (!r || (v >= r[0] && v <= r[1])); };
 // Lo guardado sobre los valores medidos. El saneo es en memoria: lo fuera de rango vuelve al medido.
 const cfgDe = guardado => {
+  /** @type {typeof CFG_DEF & {ref_tramo?: any, divulgacion?: any}} */
   const c = Object.assign({}, CFG_DEF);
   for (const k of Object.keys(CFG_DEF)) if (guardado?.[k] !== undefined && cfgEnRango(k, guardado[k])) c[k] = guardado[k];
   c.ref_tramo = refTramoDe(guardado?.ref_tramo);   // la referencia por tamaño (2026-11-18), solo lo ajustado y en rango
@@ -187,8 +190,8 @@ export const erRank = p => (p.erOk && !p.er_decl) ? p.er : -1;
 // Los filtros de la búsqueda (Creadores). Los cambian también el alta, el inventario y Kal.AI.
 export const F = {q:'', red:new Set(), tramo:new Set(), flag:new Set(), orden:'seg',
            comunaSel:'', nichoSel:'',
-           segDesde:null, segHasta:null,    // el rango de seguidores (S34, solo lo pone B; null = sin tope)
-           // S83 (B): "Ocultar los que ya están en «X»", filtro de la sesión: {tipo, id, nombre} o null. No se guarda.
+           segDesde:null, segHasta:null,    // el rango de seguidores (S34; null = sin tope)
+           // S83: "Ocultar los que ya están en «X»", filtro de la sesión: {tipo, id, nombre} o null. No se guarda.
            /** @type {{tipo: 'propuesta' | 'campana', id: string, nombre: string} | null} */ ocultarEn: null};
 
 // ajuste tamaño→engagement de toda la base: se calcula a pedido y depende de CFG.er_tope, así
@@ -296,11 +299,11 @@ export const todasCampanas = () => [
 
 /* ---------- S45: los datos frescos reemplazan a los de la copia local ---------- */
 // El Radar pudo abrir con la copia de la última carga (sin datos de contacto). Cuando llega la carga real, todo
-// lo de arriba se reemplaza por dentro: los imports de las vistas siguen apuntando a los mismos objetos (D, M, B,
+// lo de arriba se reemplaza por dentro: los imports de las vistas siguen apuntando a los mismos objetos (D, M, BENCH,
 // T, CONF, P, PID), así que nadie tiene que volver a importarlos. Las ediciones las aplica después quien llama
 // (main.js, con aplicarEdit), igual que al arrancar.
 // `nuevo` puede ser el mismo objeto que `o`: el rearmado desde las filas en memoria (adaptar(filasActuales())) trae
-// el mismo bench que B. Se copia antes de vaciar, o se borraba entero (fallas 3 y 17 de la CI de v5).
+// el mismo bench que BENCH. Se copia antes de vaciar, o se borraba entero (fallas 3 y 17 de la CI de v5).
 const vaciarEn = (o, nuevo) => { const copia = { ...(nuevo || {}) }; Object.keys(o).forEach(k => delete o[k]); Object.assign(o, copia); };
 // Las campañas armadas acá y las propuestas, con una carga completa: lo de la base pisa lo que había con el mismo
 // id, entra lo nuevo y sale lo que la base ya no trae (S62: otra persona lo borró). Se conserva lo que todavía no
@@ -331,8 +334,8 @@ const fundirTrabajo = (t, conservar) => {
 /** @param {{meta: any, personas: any[], trabajo?: any, config?: any}} nuevos @param {Set<any>} [conservar] */
 export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   const meta = nuevos.meta || {};
-  vaciarEn(B, meta.bench);
-  vaciarEn(M, { ...meta, bench: B });
+  vaciarEn(BENCH, meta.bench);
+  vaciarEn(M, { ...meta, bench: BENCH });
   const t = nuevos.trabajo || {};
   ['ediciones', 'firmas', 'pers', 'aud'].forEach(k => vaciarEn(T[k], t[k]));
   fundirTrabajo(t, conservar);

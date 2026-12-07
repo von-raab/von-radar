@@ -7,10 +7,10 @@
 <!-- 2026-11-18 · Fuentes propias (src/estilos/fuentes.css), sin Google: precarga Archivo, el texto base. -->
 <link rel="preload" href="/src/estilos/fuentes/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/src/estilos/fuentes.css">
-<link rel="stylesheet" href="/src/estilos/radar.css">
-<!-- Los estilos por pantalla (src/estilos/pantallas/): van bajo :root[data-diseno="b"], el atributo fijo de <html>
-     (el porqué está en indice.css). -->
-<link rel="stylesheet" href="/src/estilos/pantallas/indice.css">
+<!-- Todos los estilos de la app, en el orden en que se pisan: la base de antes (src/estilos/radar/) y encima los de
+     cada pantalla (src/estilos/pantallas/, bajo :root[data-diseno="b"], el atributo fijo de <html>).
+     La lista está en app.css. -->
+<link rel="stylesheet" href="/src/estilos/app.css">
 </head>
 <body class="bloqueado">
 <!-- 2026-11-17: el primer Tab de la página; se ve con el foco y lleva al título de la vista que se ve
@@ -113,7 +113,7 @@
   <span class="vr">VR</span>
   <span class="marca">Radar<small>Von-Raab</small></span>
   <!-- escritorio: pliega la barra lateral a una franja de íconos. Atajo: Ctrl o ⌘ + \ -->
-  <button class="bplegar" id="bPlegar" type="button" hidden aria-pressed="false" aria-controls="navPrincipal"
+  <button class="plegar-barra" id="plegarBarra" type="button" hidden aria-pressed="false" aria-controls="navPrincipal"
     title="Ocultar el menú (Ctrl + \)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg><span class="lbl">Ocultar el menú</span></button>
   <!-- S41: abre el buscador global (ui/paleta.js). Atajo: Ctrl o ⌘ + K -->
@@ -173,13 +173,13 @@
       <span class="lbl">Más</span></button>
   </nav>
   <!-- Despacho, Auditoría y Ajustes a la vista en la barra lateral. -->
-  <div class="bsecciones" id="bSecciones" hidden>
-    <button type="button" data-ir-b="desp">Seguimiento de despacho</button>
-    <button type="button" data-ir-b="audit" data-solo-admin>Auditoría</button>
-    <button type="button" data-ir-b="efic" data-solo-admin>Eficiencia</button>
+  <div class="atajos-barra" id="atajosBarra" hidden>
+    <button type="button" data-ir-atajo="desp">Seguimiento de despacho</button>
+    <button type="button" data-ir-atajo="audit" data-solo-admin>Auditoría</button>
+    <button type="button" data-ir-atajo="efic" data-solo-admin>Eficiencia</button>
     <!-- S81: las responsabilidades de cada persona (vistas/equipo.js, carga aparte). Solo admin. -->
-    <button type="button" data-ir-b="equipo" data-solo-admin>Equipo</button>
-    <button type="button" data-ir-b="cfg">Ajustes y fórmulas</button>
+    <button type="button" data-ir-atajo="equipo" data-solo-admin>Equipo</button>
+    <button type="button" data-ir-atajo="cfg">Ajustes y fórmulas</button>
   </div>
   <!-- S91: los favoritos de quien entró, bajo la navegación (vistas/favoritos.js). Sin favoritos no se ve;
        bajo 1100 px van dentro del menú (#mFavs). -->
@@ -194,8 +194,6 @@
         title="Estado del guardado en la base del equipo"></span>
       <button type="button" class="guardado-acc" id="guardadoAcc" hidden>Reintentar</button>
     </div>
-    <!-- nace oculto: el Radar abre en el Home sin pasar por mostrarVista (main.js), que lo muestra solo en Creadores -->
-    <button class="tbtn oculto" id="bLista" aria-pressed="false">Vista lista</button>
     <button class="quien" id="quien" type="button" aria-expanded="false" aria-controls="menuMas"
       title="Sesión iniciada"><span class="qini" id="quienIni"></span><span class="qtxt"><b id="quienNom"></b><small id="quienRol"></small></span></button>
     <!-- S66: los atajos del teclado y el manual (ui/ayuda.js). Atajo: ? fuera de un campo -->
@@ -208,13 +206,15 @@
 </header>
 <!-- S113 (UX-1): un guardado que falló también se ve aquí, arriba del contenido y encima de las capas (desde 1100 px
      el aviso de la barra lateral queda fuera de la pantalla; en el celular, detrás de la ficha). Mismo texto y mismo
-     botón que el de la barra; la ✕ solo oculta la franja. ui/guardado.js; dónde va, pantallas/base.css -->
+     botón que el de la barra; la ✕ solo oculta la franja. ui/guardado.js; dónde va, pantallas/base-tokens-y-barra.css -->
 <div class="guardado-franja" id="guardadoFranja" hidden>
   <p class="gfr-txt" id="guardadoFranjaTxt"></p>
   <button type="button" class="guardado-acc gfr-acc" id="guardadoFranjaAcc">Reintentar</button>
   <button type="button" class="gfr-x" id="guardadoFranjaX" aria-label="Ocultar el aviso de guardado"
     title="Ocultar este aviso (sigue en la barra)">✕</button>
 </div>
+<!-- S117: el estado del guardado para el lector de pantalla cuando una capa deja la barra inert (ui/guardado.js) -->
+<p class="sr-guardado" id="guardadoVivo" role="status"></p>
 <!-- 2026-11-17: un panel que despliegan #navMas y #quien (aria-expanded); cerrado va inert. ui/menu.js -->
 <div class="menuw" id="menuMas" role="group" aria-label="Más secciones" inert>
   <div class="mgrupo">
@@ -340,7 +340,7 @@
 
 <main>
   <div class="rbar">
-    <h2 id="rtit">Destacados</h2>
+    <h2 id="rtit" tabindex="-1">Destacados</h2>
     <span class="c" id="rc"></span>
     <button class="pbtn sec" id="bAlta" title="Agregar un creador a mano">＋ Agregar creador</button>
     <button class="pbtn bcmp" id="bCmp" title="Comparar dos creadores lado a lado">
@@ -348,6 +348,9 @@
     <!-- armar una campaña desde la búsqueda (S34) -->
     <button class="pbtn sec" id="bArmarCamp" aria-pressed="false"
       title="Marca creadores en la grilla y crea una campaña con ellos">Crear campaña</button>
+    <!-- S117 (UX-3): "Vista lista" va con Comparar y Crear campaña (antes, en el pie de la barra lateral, bajo el
+         pliegue a 1280×860). main.js lo muestra solo en Creadores (nace oculto) -->
+    <button class="pbtn sec oculto" id="bLista" type="button" aria-pressed="false">Vista lista</button>
     <!-- 2026-11-17: cada rótulo es el <label> de su selector (antes un <span> suelto: el lector de pantalla no decía qué filtra) -->
     <div class="ord">
       <label class="eyebrow" for="fComuna">Comuna</label>
@@ -377,9 +380,9 @@
   <div class="masw" id="masw"></div>
   <div class="nores oculto" id="nores"><b>Sin resultados</b>
     Prueba con otro nombre o quita un filtro.</div>
-  <!-- la barra del modo "armar campaña" (S34, B): cuántos van y el botón para crearla -->
+  <!-- la barra del modo "armar campaña" (S34): cuántos van y el botón para crearla -->
   <div class="armarbar" id="armarBarra" hidden role="region" aria-label="Armar campaña"></div>
-  <!-- la barra de los elegidos (S43 → S83, B): la arma vistas/lote.js -->
+  <!-- la barra de los elegidos (S43 → S83): la arma vistas/lote.js -->
   <div class="lotebar" id="loteBarra" hidden role="region" aria-label="Acciones con los elegidos"></div>
 
   <div class="pie">
@@ -473,7 +476,7 @@
     <!-- S36: plataformas, formatos, fechas y keywords.
          Las chips y el campo de keywords los pinta pintarBrief() (vistas/campanas.js).
          Todo se guarda en campanas.desde/hasta y campanas.extra (plataformas, formatos, keywords). -->
-    <div class="campos brief-b" id="briefB">
+    <div class="campos" id="briefCampana">
       <div class="campo ancho"><span class="lbl" id="cPlatLbl">Plataformas</span>
         <div class="chips" id="cPlat" role="group" aria-labelledby="cPlatLbl"></div></div>
       <div class="campo ancho"><span class="lbl" id="cFmtLbl">Formato de publicaciones</span>
@@ -517,13 +520,15 @@
     </div>
   </section>
 
-  <section class="paso">
+  <section class="paso" id="pasoInvitar">
     <div class="ptit"><h3>A quién invitamos</h3>
       <span class="h" id="sugC"></span></div>
+    <!-- UX-16 (S117): "Crear campaña" sin creadores lo dice aquí y trae el foco (vistas/campanas/crear.js) -->
+    <p class="nota aviso-brief" id="invitarAviso" role="alert" hidden></p>
     <!-- S37: pegar una lista de cuentas. Los encontrados
          entran a la campaña al tiro, los ambiguos se preguntan y los que no están quedan con "Agregar a mano"
          (el alta de vistas/alta-editor.js). Lo pinta pegarHandles() (vistas/campanas.js, calculo/handles.js). -->
-    <div class="pegar" id="pegarB">
+    <div class="pegar" id="pegarLista">
       <label for="pegaIn">Pega una lista de cuentas</label>
       <div class="pegafila">
         <textarea id="pegaIn" rows="2" spellcheck="false"
@@ -538,10 +543,10 @@
         <input id="fBusca" type="search" placeholder="Nombre o usuario" autocomplete="off"></div>
       <div class="campo"><label for="fTramo">Categoría</label>
         <select id="fTramo"><option value="">Todas</option></select></div>
-      <!-- S36: la ciudad se elige en un desplegable buscable (#fCiudadB, ui/combobox.js). Desde S37 son varias
+      <!-- S36: la ciudad se elige en un desplegable buscable (#fCiudad, ui/combobox.js). Desde S37 son varias
            ciudades (chips + el desplegable) y los filtros nuevos van debajo con class="s37" -->
       <div class="campo"><label for="fCiudadIn" id="fCiudadLbl">Ciudad principal</label>
-        <div id="fCiudadB"></div></div>
+        <div id="fCiudad"></div></div>
       <div class="campo"><label for="fEr">Engagement mínimo</label>
         <select id="fEr"><option value="0">Sin mínimo</option><option value="2">2%</option>
           <option value="4">4%</option><option value="6">6%</option>
@@ -566,7 +571,7 @@
       <div class="campo s37"><label for="fEdadMax">Edad máxima de la audiencia</label>
         <input id="fEdadMax" type="number" min="13" max="99" placeholder="Sin máximo"></div>
       <div class="campo s37"><label for="fPersIn">Personalidad</label>
-        <div id="fPersB"></div></div>
+        <div id="fPers"></div></div>
     </div>
     <div class="sug" id="sug"></div>
   </section>
@@ -766,7 +771,8 @@
   <div class="hcols" id="despCols"></div>
   <div class="campana">
     <div class="chead"><h4>Las filas cargadas</h4>
-      <span class="nfo" data-nfo="despacho" role="button" tabindex="0" title="Qué trae esta tabla">?</span></div>
+      <span class="nfo" data-nfo="despacho" role="button" tabindex="0" title="Qué trae esta tabla"
+        aria-label="Qué trae la tabla de filas cargadas">?</span></div>
     <div class="de" id="despDe"></div>
     <div class="campos" style="margin:12px 0 6px">
       <label><span class="eyebrow">Buscar</span>
@@ -794,13 +800,15 @@
   <div class="campana">
     <div class="chead"><h4>Salud de la base</h4>
       <span class="nfo" data-nfo="auditoria" role="button" tabindex="0"
-        title="De dónde sale cada número">?</span></div>
+        title="De dónde sale cada número"
+        aria-label="De dónde sale cada número de la salud de la base">?</span></div>
     <div class="de">Lo que está completo y lo que falta. Cada barra es sobre el total de creadores.</div>
     <div id="audSalud"></div>
   </div>
   <div class="campana">
     <div class="chead"><h4>Uso de la plataforma</h4>
-      <span class="nfo" data-nfo="uso" role="button" tabindex="0" title="Cómo se mide">?</span></div>
+      <span class="nfo" data-nfo="uso" role="button" tabindex="0" title="Cómo se mide"
+        aria-label="Cómo se mide el uso de la plataforma">?</span></div>
     <div class="de">Lo que hizo cada persona del equipo en el período, registrado a su nombre. Elige a
       quién y desde cuándo.</div>
     <div id="audUso"></div>
@@ -1036,7 +1044,7 @@
   </div>
   <button class="isaltar" id="iSaltar">Entrar ahora</button>
 </div>
-<!-- S38 (B): "Armando tu campaña…" mientras se guarda una campaña nueva (ponerEnMarcha, vistas/campana.js) -->
+<!-- S38: "Armando tu campaña…" mientras se guarda una campaña nueva (ponerEnMarcha, vistas/campana.js) -->
 <div class="armando" id="armando" role="status" aria-live="polite" hidden></div>
 
 <div class="loader" id="loader" role="status" aria-live="polite">

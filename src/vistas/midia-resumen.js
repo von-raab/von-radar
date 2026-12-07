@@ -42,7 +42,7 @@ export const creadoresEnMemoria = () => {
 
 /**
  * Lo de "Mi día" de una persona (por defecto, quien entró) con lo que hay en memoria. `esperando`: las filas de la RPC
- * esperando_cliente, si ya se leyeron. Los despachos solo están si la carga los trajo (un admin, en B).
+ * esperando_cliente, si ya se leyeron. Los despachos solo están si la carga los trajo (un admin).
  * @param {string | null | undefined} [yo] @param {any[]} [esperando]
  */
 export const itemsDe = (yo = YO.id, esperando = []) => itemsMiDia({

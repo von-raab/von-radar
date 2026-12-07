@@ -1,0 +1,154 @@
+/* ============================================================================================
+   base · el menú Más, las vistas por rol y los componentes comunes: botones, chips, campos, pasos, insignias, avisos y tablas.
+   Sigue a base-tokens-y-barra.css (el orden de carga está en src/estilos/app.css). Todo va bajo :root[data-diseno="b"].
+   ============================================================================================ */
+/* ---------- el menú Más (flota: lleva sombra) ---------- */
+/* Eficiencia (S40) va hidden en el HTML: la ve solo quien administra, con la barra plegada y bajo
+   1100 px, que es cuando el menú muestra sus secciones */
+:root[data-diseno="b"] body[data-rol="admin"] .menuw .mit[data-ir="efic"][hidden]{display:block!important}
+:root[data-diseno="b"] .menuw{background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card);
+  box-shadow:var(--app-flota);padding:6px}
+/* 2026-11-17: cerrado, además de inert (ui/menu.js), se oculta cuando termina de salir: así no queda en el orden de Tab
+   ni lo lee un lector de pantalla. Al abrir se ve al tiro (como #propw y la ficha). */
+:root[data-diseno="b"] .menuw:not(.on){visibility:hidden;transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1),
+  visibility 0s linear .22s}
+:root[data-diseno="b"] .mgrupo .eyebrow{margin:6px 8px 4px;font-size:12px}
+:root[data-diseno="b"] .mit{border-radius:var(--app-r-control);padding:8px 10px}
+:root[data-diseno="b"] .mit:hover{background:var(--app-raised);transform:none}
+:root[data-diseno="b"] .mit b{font-size:13.5px;font-weight:600}
+:root[data-diseno="b"] .mit span{font-size:12.5px;color:var(--app-muted)}
+/* ---------- S79: vistas por rol ----------
+   Lo que quien entró no tiene (ui/permisos.js lo marca con data-sin-permiso según calculo/permisos.js) no se ve:
+   Audiencia, Estadística y Reportes en la barra, los atajos de Más y, del menú, todo menos la sesión, la ayuda, el
+   manual y el tutorial. Para el equipo ese menú es el de su sesión (body[data-menu-sesion]): el botón se llama
+   "Mi cuenta" y lleva el ícono de persona. En A nada de esto aplica. */
+:root[data-diseno="b"] :is(#navPrincipal,#atajosBarra,#menuMas) [data-sin-permiso]{display:none!important}
+:root[data-diseno="b"] #menuMas .mgrupo[data-menu-parcial] > .eyebrow{display:none}
+:root[data-diseno="b"] body[data-menu-sesion] #menuMas .mgrupo[data-menu-parcial]{border-top:0;margin-top:0}
+:root[data-diseno="b"] body[data-menu-sesion] #navMas .ico-mas{display:none}
+:root[data-diseno="b"] body[data-menu-sesion] #navMas .ico-sesion[hidden]{display:block!important}
+/* el manual, también desde el menú: es un enlace con la forma de las demás entradas */
+:root[data-diseno="b"] .menuw :is(#bManualM,#bAyudaM){display:flex}
+:root[data-diseno="b"] .menuw a.mit{text-decoration:none;color:var(--app-text)}
+:root[data-diseno="b"] .menuw a.mit:focus-visible{outline:2px solid var(--app-text);outline-offset:-2px}
+
+/* ---------- "Saltar al contenido" (2026-11-17) ----------
+   El primer Tab de la página: arriba a la izquierda, sobre todo, y solo mientras tiene el foco (fuera de la pantalla
+   hacia arriba, sin ensanchar la página). Lleva al título de la vista que se ve (main.js, saltarAlContenido). */
+:root[data-diseno="b"] .saltar{display:block;position:fixed;top:8px;left:8px;z-index:130;padding:10px 14px;border:1px solid var(--app-text);
+  border-radius:var(--app-r-control);background:var(--app-surface);color:var(--app-text);font-size:14px;font-weight:600;
+  text-decoration:none;transform:translateY(calc(-100% - 16px))}
+:root[data-diseno="b"] .saltar:focus{transform:none;outline:2px solid var(--app-text);outline-offset:2px}
+
+/* ---------- botones ----------
+   Uno solo lleno por pantalla: el amarillo. Los demás, blancos con borde o de texto. Esquinas de 6 px. */
+:root[data-diseno="b"] .pbtn{background:var(--app-am);border:1px solid var(--app-am);color:#141413;
+  border-radius:var(--app-r-control);min-height:var(--app-control-h);padding:0 14px;font-family:var(--app-letra);
+  font-weight:600;font-size:13.5px;letter-spacing:0;text-transform:none;box-shadow:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px}
+:root[data-diseno="b"] .pbtn:hover{background:var(--app-am-hover);border-color:var(--app-am-hover)}
+:root[data-diseno="b"] .pbtn.sec{background:var(--app-surface);border-color:var(--app-control);color:var(--app-text)}
+:root[data-diseno="b"] .pbtn.sec:hover{background:var(--app-surface);border-color:var(--app-text);color:var(--app-text)}
+:root[data-diseno="b"] .pbtn.chico{min-height:28px;padding:0 10px;font-size:12.5px;border-radius:var(--app-r-control)}
+:root[data-diseno="b"] .pbtn.grande{min-height:38px;padding:0 18px;font-size:14px;font-family:var(--app-letra);
+  font-weight:600;letter-spacing:0;text-transform:none}
+:root[data-diseno="b"] .pbtn:disabled{opacity:1;background:var(--app-raised);border-color:var(--app-border);color:var(--app-faint);cursor:not-allowed}
+:root[data-diseno="b"] .tbtn{border-color:var(--app-control);border-radius:var(--app-r-control);min-height:30px;
+  padding:0 11px;color:var(--app-text);font-size:13px;font-weight:500;background:var(--app-surface)}
+:root[data-diseno="b"] .tbtn:hover{border-color:var(--app-text)}
+:root[data-diseno="b"] .tbtn[aria-pressed="true"]{background:var(--app-am-100);border-color:var(--app-am-200);color:var(--app-am-tinta)}
+:root[data-diseno="b"] :is(.pbtn,.tbtn,.tag,button):focus-visible{outline:2px solid var(--app-text);outline-offset:2px}
+:root[data-diseno="b"] :is(.pbtn,.tbtn,.tag):active{transform:translateY(1px)}
+
+/* ---------- etiquetas para filtrar (chips) ---------- */
+:root[data-diseno="b"] .tag{background:var(--app-surface);border:1px solid var(--app-control-borde);border-radius:var(--app-r-control);
+  min-height:30px;padding:0 11px;font-size:13px;font-weight:500;color:var(--app-text)}
+:root[data-diseno="b"] .tag:hover{border-color:var(--app-text);color:var(--app-text)}
+:root[data-diseno="b"] .tag[aria-pressed="true"]{background:var(--app-am-100);border-color:var(--app-am-borde);
+  color:var(--app-am-tinta);font-weight:600}
+:root[data-diseno="b"] .tsep{background:var(--app-border)}
+
+/* ---------- campos ----------
+   La etiqueta arriba, en minúscula normal y gris; el campo blanco con borde de 1 px, de 36 px. */
+:root[data-diseno="b"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){
+  border:1px solid var(--app-control-borde);border-radius:var(--app-r-control);background:var(--app-surface);color:var(--app-text);
+  font-size:14px;box-shadow:none}
+:root[data-diseno="b"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select){min-height:36px}
+:root[data-diseno="b"] :is(input,select,textarea):focus{outline:2px solid var(--app-am-200);outline-offset:0;border-color:var(--app-text)}
+:root[data-diseno="b"] :is(input,textarea)::placeholder{color:var(--app-faint)}
+:root[data-diseno="b"] .campo{gap:6px}
+:root[data-diseno="b"] .campo label{font-family:var(--app-letra);font-size:13px;font-weight:500;letter-spacing:0;
+  text-transform:none;color:var(--app-muted)}
+:root[data-diseno="b"] .campos{gap:16px}
+:root[data-diseno="b"] input[type=checkbox]{accent-color:var(--app-text)}
+/* Revisión 2026-11-16 #6: un campo de monto o cantidad (ui/campos-num.js) que no se entiende lo dice debajo, como
+   los de Ajustes (S67); las cifras van con números tabulares. */
+:root[data-diseno="b"] input[data-num]{font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] input[data-num][aria-invalid="true"]{border-color:var(--app-neg)}
+:root[data-diseno="b"] .numaviso{display:block;flex-basis:100%;margin-top:4px;font-size:12.5px;font-weight:600;
+  line-height:1.35;color:var(--app-neg-ink);text-align:left;white-space:normal}
+
+/* ---------- los pasos (Crear campaña, Scouting, Audiencia) ----------
+   El orden lo dan la posición y el título: sin el número en el cuadrado negro. */
+:root[data-diseno="b"] .paso{border-top:1px solid var(--app-border);padding:28px 0 8px}
+:root[data-diseno="b"] .paso:first-of-type{border-top:0}
+:root[data-diseno="b"] .ptit{gap:12px;margin-bottom:16px;align-items:baseline}
+:root[data-diseno="b"] .ptit h3{font-family:var(--app-letra);font-weight:600;font-size:var(--app-fs-seccion);
+  letter-spacing:0;text-transform:none;line-height:1.3}
+:root[data-diseno="b"] .ptit .h{color:var(--app-muted);font-size:13px}
+
+/* ---------- insignias (en filas y junto a un valor; tinte pálido con tinta del mismo tono) ---------- */
+:root[data-diseno="b"] .bdg{background:var(--app-raised);color:var(--app-text);border-radius:var(--app-r-chip);
+  padding:2px 7px;font-family:var(--app-letra);font-size:11.5px;font-weight:500;letter-spacing:0;text-transform:none;
+  white-space:nowrap;flex:none}
+:root[data-diseno="b"] .bdg.g{background:var(--app-pos-bg);color:var(--app-pos-ink)}
+:root[data-diseno="b"] .bdg.w{background:var(--app-raised);color:var(--app-muted)}
+
+/* ---------- flechas de variación: el signo en el texto, el color dice bueno o malo ---------- */
+:root[data-diseno="b"] .tr{font-family:var(--app-letra);font-weight:500;font-size:12px;letter-spacing:0}
+
+/* ---------- avisos y franjas ---------- */
+:root[data-diseno="b"] .hseguir{background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card);
+  font-size:13.5px;color:var(--app-muted)}
+:root[data-diseno="b"] .scconflicto{background:var(--app-warn-bg);border:1px solid var(--app-warn-borde);
+  border-radius:var(--app-r-card);color:var(--app-warn-ink)}
+
+/* ---------- el pie de cada vista (la explicación) ---------- */
+:root[data-diseno="b"] .pie{color:var(--app-muted);font-size:13px;line-height:1.6;max-width:760px;margin:48px 0 0}
+:root[data-diseno="b"] .pie b{color:var(--app-text);font-weight:600}
+
+/* ---------- movimiento: respuesta a lo que se toca, sin entradas teatrales ---------- */
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] :is(.pbtn,.tbtn,.tag,nav button,.atajos-barra button,.mit,.quien){
+    transition:background-color .12s ease,border-color .12s ease,color .12s ease,transform .08s ease}
+}
+
+
+/* ---------- tablas (lst, htab, tabcomp): reglas y alineación ----------
+   Encabezado gris de 12,5 px en minúscula normal, sin banda de color; filas de 1 px un paso más claras que
+   el borde; cifras a la derecha con números tabulares. */
+:root[data-diseno="b"] :is(table.lst,.htab,.tabcomp) th{font-family:var(--app-letra);font-size:12.5px;font-weight:500;
+  letter-spacing:0;text-transform:none;color:var(--app-muted);background:transparent;padding:9px 10px;
+  border-bottom:1px solid var(--app-border);text-align:left;white-space:nowrap}
+:root[data-diseno="b"] :is(table.lst,.htab,.tabcomp) td{font-size:13.5px;padding:10px;border-bottom:1px solid var(--app-rule);
+  color:var(--app-text)}
+:root[data-diseno="b"] :is(table.lst,.htab,.tabcomp) :is(td,th):is(.r,.num){text-align:right;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] :is(table.lst,.tabcomp) tbody tr:hover{background:var(--app-raised)}
+:root[data-diseno="b"] :is(table.lst,.htab,.tabcomp) th:hover{color:var(--app-text)}
+
+/* ---------- avisos ---------- */
+:root[data-diseno="b"] .aviso{background:var(--app-warn-bg);border:1px solid var(--app-warn-borde);color:var(--app-warn-ink);
+  border-radius:var(--app-r-card);font-size:13.5px;line-height:1.5}
+/* mejoras (er-imposible-a-revisar): un engagement de 100 % o más no es una cifra: "a revisar" (ui/formato.js, erHtml),
+   en el tono de aviso y con el subrayado punteado de lo que tiene un porqué al pasar el mouse (el title) */
+:root[data-diseno="b"] .er-revisar{font-family:var(--app-letra);font-size:.8em;font-weight:600;color:var(--app-warn-ink);
+  text-decoration:underline dotted;text-underline-offset:2px;cursor:help;white-space:nowrap}
+/* pulido v5: en una línea de datos ("12K seg · ER a revisar"), del tamaño del texto y en la misma línea (la regla de radar/
+   para .sugrow .nm span lo pasaba a bloque) */
+:root[data-diseno="b"] :is(.dato, #vCamp .sugrow .nm > span) .er-revisar{display:inline;font-size:1em}
+/* Dentro del valor (el b) de la plantilla, las cifras de la ficha y Audiencia, las reglas de sus etiquetas (span) le
+   ponían el gris, el tamaño y la mayúscula de una etiqueta (y en la plantilla la subían de línea): acá sigue siendo la
+   marca de arriba. El :is() lleva un id para ganarle a #vAud .tapa .cifras span. */
+:root[data-diseno="b"] :is(.carta .cstats li, .ficha .st, #vAud .st, #vAud .tapa .cifras) b .er-revisar{display:inline;
+  order:0;min-width:0;margin:0;overflow:visible;opacity:1;font-family:var(--app-letra);font-size:.8em;font-weight:600;
+  line-height:inherit;letter-spacing:normal;text-transform:none;color:var(--app-warn-ink)}

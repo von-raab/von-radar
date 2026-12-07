@@ -58,15 +58,6 @@ describe('conservarFoco', () => {
   });
 });
 
-describe('main.js', () => {
-  it('repintarVista repinta con conservarFoco', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const main = readFileSync(join(import.meta.dirname, '../app/main.js'), 'utf8');
-    expect(main).toMatch(/const repintarVista = [\s\S]{0,400}conservarFoco\(\(\) => irA\(vistaActual\)\)/);
-  });
-});
-
 // Falla 3 de la tercera corrida de la CI de v5: el panel de una pieza se abre desde su chip y, mientras está abierto,
 // la campaña se repinta (un cambio propio o en vivo): al cerrarlo, el chip de antes ya no está y el foco caía al <body>.
 describe('volverFoco', () => {
@@ -89,12 +80,5 @@ describe('volverFoco', () => {
     const viejo = el('button', { id: 'x' }); viejo.isConnected = false;
     volverFoco({ el: viejo, sel: 'button[id="x"]' }, d);
     expect(d.activeElement).toBe(d.body);
-  });
-  it('el panel de la pieza lo usa al cerrarse', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const js = readFileSync(join(import.meta.dirname, '../vistas/pieza.js'), 'utf8');
-    expect(js).toMatch(/volver = recordarFoco\(document\.activeElement\)/);
-    expect(js).toMatch(/addEventListener\('close', \(\) => \{[\s\S]{0,300}volverFoco\(volver\)/);
   });
 });

@@ -81,12 +81,12 @@ export const contactoLeido = id => CONTACTOS.has(String(id));
 export const filasActuales = () => FILAS;
 // S62: lo propio que se guarda (datos/trabajo.js, la configuración) vuelve de la base como filas, con las columnas de
 // la carga, y se junta con las de memoria (anotarFilas): los cambios en vivo de otra persona y la vuelta tras un corte
-// rearman el estado desde acá, y así no deshacen lo recién guardado. El Radar (B) se anota con avisoFilas para dejar
+// rearman el estado desde acá, y así no deshacen lo recién guardado. El Radar se anota con avisoFilas para dejar
 // también la copia local al día; así datos/ no importa nada de las vistas.
 // Si mientras tanto corre una carga completa (la real después de la copia, la relectura al volver), lo que se guarde
 // se anota también en su diario y se vuelve a aplicar sobre las filas que traiga: pudo leer esa tabla antes.
 // Bug #17: lo mismo con lo que llega en vivo (anotarCambio) y con lo que relee vivo (releerComoCarga).
-/** @type {() => unknown} */
+/** @type {() => void} */
 let alCambiarFilas = () => {};
 /** @param {() => unknown} f */
 export const avisoFilas = f => { alCambiarFilas = f; };
@@ -135,6 +135,13 @@ export const quitarFilas = (tabla, ids, claves) => {
  */
 export const anotarCambio = (cambio, columnas) =>
   alDiario(cambio.tabla, l => aplicarCambio(l, cambio, columnas, { noRetroceder: true }));
+// S115 (CAR-6): cuándo terminó la última carga completa (arranque.js la anota). La primera suscripción en vivo llega
+// justo después y, si la carga es de hace un momento, no relee las mismas tablas (vistas/vivo.js, alVolver).
+let CARGA_EN = -Infinity;
+/** Anota que una carga completa terminó ahora. */
+export const marcarCargaCompleta = () => { CARGA_EN = Date.now(); };
+/** Cuántos ms pasaron desde la última carga completa (Infinity si no hubo). */
+export const msDesdeLaCarga = () => Date.now() - CARGA_EN;
 /** Empieza una carga completa. @returns {Entrada[]} su diario */
 export const empezarCarga = () => { /** @type {Entrada[]} */ const d = []; DIARIOS.add(d); return d; };
 /**

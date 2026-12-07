@@ -228,7 +228,7 @@ const pintarBoton = (b, estado, boton) => {
    Cerrar) se ve también en #guardadoFranja, arriba del contenido y encima de las capas (capa.js no la deja inert), con
    el mismo texto. Se va cuando ya no hay error a la vista (el reintento salió bien, se cerró) o con su ✕, que solo la
    oculta: el aviso sigue en la barra. Una falla nueva la vuelve a mostrar. No es un role="status": el de la barra ya
-   lo anuncia (S107, P13) y dos lo dirían dos veces. El CSS decide dónde va (pantallas/base.css). */
+   lo anuncia (S107, P13) y dos lo dirían dos veces. El CSS decide dónde va (pantallas/base-tokens-y-barra.css). */
 /** Cuántas fallas había cuando la persona cerró la franja con su ✕ (-1: nunca). */
 let franjaCerradaEn = -1;
 /** Lo último que pintó el indicador, para volver a pintar la franja al cerrarla. */
@@ -270,6 +270,10 @@ const indicador = crearIndicador({
     el.dataset.estado = estado;
     el.textContent = texto;
     el.title = texto;
+    // S117: con una capa abierta la barra está inert y su role="status" no se anuncia: lo dice #guardadoVivo (fuera de
+    // la barra, en LIBRES de capa.js). Sin capa, vacío: el de la barra ya lo dice
+    const vivo = $('guardadoVivo');
+    if (vivo) vivo.textContent = el.closest?.('[inert]') ? texto : '';
     const b = $('guardadoAcc');
     if (b) {
       // Revisión v5.1: si se oculta con el foco encima (Reintentar o Cerrar con teclado), el foco pasa al estado, que

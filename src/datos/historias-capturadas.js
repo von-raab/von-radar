@@ -5,8 +5,8 @@ import { supabase } from './cliente.js';
 import { pedir } from './trabajo.js';
 
 /** Lo que pinta la vista: sin textos ni otras cuentas (la tabla no los tiene). */
-export const COLUMNAS_HISTORIA = 'id, persona_id, cuenta_id, publicada_en, creada, tipo, menciona_marca, hashtag_campana, '
-  + 'enlace_campana, pagada, imagen, pieza_id';
+// En un solo texto fijo: así tsc revisa cada columna contra la tabla (datos/tipos-de-la-base.js).
+export const COLUMNAS_HISTORIA = 'id, persona_id, cuenta_id, publicada_en, creada, tipo, menciona_marca, hashtag_campana, enlace_campana, pagada, imagen, pieza_id';
 /** Cuánto dura una URL firmada (la vista las vuelve a pedir al abrir la campaña). */
 const FIRMA_S = 3600;
 /** Las que se muestran por campaña (las más nuevas). */

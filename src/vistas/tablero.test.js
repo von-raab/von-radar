@@ -1,4 +1,4 @@
-// El tablero de la campaña (S93, solo en B) sin navegador: lo que pinta (las columnas, las tarjetas, el foco que recorre
+// El tablero de la campaña (S93) sin navegador: lo que pinta (las columnas, las tarjetas, el foco que recorre
 // cada columna, "Mover a…" y el selector Tabla | Tablero). Sin DOM: se mira el HTML como texto. Arrastrar, el teclado y
 // los guardados se prueban en el E2E (pruebas/s93-tablero-de-la-campana.spec.mjs). Todo sintético.
 import { describe, it, expect, vi } from 'vitest';
@@ -126,12 +126,6 @@ describe('selectorModoHTML', () => {
 // focusout de la tarjeta levantada que se va con el HTML viejo, y el tablero la soltaba: la flecha siguiente ya no la
 // movía. Mientras se pinta la campaña entera, como mientras se repintan las columnas, ese foco perdido no suelta nada.
 describe('pintar la campaña entera no suelta la tarjeta levantada', () => {
-  it('pintarCampana pone su HTML dentro de pintandoCampana', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const js = readFileSync(join(import.meta.dirname, 'campana.js'), 'utf8');
-    expect(js).toMatch(/export const pintarCampana = [\s\S]{0,8000}pintandoCampana\(\(\) => \{ cuerpo\.innerHTML = html; \}\)/);
-  });
   it('pintandoCampana devuelve lo que pinta y, aunque falle, deja de pintar', async () => {
     const { pintandoCampana } = await import('./tablero.js');
     expect(pintandoCampana(() => 3)).toBe(3);

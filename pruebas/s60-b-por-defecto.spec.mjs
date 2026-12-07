@@ -43,7 +43,7 @@ test('una preferencia vieja guardada (radar_diseno = "a" y el diseño clásico, 
 test('Ajustes → Seguridad (S76) tiene su interruptor con estilos', async ({ page }) => {
   // La fila no se quedó sin estilos cuando se fue el interruptor "Diseño clásico" de Ajustes (2026-11-16).
   const errores = await abrirRadar(page, { rol: 'admin' });
-  await page.locator('#bSecciones [data-ir-b="cfg"]').click();
+  await page.locator('#atajosBarra [data-ir-atajo="cfg"]').click();
   await page.waitForSelector('#vCfg:not(.oculto)');
   await expect(page.locator('#cfgExigirCodigo')).toHaveAttribute('role', 'switch');
   expect(await page.locator('#cfgExigirCodigo').evaluate(b => [b.offsetWidth, b.offsetHeight])).toEqual([44, 26]);

@@ -1,5 +1,5 @@
 // Reportes: el de campaña, el de cartera y el de costos y eficiencia. Se arman con lo que hay en
-// la base y se imprimen a PDF. En B (S39) además se descargan como .pptx y .xlsx para Google Slides y
+// la base y se imprimen a PDF. Desde S39 se descargan como .pptx y .xlsx para Google Slides y
 // Google Sheets (ui/exportar-google.js).
 import { esc, nf, pf, p0, clp } from '../ui/formato.js';
 import { cargar } from '../ui/cargar.js';
@@ -12,7 +12,7 @@ import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { mediana } from '../calculo/estadistica.js';
 import { segFactor } from '../calculo/proyeccion.js';
 import { creadoresDeCampana, piezasDelReporte } from '../calculo/seguimiento.js';
-import { B, M, P, CFG } from '../app/estado.js';
+import { BENCH, M, P, CFG } from '../app/estado.js';
 import { homeTot, eficienciaOrdenada, vecesRinde } from './home.js';
 
 export const REPS = [
@@ -156,7 +156,7 @@ export const repCostos = () => {
       generado <b>${clp(totEmv)}</b>: <b>${(totEmv/totCosto).toLocaleString('es-CL',{maximumFractionDigits:2})}x</b>.
       El EMV no es facturación — es el equivalente publicitario de lo que se publicó.</p>` : ''}
     <h3>Advertencia de método</h3>
-    <p>Todo esto sale de <b>${B.n_posts} piezas</b> de una campaña. Sirve para ordenar decisiones,
+    <p>Todo esto sale de <b>${BENCH.n_posts} piezas</b> de una campaña. Sirve para ordenar decisiones,
       no para prometer resultados. La vista de Estadística interna muestra qué tan ancha es la
       incertidumbre de cada número.</p>
     ${docBtns()}</div>`;

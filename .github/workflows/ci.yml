@@ -34,6 +34,7 @@ jobs:
   #   árbol se revisó recién): así un valor inventado se permite con un commit más, sin reescribir la rama. Lo demás
   #   (una clave borrada en el commit siguiente, una línea cambiada) sigue en rojo: quedó en la historia. Si salta:
   #   docs/operacion.md, "Detector de claves".
+  # - Seguridad: npm audit de las dependencias de producción (altas y críticas).
   chequeos:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -94,6 +95,11 @@ jobs:
             fi
           done < <(jq -r '.[] | [.Commit, .File, .StartLine, .RuleID] | @tsv' "$RUNNER_TEMP/secretos-commits.json")
           test "$pendientes" -eq 0
+      # Seguridad (docs/PRD-seguridad.md, S-CI-1): las dependencias que llegan al navegador (dependencies del
+      # package-lock.json) sin vulnerabilidades altas ni críticas conocidas. Las de desarrollo no van en el build:
+      # las actualiza Dependabot. npm audit lee el lockfile (sin npm ci). Si sale en rojo: docs/hooks.md, "La CI".
+      - name: Dependencias de producción sin vulnerabilidades altas
+        run: npm audit --omit=dev --audit-level=high
 
   ci:
     runs-on: ubuntu-latest
@@ -108,7 +114,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      # Los tipos JSDoc de src/calculo (y de las reglas de admin-usuarios que importa) con tsc 5.9.3: menos de 1 s.
+      # Los tipos JSDoc con tsc 5.9.3: src/calculo (sin DOM) y src/datos, src/sesion y parte de src/app contra la forma
+      # de la base (src/datos/tipos-de-la-base.js). Unos 5 s.
       - run: npm run typecheck
       - run: npx vitest run
       # Los E2E le pasan funciones a enRadar que usan por nombre lo que ve main.js (P, CFG, tramoDe…): ESLint no lo
@@ -130,6 +137,18 @@ jobs:
         run: |
           npx supabase start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta 2>&1 \
             | sed -E 's/(sb_(secret|publishable)_)[A-Za-z0-9_-]+/\1***/g; s/(│ (Access Key|Secret Key) +│ )[0-9a-f]+/\1***/g'
+
+      # PT-2 (S116): src/datos/tipos-de-la-base.js tiene que estar al día con supabase/migrations/. El script lee el
+      # catálogo del Postgres que `supabase start` acaba de dejar con las migraciones aplicadas (la base de Homebrew de
+      # scripts/base-local.sh no está en el runner) con el psql del runner, y con --revisar falla si el archivo no
+      # coincide y dice qué líneas cambian. Arreglo: node scripts/tipos-de-la-base.mjs y subir el archivo en el mismo
+      # commit que la migración. La URL (DB_URL de supabase status: la base local, con su clave de siempre) no se imprime.
+      - name: Tipos de la base al día con las migraciones
+        run: |
+          set -euo pipefail
+          url="$(npx supabase status -o env | grep -m1 '^DB_URL=' | cut -d= -f2- | tr -d '"')"
+          test -n "$url"
+          node scripts/tipos-de-la-base.mjs --revisar --url "$url"
 
       # La URL y la publishable key van al build (como en Vercel); la clave secreta del stack local, solo al
       # importador. De supabase status solo se imprimen los NOMBRES de las variables.

@@ -1,8 +1,9 @@
 // Recordatorios (S89): lo puro. Un recordatorio es personal y es sobre una ficha (un creador, una campaña o una
 // propuesta); `para` es el instante en que aparece (timestamptz de la base, en ISO) y `pospuesto` cuántas veces se
-// corrió. Todo se piensa en la hora de Chile (America/Santiago, con Intl): "mañana a las 9:00" es a las 9:00 de Chile,
-// también los días en que cambia la hora (primer domingo de abril y de septiembre). "Ahora" llega por parámetro.
+// corrió. Todo se piensa en la hora de Chile (calculo/fechas.js): "mañana a las 9:00" es a las 9:00 de Chile, también
+// los días en que cambia la hora (primer domingo de abril y de septiembre). "Ahora" llega por parámetro.
 import { diasEntre } from './alertas.js';
+import { partesChile, instanteChile, sumarDias } from './fechas.js';
 
 /**
  * @typedef {{id: number | string, owner?: string | null, persona_id?: string | null, campana_id?: string | null,
@@ -15,7 +16,6 @@ import { diasEntre } from './alertas.js';
  * @typedef {'vencido' | 'hoy' | 'proximo' | 'hecho'} EstadoRecordatorio
  */
 
-export const ZONA = 'America/Santiago';
 /** El largo máximo del texto (la base lo revisa). */
 export const TEXTO_MAX = 280;
 /** La hora de "mañana", "en 3 días" y "el lunes". */
@@ -24,49 +24,6 @@ export const HORA_MANANA = 9;
 export const HORA_TARDE = 18;
 const TARDE_HASTA = 17;
 
-const PARTES = new Intl.DateTimeFormat('en-US', { timeZone: ZONA, hourCycle: 'h23', year: 'numeric', month: '2-digit',
-  day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short' });
-const DIAS_SEMANA = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-/** @param {Date | number} t */
-const leer = t => {
-  /** @type {Record<string, string>} */
-  const p = {};
-  PARTES.formatToParts(t).forEach(x => { p[x.type] = x.value; });
-  return p;
-};
-/** Los minutos que Chile va adelante de UTC en ese instante (−180 en verano, −240 en invierno). @param {number} t */
-const desfase = t => {
-  const p = leer(t);
-  return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(t / 1000) * 1000) / 60000;
-};
-
-/**
- * La fecha (AAAA-MM-DD), la hora, los minutos y el día de la semana (0 = domingo) de un instante, en Chile.
- * @param {Date | number} t
- */
-export const partesChile = t => {
-  const p = leer(t);
-  return { fecha: `${p.year}-${p.month}-${p.day}`, h: +p.hour % 24, mi: +p.minute, dia: DIAS_SEMANA[/** @type {keyof typeof DIAS_SEMANA} */ (p.weekday)] ?? 0 };
-};
-
-/**
- * El instante de una hora de Chile: "2026-11-19 a las 9:00 de Chile" → el Date de ese momento.
- * @param {string} fecha AAAA-MM-DD @param {number} h @param {number} [mi]
- * @returns {Date}
- */
-export const instanteChile = (fecha, h, mi = 0) => {
-  const [y, m, d] = fecha.split('-').map(Number);
-  const reloj = Date.UTC(y, m - 1, d, h, mi);
-  // dos vueltas: el desfase de la hora pedida puede no ser el de la hora UTC con los mismos números (el día del cambio)
-  const t1 = reloj - desfase(reloj) * 60000;
-  return new Date(reloj - desfase(t1) * 60000);
-};
-
-/** @param {string} fecha AAAA-MM-DD @param {number} n */
-const sumarDias = (fecha, n) => {
-  const [y, m, d] = fecha.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-};
 /** El próximo lunes después de hoy (un lunes, el de la otra semana). @param {string} fecha @param {number} dia */
 const lunesDesde = (fecha, dia) => sumarDias(fecha, ((8 - dia) % 7) || 7);
 /** @param {string} fecha @param {number} h */

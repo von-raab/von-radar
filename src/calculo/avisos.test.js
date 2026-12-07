@@ -1,8 +1,8 @@
 // Los avisos breves de B (S44): la cola, los tiempos (se van solos a los 5 s, se pausan con el mouse encima),
-// qué acción admite "Deshacer" y la frase de error de un bloque. Todo inventado.
+// la frase de cada acción y la frase de error de un bloque. Todo inventado.
 import { describe, test, expect } from 'vitest';
-import { crearColaAvisos, DURACION_AVISO, MAX_AVISOS, admiteDeshacer, ACCIONES_DESHACER, textoAviso,
-  fraseError, horaCorta, reinsertar, selectorDeHuella } from './avisos.js';
+import { crearColaAvisos, DURACION_AVISO, MAX_AVISOS, textoAviso, fraseError, horaCorta, reinsertar,
+  selectorDeHuella } from './avisos.js';
 
 describe('crearColaAvisos', () => {
   test('un aviso nuevo vence a los 5 s', () => {
@@ -111,75 +111,38 @@ describe('crearColaAvisos', () => {
   });
 });
 
-describe('admiteDeshacer', () => {
-  test('lo que se revierte limpio con la misma función de guardado', () => {
-    for (const a of ['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador', 'quitar-personalidad',
-      'archivar-campana', 'desarchivar-campana', 'quitar-de-campana'])
-      expect(admiteDeshacer(a)).toBe(true);
-  });
-  test('2026-11-17: también lo del día a día que se sumó al historial de "Deshacer"', () => {
-    for (const a of ['poner-personalidad', 'editar-creador', 'borrar-ediciones', 'tarea-hecha', 'guardar-filtro',
-      'renombrar-filtro', 'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol',
-      'registrar-piezas', 'editar-cifra', 'borrar-pieza'])
-      expect(admiteDeshacer(a)).toBe(true);
-    // 2026-11-18: cerrar y reabrir una campaña armada en el Radar
-    for (const a of ['cerrar-campana', 'reabrir-campana']) expect(admiteDeshacer(a)).toBe(true);
-    // S83: las acciones en lote de Creadores y Scouting
-    for (const a of ['lote-a-propuesta', 'lote-a-campana', 'lote-poner-etiqueta', 'lote-quitar-etiqueta',
-      'lote-quitar-de-propuesta', 'lote-sumar-a-propuesta'])
-      expect(admiteDeshacer(a)).toBe(true);
-    // S87: las piezas comprometidas (armar es un solo Deshacer para todas)
-    for (const a of ['armar-plan', 'fecha-plan', 'agregar-pieza-plan', 'quitar-pieza-plan', 'mover-fechas-plan']) expect(admiteDeshacer(a)).toBe(true);
-    // S86: las notas del Historial (escribirla se deshace borrándola; borrarla, con volverNota: el borrado es suave)
-    for (const a of ['escribir-nota', 'editar-nota', 'borrar-nota']) expect(admiteDeshacer(a)).toBe(true);
+// COD-1 (S114): qué se deshace lo decide quien guarda (su aviso trae "Deshacer" solo si pasa con qué volver atrás);
+// la lista de acciones que lo "admitían", que nadie usaba, ya no existe. Quedan las frases de lo que se fue sumando.
+describe('textoAviso de lo que se sumó al historial de "Deshacer"', () => {
+  test('las notas, Mi día, recordatorios, favoritos, la bandeja, la captura y la aprobación de piezas', () => {
+    // S86: las notas del Historial
     expect(textoAviso('escribir-nota')).toBe('Nota guardada');
     expect(textoAviso('editar-nota')).toBe('Nota editada');
     expect(textoAviso('borrar-nota')).toBe('Nota borrada');
-    // S84: el lote de la vista de la campaña y el responsable de cada creador
-    for (const a of ['lote-estado-creadores', 'lote-asignar-creadores', 'lote-quitar-de-campana', 'asignar-creador'])
-      expect(admiteDeshacer(a)).toBe(true);
-    // S88: "¿Qué sigue?" de Mi día crea el próximo paso, y Deshacer lo borra
-    expect(admiteDeshacer('proximo-paso')).toBe(true);
+    // S88: "¿Qué sigue?" de Mi día crea el próximo paso
     expect(textoAviso('proximo-paso', 'Mandar el brief')).toBe('Paso agregado: Mandar el brief');
-    // S89: los recordatorios (crear se deshace borrándolo; posponer y hecho vuelven a lo de antes)
-    for (const a of ['crear-recordatorio', 'posponer-recordatorio', 'recordatorio-hecho']) expect(admiteDeshacer(a)).toBe(true);
+    // S89: los recordatorios
     expect(textoAviso('crear-recordatorio', 'mañana 9:00')).toBe('Recordatorio creado: mañana 9:00');
     expect(textoAviso('posponer-recordatorio', 'mañana 9:00')).toBe('Recordatorio pospuesto: mañana 9:00');
     expect(textoAviso('recordatorio-hecho')).toBe('Recordatorio hecho');
-    // S91: la estrella (agregar se deshace quitándolo; quitar, volviéndolo a poner en su lugar)
-    for (const a of ['agregar-favorito', 'quitar-favorito']) expect(admiteDeshacer(a)).toBe(true);
+    // S91: la estrella
     expect(textoAviso('agregar-favorito', '@sint_1')).toBe('Agregado a favoritos: @sint_1');
     expect(textoAviso('quitar-favorito', '@sint_1')).toBe('Quitado de favoritos: @sint_1');
-    // S92: la bandeja (marcar todo como leído vuelve a dejarlos sin leer; archivar, lo devuelve)
-    for (const a of ['leer-avisos', 'archivar-aviso']) expect(admiteDeshacer(a)).toBe(true);
+    // S92: la bandeja
     expect(textoAviso('leer-avisos')).toBe('Avisos marcados como leídos');
     expect(textoAviso('archivar-aviso')).toBe('Aviso archivado');
-    // S94: "Revisar publicaciones" (una sola entrada)
-    expect(admiteDeshacer('revisar-publicaciones')).toBe(true);
-    // S102: los ajustes de la captura automática (un interruptor, el actor o los topes: una sola entrada) y el tope
-    // propio de una campaña
-    for (const a of ['ajustes-captura', 'tope-captura-campana']) expect(admiteDeshacer(a)).toBe(true);
+    // S102: los ajustes de la captura automática y el tope propio de una campaña
     expect(textoAviso('ajustes-captura', 'topes')).toBe('Captura automática: topes');
     expect(textoAviso('tope-captura-campana', 'US$3')).toBe('Tope de captura de la campaña: US$3');
     // S96: la aprobación de una pieza (cada cambio de estado, el borrador y un comentario suelto)
-    for (const a of ['pieza-a-revision', 'pieza-cambios', 'pieza-aprobada', 'pieza-reabierta', 'borrador-pieza', 'comentar-pieza'])
-      expect(admiteDeshacer(a)).toBe(true);
     expect(textoAviso('pieza-a-revision', 'Reel de @sint_1')).toBe('Enviada a revisión: Reel de @sint_1');
     expect(textoAviso('pieza-cambios')).toBe('Cambios pedidos');
     expect(textoAviso('pieza-aprobada')).toBe('Pieza aprobada');
     expect(textoAviso('pieza-reabierta')).toBe('Pieza reabierta');
     expect(textoAviso('borrador-pieza')).toBe('Borrador guardado');
     expect(textoAviso('comentar-pieza')).toBe('Comentario guardado');
-    // S103 (C4): cambiar el link de una pieza aprobada la vuelve a Por revisar; Deshacer devuelve el link y el estado
-    expect(admiteDeshacer('borrador-a-revision')).toBe(true);
+    // S103 (C4): cambiar el link de una pieza aprobada la vuelve a Por revisar
     expect(textoAviso('borrador-a-revision', 'Reel de @sint_1')).toBe('Link nuevo, vuelve a Por revisar: Reel de @sint_1');
-    expect(ACCIONES_DESHACER.size).toBe(60);
-  });
-  test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
-    // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora
-    for (const a of ['crear-campana', 'editar-campana', 'importar', 'agregar-a-campana', 'importar-cifras', 'revocar-enlace',
-      'desmarcar-tarea', '', undefined])
-      expect(admiteDeshacer(/** @type {any} */ (a))).toBe(false);
   });
 });
 

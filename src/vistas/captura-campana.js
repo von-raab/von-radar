@@ -1,10 +1,11 @@
-// S102 · La captura automática en la vista de una campaña, solo para un admin (en B): "Captura: US$1,20 de US$6 este
+// S102 · La captura automática en la vista de una campaña, solo para un admin: "Captura: US$1,20 de US$6 este
 // mes" y "Tope propio para esta campaña", que guarda `campanas.extra.tope_captura_usd` con editarCampana (la versión
 // leída; la base deja cambiarlo solo a un admin: trigger campanas_tope_captura). La función `captura` lo respeta
 // (supabase/functions/captura/topes.js, topeDeCampana). Vacío = sin tope propio: vale el general de Ajustes.
 //
 // Solo con la captura configurada (hay token): si no, nada, ni se lee la base. vistas/publicaciones.js pinta el bloque
-// (#cvCapCampana) junto a "Actualizar cifras"; lo puro está en calculo/captura.js y el CSS en estilos/pantallas/admin.css.
+// (#cvCapCampana) junto a "Actualizar cifras"; lo puro está en calculo/captura.js y el CSS en
+// estilos/pantallas/admin-usuarios-seguridad-captura.css.
 import { $ } from '../ui/dom.js';
 import { esc } from '../ui/formato.js';
 import { avisar } from '../ui/avisos.js';

@@ -140,7 +140,7 @@ describe('errores_cliente desde la vigía', () => {
 });
 
 describe('actions fijadas', () => {
-  for (const n of ['ci.yml', 'supabase.yml', 'respaldo-semanal.yml', 'vigilancia-produccion.yml']) {
+  for (const n of ['ci.yml', 'supabase.yml', 'respaldo-semanal.yml', 'vigilancia-produccion.yml', 'claves-historia.yml']) {
     test(`${n}: toda action va por SHA de 40 caracteres`, () => {
       const usos = [...codigo(wf(n)).matchAll(/uses:\s*([^\s#]+)/g)].map((m) => m[1]);
       expect(usos.length).toBeGreaterThan(0);
@@ -706,5 +706,61 @@ describe('puente de pruebas chequeado en ci.yml', () => {
   });
   test('el build de test para Playwright se sigue armando después, con la URL del Supabase local', () => {
     expect(job.indexOf('npm run build && npm run build:test')).toBeGreaterThan(job.indexOf('VITE_SUPABASE_URL='));
+  });
+});
+
+// PT-2 (S116): la CI revisa que src/datos/tipos-de-la-base.js esté al día con las migraciones, contra el Postgres de
+// `supabase start` (la base de Homebrew no está en el runner). Antes el test se saltaba y una migración sin los tipos
+// rehechos pasaba la CI.
+describe('tipos de la base revisados en ci.yml', () => {
+  const t = codigo(wf('ci.yml'));
+  const job = t.slice(t.search(/^ {2}ci:$/m));
+  const paso = job.indexOf('node scripts/tipos-de-la-base.mjs --revisar --url');
+
+  test('el job ci corre tipos-de-la-base.mjs con --revisar y --url', () => {
+    expect(paso).toBeGreaterThan(0);
+  });
+  test('después de levantar Supabase (con las migraciones aplicadas) y antes de los E2E', () => {
+    expect(paso).toBeGreaterThan(job.indexOf('npx supabase start'));
+    expect(paso).toBeLessThan(job.indexOf('npx playwright test'));
+  });
+  test('la URL sale de DB_URL de supabase status, sin imprimirla, y el paso falla si no la encuentra', () => {
+    const run = job.slice(job.lastIndexOf('run: |', paso), paso);
+    expect(run).toMatch(/npx supabase status -o env/);
+    expect(run).toMatch(/\^DB_URL=/);
+    expect(run).toMatch(/set -euo pipefail/);
+    expect(run).toMatch(/test -n "\$url"/);
+    expect(run).not.toMatch(/echo[^\n]*\$url/);
+  });
+});
+
+// Seguridad (docs/PRD-seguridad.md): la CI es la capa remota de lo que el hook (scripts/hooks/guardia.mjs) revisa en
+// local. S-CI-1: npm audit de producción en `chequeos`. S-CI-2: gitleaks sobre toda la historia, cada semana y a mano.
+describe('seguridad: dependencias y claves en toda la historia', () => {
+  const ci = codigo(wf('ci.yml'));
+  const chequeos = ci.slice(ci.search(/^ {2}chequeos:$/m), ci.search(/^ {2}ci:$/m));
+  const historia = codigo(wf('claves-historia.yml'));
+  const version = (t) => [/GITLEAKS_VERSION: (\S+)/.exec(t)?.[1], /GITLEAKS_SHA256: (\S+)/.exec(t)?.[1]];
+
+  test('chequeos corre npm audit de producción (altas y críticas) después de buscar claves', () => {
+    expect(chequeos).toMatch(/run: npm audit --omit=dev --audit-level=high$/m);
+    expect(chequeos.search(/Buscar claves/)).toBeLessThan(chequeos.search(/npm audit/));
+  });
+
+  test('claves-historia.yml: cada semana y a mano, solo lectura, con la historia completa y sin credenciales', () => {
+    expect(historia).toMatch(/schedule:\n\s+- cron: '[^']+'/);
+    expect(historia).toMatch(/^\s+workflow_dispatch:/m);
+    expect(historia).toMatch(/^permissions:\n {2}contents: read$/m);
+    expect(historia).toMatch(/fetch-depth: 0/);
+    expect(historia).toMatch(/persist-credentials: false/);
+  });
+
+  test('el mismo gitleaks que ci.yml, verificado antes de correr, sobre todas las ramas y sin reportes', () => {
+    expect(version(historia)).toEqual(version(ci));
+    expect(version(historia).every(Boolean)).toBe(true);
+    expect(historia.search(/sha256sum -c/)).toBeLessThan(historia.search(/gitleaks" git /));
+    const llamada = /gitleaks" git [^\n]*/.exec(historia)[0];
+    for (const p of [/--config \.gitleaks\.toml/, /--redact/, / -v( |$)/, /--log-opts="--all"/]) expect(llamada).toMatch(p);
+    expect(historia).not.toMatch(/upload-artifact|GITHUB_STEP_SUMMARY|--report-path| -r /);
   });
 });

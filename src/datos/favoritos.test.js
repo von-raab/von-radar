@@ -6,7 +6,7 @@ vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteF
 import { red, reiniciar, pasos, paso } from './consulta-falsa.js';
 
 import { fijarFilas, filasActuales } from './memoria.js';
-import { marcarFavorito, quitarFavorito, ordenarFavoritos } from './favoritos.js';
+import { marcarFavorito, quitarFavorito } from './favoritos.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 
 const fila = (tipo, ref, orden = 0) => ({ owner: 'u-a', tipo, ref, orden });
@@ -46,16 +46,5 @@ describe('quitarFavorito', () => {
   it('si la base no borra ninguno, es una falla', async () => {
     red.respuestas.push({ data: [], error: null });
     await expect(quitarFavorito({ tipo: 'persona', ref: 'p9' })).rejects.toThrow();
-  });
-});
-
-describe('ordenarFavoritos', () => {
-  it('cambia solo el orden de los que cambiaron, uno por fila', async () => {
-    red.respuestas.push({ data: [fila('campana', 'c1', 0)], error: null }, { data: [fila('persona', 'p1', 1)], error: null });
-    const r = await ordenarFavoritos([{ tipo: 'campana', ref: 'c1', orden: 0 }, { tipo: 'persona', ref: 'p1', orden: 1 }]);
-    expect(r).toHaveLength(2);
-    expect(red.llamadas.map(q => paso(q, 'update')?.[0])).toEqual([{ orden: 0 }, { orden: 1 }]);
-    expect(pasos(red.llamadas[1], 'eq')).toEqual([['tipo', 'persona'], ['ref', 'p1']]);
-    expect(filasActuales()?.favoritos.find(x => x.ref === 'p1')?.orden).toBe(1);
   });
 });

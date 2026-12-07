@@ -89,3 +89,33 @@ describe('C6: isoEnDias de los E2E da el mismo día que la app', () => {
     expect([-1, 0, 1, 28].map(isoEnDias)).toEqual([-1, 0, 1, 28].map(isoMas));
   });
 });
+
+// PT-1 (S116): resguardo de ui/fechas.js (ahora una fachada de calculo/fechas.js) en las dos noches en que Chile cambia
+// la hora, con el aparato en tres zonas. Ver src/calculo/fechas-resguardo.test.js.
+const reloj = iso => { vi.useFakeTimers(); vi.setSystemTime(new Date(iso)); };
+for (const zona of ['UTC', 'Europe/Madrid', 'America/Santiago']) {
+  describe(`PT-1: con el aparato en ${zona}`, () => {
+    let antes;
+    beforeAll(() => { antes = process.env.TZ; process.env.TZ = zona; });
+    afterAll(() => { process.env.TZ = antes; });
+    test('la noche de abril: 23:30, la 23:00 repetida y las 00:30 del domingo', () => {
+      reloj('2026-04-05T02:30:00Z');
+      expect([hoyISO(), isoMas(1), isoMas(-1)]).toEqual(['2026-04-04', '2026-04-05', '2026-04-03']);
+      reloj('2026-04-05T03:30:00Z');
+      expect(hoyISO()).toBe('2026-04-04');
+      reloj('2026-04-05T04:30:00Z');
+      expect([hoyISO(), isoMas(1)]).toEqual(['2026-04-05', '2026-04-06']);
+    });
+    test('la noche de septiembre: 23:30 del sábado y 01:30 del domingo', () => {
+      reloj('2026-09-06T03:30:00Z');
+      expect([hoyISO(), isoMas(1), isoMas(2)]).toEqual(['2026-09-05', '2026-09-06', '2026-09-07']);
+      reloj('2026-09-06T04:30:00Z');
+      expect([hoyISO(), isoMas(-1)]).toEqual(['2026-09-06', '2026-09-05']);
+    });
+    test('diaMas: el mediodía del aparato de ese día de Chile', () => {
+      reloj('2026-09-06T03:30:00Z');
+      const d = diaMas(1);
+      expect([d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours()]).toEqual([2026, 9, 6, 12]);
+    });
+  });
+}

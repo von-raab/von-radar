@@ -1,6 +1,6 @@
 // S105 (P6 y P11) · Las páginas públicas (/p/…): el borde de los campos y las opciones llega a 3:1 (WCAG 1.4.11) en
 // claro y en oscuro, la opción elegida (Sí, No, la talla, Sí/No/Duda de la lista) se reconoce sin el color, y
-// "Reintentar" de la lista se puede tocar con el dedo. El arreglo de la app (--b-control-borde) vive en
+// "Reintentar" de la lista se puede tocar con el dedo. El arreglo de la app (--app-control-borde) vive en
 // contraste-radar.test.js; las páginas públicas usan sus propios tokens --p-* de publico.css.
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';

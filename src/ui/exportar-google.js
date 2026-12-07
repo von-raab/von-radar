@@ -63,7 +63,7 @@ export const exportarSheets = async doc => {
   descargar(blob, nombreArchivo(doc.archivo ?? doc.titulo, 'xlsx'));
 };
 
-// La paleta de B (src/estilos/pantallas/base.css), en hex sin # como pide pptxgenjs.
+// La paleta de B (src/estilos/pantallas/base-tokens-y-barra.css), en hex sin # como pide pptxgenjs.
 const TINTA = '141413', GRIS = '5A5D59', CLARO = 'F3F3EF', LINEA = 'E5E5DF', AMARILLO = 'F3DA28';
 const TITULAR = 'Barlow Condensed', LETRA = 'Archivo';
 const ANCHO = 10, ALTO = 5.625, MARGEN = 0.5;   // 16:9, en pulgadas

@@ -1,4 +1,4 @@
-// S83 · Selección múltiple y acciones en lote en Creadores y Scouting (solo en B). En la lista y en la grilla cada
+// S83 · Selección múltiple y acciones en lote en Creadores y Scouting. En la lista y en la grilla cada
 // creador lleva su casilla; Shift + clic marca el rango, X la fila o tarjeta con foco, Ctrl/⌘ A todo lo filtrado y Esc
 // quita la selección. La barra de los elegidos agrega a una propuesta o a una campaña, etiqueta y exporta, y cada acción
 // avisa cuántos con "Deshacer" (también ⌘Z y el botón de la barra). "Ocultar los que ya están en «X»" filtra la sesión.
@@ -83,7 +83,7 @@ test('83.1 · con el teclado: X en tres filas, Shift + clic, Ctrl/⌘ A elige to
   await page.click('#bLista');
   await page.waitForSelector('#grid .carta');
   const carta = page.locator('#grid .item').nth(1);
-  await carta.locator('.carta').focus();
+  await carta.locator('.carta-abrir').focus();   // S117 (UX-9): lo que se enfoca es el botón del nombre
   await expect(carta.locator('input[data-sel]')).toBeVisible();
   await page.keyboard.press('x');
   await expect(carta.locator('input[data-sel]')).toBeChecked();

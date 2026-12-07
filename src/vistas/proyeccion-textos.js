@@ -1,6 +1,6 @@
 // @ts-check
 // Los textos de Crear campaña que explican la proyección: la nota "Cómo se calcula", los mensajes del cargador y el pie.
-// Citan los valores con que se calcula (la configuración del equipo, CFG, la de Ajustes), no el benchmark medido (B):
+// Citan los valores con que se calcula (la configuración del equipo, CFG, la de Ajustes), no el benchmark medido (BENCH):
 // si un admin cambia el EMV por impresión o la activación, el texto tiene que calzar con los KPI. Cuando un valor
 // difiere del medido (CFG_DEF) lo dice, con el medido al lado, y las "medianas de N publicaciones" van aparte para no
 // quedar pegadas a un valor que no salió de ellas (2026-11-18).

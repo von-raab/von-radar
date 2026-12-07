@@ -1,24 +1,24 @@
-// S96 · Aprobación de contenido: el flujo del equipo (solo en B). En una campaña que pide aprobación
+// S96 · Aprobación de contenido: el flujo del equipo. En una campaña que pide aprobación
 // (campanas.extra.aprobacion), cada pieza comprometida trae su estado como un chip que abre el panel de la pieza:
 // pegar el borrador → Enviar a revisión → Pedir cambios (sin comentario no deja; con comentario sí) → Enviar el borrador
 // nuevo → Aprobar → registrar el link en Publicaciones → Publicada. Los comentarios internos no salen en "Con el
 // cliente". Una pieza publicada sin aprobar dice "Publicada sin aprobación". Mi día muestra "Para revisar".
 // Todo sintético, con un sufijo por corrida; la campaña se borra al final (sus piezas y comentarios se van con ella).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaPorPantalla, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 const piezaEnBase = id => leerBase(`piezas_plan?select=id,estado,borrador_link,revisado_por,estado_previo,extra&id=eq.${id}`).then(l => l[0]);
 const comentariosEnBase = id => leerBase(`pieza_comentarios?select=id,texto,interno,accion,origen&pieza_plan_id=eq.${id}&order=id`);
 
 /**
- * Crea en B una campaña con 2 creadores (1 Reel cada uno), le pide aprobación (el interruptor del brief, S95) y arma
+ * Crea una campaña con 2 creadores (1 Reel cada uno), le pide aprobación (el interruptor del brief, S95) y arma
  * sus piezas comprometidas.
  * Devuelve el código, los ids de los creadores y las piezas, con la vista de la campaña abierta.
  */
 const campanaConAprobacion = async (page, { aprobacion = true } = {}) => {
   // S95: "Requiere aprobación antes de publicar" del brief (campanas.extra.aprobacion)
-  const { cod, pids } = await crearCampanaEnB(page, { nombre: `Aprobación ${SUF}`, cliente: 'Cliente S96', creadores: 2,
+  const { cod, pids } = await crearCampanaPorPantalla(page, { nombre: `Aprobación ${SUF}`, cliente: 'Cliente S96', creadores: 2,
     desde: iso(-5), hasta: iso(25), antes: p => aprobacion && p.check('#cAprob') });
   const filas = await leerBase(`campana_creadores?select=persona_id,extra&campana_id=eq.${q(cod)}`);
   for (const pid of pids) {

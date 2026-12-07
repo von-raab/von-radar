@@ -1,4 +1,4 @@
-// S81 · Responsables de campañas y propuestas (solo en B; docs/historia/slices/S81-responsables.md).
+// S81 · Responsables de campañas y propuestas (docs/historia/slices/S81-responsables.md).
 //
 //   * Quién ve qué, en la base: lo que crea un miembro equipo no lo ve ni lo edita otro equipo, hasta que quien lo
 //     creó (o un admin) lo deja como responsable. El admin ve todo. Las importadas las siguen viendo todos.
@@ -169,8 +169,8 @@ test('81.5 · la vista Equipo es solo del admin: por persona, sus campañas acti
     await asignar({ campana_id: cid }, 'equipo2', { por: 'equipo' });
 
     const admin = await abrirComo(browser, 'admin');
-    await expect(admin.page.locator('#bSecciones [data-ir-b="equipo"]')).toBeVisible();
-    await admin.page.click('#bSecciones [data-ir-b="equipo"]');
+    await expect(admin.page.locator('#atajosBarra [data-ir-atajo="equipo"]')).toBeVisible();
+    await admin.page.click('#atajosBarra [data-ir-atajo="equipo"]');
     await expect(admin.page.locator('#vEquipo')).toBeVisible();
     const creador = admin.page.locator(`#vEquipo [data-eq-persona="${idDe('equipo')}"]`);
     const asignado = admin.page.locator(`#vEquipo [data-eq-persona="${idDe('equipo2')}"]`);
@@ -193,7 +193,7 @@ test('81.5 · la vista Equipo es solo del admin: por persona, sus campañas acti
 
     // un equipo no la tiene en la barra ni llega por irA: queda en el Home
     const equipo = await abrirComo(browser, 'equipo');
-    await expect(equipo.page.locator('#bSecciones [data-ir-b="equipo"]')).toBeHidden();
+    await expect(equipo.page.locator('#atajosBarra [data-ir-atajo="equipo"]')).toBeHidden();
     await enRadar(equipo.page, () => irA('equipo'));
     await expect(equipo.page.locator('#vEquipo')).toBeHidden();
     await expect(equipo.page.locator('#vHome')).toBeVisible();

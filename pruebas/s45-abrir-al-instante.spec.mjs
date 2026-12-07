@@ -1,4 +1,4 @@
-// S45, abrir al instante (solo en B): con una copia local (IndexedDB) del mismo usuario y de menos de 7 días, el
+// S45, abrir al instante: con una copia local (IndexedDB) del mismo usuario y de menos de 7 días, el
 // Radar abre al tiro con ella, marcado "Datos de hace X · actualizando…", y la carga real corre detrás. La copia
 // nunca tiene datos de contacto (contactos, despachos ni ediciones de RUT, teléfono, dirección o correo): llegan
 // con la carga real. Salir la borra.
@@ -61,7 +61,7 @@ const indiceDescuadrado = page => enRadar(page, () => {
 const conDatosPersonales = page => enRadar(page, () =>
   P.filter(p => p.contacto && (p.contacto.telefono || p.contacto.email || p.contacto.rut || p.contacto.direccion)).length);
 
-test('en B, la segunda entrada abre con la copia (sin contactos) y después se actualiza sin perder el lugar', async ({ page }) => {
+test('la segunda entrada abre con la copia (sin contactos) y después se actualiza sin perder el lugar', async ({ page }) => {
   const contactosBase = await leerBase('contactos?select=persona_id', { contar: true });
   expect(contactosBase).toBeGreaterThan(0);
   const errores = await abrirRadar(page);
@@ -110,7 +110,7 @@ test('en B, la segunda entrada abre con la copia (sin contactos) y después se a
   expect(errores).toEqual([]);
 });
 
-test('en B, si la carga de fondo falla, se queda con la copia y ofrece reintentar', async ({ page }) => {
+test('si la carga de fondo falla, se queda con la copia y ofrece reintentar', async ({ page }) => {
   const errores = await abrirRadar(page);
   await expect.poll(() => copiaLocal(page).then(c => c?.filas.personas || 0)).toBeGreaterThan(0);
   let fallar = true;
@@ -127,7 +127,7 @@ test('en B, si la carga de fondo falla, se queda con la copia y ofrece reintenta
   expect(errores.filter(e => !/500/.test(e))).toEqual([]);
 });
 
-test('en B, Salir borra la copia local', async ({ page }) => {
+test('Salir borra la copia local', async ({ page }) => {
   // Con una sesión propia (entrar por la pantalla): Salir cierra la sesión y no debe tocar la de los otros tests.
   const errores = await vigilarErrores(page, { consola: false });
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));

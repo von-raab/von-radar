@@ -1,6 +1,6 @@
 // S76: los dos valores de seguridad del equipo, en config_equipo: "Exigir código a los admins" (exigir_codigo_admins)
 // y las horas sin uso antes de cerrar la sesión (inactividad_horas). arranque.js los lee al entrar (antes de cargar
-// los datos, para saber si pedir el código), y Ajustes → Seguridad (solo admin, en B) los muestra y los guarda con
+// los datos, para saber si pedir el código), y Ajustes → Seguridad (solo admin) los muestra y los guarda con
 // configGuardar. Se leen aparte de la carga: si la base todavía no tiene las columnas, el Radar igual abre (exige el
 // código y usa 12 horas, lo mismo que la migración deja por defecto).
 // S82: suma los días que dura una sesión mantenida (sesion_dias, 30 por defecto). Si la base todavía no tiene esa
@@ -11,7 +11,9 @@ import { horasInactividad } from '../calculo/inactividad.js';
 import { diasSesion } from '../calculo/sesion.js';
 
 const COLUMNAS_S76 = 'exigir_codigo_admins, inactividad_horas';
-const COLUMNAS = `${COLUMNAS_S76}, sesion_dias`;
+const COLUMNAS = /** @type {const} */ (`${COLUMNAS_S76}, sesion_dias`);
+/** La fila única de config_equipo con esas columnas. @template {typeof COLUMNAS | typeof COLUMNAS_S76} C @param {C} columnas */
+const leer = columnas => supabase.from('config_equipo').select(columnas).eq('id', true).maybeSingle();
 
 /**
  * @param {{exigir_codigo_admins?: boolean, inactividad_horas?: number, sesion_dias?: number} | null | undefined} fila
@@ -35,9 +37,8 @@ let SEGURIDAD = seguridadDe(null);
 export const leerSeguridad = async () => {
   let sinFila = false;
   try {
-    const leer = columnas => supabase.from('config_equipo').select(columnas).eq('id', true).maybeSingle();
-    let { data, error } = await leer(COLUMNAS);
-    if (error) ({ data, error } = await leer(COLUMNAS_S76));
+    const conDias = await leer(COLUMNAS);
+    const { data, error } = conDias.error ? await leer(COLUMNAS_S76) : conDias;
     SEGURIDAD = seguridadDe(error ? null : data);
     sinFila = !error && !data;
   } catch { SEGURIDAD = seguridadDe(null); }

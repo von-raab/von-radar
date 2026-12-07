@@ -1,4 +1,4 @@
-// S101: de dónde y de cuándo son los seguidores de un creador, y cómo cambiaron (la ficha en B).
+// S101: de dónde y de cuándo son los seguidores de un creador, y cómo cambiaron (la ficha).
 import { describe, test, expect } from 'vitest';
 import { origenSeguidores, tendenciaSeguidores, trazoLinea, MAX_LECTURAS, fechaApify } from './seguidores.js';
 

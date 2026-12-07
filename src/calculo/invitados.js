@@ -81,13 +81,13 @@ export const calzaCanje = (p, min, max) => {
 export const coincideBusqueda = (p, texto) => {
   const q = sinAcentos(texto).replace(/^@/, '').trim();
   if (!q) return true;
-  // Sin el nombre para la ficha (`contactos.extra`): en B la carga ya no lo trae, y era igual al nombre en casi todos.
+  // Sin el nombre para la ficha (`contactos.extra`): la carga ya no lo trae, y era igual al nombre en casi todos.
   const campos = [p.u, p.nom, ...(p.cuentas || []).map(c => c.u)];
   return campos.some(v => v && sinAcentos(v).includes(q));
 };
 
 /**
- * @typedef {object} FiltrosB
+ * @typedef {object} FiltrosSugerencias
  * @property {Iterable<string>} [ciudades] ciudades principales elegidas (vacío: todas)
  * @property {number | null} [canjeMin]
  * @property {number | null} [canjeMax]
@@ -101,10 +101,10 @@ export const coincideBusqueda = (p, texto) => {
  * Si una persona pasa los filtros de B. La personalidad se recibe por parámetro (vive en el trabajo
  * del equipo, no en la persona).
  * @param {Persona} p
- * @param {FiltrosB} f
+ * @param {FiltrosSugerencias} f
  * @param {(id: string) => readonly string[]} [persDe]
  */
-export const pasaFiltrosB = (p, f, persDe = () => []) => {
+export const pasaFiltrosSugerencias = (p, f, persDe = () => []) => {
   const ciudades = new Set(f.ciudades || []);
   if (ciudades.size && !ciudades.has(p.ciudades?.[0]?.[0])) return false;
   if (!calzaCanje(p, f.canjeMin, f.canjeMax)) return false;
@@ -181,4 +181,17 @@ export const extraInvitado = inv => {
     piezas_por_formato: piezas,
     canje: Number.isFinite(canje) && canje > 0 ? canje : null,
   };
+};
+
+/**
+ * La personalidad del paso 2 de Crear campaña: las etiquetas que el equipo ya le puso a alguien (personas.personalidad,
+ * `pers` es id → etiquetas), de la más usada a la menos. Lo que nadie tiene no se ofrece: no filtraría a nadie.
+ * @param {Record<string, unknown> | null | undefined} pers
+ * @returns {string[]}
+ */
+export const personalidadesEnUso = pers => {
+  /** @type {Map<string, number>} */
+  const veces = new Map();
+  Object.values(pers || {}).forEach(l => (Array.isArray(l) ? l : []).forEach(v => veces.set(v, (veces.get(v) || 0) + 1)));
+  return [...veces].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).map(([v]) => v);
 };

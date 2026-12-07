@@ -1,4 +1,4 @@
-// S93 · El tablero de la campaña (solo en B; sin migración).
+// S93 · El tablero de la campaña (sin migración).
 //
 //   * En la vista de una campaña, el selector Tabla | Tablero (un radiogroup; se recuerda en el aparato) cambia la tabla
 //     por cuatro columnas: Invitado, Aceptó, Publicó y No aceptó, con una tarjeta por creador.
@@ -46,7 +46,7 @@ const estadoEnBase = async (cod, pid) => (await leerBase(
 const estados = async cod => (await leerBase(`campana_creadores?select=persona_id,extra&campana_id=eq.${q(cod)}&order=persona_id`))
   .map(f => f.extra.estado);
 
-/** Abre la campaña en B con el tablero puesto (la preferencia del aparato). */
+/** Abre la campaña con el tablero puesto (la preferencia del aparato). */
 const abrirTablero = async (page, cod) => {
   await page.addInitScript(() => { if (localStorage.getItem('radar_campana_vista') === null) localStorage.setItem('radar_campana_vista', 'tablero'); });
   const errores = await abrirRadar(page);

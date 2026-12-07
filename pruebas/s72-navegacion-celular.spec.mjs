@@ -111,8 +111,8 @@ test.describe('en el celular (390 px, táctil)', () => {
     await arribaDeLaBarra('#pieHome');
     // un aviso breve
     await enRadar(page, () => avisar('Prueba de la barra', { fijo: true }));
-    await expect(page.locator('.aviso-b')).toBeVisible();
-    await arribaDeLaBarra('.aviso-b');
+    await expect(page.locator('.aviso-flotante')).toBeVisible();
+    await arribaDeLaBarra('.aviso-flotante');
     // la paleta (un <dialog> modal) queda por encima de la barra
     await page.tap('#bPaleta');
     await expect(page.locator('#paleta')).toHaveAttribute('open', '');

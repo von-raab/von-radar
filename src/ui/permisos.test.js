@@ -43,7 +43,7 @@ describe('lo que ve cada rol', () => {
 const elemento = (attrs = {}, hijos = []) => ({
   attrs: { ...attrs }, hijos, textContent: attrs.texto || '', title: '', hidden: false,
   get id() { return this.attrs.id || ''; },
-  get dataset() { return { ir: this.attrs['data-ir'], irB: this.attrs['data-ir-b'] }; },
+  get dataset() { return { ir: this.attrs['data-ir'], irAtajo: this.attrs['data-ir-atajo'] }; },
   setAttribute(k, v) { this.attrs[k] = String(v); },
   removeAttribute(k) { delete this.attrs[k]; },
   toggleAttribute(k, si) { if (si) this.attrs[k] = ''; else delete this.attrs[k]; },
@@ -56,7 +56,7 @@ const pagina = rol => {
   const nav = Object.fromEntries(['navHome', 'navAud', 'navEst', 'navRep', 'navClientes'].map(id => [id, elemento({ id })]));
   const lbl = elemento({ class: 'lbl', texto: 'Más' });
   const navMas = elemento({ id: 'navMas' }, [lbl]);
-  const atajos = ['desp', 'audit', 'efic', 'cfg'].map(v => elemento({ 'data-ir-b': v }));
+  const atajos = ['desp', 'audit', 'efic', 'cfg'].map(v => elemento({ 'data-ir-atajo': v }));
   const mit = id => elemento({ id, class: 'mit' });
   const secciones = elemento({ class: 'mgrupo' }, ['desp', 'cfg'].map(v => elemento({ class: 'mit', 'data-ir': v })));
   const prefs = elemento({ class: 'mgrupo' }, ['bTema', 'bSon', 'bTutM', 'bAyudaM', 'bManualM', 'bIntro'].map(mit));
@@ -70,7 +70,7 @@ const pagina = rol => {
   vi.stubGlobal('document', {
     body,
     getElementById: id => ({ ...nav, navMas, menuMas: menu })[id] || null,
-    querySelectorAll: s => (s === '[data-ir-b]' ? atajos : s === '#menuMas .mgrupo' ? grupos : []),
+    querySelectorAll: s => (s === '[data-ir-atajo]' ? atajos : s === '#menuMas .mgrupo' ? grupos : []),
   });
   return { nav, navMas, lbl, atajos, grupos, menu, body };
 };
@@ -147,30 +147,4 @@ describe('index.html y la regla', async () => {
   });
 });
 
-// main.js, Kal.AI y la ficha le preguntan a este módulo: que nadie vuelva a decidir por su cuenta.
-describe('quién usa la regla', async () => {
-  const { readFileSync } = await import('node:fs');
-  const leer = ruta => readFileSync(new URL(ruta, import.meta.url), 'utf8');
-  test('irA pasa por vistaQueAbre, ⌘K por vistasQueVe y la precarga por modulosQueVe', () => {
-    const main = leer('../app/main.js');
-    expect(main).toMatch(/v = vistaQueAbre\(v\);/);
-    // S81: quién abre Equipo lo decide la regla, no una condición propia con esAdmin()
-    expect(main).not.toMatch(/VISTA_EQUIPO\.vista && !?\(?esAdmin\(\)/);
-    expect(main).toMatch(/const vistasPaleta = \(\) => vistasQueVe\(\[/);
-    expect(main).toMatch(/precargarEnReposo\(modulosQueVe\(\['est', 'aud', 'mas'\]\)\)/);
-    expect(main).toMatch(/marcarPermisos\(\);/);
-    expect(main).toMatch(/rotularMenu\(\);/);
-  });
-  test('Kal.AI filtra el recorrido y las preguntas, y no ofrece llevar adonde no se puede', () => {
-    const kal = leer('../vistas/kalai.js');
-    expect(kal).toMatch(/pasosQueVe\(TUT_B\)/);
-    expect(kal).toMatch(/\.filter\(preguntaQueVe\)/);
-    expect(kal).toMatch(/el\.ir && ve\(el\.ir\)/);
-  });
-  test('la ficha ofrece "Analizar audiencia" a quien tiene Audiencia (desde el 2026-11-16, también el equipo)', () => {
-    expect(leer('../vistas/ficha.js')).toMatch(/id="fanal"\$\{ve\('aud'\) \? '' : ' hidden'\}/);
-  });
-  test('la barra se marca con enLaBarra: Audiencia, que el equipo abre, no va en la suya', () => {
-    expect(leer('./permisos.js')).toMatch(/sinPermiso\(document\.getElementById\(id\), !enLaBarra\(vista, r\)\)/);
-  });
-});
+// Que main.js, Kal.AI y la ficha le pregunten a este módulo: src/revisiones/permisos-en-uso.test.js.

@@ -1,4 +1,4 @@
-// S58 · El panel por cliente o marca (solo en B): "Clientes" en la barra lateral abre la lista de clientes con sus
+// S58 · El panel por cliente o marca: "Clientes" en la barra lateral abre la lista de clientes con sus
 // cifras; un cliente abre su detalle (cifras con el cambio frente al período anterior, EMV por mes, mejores
 // creadores y la tabla de campañas), el período se cambia, se exporta a Excel y una campaña de la tabla abre su
 // vista. Las cifras son las de la lista de Campañas (cifrasDeCampana).
@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 
-test('en B, Clientes lista los clientes con sus cifras; el detalle cambia de período, exporta y abre una campaña',
+test('Clientes lista los clientes con sus cifras; el detalle cambia de período, exporta y abre una campaña',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   const nav = page.locator('#navClientes');
@@ -71,7 +71,7 @@ test('en B, Clientes lista los clientes con sus cifras; el detalle cambia de per
   expect(errores).toEqual([]);
 });
 
-test('en B, un mejor creador abre su ficha y Clientes también está en la paleta (Ctrl+K)', async ({ page }) => {
+test('un mejor creador abre su ficha y Clientes también está en la paleta (Ctrl+K)', async ({ page }) => {
   const errores = await abrirRadar(page);
   await page.keyboard.press('Control+k');
   await expect(page.locator('#paleta')).toHaveAttribute('open', '');

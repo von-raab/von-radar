@@ -11,8 +11,8 @@ import { anotarFilas, quitarFilas, filasActuales } from './memoria.js';
 
 /** @typedef {import('../calculo/plan.js').FilaPlan} FilaPlan */
 
-const AL_CREAR = ['campana_id', 'persona_id', 'red', 'formato', 'fecha', 'orden'];
-const AL_EDITAR = ['red', 'formato', 'fecha', 'orden'];
+const AL_CREAR = /** @type {const} */ (['campana_id', 'persona_id', 'red', 'formato', 'fecha', 'orden']);
+const AL_EDITAR = /** @type {const} */ (['red', 'formato', 'fecha', 'orden']);
 
 /**
  * Las piezas comprometidas de una campaña, como están en la base. En memoria reemplazan a las de esa campaña (lo que
@@ -87,4 +87,4 @@ export const quitarCreadas = async ids => {
  * @param {readonly number[]} papelera
  * @returns {Promise<FilaPlan[]>}
  */
-export const restaurarPlan = papelera => restaurarPiezasPlan(papelera);
+export const restaurarPlan = papelera => /** @type {Promise<FilaPlan[]>} */ (restaurarPiezasPlan(papelera));

@@ -1,4 +1,4 @@
-// S99: lo puro de "Actualizar cifras" en B: los textos (costo, "muy seguido", de dónde es cada cifra), cuándo terminó
+// S99: lo puro de "Actualizar cifras": los textos (costo, "muy seguido", de dónde es cada cifra), cuándo terminó
 // el pedido y qué vuelve atrás "Deshacer".
 import { describe, test, expect } from 'vitest';
 import { textoCosto, textoMuySeguido, origenCifra, finDeCorridas, textoMotivo, cambiosDeCaptura, capturaVisible } from './captura.js';

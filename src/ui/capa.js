@@ -20,7 +20,7 @@ const inerte = el => { for (let x = el; x; x = x.parentElement) if (x.inert) ret
 
 /**
  * @param {{doc: Document, modal?: () => boolean, libre?: (el: Element) => boolean,
- *   visible?: (el: HTMLElement) => boolean}} o modal: si la capa aísla la página (en B); libre: lo que no se toca
+ *   visible?: (el: HTMLElement) => boolean}} o modal: si la capa aísla la página; libre: lo que no se toca
  */
 export const crearCapas = ({
   doc,

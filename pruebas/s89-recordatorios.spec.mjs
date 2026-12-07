@@ -1,4 +1,4 @@
-// S89 · Recordatorios (solo en B; migración recordatorios).
+// S89 · Recordatorios (migración recordatorios).
 //
 //   * Crear uno para "mañana 9:00" sobre un creador: aparece en su ficha y en Mi día → Recordatorios; con el día
 //     siguiente (la lógica con "hoy" = mañana) va a Hoy, y con un `para` de ayer, a Vencido (y cuenta en la barra).

@@ -1,4 +1,4 @@
-// S39 · Reportes a Google Slides y Google Sheets, solo en B: cada reporte trae dos botones que descargan un
+// S39 · Reportes a Google Slides y Google Sheets: cada reporte trae dos botones que descargan un
 // .pptx y un .xlsx con el contenido del reporte y el nombre del reporte (el de la campaña, en el de campaña).
 // Los archivos se abren acá mismo (el .xlsx con read-excel-file, el .pptx como el zip que es)
 // para comprobar que son válidos y traen el contenido. Al final, lo mismo bajo la CSP de producción.
@@ -44,8 +44,8 @@ const leerPptx = async descarga => {
   return { zip, laminas, xml };
 };
 
-test('39.1 · en B, el reporte de campaña baja un .xlsx y un .pptx válidos con el nombre de la campaña', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Reportes es solo de admin en B
+test('39.1 · el reporte de campaña baja un .xlsx y un .pptx válidos con el nombre de la campaña', async ({ page }) => {
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Reportes es solo de admin
   await irAReportes(page);
   await expect(page.locator('#pieRep')).toContainText('Google Slides y Google Sheets');
   await generar(page, 'cli');
@@ -85,8 +85,8 @@ test('39.1 · en B, el reporte de campaña baja un .xlsx y un .pptx válidos con
   expect(errores).toEqual([]);
 });
 
-test('39.2 · en B, los reportes de cartera y de costos se descargan con su título', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Reportes es solo de admin en B
+test('39.2 · los reportes de cartera y de costos se descargan con su título', async ({ page }) => {
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Reportes es solo de admin
   await irAReportes(page);
 
   await generar(page, 'car');

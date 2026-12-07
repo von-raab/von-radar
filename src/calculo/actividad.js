@@ -2,6 +2,8 @@
 // `actividad` (tipo, detalle, creado) y devuelve los conteos. Los eventos traen solo ids y tipos, nunca textos de
 // contacto ni lo que se escribió en la búsqueda.
 
+import { hoyChile, instanteChile, sumarDias } from './fechas.js';
+
 /** Qué cifra suma cada tipo de evento. `vista` y `tiempo` se cuentan aparte.
  * @type {Record<string, 'sesiones' | 'fichas' | 'busquedas' | 'duelos' | 'campanas' | 'altas' | 'ediciones'>} */
 const CIFRA = { sesion: 'sesiones', ficha: 'fichas', busqueda: 'busquedas', duelo: 'duelos', campana: 'campanas',
@@ -37,8 +39,9 @@ export const PERIODOS = [['hoy', 'Hoy'], ['7', 'Últimos 7 días'], ['30', 'Últ
   ['todo', 'Desde el principio']];
 
 /**
- * Desde cuándo se lee la actividad de un período: la medianoche local del primer día (hoy cuenta como uno), en ISO.
- * `todo` (o un período que no existe) no tiene inicio.
+ * Desde cuándo se lee la actividad de un período: la medianoche de Chile del primer día (hoy cuenta como uno), en
+ * ISO, cualquiera sea la zona del aparato (BUG-12: antes, la del aparato). `todo` (o un período que no existe) no
+ * tiene inicio.
  * @param {string} periodo
  * @param {Date} [ahora]
  * @returns {{desde: string | null}}
@@ -46,8 +49,7 @@ export const PERIODOS = [['hoy', 'Hoy'], ['7', 'Últimos 7 días'], ['30', 'Últ
 export const rangoPeriodo = (periodo, ahora = new Date()) => {
   const dias = periodo === 'hoy' ? 1 : Number(periodo);
   if (!Number.isInteger(dias) || dias < 1) return { desde: null };
-  const d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - (dias - 1));
-  return { desde: d.toISOString() };
+  return { desde: instanteChile(sumarDias(hoyChile(ahora), -(dias - 1)), 0).toISOString() };
 };
 
 /**

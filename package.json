@@ -10,7 +10,7 @@
     "build:test": "vite build --mode test",
     "preview": "vite preview",
     "lint": "eslint .",
-    "typecheck": "tsc -p src/calculo/jsconfig.json",
+    "typecheck": "tsc -p src/calculo/jsconfig.json && tsc -p src/jsconfig.json",
     "test": "npm run build && npm run build:test && playwright test",
     "test:unit": "vitest run",
     "revision-visual": "node scripts/revision-visual/revision.mjs",
@@ -22,6 +22,7 @@
     "eslint": "10.14.0",
     "globals": "17.14.0",
     "jszip": "3.10.2",
+    "sharp": "0.35.5",
     "supabase": "2.120.0",
     "typescript": "5.9.3",
     "vite": "8.3.5",
@@ -31,8 +32,7 @@
   "dependencies": {
     "@supabase/supabase-js": "2.118.0",
     "pptxgenjs": "4.0.1",
-    "read-excel-file": "9.3.14",
-    "sharp": "0.35.5"
+    "read-excel-file": "9.3.14"
   },
   "overrides": {
     "image-size": "2.0.4"

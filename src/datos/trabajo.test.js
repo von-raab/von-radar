@@ -27,6 +27,23 @@ const filasBase = () => ({
 // Lo que pidió cada consulta en su select, como texto.
 const select = q => q.pasos.find(([k]) => k === 'select')?.[1]?.[0];
 
+// 2026-11-30: trabajo.js se partió por tema (pedir.js, trabajo-creadores.js, trabajo-campanas.js) y sigue siendo la
+// entrada: las vistas y los demás módulos de datos/ importan de acá y lo ven todo, sin cambios. S112 suma
+// guardarContacto (vive en trabajo-creadores.js).
+describe('trabajo.js, la entrada de los guardados', () => {
+  it('exporta lo mismo de siempre', async () => {
+    expect(Object.keys(await import('./trabajo.js')).sort()).toEqual([
+      'ErrorGuardado', 'alMenosUna', 'asignarCreadores', 'borrarFoto', 'borrarPaso', 'cambiarPersonalidad',
+      'cambiarPersonalidadLote', 'crearCampanaCreadores', 'crearCampanas', 'crearPasos', 'crearPropuestas',
+      'desmarcarPaso', 'editarCampana', 'errorGenerico', 'filasAlta', 'filasCampanas', 'guardarAltas',
+      'guardarAudiencia', 'guardarContacto', 'guardarCuentas', 'guardarEdiciones', 'guardarEstadoCreador', 'guardarEstadoCreadores',
+      'guardarFoto', 'guardarPersonalidad', 'guardarPropuesta', 'importarTrabajo', 'leerCampanaCreadores',
+      'leerEdiciones', 'leerEsperando', 'leerPasos', 'leerPropuesta', 'marcarPaso', 'migrarFotos', 'pedir',
+      'quitarAgregados', 'quitarCreador', 'restaurarCreadores', 'restaurarPiezasPlan', 'solo', 'subirFoto',
+    ]);
+  });
+});
+
 let avisos;
 beforeEach(() => {
   reiniciar();

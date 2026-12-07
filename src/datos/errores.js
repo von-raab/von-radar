@@ -9,7 +9,7 @@
 //   creadores. El mismo mensaje se manda una vez por sesión, y no más de 20 (la base además corta en 100 por hora).
 // - En lote: cada 15 s, al ocultar la pestaña y al salir. Si la red falla, vuelven a la cola; si la base contesta
 //   con un error (permiso, tope, la tabla aún no existe), se descartan sin ruido.
-// - Solo un admin lee (RLS): leerErrores es para la pestaña Eficiencia (B).
+// - Solo un admin lee (RLS): leerErrores es para la pestaña Eficiencia.
 // No importa ui/ ni vistas/: arranque.js lo importa y queda en el archivo de entrada (ver CLAUDE.md).
 import { supabase } from './cliente.js';
 import { armarError, crearTope, TOPE_SESION } from '../calculo/errores.js';
@@ -91,6 +91,7 @@ const enviarASupabase = async lote => {
   throw Object.assign(new Error('No se pudo registrar el error'), { descartar: Boolean(error.code) });
 };
 
+/** @type {() => {vista?: string, version?: string}} */
 let contextoActual = () => ({ vista: 'acceso' });
 const REGISTRO = crearRegistro({
   enviar: enviarASupabase,

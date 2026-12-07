@@ -56,7 +56,8 @@ export const crearCodigo = (auth) => {
   };
 };
 
-const codigo = supabase ? crearCodigo(supabase.auth) : null;
+// Sin configuración no hay cliente ni código; para el typecheck, sin null: arranque.js no llega a pedirlo.
+const codigo = /** @type {ReturnType<typeof crearCodigo>} */ (supabase ? crearCodigo(supabase.auth) : null);
 export const estadoCodigo = () => codigo.estado();
 export const empezarActivacion = () => codigo.empezarActivacion();
 /** @param {string | null} factorId @param {string} texto */

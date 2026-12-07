@@ -1,18 +1,18 @@
 // Radar Von-Raab. Desde S18 este módulo lo importa arranque.js después del login y de la carga de datos
-// (los datos ya están en memoria cuando corre). Acá están el arranque de las vistas, la navegación (irA, el menú Más), las preferencias de tema y de
-// entrada, y la entrada animada, en un módulo ES. La lógica pura está en calculo/, los helpers
-// compartidos en ui/, el estado compartido (P, CFG, F…) en estado.js y cada pantalla en
-// vistas/. Ver "Estructura" en CLAUDE.md.
+// (los datos ya están en memoria cuando corre). Acá están el arranque de las vistas y la navegación (irA, el menú
+// Más), en un módulo ES; el tema, en app/tema-y-barra.js; la entrada animada y su preferencia, en app/entrada.js. La
+// lógica pura está en calculo/, los helpers compartidos en ui/, el estado compartido (P, CFG, F…) en estado.js y cada
+// pantalla en vistas/. Ver "Estructura" en CLAUDE.md.
 // Lo que los E2E usan por el puente de pruebas (al final) se importa con su mismo nombre: un
 // import con `as` no llega al eval con el nombre nuevo.
 
 import { esc, urlSegura, sinAc, nf, pf, p0 } from '../ui/formato.js';
 import { hoyISO } from '../ui/fechas.js';
-import { store } from '../ui/store.js';
-import { montarAtajosDeLaBarra, montarBarraPlegable, aplicarTema } from './tema-y-barra.js';
+import { montarAtajosDeLaBarra, montarBarraPlegable, montarBotonTema } from './tema-y-barra.js';
+import { montarEntrada, mostrarEntrada, INTRO_MODO } from './entrada.js';
 import { $ } from '../ui/dom.js';
 import { conservarFoco } from '../ui/foco.js';
-import { SON, nota, sfx, montarSonido } from '../ui/sonido.js';
+import { sfx, montarSonido } from '../ui/sonido.js';
 import { cargar } from '../ui/cargar.js';
 import { fijarIrA } from '../ui/navegacion.js';
 import { montarAcciones, acciones } from '../ui/acciones.js';
@@ -36,7 +36,7 @@ import { erDesdePct, ER_BINS, erBin, percentilEmp } from '../calculo/engagement.
 import { Phi, mediana, logStats } from '../calculo/estadistica.js';
 import { SC_TOPE_CANJE } from '../calculo/scouting.js';
 import { vistaAfectada } from '../calculo/vivo.js';
-import { D, M, B, P, PID, CFG, F, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
+import { D, M, P, PID, CFG, F, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
   cpsLeer, todasCampanas, esAdmin, reemplazarDatos, actualizarVivo, invalidarFitER, YO, T } from './estado.js';
 import { registrar, iniciarActividad, vaciarActividad, actividadDeSesion, actividadTiempo } from '../datos/actividad.js';
 import { contextoErrores, vaciarErrores } from '../datos/errores.js';
@@ -81,7 +81,7 @@ montarAcciones();
 montarSinDato();
 montarAvisos();        // S44: los avisos breves de B
 montarBotonDeshacer(); // 2026-11-17: "Deshacer" siempre a la vista en la barra de B (el historial de la sesión)
-montarCamposNum();     // revisión 2026-11-16 #6: en B, los montos y cantidades se leen con punto de miles
+montarCamposNum();     // revisión 2026-11-16 #6: los montos y cantidades se leen con punto de miles
 montarFicha();
 montarCapas();        // 2026-11-17: Escape y Tab de la ficha, #cmpw, #nfow y #propw (ui/capa.js)
 montarDuelo();
@@ -162,15 +162,15 @@ const VISTAS = [['home','navHome','vHome'],['midia','navMiDia','vMiDia'],['camps
 const mostrarVista = v => {
   VISTAS.forEach(([k,,vw]) => $(vw).classList.toggle('oculto', k !== v));
   // 2026-11-17: la barra es navegación (no pestañas): la sección que se ve lleva aria-current="page". "Más" no es una
-  // sección: con una de las suyas abierta lleva data-actual (A lo marca; en B se marca el atajo de la barra)
+  // sección: con una de las suyas abierta lleva data-actual (y se marca su atajo de la barra)
   ['navHome','navMiDia','navCamps','navClientes','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
     const mio = VISTAS.filter(x => x[1] === nb).some(x => x[0] === v);
     if (nb === 'navMas') $(nb).toggleAttribute('data-actual', mio);
     else if (mio) $(nb).setAttribute('aria-current', 'page');
     else $(nb).removeAttribute('aria-current');
   });
-  document.querySelectorAll('[data-ir-b]').forEach(b => {
-    if (b.dataset.irB === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  document.querySelectorAll('[data-ir-atajo]').forEach(b => {
+    if (b.dataset.irAtajo === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   $('bLista').classList.toggle('oculto', v !== 'busca');
   $('masw').classList.toggle('oculto', v !== 'busca');
@@ -180,8 +180,8 @@ const mostrarVista = v => {
 const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', equipo: 'equipo', clientes: 'clientes',
   midia: 'midia',   // S88
   repfinal: 'repfinal' };   // S57
-// La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código, en B lleva un esqueleto
-// (S44). Si no llega (sin conexión, o un deploy nuevo borró el archivo viejo), en B lo dice ahí mismo con
+// La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código lleva un esqueleto
+// (S44). Si no llega (sin conexión, o un deploy nuevo borró el archivo viejo) lo dice ahí mismo con
 // "Reintentar": con red recarga la página y vuelve a esta vista (ui/recarga-vista.js). Devuelve false si no se pudo.
 const traerVista = async v => {
   const nombre = VISTA_MODULO[v];
@@ -256,7 +256,7 @@ const irA = async (v, quien) => {
 // Las vistas de vistas/ no importan main.js: cambian de vista con el irA de ui/navegacion.js,
 // que llama a este.
 fijarIrA(irA);
-// 2026-11-17 (B): "Saltar al contenido", el primer Tab de la página, deja el foco en el título de la vista que se ve
+// 2026-11-17: "Saltar al contenido", el primer Tab de la página, deja el foco en el título de la vista que se ve
 // (o en su <main>): sin pasar por la barra lateral. Las vistas no se envuelven en nada (los E2E las buscan en el body).
 const saltarAlContenido = () => {
   const vista = $(VISTAS.find(x => x[0] === vistaActual)?.[2] || 'vHome');
@@ -357,7 +357,7 @@ montarVivo((nuevos, o = {}) => aplicarDatos(nuevos, { ...o, registrarVista: fals
 /* ---------- el buscador global de B (S41): Ctrl o ⌘ + K ----------
    ui/paleta.js pinta la paleta y maneja el teclado; acá está qué se busca y qué abre cada resultado. Las
    vistas y acciones son las secciones de la barra y los atajos del "+" del Home (Auditoría y Eficiencia,
-   solo para admin). `claves`: otras palabras con que alguien las buscaría. S79: en B, cada quien ve las que su rol
+   solo para admin). `claves`: otras palabras con que alguien las buscaría. S79: cada quien ve las que su rol
    puede abrir (vistasQueVe). */
 const vistasPaleta = () => vistasQueVe([
   // S89: con una ficha abierta, "Recordarme sobre…" esa ficha (va primero: es lo que se busca con ella a la vista)
@@ -437,27 +437,8 @@ $('menuMas').addEventListener('click', e => {
 // Los de Creadores (buscador, orden, comuna, contenido, paginador, lista) están en
 // vistas/creadores.js.
 montarCreadores();
-// Tema con tres estados: sigue al sistema, o se fija claro/oscuro. Se recuerda.
-const TEMAS = ['auto','light','dark'];
-const TEMA_LBL = {auto:'Automático', light:'Claro', dark:'Oscuro'};
-let TEMA = store.getTexto('radar_tema') || 'auto';
-const pintarTema = () => {
-  aplicarTema(TEMA === 'auto' ? null : TEMA);
-  const e = $('temaVal'); if (e) e.textContent = TEMA_LBL[TEMA];
-};
-$('bTema').onclick = e => {
-  e.stopPropagation();
-  TEMA = TEMAS[(TEMAS.indexOf(TEMA) + 1) % 3];
-  store.setTexto('radar_tema', TEMA);
-  pintarTema(); sfx('tick');
-};
-pintarTema();
-/* La preferencia de la entrada se declara antes del tutorial porque el menú la usa. */
-const INTRO_MODOS = ['siempre','dia','nunca'];
-const INTRO_LBL = {siempre:'Siempre', dia:'Una vez al día', nunca:'Nunca'};
-let INTRO_MODO = store.getTexto('radar_intro_modo') || 'dia';
-const pintarIntroModo = () => { const e = $('introVal');
-  if (e) e.textContent = INTRO_LBL[INTRO_MODO] || INTRO_LBL.dia; };
+// el tema (Automático, Claro u Oscuro): app/tema-y-barra.js. fijarTema lo usan los E2E por el puente.
+const fijarTema = montarBotonTema({ alCambiar: () => sfx('tick') });
 
 /* ================= KAL.AI ================= */
 // S46: Kal.AI (vistas/kalai.js y sus poses) llega recién al abrirlo. Acá quedan el botón de la barra y su carita.
@@ -472,14 +453,7 @@ const abrirAyuda = montarAyuda({ abrirTutorial: () => abrirKal('recorrido') }); 
 $('bAyudaM').onclick = e => { e.stopPropagation(); cerrarMas(); abrirAyuda(); };
 // S79: el manual también desde el menú (un enlace: se abre aparte y el menú se cierra)
 $('bManualM').addEventListener('click', () => cerrarMas());
-$('bIntro').onclick = e => { e.stopPropagation(); cerrarMas(); repetirIntro(); };
-$('bIntroModo').onclick = e => {
-  e.stopPropagation();
-  INTRO_MODO = INTRO_MODOS[(INTRO_MODOS.indexOf(INTRO_MODO) + 1) % 3];
-  store.setTexto('radar_intro_modo', INTRO_MODO);
-  pintarIntroModo(); sfx('tick');
-};
-pintarIntroModo();
+montarEntrada({ cerrarMas });   // "Ver la entrada" y su preferencia (app/entrada.js)
 
 $('fuentes').innerHTML = '<br><b>Base:</b> ' + nf(M.n_personas) + ' creadores · ' +
   nf(M.n_cuentas) + ' cuentas' +
@@ -489,76 +463,12 @@ $('fuentes').innerHTML = '<br><b>Base:</b> ' + nf(M.n_personas) + ' creadores ·
   '. Última carga ' + esc(M.generado) + '.';
 render();
 
-/* ================= LA ENTRADA ================= */
-// La marca, el nombre, dos líneas y las cifras de la base (no adorno), sobre el fondo de la app.
-const introTexto = () => {
-  $('iL1').innerHTML = `Bienvenido a <b>Von-Radar</b>, la plataforma oficial de Von-Raab para el
-    seguimiento de influencers.`;
-  $('iL2').innerHTML = `Una plantilla por creador, con sus números reales. Nada estimado a ojo:
-    todo lo que ves acá sale de la base.`;
-  const cif = [
-    [nf(M.n_personas), 'creadores'],
-    [nf(M.n_cuentas), 'cuentas'],
-    [nf(B.n_posts), 'piezas medidas'],
-    [(M.campanas || []).filter(c => c.tipo === 'campana').length, 'campañas'],
-  ];
-  $('iCif').innerHTML = cif.map(([v, l]) =>
-    `<div><b>${esc(String(v))}</b>
-      <span>${esc(l)}</span></div>`).join('');
-};
-const INTRO_HTML = `  <div class="ibox">
-    <div class="imarca">VR</div>
-    <div class="iwm">Von<em>·</em>Radar</div>
-    <p class="ilin" id="iL1"></p>
-    <p class="ilin dos" id="iL2"></p>
-    <div class="icifras" id="iCif"></div>
-  </div>
-  <button class="isaltar" id="iSaltar">Entrar ahora</button>`;
-const repetirIntro = () => {
-  const vieja = $('intro'); if (vieja) vieja.remove();
-  const d = document.createElement('div');
-  d.className = 'intro'; d.id = 'intro'; d.setAttribute('role','dialog');
-  d.innerHTML = INTRO_HTML;
-  document.body.appendChild(d);
-  introTexto();
-  const cerrar = () => { d.classList.add('fuera'); setTimeout(() => d.remove(), 1000); };
-  $('iSaltar').onclick = cerrar;
-  d.addEventListener('click', cerrar);
-  if (SON) [523,659,784].forEach((f,k) => nota(f, k*0.13, 1.1, 0.035, 'sine'));
-  setTimeout(cerrar, 4300);
-};
-// La intro ya no detiene nada: el Home se pinta detrás desde el primer momento, así que salir
-// de ella es solo sacar el telón. Cualquier tecla o cualquier clic la cierra — quien ya la vio
-// no tiene por qué buscar el botón.
-const salirIntro = (() => { let hecho = false; return () => {
-  if (hecho) return; hecho = true;
-  document.removeEventListener('keydown', salirIntro);
-  const i = $('intro'); if (!i) return;
-  i.classList.add('fuera');
-  setTimeout(() => i.remove(), 1000);
-}; })();
-
-(() => {
-  // Por defecto la entrada se ve una vez al día: es la primera impresión, pero verla en cada
-  // recarga cansa. Quien la quiera siempre, o no quiera verla nunca, lo elige desde el menú.
-  const hoy = hoyISO();
-  const vistoHoy = store.getTexto('radar_intro') === hoy;
-  const vistoYa = INTRO_MODO === 'nunca' || (INTRO_MODO === 'dia' && vistoHoy);
-  if (vistoYa) { const i = $('intro'); if (i) { i.style.transition = 'none'; i.remove(); } }
-  else {
-    introTexto();
-    store.setTexto('radar_intro', hoy);
-    if (SON) { [523,659,784].forEach((f,k) => nota(f, k*0.13, 1.1, 0.035, 'sine')); }
-    $('iSaltar').onclick = salirIntro;
-    $('intro').addEventListener('click', salirIntro);
-    document.addEventListener('keydown', salirIntro);
-    setTimeout(salirIntro, 4300);          // se va sola cuando termina la animación
-  }
-  // El Home se pinta YA, detrás de la intro: cuando se levanta el telón la plataforma está
-  // lista. Los datos ya llegaron (la carga real, con su progreso, la hace arranque.js), así que
-  // acá no hay nada que esperar ni mensajes de carga de adorno.
-  $('vHome').dataset.visto = '1'; pintarHome();
-})();
+/* ================= LA ENTRADA (app/entrada.js) ================= */
+mostrarEntrada();
+// El Home se pinta YA, detrás de la intro: cuando se levanta el telón la plataforma está
+// lista. Los datos ya llegaron (la carga real, con su progreso, la hace arranque.js), así que
+// acá no hay nada que esperar ni mensajes de carga de adorno.
+$('vHome').dataset.visto = '1'; pintarHome();
 
 // S46: con el Home pintado, las vistas más usadas se piden cuando el navegador queda libre (Kal.AI y Reportes
 // no: esperan a que alguien las abra). En el build de test ya vienen en este archivo (cargadores-test.js) y se
@@ -588,5 +498,5 @@ if (import.meta.env.MODE === 'test') void [D, vaciarActividad, vaciarErrores, ac
   scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, tramoDe, ER_BINS, erBin,
   percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
   cargar, abrirCampanaVista, avisar, duracionAvisos, entradasDeshacer, suscripcionVivo, vivoPendiente,
-  avisosRecientes, montarEnlacePublico, avisosDeBandeja, scAbrirPropuesta];
+  avisosRecientes, montarEnlacePublico, avisosDeBandeja, scAbrirPropuesta, INTRO_MODO, hoyISO, fijarTema];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);

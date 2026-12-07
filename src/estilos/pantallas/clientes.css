@@ -14,8 +14,8 @@
 
 :root[data-diseno="b"] #vClientes > main{padding-top:24px;animation:none}
 :root[data-diseno="b"] #vClientes .cl-volver{min-height:32px;padding:0 8px 0 0;background:transparent;border:0;
-  font-family:var(--b-letra);font-size:14px;font-weight:500;color:var(--b-muted);cursor:pointer}
-:root[data-diseno="b"] #vClientes .cl-volver:hover{color:var(--b-text);text-decoration:underline;text-underline-offset:3px}
+  font-family:var(--app-letra);font-size:14px;font-weight:500;color:var(--app-muted);cursor:pointer}
+:root[data-diseno="b"] #vClientes .cl-volver:hover{color:var(--app-text);text-decoration:underline;text-underline-offset:3px}
 
 /* la cabecera: el título y su frase a la izquierda; el período (y Exportar) a la derecha */
 :root[data-diseno="b"] #vClientes .cl-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;
@@ -26,61 +26,61 @@
 :root[data-diseno="b"] #vClientes .cl-acc{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 
 /* el período: un control segmentado; el elegido, en el tinte amarillo como la sección activa */
-:root[data-diseno="b"] #vClientes .cl-per{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:var(--b-r-control);
-  background:var(--b-raised)}
+:root[data-diseno="b"] #vClientes .cl-per{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:var(--app-r-control);
+  background:var(--app-raised)}
 :root[data-diseno="b"] #vClientes .cl-per button{min-height:30px;padding:0 10px;border:0;border-radius:4px;background:transparent;
-  font:500 13px/1 var(--b-letra);color:var(--b-muted);cursor:pointer;white-space:nowrap}
-:root[data-diseno="b"] #vClientes .cl-per button:hover{color:var(--b-text)}
-:root[data-diseno="b"] #vClientes .cl-per button[aria-pressed="true"]{background:var(--b-surface);color:var(--b-text);font-weight:600}
-:root[data-diseno="b"] #vClientes .cl-per button:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+  font:500 13px/1 var(--app-letra);color:var(--app-muted);cursor:pointer;white-space:nowrap}
+:root[data-diseno="b"] #vClientes .cl-per button:hover{color:var(--app-text)}
+:root[data-diseno="b"] #vClientes .cl-per button[aria-pressed="true"]{background:var(--app-surface);color:var(--app-text);font-weight:600}
+:root[data-diseno="b"] #vClientes .cl-per button:focus-visible{outline:2px solid var(--app-text);outline-offset:-2px}
 :root[data-diseno="b"] #vClientes .pbtn:disabled{opacity:.55;cursor:not-allowed}
 /* al tacto, el período y "← Clientes" miden 44 px */
 @media (pointer:coarse){:root[data-diseno="b"] #vClientes :is(.cl-per button,.cl-volver){min-height:44px}}
 
-:root[data-diseno="b"] #vClientes .cl-msg{margin:0;font-size:13.5px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #vClientes .cl-msg{margin:0;font-size:13.5px;line-height:1.5;color:var(--app-muted)}
 :root[data-diseno="b"] #vClientes .cl-msg:empty{display:none}
 :root[data-diseno="b"] #vClientes .cl-msg:not(:empty){margin:-8px 0 16px}
-:root[data-diseno="b"] #vClientes .cl-msg.ok{color:var(--b-pos)}
-:root[data-diseno="b"] #vClientes .cl-msg.error{color:var(--b-neg)}
+:root[data-diseno="b"] #vClientes .cl-msg.ok{color:var(--app-pos)}
+:root[data-diseno="b"] #vClientes .cl-msg.error{color:var(--app-neg)}
 
 /* las cifras: un solo marco dividido, la etiqueta arriba, la cifra y debajo su cambio */
 :root[data-diseno="b"] #vClientes .cl-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;margin:0 0 28px;
-  background:var(--b-border);border:1px solid var(--b-border);border-radius:var(--b-r-card);overflow:hidden}
+  background:var(--app-border);border:1px solid var(--app-border);border-radius:var(--app-r-card);overflow:hidden}
 :root[data-diseno="b"] #vClientes .cl-kpis-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-:root[data-diseno="b"] #vClientes .cl-kpi{display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px 16px;background:var(--b-surface)}
-:root[data-diseno="b"] #vClientes .cl-kpi > span{font-size:12.5px;line-height:1.4;color:var(--b-muted)}
-:root[data-diseno="b"] #vClientes .cl-kpi b{font-family:var(--b-titular);font-weight:600;font-size:26px;line-height:1.1;
-  color:var(--b-text);white-space:nowrap}
-:root[data-diseno="b"] #vClientes .cl-nada{color:var(--b-faint)}
+:root[data-diseno="b"] #vClientes .cl-kpi{display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px 16px;background:var(--app-surface)}
+:root[data-diseno="b"] #vClientes .cl-kpi > span{font-size:12.5px;line-height:1.4;color:var(--app-muted)}
+:root[data-diseno="b"] #vClientes .cl-kpi b{font-family:var(--app-titular);font-weight:600;font-size:26px;line-height:1.1;
+  color:var(--app-text);white-space:nowrap}
+:root[data-diseno="b"] #vClientes .cl-nada{color:var(--app-faint)}
 :root[data-diseno="b"] #vClientes .cl-kpi .cl-nada{font-size:18px}
 @media (max-width:900px){:root[data-diseno="b"] #vClientes .cl-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:520px){:root[data-diseno="b"] #vClientes :is(.cl-kpis,.cl-kpis-4){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* el cambio frente al período anterior: flecha, signo y texto; el color solo acompaña */
-:root[data-diseno="b"] #vClientes .cl-delta{font-size:12.5px;line-height:1.4;font-weight:500;color:var(--b-muted);
+:root[data-diseno="b"] #vClientes .cl-delta{font-size:12.5px;line-height:1.4;font-weight:500;color:var(--app-muted);
   font-variant-numeric:tabular-nums;white-space:nowrap}
-:root[data-diseno="b"] #vClientes .cl-delta.sube{color:var(--b-pos)}
-:root[data-diseno="b"] #vClientes .cl-delta.baja{color:var(--b-neg)}
+:root[data-diseno="b"] #vClientes .cl-delta.sube{color:var(--app-pos)}
+:root[data-diseno="b"] #vClientes .cl-delta.baja{color:var(--app-neg)}
 :root[data-diseno="b"] #vClientes .cl-kpi .cl-delta{white-space:normal}
 
 /* los bloques */
 :root[data-diseno="b"] #vClientes .cl-bloque{margin:0 0 28px;min-width:0}
 :root[data-diseno="b"] #vClientes .cl-bcab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 10px}
-:root[data-diseno="b"] #vClientes .cl-bcab h2{margin:0;font-family:var(--b-letra);font-weight:600;font-size:var(--b-fs-seccion);
-  letter-spacing:0;text-transform:none;color:var(--b-text)}
-:root[data-diseno="b"] #vClientes .cl-bcab span{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vClientes .cl-bcab h2{margin:0;font-family:var(--app-letra);font-weight:600;font-size:var(--app-fs-seccion);
+  letter-spacing:0;text-transform:none;color:var(--app-text)}
+:root[data-diseno="b"] #vClientes .cl-bcab span{font-size:13px;color:var(--app-muted)}
 :root[data-diseno="b"] #vClientes .cl-dos{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 24px}
 @media (max-width:1180px){:root[data-diseno="b"] #vClientes .cl-dos{grid-template-columns:minmax(0,1fr)}}
-:root[data-diseno="b"] #vClientes .cl-vacia{margin:0 0 28px;padding:12px 16px;border:1px dashed var(--b-control);
-  border-radius:var(--b-r-card);font-size:13.5px;line-height:1.55;color:var(--b-muted)}
+:root[data-diseno="b"] #vClientes .cl-vacia{margin:0 0 28px;padding:12px 16px;border:1px dashed var(--app-control);
+  border-radius:var(--app-r-card);font-size:13.5px;line-height:1.55;color:var(--app-muted)}
 :root[data-diseno="b"] #vClientes .cl-marco .cl-vacia{margin:0;border:0;padding:4px 0}
-:root[data-diseno="b"] #vClientes .cl-lnk{padding:0;border:0;background:transparent;font:inherit;font-weight:600;color:var(--b-text);
+:root[data-diseno="b"] #vClientes .cl-lnk{padding:0;border:0;background:transparent;font:inherit;font-weight:600;color:var(--app-text);
   text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-:root[data-diseno="b"] #vClientes .cl-pie{max-width:76ch;margin:0;font-size:12.5px;line-height:1.55;color:var(--b-muted)}
+:root[data-diseno="b"] #vClientes .cl-pie{max-width:76ch;margin:0;font-size:12.5px;line-height:1.55;color:var(--app-muted)}
 
 /* las tablas: en su marco; a lo angosto se deslizan de lado dentro de él */
-:root[data-diseno="b"] #vClientes .cl-tabla{overflow-x:auto;margin:0 0 28px;background:var(--b-surface);
-  border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #vClientes .cl-tabla{overflow-x:auto;margin:0 0 28px;background:var(--app-surface);
+  border:1px solid var(--app-border);border-radius:var(--app-r-card)}
 :root[data-diseno="b"] #vClientes .cl-bloque .cl-tabla{margin:0}
 :root[data-diseno="b"] #vClientes .clt{width:100%;min-width:640px;border-collapse:collapse}
 :root[data-diseno="b"] #vClientes .clm{min-width:480px}
@@ -89,18 +89,18 @@
 :root[data-diseno="b"] #vClientes .clt :is(th,td):last-child{padding-right:16px}
 :root[data-diseno="b"] #vClientes .clt tbody tr:last-child td{border-bottom:0}
 :root[data-diseno="b"] #vClientes .clt td.nombre{min-width:160px}
-:root[data-diseno="b"] #vClientes .clt td.nombre b{font-weight:600;color:var(--b-text);overflow-wrap:anywhere}
-:root[data-diseno="b"] #vClientes .clt td.nombre b.sin{font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] #vClientes .clt td.nombre b{font-weight:600;color:var(--app-text);overflow-wrap:anywhere}
+:root[data-diseno="b"] #vClientes .clt td.nombre b.sin{font-weight:500;color:var(--app-muted)}
 :root[data-diseno="b"] #vClientes .clt td.fuerte{font-weight:600}
-:root[data-diseno="b"] #vClientes .clt td.fechas{font-size:13px;color:var(--b-muted);white-space:nowrap}
-:root[data-diseno="b"] #vClientes .clt .dato{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--b-muted)}
+:root[data-diseno="b"] #vClientes .clt td.fechas{font-size:13px;color:var(--app-muted);white-space:nowrap}
+:root[data-diseno="b"] #vClientes .clt .dato{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--app-muted)}
 :root[data-diseno="b"] #vClientes .clt tr[role="link"]{cursor:pointer}
-:root[data-diseno="b"] #vClientes .clt tr[role="link"]:hover{background:var(--b-raised)}
+:root[data-diseno="b"] #vClientes .clt tr[role="link"]:hover{background:var(--app-raised)}
 :root[data-diseno="b"] #vClientes .clt tr[role="link"]:hover td.nombre b{text-decoration:underline;text-underline-offset:3px}
-:root[data-diseno="b"] #vClientes .clt tr[role="link"]:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] #vClientes .clt tr[role="link"]:focus-visible{outline:2px solid var(--app-text);outline-offset:-2px}
 :root[data-diseno="b"] #vClientes .clt .abrir{cursor:pointer}
 :root[data-diseno="b"] #vClientes .clt .abrir:hover{text-decoration:underline;text-underline-offset:3px}
-:root[data-diseno="b"] #vClientes .clt .abrir:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
+:root[data-diseno="b"] #vClientes .clt .abrir:focus-visible{outline:2px solid var(--app-text);outline-offset:2px;border-radius:2px}
 @media (prefers-reduced-motion:no-preference){
   :root[data-diseno="b"] #vClientes .clt tr[role="link"]{transition:background-color .12s ease}
 }
@@ -111,15 +111,15 @@
    llegar a la última. Solo en pantalla: al imprimir la tabla va entera. */
 @media screen and (max-width:700px){
   :root[data-diseno="b"] #vClientes .cl-tabla{background:
-    linear-gradient(to left, var(--b-surface) 40%, transparent) 100% 0 / 32px 100% no-repeat local,
-    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--b-text) 22%, transparent), transparent) 100% 0 / 16px 100% no-repeat scroll,
-    var(--b-surface)}
-  :root[data-diseno="b"] #vClientes .clt :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--b-surface);
-    box-shadow:inset -1px 0 var(--b-rule)}
-  :root[data-diseno="b"] #vClientes .clt tr[role="link"]:hover > td:first-child{background:var(--b-raised)}
+    linear-gradient(to left, var(--app-surface) 40%, transparent) 100% 0 / 32px 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--app-text) 22%, transparent), transparent) 100% 0 / 16px 100% no-repeat scroll,
+    var(--app-surface)}
+  :root[data-diseno="b"] #vClientes .clt :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--app-surface);
+    box-shadow:inset -1px 0 var(--app-rule)}
+  :root[data-diseno="b"] #vClientes .clt tr[role="link"]:hover > td:first-child{background:var(--app-raised)}
   /* el contorno del foco de la fila queda debajo de la celda fija: la celda lo repite en sus tres lados */
   :root[data-diseno="b"] #vClientes .clt tr[role="link"]:focus-visible > td:first-child{
-    box-shadow:inset 2px 0 var(--b-text),inset 0 2px var(--b-text),inset 0 -2px var(--b-text),inset -1px 0 var(--b-rule)}
+    box-shadow:inset 2px 0 var(--app-text),inset 0 2px var(--app-text),inset 0 -2px var(--app-text),inset -1px 0 var(--app-rule)}
 }
 @media screen and (max-width:700px) and (prefers-reduced-motion:no-preference){
   :root[data-diseno="b"] #vClientes .clt tr[role="link"] > td:first-child{transition:background-color .12s ease}
@@ -127,22 +127,22 @@
 
 /* el gráfico: columnas de hasta 24 px desde una base, la punta redondeada y la base recta; la mayor con su
    cifra encima, el resto al pasar el mouse o con el foco */
-:root[data-diseno="b"] #vClientes .cl-marco{padding:16px 16px 10px;background:var(--b-surface);border:1px solid var(--b-border);
-  border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #vClientes .cl-marco{padding:16px 16px 10px;background:var(--app-surface);border:1px solid var(--app-border);
+  border-radius:var(--app-r-card)}
 :root[data-diseno="b"] #vClientes .cl-graf{display:flex;align-items:stretch;gap:2px;height:220px}
 :root[data-diseno="b"] #vClientes .cl-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;outline:none}
 :root[data-diseno="b"] #vClientes .cl-barra-zona{position:relative;flex:1;width:100%;display:flex;align-items:flex-end;
-  justify-content:center;padding-top:22px;border-bottom:1px solid var(--b-control)}
+  justify-content:center;padding-top:22px;border-bottom:1px solid var(--app-control)}
 :root[data-diseno="b"] #vClientes .cl-barra{display:block;width:min(24px,72%);border-radius:4px 4px 0 0;background:var(--cl-serie)}
-:root[data-diseno="b"] #vClientes .cl-col:is(:hover,:focus-visible) .cl-barra{background:var(--b-text)}
-:root[data-diseno="b"] #vClientes .cl-col:focus-visible .cl-barra-zona{background:var(--b-raised)}
+:root[data-diseno="b"] #vClientes .cl-col:is(:hover,:focus-visible) .cl-barra{background:var(--app-text)}
+:root[data-diseno="b"] #vClientes .cl-col:focus-visible .cl-barra-zona{background:var(--app-raised)}
 :root[data-diseno="b"] #vClientes .cl-max{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;
-  color:var(--b-text);white-space:nowrap;font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] #vClientes .cl-mes{margin-top:6px;font-size:11.5px;line-height:1.2;color:var(--b-muted);white-space:nowrap}
+  color:var(--app-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vClientes .cl-mes{margin-top:6px;font-size:11.5px;line-height:1.2;color:var(--app-muted);white-space:nowrap}
 :root[data-diseno="b"] #vClientes .cl-mes.oculta{visibility:hidden}
 :root[data-diseno="b"] #vClientes .cl-tip{position:absolute;bottom:calc(100% - 18px);left:50%;z-index:2;transform:translateX(-50%);
-  display:none;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--b-r-control);background:var(--b-text);
-  color:var(--b-ground);font-size:12.5px;line-height:1.35;white-space:nowrap;box-shadow:var(--b-flota);pointer-events:none} /* taste-skill-ignore: flota */
+  display:none;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--app-r-control);background:var(--app-text);
+  color:var(--app-ground);font-size:12.5px;line-height:1.35;white-space:nowrap;box-shadow:var(--app-flota);pointer-events:none} /* taste-skill-ignore: flota */
 :root[data-diseno="b"] #vClientes .cl-tip b{font-weight:600}
 :root[data-diseno="b"] #vClientes .cl-col:is(:hover,:focus-visible) .cl-tip{display:flex}
 :root[data-diseno="b"] #vClientes .cl-col:first-child .cl-tip{left:0;transform:none}

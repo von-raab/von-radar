@@ -100,8 +100,8 @@ beforeEach(() => {
   const p = persona(); h.P.splice(0, h.P.length, p); h.PID.clear(); h.PID.set(p.id, p);
 });
 
-describe('S86: en B la nota va al Historial, no al editor', () => {
-  it('el editor de B no tiene "Nota del equipo": tiene el enlace al Historial, que abre la ficha ahí', () => {
+describe('S86: la nota va al Historial, no al editor', () => {
+  it('el editor no tiene "Nota del equipo": tiene el enlace al Historial, que abre la ficha ahí', () => {
     E.abrirEditor('p1');
     const html = nodo('cmpbox').innerHTML;
     expect(html).not.toContain('id="ed_nota"');
@@ -111,7 +111,7 @@ describe('S86: en B la nota va al Historial, no al editor', () => {
     h.acciones['ed-historial']({ dataset: { id: 'p1' } });
     expect(h.enHistorial).toBe('p1');
   });
-  it('guardar en B no toca la nota de antes (ni la borra ni la cambia)', async () => {
+  it('guardar no toca la nota de antes (ni la borra ni la cambia)', async () => {
     h.T.ediciones.p1 = { nota: 'Nota vieja', comuna: 'Centro' };
     E.abrirEditor('p1');
     nodo('ed_nota').value = 'algo que no debería guardarse';
@@ -258,7 +258,7 @@ describe('C3: la personalidad de un creador fundido', () => {
 
 // Paquete alta-y-editor-de-creador (2026-11-18): en "Agregar creador" y en "Editar plantilla" los seguidores y la tarifa
 // eran <input type="number"> leídos con +valor, así que "150.000" quedaba en 150 y "12.000" en 12, sin aviso. Ahora
-// cada campo dice su tipo (data-num) y se lee con él (leerCampoNum); en B, lo que no se entiende no se guarda.
+// cada campo dice su tipo (data-num) y se lee con él (leerCampoNum);, lo que no se entiende no se guarda.
 // El DOM de mentira no lee el HTML: `desdePlantilla` le pasa a cada campo el data-num que trae la plantilla pintada.
 const desdePlantilla = () => {
   for (const [, id, num] of nodo('cmpbox').innerHTML.matchAll(/<input id="([^"]+)"[^>]*?data-num="([^"]+)"/g))
@@ -267,12 +267,12 @@ const desdePlantilla = () => {
 const llenar = campos => { for (const [id, v] of Object.entries(campos)) nodo(id).value = v; };
 
 describe('Agregar creador: los seguidores y la tarifa se leen con su tipo', () => {
-  it('en B, "12.000" seguidores y "150.000" de tarifa son doce mil y ciento cincuenta mil', () => {
+  it('"12.000" seguidores y "150.000" de tarifa son doce mil y ciento cincuenta mil', () => {
     const box = nodo('cmpbox'); box.querySelectorAll = vi.fn(() => []);
     E.abrirAlta();
     expect(box.innerHTML).toMatch(/<input id="ma_seg"[^>]*data-num="cantidad"/);
     expect(box.innerHTML).toMatch(/<input id="ma_tarifa"[^>]*data-num="monto"/);
-    expect(box.querySelectorAll).toHaveBeenCalledWith('input[data-num]');   // prepararCamposNum: en B, de texto
+    expect(box.querySelectorAll).toHaveBeenCalledWith('input[data-num]');   // prepararCamposNum: de texto
     desdePlantilla();
     llenar({ ma_u: 'ficticia_alta', ma_seg: '12.000', ma_tarifa: '150.000' });
     nodo('maGuardar').onclick();
@@ -280,7 +280,7 @@ describe('Agregar creador: los seguidores y la tarifa se leen con su tipo', () =
     const [p] = h.agregadas;
     expect([p.seg, p.cuentas[0].seg, p.tramo, p.contacto.tarifa]).toEqual([12000, 12000, 'Micro', 150000]);
   });
-  it('en B, "150,000" de tarifa no se guarda: el aviso pregunta, y el campo queda marcado y con el foco', () => {
+  it('"150,000" de tarifa no se guarda: el aviso pregunta, y el campo queda marcado y con el foco', () => {
     E.abrirAlta(); desdePlantilla();
     llenar({ ma_u: 'ficticia_alta', ma_seg: '12000', ma_tarifa: '150,000' });
     nodo('maGuardar').onclick();
@@ -289,7 +289,7 @@ describe('Agregar creador: los seguidores y la tarifa se leen con su tipo', () =
     expect(h.foco).toBe('ma_tarifa');
     expect(nodo('ma_tarifa').getAttribute('aria-invalid')).toBe('true');
   });
-  it('en B, unos seguidores que no se entienden o en cero no se guardan y el foco va a los seguidores', () => {
+  it('unos seguidores que no se entienden o en cero no se guardan y el foco va a los seguidores', () => {
     for (const seg of ['doce mil', '0']) {
       h.dom.clear(); h.foco = null;
       E.abrirAlta(); desdePlantilla();
@@ -303,7 +303,7 @@ describe('Agregar creador: los seguidores y la tarifa se leen con su tipo', () =
 });
 
 describe('Editar plantilla: la tarifa se lee con su tipo y se guarda ya leída', () => {
-  it('en B, "150.000" se guarda como 150000 y la ficha la muestra así', async () => {
+  it('"150.000" se guarda como 150000 y la ficha la muestra así', async () => {
     E.abrirEditor('p1');
     expect(nodo('cmpbox').innerHTML).toMatch(/<input id="ed_tarifa"[^>]*data-num="monto"/);
     desdePlantilla();
@@ -313,7 +313,7 @@ describe('Editar plantilla: la tarifa se lee con su tipo y se guarda ya leída',
     expect(h.ediciones.filter(f => f.campo === 'tarifa').map(f => f.valor)).toEqual(['150000']);
     expect(h.PID.get('p1').contacto.tarifa).toBe(150000);
   });
-  it('en B, "150,000" no se guarda: el aviso pregunta y el foco va a la tarifa', async () => {
+  it('"150,000" no se guarda: el aviso pregunta y el foco va a la tarifa', async () => {
     E.abrirEditor('p1'); desdePlantilla();
     nodo('ed_tarifa').value = '150,000';
     await nodo('edGuardar').onclick();
@@ -390,7 +390,7 @@ describe('pedirContacto y estadoContacto', () => {
 });
 
 describe('Editar plantilla con los contactos a pedido', () => {
-  it('en B, sin la fila leída, "en la base" dice que la busca y se completa al llegar', async () => {
+  it('sin la fila leída, "en la base" dice que la busca y se completa al llegar', async () => {
     h.contactoBase = { telefono: 'tel-base' };
     E.abrirEditor('p1');
     const html = nodo('cmpbox').innerHTML;
@@ -402,7 +402,7 @@ describe('Editar plantilla con los contactos a pedido', () => {
     expect(nodo('edo_rut').innerHTML).toBe('la base no lo tiene');
   });
 
-  it('en B, si no se pudo leer, lo dice en vez de "la base no lo tiene"', async () => {
+  it('si no se pudo leer, lo dice en vez de "la base no lo tiene"', async () => {
     h.leerContactos = async () => { throw new Error('sin red'); };
     E.abrirEditor('p1');
     await E.pedirContacto('p1');

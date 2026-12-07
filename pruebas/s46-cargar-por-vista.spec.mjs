@@ -77,7 +77,7 @@ test('46.1 · al entrar no se bajan Kal.AI ni Reportes; al abrirlas se bajan y f
   await expect.poll(() => pedidos.includes('reportes')).toBe(true);
   await page.click('#repCards [data-rep="car"]');
   await expect(page.locator('#repSalida .doc')).toBeVisible();
-  // en B, los botones de Google (S39); pptxgenjs sigue esperando a que alguien los apriete
+  // los botones de Google (S39); pptxgenjs sigue esperando a que alguien los apriete
   await expect(page.locator('#repSalida [data-accion="google-slides"]')).toBeVisible();
   expect(pedidos).not.toContain('pptxgen');
   expect(pedidos).not.toContain('kalai');
@@ -132,10 +132,10 @@ test('46.2 · Estadística, Audiencia, Ajustes y el "?" del Home funcionan aunqu
   expect(errores).toEqual([]);
 });
 
-// S79: en B, a quien no es admin no se le precarga el código de las vistas que no tiene. Desde el 2026-11-16 el
+// S79: a quien no es admin no se le precarga el código de las vistas que no tiene. Desde el 2026-11-16 el
 // equipo también abre Audiencia (desde la plantilla de un creador): esa sí se le precarga, y con ella
 // llega el código de Estadística que Audiencia importa (invalidarUniversos), aunque la vista Estadística no la tiene.
-test('S79 · en B, a un miembro del equipo se le precarga Audiencia y no Ajustes, Reportes ni Eficiencia', async ({ page }) => {
+test('S79 · a un miembro del equipo se le precarga Audiencia y no Ajustes, Reportes ni Eficiencia', async ({ page }) => {
   const { errores, pedidos } = await abrir(page, 'equipo');
   expect(pedidos).toContain('main');
   await expect.poll(() => pedidos.includes('audiencia'), { timeout: 15000 }).toBe(true);

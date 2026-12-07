@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vitest';
+import { instanteChile, partesChile } from './fechas.js';
 import {
-  instanteChile, partesChile, opcionesRecordar, opcionesPosponer, posponer, estadoRecordatorio, contarPospuestos,
+  opcionesRecordar, opcionesPosponer, posponer, estadoRecordatorio, contarPospuestos,
   cuandoRecordatorio, pospuestoTxt, pospuestosTxt, camposDe, instanteDeCampos, recordatoriosDe, fichaDe,
   sinHacer, TEXTO_MAX, queRecordatorio, diaCorto,
 } from './recordatorios.js';

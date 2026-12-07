@@ -8,6 +8,13 @@ vivo en B (S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "
 
 ## Guardar el trabajo del equipo (`datos/trabajo.js`, S19)
 
+- `trabajo.js` es la entrada (las vistas importan de ahí); el código está por tema:
+  - `datos/pedir.js`: `pedir`, `ErrorGuardado`, `errorGenerico`, `alMenosUna`, `solo` y `alDia` (las filas que vuelven
+    a memoria, S62);
+  - `datos/trabajo-creadores.js`: altas, ediciones, el contacto que corrige el editor (`guardarContacto`, S112),
+    personalidad, audiencia, redes y fotos;
+  - `datos/trabajo-campanas.js`: campañas, quién está en cada una, quitar y su Deshacer, el lote (S84) y los pasos;
+  - `trabajo.js`: las propuestas, `leerEsperando` e "Importar mis datos" (`importarTrabajo`).
 - Guarda altas, ediciones, personalidad, audiencia, campañas y propuestas, y lanza `ErrorGuardado` con su `tipo`.
 - Las propuestas se guardan con la versión leída.
 - **Pasos manuales de cada campaña** (S32): `leerPasos`, `marcarPaso` y `crearPasos(campanaId, pasos)` (lo usa S38).
@@ -74,10 +81,26 @@ vivo en B (S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "
 - Lo puro en `calculo/deshacer.js`: `crearHistorial`, `crearDeshacedor`, `TOPE_DESHACER`, `estadoBotonDeshacer`,
   `esAtajoDeshacer`, `queDeAviso`, `resultadoDeshacer` (acepta `{ok: true, nota}` y el aviso suma la nota: "1 lo cambió
   otra persona después…"), `textoDeshecho`, `textoNoDeshecho`, `motivoDeError`.
-- `calculo/avisos.js`: los textos de los avisos (`textoAviso(accion, detalle)`) y `ACCIONES_DESHACER`, las acciones que
-  admiten Deshacer.
+- `calculo/avisos.js`: los textos de los avisos (`textoAviso(accion, detalle)`). Qué se deshace no está en una lista:
+  lo decide quien guarda, que pasa `deshacer` al aviso solo si tiene con qué volver atrás (COD-1, S114).
 - `calculo/ediciones.js`: `filasEdicion`, `correccionesDe`, `vigentesDe`, `cambiadosDesde`, `textoBorrarCorrecciones`
   (revisar y deshacer correcciones de una ficha).
+
+### Lo que no se deshace
+
+Su aviso no trae "Deshacer", a propósito:
+
+- **Crear o editar una campaña:** editar mezcla el brief en `extra` y una llave nueva no se quita con el mismo guardado.
+- **"Agregar a campaña…" de a uno:** sacar las filas borraría el estado, el formulario o las piezas que se les pongan
+  después. El de lote (S83) sí: quita solo las filas que acaba de crear, que aún no tienen nada.
+- **Importar** (cifras o datos): muchas filas sin versión.
+- **La foto y las redes de un creador:** viven en Storage y en `cuentas`.
+- **Revocar un enlace:** no tiene vuelta atrás en la base.
+- **Desmarcar una tarea hecha** (`desmarcar-tarea`): volver a marcarla la firmaría quien deshace, a esa hora (la base
+  pone `hecho_por` y `hecho_at` al marcar y el cliente no puede escribirlos).
+
+Lo que sí se deshace y toca algo que otra persona pudo cambiar después (la versión de la propuesta o de la campaña, el
+historial de ediciones, la marca de hecho) lo revisa antes y, si cambió, no se deshace y lo dice.
 
 ## Cambios en vivo (S47)
 
@@ -89,7 +112,10 @@ vivo en B (S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "
   pidió cambios en una pieza de…" cuando cambia el cliente).
 - `vistas/vivo.js`: aplica los cambios, `alCambioResponsables` (al asignado se le releen las tablas en vivo y las piezas
   de esa campaña, y sale "Te asignaron a «X»", clave de aviso `asignacion`; al que quitan, "Ya no eres responsable de
-  «X»") y `creadorAsignado` junta por campaña "Te asignaron N creadores en «X»".
+  «X»") y `creadorAsignado` junta por campaña "Te asignaron N creadores en «X»". Al quedar suscrito (`alVolver`)
+  relee las tablas en vivo (bug #17), salvo la primera vez si la carga completa terminó hace menos de 2 s (S115,
+  CAR-6: `marcarCargaCompleta` y `msDesdeLaCarga` de `datos/memoria.js`, que anota `arranque.js`); tras un corte,
+  siempre.
 - El repintado de la vista abierta (`repintarVista` de `main.js`) pasa por `conservarFoco` (`ui/foco.js`): si el foco
   estaba en un nodo que el repintado reemplazó (el título de la campaña, una tarjeta del tablero) y quedó en el
   `<body>`, vuelve al nodo nuevo (por su id, su `data-accion`/`data-id` o su `data-pid`). En la campaña, el HTML se pone
@@ -102,7 +128,7 @@ vivo en B (S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "
   repinta al soltar (pointerup); repintar entre el mousedown y el mouseup reemplazaba el botón y el clic se perdía
   (s88 88.2, "¿Qué sigue?") o soltaba la tarjeta arrastrada (s93 93.1).
 - `reemplazarDatos` (`app/estado.js`) copia antes de vaciar (`vaciarEn`): el rearmado desde las filas en memoria
-  (`adaptar(filasActuales())`) trae el mismo objeto `bench` que `B`, y lo dejaba vacío (EMV por impresión sin valor;
+  (`adaptar(filasActuales())`) trae el mismo objeto `bench` que `BENCH`, y lo dejaba vacío (EMV por impresión sin valor;
   fallas 3 y 17).
 - Realtime publica además `notas`, `capturas`, `pieza_comentarios` y `respuestas_cliente` para quien las escucha aparte
   (Historial, captura, panel de la pieza, Scouting).

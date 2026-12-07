@@ -97,6 +97,7 @@ export const entrar = async (email, clave, captchaToken) => {
 /**
  * Guarda una contraseña nueva para quien tiene la sesión. Auth conserva esta sesión y cierra las otras de la cuenta.
  * @param {string} clave
+ * @returns {Promise<{ok: true} | {ok: false, mensaje: string}>}
  */
 export const cambiarClave = async clave => {
   const { error } = await supabase.auth.updateUser({ password: clave });
@@ -199,5 +200,6 @@ export const miMembresia = async userId => {
   // Con el estado HTTP y el mensaje de supabase-js (como cargar.js): el arranque distingue con errorDeAcceso la base
   // en pausa o caída (5xx, sin respuesta) de un error propio de la base. El mensaje no se muestra nunca.
   if (error) throw Object.assign(new Error(error.message || 'No se pudo leer la membresía'), { status, code: error.code });
-  return data || null;
+  // rol: 'equipo' o 'admin', lo asegura el check miembros_rol_valido de la base
+  return /** @type {{email: string, rol: 'equipo' | 'admin', nombre: string | null} | null} */ (data || null);
 };

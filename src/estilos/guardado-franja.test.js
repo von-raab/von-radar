@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { contraste, CLARO, OSCURO, OSCURO_SISTEMA, temaCompleto } from './contraste-css.js';
 
 const DIR = import.meta.dirname;
-const base = readFileSync(join(DIR, 'pantallas', 'base.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const base = readFileSync(join(DIR, 'pantallas', 'base-tokens-y-barra.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const html = readFileSync(join(DIR, '..', '..', 'index.html'), 'utf8');
 const reglas = texto => [...texto.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map(m => ({ selector: m[1].trim().replace(/\s+/g, ' '), cuerpo: m[2] }));
@@ -54,7 +54,7 @@ describe('S113: la franja del error de guardado', () => {
 
   test('encima de la ficha, su fondo y #cmpw (z-index 61, 60 y 70), y la ficha abierta empieza abajo de la franja', () => {
     expect(Number(/z-index:(\d+)/.exec(cuerpoDe(base, F))?.[1])).toBeGreaterThan(70);
-    expect(cuerpoDe(base, ':root[data-diseno="b"]:has(#guardadoFranja:not([hidden])) .ficha')).toMatch(/top:var\(--b-franja\)/);
+    expect(cuerpoDe(base, ':root[data-diseno="b"]:has(#guardadoFranja:not([hidden])) .ficha')).toMatch(/top:var\(--app-franja\)/);
   });
 
   test('oculta (hidden), no se dibuja; su texto llega a dos líneas sin ensanchar nada', () => {
@@ -66,13 +66,13 @@ describe('S113: la franja del error de guardado', () => {
 
   for (const [nombre, tema] of [['claro', CLARO], ['oscuro', temaCompleto(OSCURO)], ['oscuro del sistema', temaCompleto(OSCURO_SISTEMA)]]) {
     test(`en ${nombre}: el texto a 4,5:1 sobre su fondo y el borde a 3:1 contra la página`, () => {
-      expect(cuerpoDe(base, F)).toMatch(/background:var\(--b-neg-bg\);color:var\(--b-text\);border-bottom:1px solid var\(--b-neg\)/);
-      expect(contraste(tema['--b-text'], tema['--b-neg-bg'])).toBeGreaterThanOrEqual(4.5);
-      expect(contraste(tema['--b-neg'], tema['--b-ground'])).toBeGreaterThanOrEqual(3);
+      expect(cuerpoDe(base, F)).toMatch(/background:var\(--app-neg-bg\);color:var\(--app-text\);border-bottom:1px solid var\(--app-neg\)/);
+      expect(contraste(tema['--app-text'], tema['--app-neg-bg'])).toBeGreaterThanOrEqual(4.5);
+      expect(contraste(tema['--app-neg'], tema['--app-ground'])).toBeGreaterThanOrEqual(3);
       // sin conexión: los colores de "Sin conexión" de la barra, con un borde que se ve
-      expect(cuerpoDe(base, `${F}[data-estado="sin-conexion"]`)).toMatch(/background:var\(--b-warn-bg\);border-bottom-color:var\(--b-warn-ink\)/);
-      expect(contraste(tema['--b-text'], tema['--b-warn-bg'])).toBeGreaterThanOrEqual(4.5);
-      expect(contraste(tema['--b-warn-ink'], tema['--b-ground'])).toBeGreaterThanOrEqual(3);
+      expect(cuerpoDe(base, `${F}[data-estado="sin-conexion"]`)).toMatch(/background:var\(--app-warn-bg\);border-bottom-color:var\(--app-warn-ink\)/);
+      expect(contraste(tema['--app-text'], tema['--app-warn-bg'])).toBeGreaterThanOrEqual(4.5);
+      expect(contraste(tema['--app-warn-ink'], tema['--app-ground'])).toBeGreaterThanOrEqual(3);
     });
   }
 });

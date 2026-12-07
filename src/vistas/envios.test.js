@@ -1,4 +1,4 @@
-// S95 · "Descargar envíos" de la campaña (solo en B): un .xlsx con la última respuesta de cada creador que aceptó.
+// S95 · "Descargar envíos" de la campaña: un .xlsx con la última respuesta de cada creador que aceptó.
 // Sin red ni navegador: la base, la librería del Excel y la descarga son de mentira. Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
