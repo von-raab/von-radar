@@ -20,6 +20,9 @@ const retener = async (page, patron) => {
   });
   return () => soltar();
 };
+// La y de un nodo, leída de una vez dentro de la página: boundingBox() da null si un repintado en vivo lo reemplaza justo
+// al medir (al quedar suscrito, la app relee los pasos y repinta el banner otra vez, a una hora que el test no controla).
+const yDe = (page, selector) => page.evaluate(sel => document.querySelector(sel)?.getBoundingClientRect().y, selector);
 const esPlana = loc => loc.evaluate(el => {
   const c = getComputedStyle(el);
   return { fondo: c.backgroundImage, animacion: c.animationName, alto: el.getBoundingClientRect().height };
@@ -36,11 +39,11 @@ test('44.1 · mientras una lectura tarda se ve el esqueleto (plano, del tamaño 
   await expect(esq).toBeVisible();
   await expect(banner.locator('[data-esqueleto]')).toHaveAttribute('aria-busy', 'true');
   expect(await esPlana(esq)).toMatchObject({ fondo: 'none', animacion: 'none' });
-  const cabAntes = await banner.locator('.hal-cab').boundingBox();
+  const cabAntes = await yDe(page, '#hAlertas .hal-cab');
+  expect(cabAntes).toEqual(expect.any(Number));
   soltarPasos();
   await expect(banner.locator('[data-esqueleto]')).toHaveCount(0, { timeout: 15000 });
-  const cabDespues = await banner.locator('.hal-cab').boundingBox();
-  expect(cabDespues?.y).toBe(cabAntes?.y);
+  expect(await yDe(page, '#hAlertas .hal-cab')).toBe(cabAntes);
 
   // los filtros guardados: filas grises del alto de las de verdad, con el título y el pie al tiro
   const soltarFiltros = await retener(page, FILTROS);
@@ -54,10 +57,11 @@ test('44.1 · mientras una lectura tarda se ve el esqueleto (plano, del tamaño 
   expect(b.fondo).toBe('none');
   expect(b.animacion).toBe('none');
   expect(b.alto).toBeGreaterThanOrEqual(10);
-  const titAntes = await menu.locator('#fGuardTit').boundingBox();
+  const titAntes = await yDe(page, '#fGuardMenu #fGuardTit');
+  expect(titAntes).toEqual(expect.any(Number));
   soltarFiltros();
   await expect(menu.locator('[data-esqueleto]')).toHaveCount(0, { timeout: 15000 });
-  expect((await menu.locator('#fGuardTit').boundingBox())?.y).toBe(titAntes?.y);
+  expect(await yDe(page, '#fGuardMenu #fGuardTit')).toBe(titAntes);
   expect(errores).toEqual([]);
 });
 
