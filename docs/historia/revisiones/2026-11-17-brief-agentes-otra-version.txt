@@ -1,0 +1,25 @@
+CONTEXTO: Radar Von-Raab, app interna de marketing de influencers de la agencia Von Raab. Repo privado von-raab/von-radar (clon principal /Users/balu/von-radar, rama main: NO trabajes ahí). Vite + JS vanilla (src/), Supabase (migraciones, pgTAP, Edge Functions), E2E Playwright (pruebas/). Plan: docs/PRD-v4-entrega.md (§7 es lo tuyo); manual docs/manual-del-radar.md; runbook docs/runbook.md.
+
+SITUACIÓN: GitHub Actions está EN PAUSA (cuota agotada): la CI no corre. Por eso cuatro PR (#95 #93 #94 #92) no han entrado a main y tu slice se construye sobre la rama `integracion-v4` (main + esos cuatro + S79 S80 S81 S82 ya integrados), que ya está en origin. Todo lo verificable en local tiene que quedar verificado. No hay Docker y NO se instala: los E2E no corren aquí; escríbelos con cuidado siguiendo pruebas/radar.mjs y los specs del área.
+
+REGLAS DURAS
+- NO instales nada en este Mac (ni brew, ni npm -g, ni pip, ni Docker). `npm ci` dentro de tu worktree sí. Dependencias nuevas de npm: solo si el slice lo permite; dilo en el PR.
+- No toques producción: nada de db push, functions deploy, MCP de Supabase o Resend con escritura, ni Vercel. No mandes correos reales.
+- No mergees, no pongas etiquetas, no toques main, integracion-v4 ni otros worktrees.
+- Sin datos personales (RUT, teléfono, dirección, correos reales de personas) en commits, PRs, tests, logs ni reportes: fixtures sintéticos.
+- La política de claves (6 o más, sin reglas) es decisión del usuario: no la cambies.
+- Lo del equipo va solo en B (esB()); A (Diseño clásico) no se toca.
+- Si el clasificador de permisos te niega algo, no lo rodees: repórtalo.
+
+CÓMO TRABAJAR
+1. Worktree propio: `git -C /Users/balu/von-radar fetch -q origin && git -C /Users/balu/von-radar worktree add /Users/balu/von-radar-<sNN> -b <rama> origin/integracion-v4`; `npm ci` ahí.
+2. Lee CLAUDE.md completo (el de tu worktree) y tu slice en docs/slices/.
+3. Carga con la herramienta Skill: superpowers:test-driven-development; supabase y supabase-postgres-best-practices si tocas la base o Auth; design-taste-frontend, ux-heuristics y design:ux-copy para pantallas; las que nombre tu slice.
+4. Por cada punto: primero el test que lo muestra (unitario, pgTAP o E2E), después el código.
+5. pgTAP sin Docker: usa `bash scripts/base-local.sh todo` (o iniciar / migrar [--seed] / probar / parar) que vive en el repo (Postgres 17 + pgTAP de Homebrew, con la imitación mínima de Supabase en supabase/tests/imitacion.sql). Si todavía no está en origin/integracion-v4, otro agente lo está agregando: haz git fetch hasta que aparezca.
+6. Antes de commitear: npm run lint (0 errores), npx vitest run --testTimeout=120000 (todo verde), npm run build, node scripts/chequeo-datos.js.
+7. Migraciones con `npx supabase migration new <nombre> < /dev/null` (timestamp posterior a 20261112180006).
+8. Commits de un solo propósito, autor ya configurado (von-raab); cada mensaje termina con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+9. Actualiza CLAUDE.md en lo que cambió, "## Notas de ejecución" en tu slice, manual y runbook.
+10. Push y PR con `gh pr create -R von-raab/von-radar --base integracion-v4 --body-file -` (cuerpo en español; termina con `🤖 Generated with [Claude Code](https://claude.com/claude-code)`). No esperes la CI.
+11. Reporta: PR, qué hiciste (con test), qué no y por qué, checks locales, supuestos que tomaste, y qué debe hacer el usuario al desplegar.
